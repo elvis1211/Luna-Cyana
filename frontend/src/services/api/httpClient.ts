@@ -1,0 +1,75 @@
+import { API_BASE_URL } from '../config'
+import { ApiError, defaultMessage } from '../apiError'
+
+export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
+export function toQuery(params?: Record<string, string | number | undefined>): string {
+  if (!params) return ''
+  const sp = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== '') sp.set(k, String(v))
+  }
+  const s = sp.toString()
+  return s ? `?${s}` : ''
+}
+
+export async function parseBody(res: Response): Promise<unknown> {
+  const text = await res.text()
+  if (!text) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return text
+  }
+}
+
+export function messageFrom(data: unknown): string | null {
+  if (data && typeof data === 'object') {
+    const d = data as Record<string, unknown>
+    if (typeof d.message === 'string') return d.message
+    if (typeof d.error === 'string') return d.error
+  }
+  return typeof data === 'string' && data.length < 200 ? data : null
+}
+
+let refreshing: Promise<boolean> | null = null
+
+export function refreshOnce(): Promise<boolean> {
+  refreshing ??= fetch(`${API_BASE_URL}/auth/refresh`, { method: 'POST', credentials: 'include' })
+    .then((r) => r.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null
+    })
+  return refreshing
+}
+
+export async function request<T>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  retried = false,
+): Promise<T> {
+
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      credentials: 'include',
+      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    throw new ApiError(0, defaultMessage(0))
+  }
+
+  // Access token hết hạn -> thử refresh 1 lần (bỏ qua các endpoint auth, trừ /auth/me)
+  const canRefresh = !path.startsWith('/auth/') || path.startsWith('/auth/me')
+  if (res.status === 401 && canRefresh && !retried) {
+    if (await refreshOnce()) return request<T>(method, path, body, true)
+  }
+
+  const data = await parseBody(res)
+  if (!res.ok) throw new ApiError(res.status, messageFrom(data) ?? defaultMessage(res.status))
+  return data as T
+}

@@ -1,0 +1,31 @@
+export type Gender = 'MALE' | 'FEMALE' | 'OTHER'
+
+export interface User {
+  user_id: number | string
+  user_name: string
+  user_mail: string
+  roles: string[]
+  permissions?: string[]
+}
+
+export interface RegisterPayload {
+  user_name: string
+  user_mail: string
+  password: string
+  confirm_password: string
+  phone_number: string
+  gender: Gender
+  date_of_birth: string // yyyy-mm-dd
+}
+
+export interface LoginPayload {
+  user_mail: string
+  password: string
+}
+
+export interface ResetPasswordPayload {
+  user_mail: string
+  otp: string
+  new_password: string
+  confirm_password: string
+}
