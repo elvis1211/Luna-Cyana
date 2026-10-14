@@ -9,6 +9,7 @@ export interface User {
 }
 
 export interface RegisterPayload {
+  full_name?: string
   user_name: string
   user_mail: string
   password: string
@@ -16,6 +17,7 @@ export interface RegisterPayload {
   phone_number: string
   gender: Gender
   date_of_birth: string // yyyy-mm-dd
+  role?: 'BUYER' | 'SELLER'
 }
 
 export interface LoginPayload {

@@ -9,7 +9,10 @@ export function GuestOnly() {
 
   if (loading) return <Splash />
   if (user) {
-    const from = (location.state as { from?: string } | null)?.from ?? '/'
+    const roleHome = user.roles?.some((role) => role.toUpperCase() === 'SELLER')
+      ? '/seller/dashboard'
+      : '/buyer/home'
+    const from = (location.state as { from?: string } | null)?.from ?? roleHome
     return <Navigate to={from} replace />
   }
   return <Outlet />

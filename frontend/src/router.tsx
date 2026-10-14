@@ -7,9 +7,15 @@ import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { VerifyOtpPage } from './pages/VerifyOtpPage'
+import { SellerDashboardPage } from './pages/SellerDashboardPage'
+import { RoleGuard, RoleHomeRoute } from './components/layout/RoleHomeRoutes'
 
 export const router = createBrowserRouter([
-  { path: '/', element: <HomePage /> },
+  { path: '/', element: <RoleHomeRoute /> },
+  {
+    path: '/buyer/home',
+    element: <RoleGuard role="BUYER"><HomePage /></RoleGuard>,
+  },
   {
     // Chỉ dành cho khách: đã đăng nhập thì tự chuyển đi
     element: <GuestOnly />,
@@ -21,5 +27,9 @@ export const router = createBrowserRouter([
     ],
   },
   { path: '/auction/:auctionId', element: <ComingSoonPage /> },
+  {
+    path: '/seller/dashboard',
+    element: <RoleGuard role="SELLER"><SellerDashboardPage /></RoleGuard>,
+  },
   { path: '*', element: <NotFoundPage /> },
 ])

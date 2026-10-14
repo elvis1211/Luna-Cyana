@@ -12,7 +12,7 @@ const MOCK_OTP = '123456'
 const MOCK_SESSION_KEY = 'nexus_mock_session'
 
 interface MockAccount {
-  user: User
+  user: User & { full_name?: string }
   password: string
   verified: boolean
 }
@@ -23,8 +23,21 @@ const mockAccounts: MockAccount[] = [
       user_id: 1,
       user_name: 'gnouhk',
       user_mail: 'a@gmail.com',
+      full_name: 'Demo Buyer',
       roles: ['BUYER'],
       permissions: ['BID_CREATE'],
+    },
+    password: 'Abc@1234',
+    verified: true,
+  },
+  {
+    user: {
+      user_id: 2,
+      user_name: 'seller_demo',
+      user_mail: 'seller@gmail.com',
+      full_name: 'Demo Seller',
+      roles: ['SELLER'],
+      permissions: ['PRODUCT_CREATE', 'AUCTION_CREATE'],
     },
     password: 'Abc@1234',
     verified: true,
@@ -51,13 +64,18 @@ export async function register(payload: RegisterPayload): Promise<MessageRespons
   if (mockAccounts.some((a) => a.user.user_name === payload.user_name)) {
     throw new ApiError(409, 'Username already exists')
   }
+  const role = payload.role === 'SELLER' ? 'SELLER' : 'BUYER'
+  const permissions = role === 'SELLER'
+    ? ['PRODUCT_CREATE', 'AUCTION_CREATE']
+    : ['BID_CREATE']
   mockAccounts.push({
     user: {
       user_id: mockAccounts.length + 1,
       user_name: String(payload.user_name),
       user_mail: String(payload.user_mail),
-      roles: ['BUYER'],
-      permissions: ['BID_CREATE'],
+      full_name: payload.full_name ? String(payload.full_name) : undefined,
+      roles: [role],
+      permissions,
     },
     password: String(payload.password),
     verified: false,
