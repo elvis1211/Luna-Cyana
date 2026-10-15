@@ -7,6 +7,7 @@ import type {
   MyBidsParams,
   MyBidsResponse,
 } from '../../types/bid'
+import { MOCK_PRODUCT_IMAGE } from './mockAssets'
 import { mockDelay } from './mockUtils'
 
 const H = 3_600_000
@@ -57,7 +58,7 @@ function mockBids(): MyBid[] {
     auction_id: s.auction,
     product_id: s.product,
     product_name: s.name,
-    image_url: null, // null -> UI hiển thị ô chữ cái viết tắt
+    image_url: MOCK_PRODUCT_IMAGE,
     my_bid_amount: s.mine,
     current_price: s.current,
     bid_increment: s.inc,

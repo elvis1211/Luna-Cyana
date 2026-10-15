@@ -1,9 +1,10 @@
 // MOCK API — Product (dùng khi VITE_USE_MOCK_API=true)
 import type { Product, ProductListResponse } from '../../types/product'
+import { MOCK_PRODUCT_IMAGE } from './mockAssets'
 import { mockDelay } from './mockUtils'
 
 function mockProducts(): Product[] {
-  const base = { categoryId: 'CAT-001', discountId: null, currency: 'VND', status: 'ACTIVE' as const }
+  const base = { categoryId: 'CAT-001', discountId: null, currency: 'VND', status: 'ACTIVE' as const, imageUrl: MOCK_PRODUCT_IMAGE }
   const createdAt = '2026-10-01T00:00:00Z'
   return [
     { ...base, productId: 'PRD001', productName: 'The Constellation Tourbillon', description: 'Unique piece in rose gold & aventurine. Certified provenance from a Geneva private collection.', price: 1_850_000_000, createdAt },
