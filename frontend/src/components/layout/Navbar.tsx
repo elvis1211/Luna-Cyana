@@ -127,13 +127,14 @@ function BuyerNavbar() {
               </div>
 
               {/* Cart icon */}
-              <button
+              <Link
+                to="/buyer/cart"
                 id="buyer-cart-btn"
                 className="relative flex items-center justify-center p-1 text-stone-300 transition hover:text-amber-300"
                 aria-label="Shopping cart"
               >
                 <Icon name="shopping_cart" className="text-xl" />
-              </button>
+              </Link>
 
               {/* Notification bell */}
               <button
@@ -223,3 +224,5 @@ export function Navbar() {
 
   return isSeller ? <SellerNavbar /> : <BuyerNavbar />
 }
+
+

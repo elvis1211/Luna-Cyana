@@ -1,5 +1,6 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { GuestOnly } from './components/layout/GuestOnly'
+import { CartPage } from './pages/CartPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
@@ -26,6 +27,8 @@ export const router = createBrowserRouter([
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
     ],
   },
+  { path: '/cart', element: <Navigate to="/buyer/cart" replace /> },
+  { path: '/buyer/cart', element: <CartPage /> },
   { path: '/auction/:auctionId', element: <ComingSoonPage /> },
   {
     path: '/seller/dashboard',
@@ -33,3 +36,5 @@ export const router = createBrowserRouter([
   },
   { path: '*', element: <NotFoundPage /> },
 ])
+
+

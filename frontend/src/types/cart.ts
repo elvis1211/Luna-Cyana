@@ -1,0 +1,40 @@
+export interface CartItem {
+  cart_product_id: string
+  product_id: string
+  product_name: string
+  product_condition: string
+  warehouse_name: string
+  image_url: string
+  lot_number: string
+  quantity: number
+  unit_price: number
+  previous_unit_price: number | null
+  line_total: number
+  item_status: 'AVAILABLE' | 'OUT_OF_STOCK' | 'UNAVAILABLE' | 'EXPIRED'
+  is_selected: boolean
+  deadline: { type: string; expires_at: string } | null
+  stock?: number
+}
+export interface Cart {
+  cart_id: string
+  currency: string
+  total_items: number
+  selected_count: number
+  items: CartItem[]
+  pagination: { page: number; size: number; total_items: number; total_pages: number }
+  voucher: { code: string; discount_amount: number } | null
+  summary: { subtotal: number; discount_amount: number; tax_amount: number; shipping_fee: number; total_amount: number }
+}
+export interface Voucher {
+  code: string
+  description: string
+  discount_value: number
+  min_order_amount: number
+  is_applicable: boolean
+  is_applied: boolean
+  reason: string | null
+}
+export interface CartValidation {
+  is_valid: boolean
+  issues: { cart_product_id: string; code: string; message: string }[]
+}
