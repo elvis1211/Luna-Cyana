@@ -9,12 +9,16 @@ import { RegisterPage } from './pages/RegisterPage'
 import { VerifyOtpPage } from './pages/VerifyOtpPage'
 import { SellerDashboardPage } from './pages/SellerDashboardPage'
 import { RoleGuard, RoleHomeRoute } from './components/layout/RoleHomeRoutes'
+import { BidHistoryPage } from './pages/BidHistoryPage'
 
 export const router = createBrowserRouter([
   { path: '/', element: <RoleHomeRoute /> },
   {
     path: '/buyer/home',
     element: <RoleGuard role="BUYER"><HomePage /></RoleGuard>,
+  },{
+    path: '/buyer/history',
+    element: <RoleGuard role="BUYER"><BidHistoryPage /></RoleGuard>,
   },
   {
     // Chỉ dành cho khách: đã đăng nhập thì tự chuyển đi
