@@ -28,6 +28,7 @@ export const router = createBrowserRouter([
     ],
   },
   { path: '/cart', element: <Navigate to="/buyer/cart" replace /> },
+  { path: '/buyer/products', element: <ComingSoonPage /> },
   { path: '/buyer/cart', element: <CartPage /> },
   { path: '/auction/:auctionId', element: <ComingSoonPage /> },
   {
@@ -36,5 +37,3 @@ export const router = createBrowserRouter([
   },
   { path: '*', element: <NotFoundPage /> },
 ])
-
-

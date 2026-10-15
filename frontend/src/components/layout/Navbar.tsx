@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import './buyerNavbar.css'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../state/authStore'
 import { Logo } from '../common/Logo'
@@ -92,69 +94,32 @@ function GuestActions() {
 
 const BUYER_LINKS: NavItem[] = [
   { label: 'HOME', to: '/buyer/home' },
-  { label: 'AUCTIONS', to: '#sessions' },
-  { label: 'HISTORY', to: '#results' },
+  { label: 'AUCTIONS', to: '/buyer/home#sessions' },
+  { label: 'PRODUCT', to: '/buyer/products' },
+  { label: 'HISTORY', to: '/buyer/home#results' },
 ]
 
 function BuyerNavbar() {
-  const { user } = useAuth()
-
+  const { user, logout } = useAuth()
+  const location = useLocation()
+  const [notice, setNotice] = useState('')
   return (
-    <header className="sticky top-0 z-20 w-full bg-neutral-900/90 backdrop-blur-[6px]">
-      <div className="mx-auto flex h-20 max-w-[1280px] items-center justify-between gap-6 px-16">
-        {/* Logo */}
-        <div className="flex w-56 shrink-0 items-center">
-          <Logo />
-        </div>
-
-        {/* Nav links */}
-        <nav className="flex items-center gap-4">
-          {BUYER_LINKS.map((link) => (
-            <NavLink key={link.label} {...link} />
-          ))}
+    <header className="buyer-header">
+      <div className="buyer-header-inner">
+        <Link to="/" className="buyer-brand"><strong>NEXUS</strong><span>FINE AUCTIONS • EST. 2026</span></Link>
+        <nav className="buyer-navigation" aria-label="Buyer navigation">
+          {BUYER_LINKS.map(link => <Link key={link.label} to={link.to} aria-current={location.pathname + location.hash === link.to ? 'page' : undefined}>{link.label}</Link>)}
         </nav>
-
-        {/* Right: balance + cart + bell + user */}
-        <div className="flex shrink-0 items-center gap-4">
-          {user ? (
-            <>
-              {/* Balance display */}
-              <div className="flex flex-col items-end leading-none">
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-stone-400">
-                  Balance
-                </span>
-                <span className="text-sm font-bold text-amber-300">$12,500.00 USD</span>
-              </div>
-
-              {/* Cart icon */}
-              <Link
-                to="/buyer/cart"
-                id="buyer-cart-btn"
-                className="relative flex items-center justify-center p-1 text-stone-300 transition hover:text-amber-300"
-                aria-label="Shopping cart"
-              >
-                <Icon name="shopping_cart" className="text-xl" />
-              </Link>
-
-              {/* Notification bell */}
-              <button
-                id="buyer-notif-btn"
-                className="relative flex items-center justify-center p-1 text-stone-300 transition hover:text-amber-300"
-                aria-label="Notifications"
-              >
-                <Icon name="notifications" className="text-xl" />
-                <span className="absolute right-[3px] top-[1px] flex size-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">
-                  2
-                </span>
-              </button>
-
-              <UserMenu isSeller={false} />
-            </>
-          ) : (
-            <GuestActions />
-          )}
+        <div className="buyer-header-actions">
+          {user ? <>
+            <div className="buyer-wallet" aria-label="Demo balance: $25,000"><Icon name="account_balance_wallet" /><span>$25,000</span><button aria-label="Add funds" onClick={() => setNotice('Wallet top-up is not connected in this demo.')}><Icon name="add" /></button></div>
+            <Link to="/buyer/cart" id="buyer-cart-btn" className="buyer-header-icon" aria-label="Shopping cart"><Icon name="shopping_cart" /></Link>
+            <button id="buyer-notif-btn" className="buyer-header-icon" aria-label="Notifications" onClick={() => setNotice('Notifications are not connected in this demo.')}><Icon name="notifications" /><span>2</span></button>
+            <details className="buyer-account"><summary aria-label="Account menu"><span className="buyer-avatar">{user.user_name.slice(0, 1).toUpperCase()}</span><span className="buyer-account-name"><strong>{user.user_name}</strong><small>BUYER</small></span></summary><div className="buyer-account-menu"><button onClick={() => void logout()}>Logout</button></div></details>
+          </> : <GuestActions />}
         </div>
       </div>
+      {notice && <div className="buyer-header-note" role="status">{notice}<button aria-label="Dismiss notification" onClick={() => setNotice('')}>×</button></div>}
     </header>
   )
 }
@@ -224,5 +189,3 @@ export function Navbar() {
 
   return isSeller ? <SellerNavbar /> : <BuyerNavbar />
 }
-
-
