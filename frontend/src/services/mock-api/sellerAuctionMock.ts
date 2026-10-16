@@ -1,6 +1,7 @@
 // MOCK API — Seller Auctions (dùng khi VITE_USE_MOCK_API=true)
 import type {
   SellerAuction,
+  SellerAuctionBidRecord,
   SellerAuctionFormat,
   SellerAuctionListParams,
   SellerAuctionListResponse,
@@ -8,7 +9,7 @@ import type {
   SellerAuctionSummary,
   SettlementStatus,
 } from '../../types/sellerAuction'
-import { MOCK_PRODUCT_IMAGE } from './mockAssets'
+import { MOCK_PRODUCT_IMAGE, MOCK_WATCH_GALLERY_IMAGES } from './mockAssets'
 import { mockDelay } from './mockUtils'
 
 const H = 3_600_000
@@ -19,6 +20,7 @@ interface Seed {
   product: string
   title: string
   category: string
+  brand?: string
   location: string
   lots: number
   format: SellerAuctionFormat
@@ -33,6 +35,7 @@ interface Seed {
   bids?: number
   bidders?: number
   est: [number, number]
+  startingPrice?: number
   preReg?: number
   hammer?: number
   settlement?: SettlementStatus
@@ -40,12 +43,36 @@ interface Seed {
 
 const hms = (h: number, m: number, s: number) => h * H + m * 60_000 + s * 1000
 
+function mockBidHistory(seed: Seed, now: number): SellerAuctionBidRecord[] {
+  const totalBids = seed.bids ?? 0
+  const highestBid = seed.bid ?? seed.hammer
+  if (!totalBids || highestBid == null) return []
+
+  const startingPrice = seed.startingPrice ?? seed.est[0]
+  const recordCount = Math.min(totalBids, 8)
+  const step = recordCount > 1
+    ? Math.max(1, Math.floor((highestBid - startingPrice) / (recordCount - 1)))
+    : 0
+  const timestampBase = seed.status === 'ACTIVE' ? now : now + seed.endIn
+  const bidders = ['007', '003', '005', '002', '011', '004', '008', '006']
+
+  return Array.from({ length: recordCount }, (_, index) => ({
+    sequence: totalBids - index,
+    bidder_label: `Anonymous Bidder #${bidders[index % bidders.length]}`,
+    amount: Math.max(startingPrice, highestBid - step * index),
+    timestamp: new Date(timestampBase - index * 6 * 60_000).toISOString(),
+    audit_status: index === 0
+      ? seed.status === 'ACTIVE' ? 'Active high bid' : 'Winning bid'
+      : 'Verified · outbid',
+  }))
+}
+
 // 18 dòng = Live 3 · Upcoming 5 · Ended 7 · Draft 3 (khớp thiết kế).
 const SEEDS: Seed[] = [
   // ── LIVE ──
-  { id: 'AUC-1042', product: 'PRD-1042', title: 'Important Geneva Timepieces & Grand Complications', category: 'Timepieces', location: 'Geneva, Switzerland', lots: 84, format: 'LIVE_STREAMING', status: 'ACTIVE', startIn: -10 * H, endIn: hms(2, 14, 33), createdAgo: 40 * D, bid: 2_560_000, bids: 47, bidders: 31, est: [2_000_000, 3_000_000] },
-  { id: 'AUC-1038', product: 'PRD-1038', title: 'The Maranello Legacy: Vintage Motorcars 1955–1975', category: 'Motorcars', location: 'Monaco', lots: 22, format: 'LIVE_STREAMING', status: 'ACTIVE', startIn: -6 * H, endIn: hms(5, 42, 10), createdAgo: 35 * D, bid: 1_845_000, bids: 32, bidders: 24, est: [1_500_000, 2_400_000] },
-  { id: 'AUC-1031', product: 'PRD-1031', title: 'Rare Diamonds & Exceptional Gemstones', category: 'Gemstones', location: 'Antwerp', lots: 56, format: 'TIMED', status: 'ACTIVE', startIn: -5 * H, endIn: hms(8, 3, 47), createdAgo: 36 * D, bid: 940_000, bids: 28, bidders: 19, est: [800_000, 1_300_000] },
+  { id: 'AUC-1042', product: 'PRD-1042', title: 'Important Geneva Timepieces & Grand Complications', category: 'Timepieces', brand: 'Patek Philippe', location: 'Geneva, Switzerland', lots: 84, format: 'LIVE_STREAMING', status: 'ACTIVE', startIn: -10 * H, endIn: hms(2, 14, 33), createdAgo: 40 * D, bid: 2_560_000, bids: 47, bidders: 31, est: [2_000_000, 3_000_000], startingPrice: 2_000_000 },
+  { id: 'AUC-1038', product: 'PRD-1038', title: 'The Maranello Legacy: Vintage Motorcars 1955–1975', category: 'Motorcars', brand: 'Ferrari', location: 'Monaco', lots: 22, format: 'LIVE_STREAMING', status: 'ACTIVE', startIn: -6 * H, endIn: hms(5, 42, 10), createdAgo: 35 * D, bid: 1_845_000, bids: 32, bidders: 24, est: [1_500_000, 2_400_000] },
+  { id: 'AUC-1031', product: 'PRD-1031', title: 'Rare Diamonds & Exceptional Gemstones', category: 'Gemstones', brand: 'Gübelin', location: 'Antwerp', lots: 56, format: 'TIMED', status: 'ACTIVE', startIn: -5 * H, endIn: hms(8, 3, 47), createdAgo: 36 * D, bid: 940_000, bids: 28, bidders: 19, est: [800_000, 1_300_000] },
 
   // ── UPCOMING ──
   { id: 'AUC-1046', product: 'PRD-1046', title: 'Imperial Chinese Porcelain & Jade Carvings', category: 'Porcelain', location: 'Hong Kong', lots: 120, format: 'LIVE_STREAMING', status: 'SCHEDULED', startIn: 2 * D, endIn: 3 * D, createdAgo: 18 * D, est: [3_200_000, 4_800_000], preReg: 146 },
@@ -77,10 +104,12 @@ function mockAuctions(): SellerAuction[] {
     product_id: s.product,
     title: s.title,
     category: s.category,
+    brand: s.brand ?? null,
     location: s.location,
     lot_count: s.lots,
     format: s.format,
     image_url: MOCK_PRODUCT_IMAGE,
+    image_urls: MOCK_WATCH_GALLERY_IMAGES,
     status: s.status,
     start_time: iso(now + s.startIn),
     end_time: iso(now + s.endIn),
@@ -90,6 +119,8 @@ function mockAuctions(): SellerAuction[] {
     bidder_count: s.bidders ?? 0,
     estimate_low: s.est[0],
     estimate_high: s.est[1],
+    starting_price: s.startingPrice ?? s.est[0],
+    bid_history: mockBidHistory(s, now),
     pre_registered: s.preReg ?? 0,
     hammer_price: s.hammer ?? null,
     settlement_status: s.settlement ?? null,

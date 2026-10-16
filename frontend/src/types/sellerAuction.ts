@@ -4,6 +4,14 @@ export type SellerAuctionStatus = 'DRAFT' | 'SCHEDULED' | 'ACTIVE' | 'ENDED' | '
 export type SellerAuctionFormat = 'LIVE_STREAMING' | 'TIMED' | 'EVENING_SALE'
 export type SettlementStatus = 'COMPLETED' | 'AWAITING_PAYMENT'
 
+export interface SellerAuctionBidRecord {
+  sequence: number
+  bidder_label: string
+  amount: number
+  timestamp: string
+  audit_status: string
+}
+
 /** Status filters shown on the seller auction list. */
 export type SellerAuctionTab = 'ALL' | 'LIVE' | 'UPCOMING' | 'DRAFT' | 'ENDED' | 'CANCELLED'
 export type SellerAuctionSort = 'UPCOMING_TIME' | 'ADDED_TIME'
@@ -14,10 +22,12 @@ export interface SellerAuction {
   product_id: string
   title: string
   category: string
+  brand?: string | null
   location: string
   lot_count: number
   format: SellerAuctionFormat
   image_url: string | null
+  image_urls?: string[]
   status: SellerAuctionStatus
   start_time: string
   end_time: string
@@ -28,6 +38,8 @@ export interface SellerAuction {
   bidder_count: number
   estimate_low: number
   estimate_high: number
+  starting_price?: number | null
+  bid_history?: SellerAuctionBidRecord[]
   /** Số người đã đăng ký trước (SCHEDULED) */
   pre_registered: number
   /** Giá búa (chỉ có khi ENDED) */
