@@ -40,5 +40,21 @@ export const router = createBrowserRouter([
     path: '/seller/inventory',
     element: <RoleGuard role="SELLER"><MyInventoryPage /></RoleGuard>,
   },
+  {
+  path: '/seller/auctions',
+  element: (
+    <RoleGuard role="SELLER">
+      <MyAuctionsPage />
+    </RoleGuard>
+  ),
+},
+{
+  path: '/seller/auction/:auctionId',
+  element: (
+    <RoleGuard role="SELLER">
+      <SellerAuctionDetailPage />
+    </RoleGuard>
+  ),
+},
   { path: '*', element: <NotFoundPage /> },
 ])
