@@ -1,0 +1,62 @@
+import type { Pagination } from './common'
+
+export type SellerAuctionStatus = 'DRAFT' | 'SCHEDULED' | 'ACTIVE' | 'ENDED' | 'CANCELLED'
+export type SellerAuctionFormat = 'LIVE_STREAMING' | 'TIMED' | 'EVENING_SALE'
+export type SettlementStatus = 'COMPLETED' | 'AWAITING_PAYMENT'
+
+/** Status filters shown on the seller auction list. */
+export type SellerAuctionTab = 'ALL' | 'LIVE' | 'UPCOMING' | 'DRAFT' | 'ENDED' | 'CANCELLED'
+export type SellerAuctionSort = 'UPCOMING_TIME' | 'ADDED_TIME'
+
+/** Một dòng của GET /auction/my_auction_list */
+export interface SellerAuction {
+  auction_id: string
+  product_id: string
+  title: string
+  category: string
+  location: string
+  lot_count: number
+  format: SellerAuctionFormat
+  image_url: string | null
+  status: SellerAuctionStatus
+  start_time: string
+  end_time: string
+  created_at: string
+  /** Giá cao nhất hiện tại (chỉ có khi ACTIVE) */
+  current_bid: number | null
+  bid_count: number
+  bidder_count: number
+  estimate_low: number
+  estimate_high: number
+  /** Số người đã đăng ký trước (SCHEDULED) */
+  pre_registered: number
+  /** Giá búa (chỉ có khi ENDED) */
+  hammer_price: number | null
+  settlement_status: SettlementStatus | null
+}
+
+export interface SellerAuctionListParams {
+  tab?: SellerAuctionTab
+  sort?: SellerAuctionSort
+  page?: number
+  size?: number
+  search?: string
+}
+
+export interface SellerAuctionListResponse {
+  data: SellerAuction[]
+  pagination: Pagination
+}
+
+/** GET /auction/my_auction_summary — số liệu 3 thẻ thống kê + số đếm trên tab */
+export interface SellerAuctionSummary {
+  total: number
+  live: number
+  upcoming: number
+  ended: number
+  cancelled?: number
+  draft: number
+  new_this_month: number
+  highest_live_bid: number | null
+  next_open_time: string | null
+}
