@@ -1,191 +1,359 @@
-import { useState } from 'react'
-import './buyerNavbar.css'
-import { Link, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../state/authStore'
 import { Logo } from '../common/Logo'
 import { Icon } from '../common/Icon'
 
-// ─── shared helpers ──────────────────────────────────────────────────────────
+// ─── Types & link config ─────────────────────────────────────────────────────
 
 interface NavItem { label: string; to: string }
 
-function NavLink({ label, to }: NavItem) {
+const BUYER_LINKS: NavItem[] = [
+  { label: 'Home', to: '/buyer/home' },
+  { label: 'Auctions', to: '#sessions' },
+  { label: 'History', to: '/buyer/history' },
+]
+
+const SELLER_LINKS: NavItem[] = [
+  { label: 'Home', to: '/seller/dashboard' },
+  { label: 'Inventory', to: '#consignments' },
+  { label: 'Auctions', to: '#active-auctions' },
+  { label: 'History', to: '#settlements' },
+]
+
+function useIsActive(to: string) {
   const location = useLocation()
-  const isHashLink = to.startsWith('#')
-  const active = isHashLink
+  return to.startsWith('#')
     ? location.hash === to
     : location.pathname === to || (to !== '/' && location.pathname.startsWith(`${to}/`))
+}
+
+// ─── Nav links ───────────────────────────────────────────────────────────────
+
+/** Desktop: chữ + gạch chân vàng ở đáy header khi active */
+function DesktopLink({ label, to }: NavItem) {
+  const active = useIsActive(to)
   return (
     <Link
       to={to}
-      className={`rounded-sm px-3 py-1.5 text-xs font-semibold uppercase tracking-tight transition ${
-        active
-          ? 'bg-amber-400 text-yellow-900'
-          : 'text-stone-300 hover:text-amber-300'
+      aria-current={active ? 'page' : undefined}
+      className={`relative flex h-full items-center px-4 text-[13px] font-semibold uppercase tracking-[0.14em] transition-colors ${
+        active ? 'text-amber-300' : 'text-stone-400 hover:text-stone-100'
       }`}
     >
       {label}
+      <span
+        className={`absolute inset-x-4 -bottom-px h-0.5 origin-center rounded-full bg-amber-300 transition-transform duration-300 ${
+          active ? 'scale-x-100' : 'scale-x-0'
+        }`}
+      />
     </Link>
   )
 }
 
+/** Mobile: link dạng dòng, có chấm vàng khi active */
+function MobileLink({ label, to, onClick }: NavItem & { onClick: () => void }) {
+  const active = useIsActive(to)
+  return (
+    <Link
+      to={to}
+      onClick={onClick}
+      className={`flex items-center justify-between rounded-lg px-4 py-3 text-sm font-semibold uppercase tracking-[0.14em] transition ${
+        active ? 'bg-amber-300/10 text-amber-300' : 'text-stone-300 hover:bg-white/5'
+      }`}
+    >
+      {label}
+      {active && <span className="size-1.5 rounded-full bg-amber-300" />}
+    </Link>
+  )
+}
+
+// ─── Small building blocks ───────────────────────────────────────────────────
+
+function IconButton({
+  id,
+  label,
+  icon,
+  badge,
+  dot,
+  onClick,
+}: {
+  id: string
+  label: string
+  icon: string
+  badge?: number
+  dot?: boolean
+  onClick?: () => void
+}) {
+  return (
+    <button
+      id={id}
+      onClick={onClick}
+      aria-label={label}
+      className="relative grid size-10 place-items-center rounded-full text-stone-300 transition hover:bg-white/5 hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300/60"
+    >
+      <Icon name={icon} className="text-[22px]" />
+      {badge ? (
+        <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-4 text-white ring-2 ring-neutral-900">
+          {badge}
+        </span>
+      ) : null}
+      {dot && (
+        <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-amber-300 ring-2 ring-neutral-900" />
+      )}
+    </button>
+  )
+}
+
+function BalanceChip() {
+  return (
+    <div className="hidden items-center gap-2.5 rounded-full border border-amber-300/20 bg-amber-300/5 py-1.5 pl-2 pr-4 md:flex">
+      <span className="grid size-7 place-items-center rounded-full bg-amber-300/15 text-amber-300">
+        <Icon name="account_balance_wallet" className="text-base" />
+      </span>
+      <div className="flex flex-col leading-none">
+        <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-stone-400">
+          Balance
+        </span>
+        <span className="mt-1 text-sm font-bold tabular-nums text-amber-300">
+          $12,500.00{' '}
+          <span className="text-[10px] font-medium text-stone-400">USD</span>
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function Avatar({ name, isSeller }: { name: string; isSeller: boolean }) {
+  return (
+    <div className="relative shrink-0">
+      <img
+        src={`https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&size=72&background=292524&color=fcd34d&bold=true`}
+        alt={name}
+        className="size-9 rounded-full object-cover ring-1 ring-white/10"
+      />
+      {isSeller && (
+        <span className="absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-amber-300 text-yellow-900 ring-2 ring-neutral-900">
+          <Icon name="storefront" className="text-[10px]" />
+        </span>
+      )}
+    </div>
+  )
+}
+
+// ─── User dropdown ───────────────────────────────────────────────────────────
+
 function UserMenu({ isSeller }: { isSeller: boolean }) {
   const { user, logout } = useAuth()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  // Đóng khi click ra ngoài hoặc nhấn Esc
+  useEffect(() => {
+    if (!open) return
+    const onClick = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', onClick)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onClick)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
   if (!user) return null
+
   return (
-    <div className="flex items-center gap-2">
-      <div className="relative">
-        <img
-          src={`https://ui-avatars.com/api/?name=${encodeURIComponent(user.user_name)}&size=32&background=292524&color=e7e5e4&bold=true`}
-          alt={user.user_name}
-          className="size-8 rounded-xl object-cover"
-        />
-        {isSeller && (
-          <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full bg-amber-300 shadow-[0px_0px_0px_2px_rgba(19,19,19,1)]" />
-        )}
-      </div>
-      <div className="flex flex-col">
-        <span className="text-xs font-semibold leading-4 tracking-wider text-stone-200">
-          {user.user_name}
-        </span>
-        {isSeller ? (
-          <Link
-            to="/seller/dashboard"
-            className="text-xs font-normal leading-4 tracking-tight text-amber-300 transition hover:text-amber-200"
-          >
-            Seller
-          </Link>
-        ) : (
-          <span className="text-xs font-normal leading-4 tracking-tight text-stone-400">
-            Buyer
-          </span>
-        )}
-      </div>
+    <div ref={ref} className="relative">
       <button
-        onClick={() => void logout()}
-        className="ml-2 rounded-xs bg-zinc-800 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-stone-200 transition hover:bg-zinc-700"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={`flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 transition hover:bg-white/5 lg:pr-3 ${
+          open ? 'bg-white/5' : ''
+        }`}
       >
-        Logout
+        <Avatar name={user.user_name} isSeller={isSeller} />
+        <div className="hidden flex-col text-left leading-tight lg:flex">
+          <span className="max-w-32 truncate text-[13px] font-semibold text-stone-100">
+            {user.user_name}
+          </span>
+          <span className="text-[11px] font-medium text-stone-400">
+            {isSeller ? 'Seller' : 'Buyer'}
+          </span>
+        </div>
+        <Icon
+          name="expand_more"
+          className={`hidden text-lg text-stone-400 transition-transform lg:block ${open ? 'rotate-180' : ''}`}
+        />
       </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-30 mt-3 w-64 overflow-hidden rounded-xl border border-white/10 bg-neutral-900 shadow-2xl shadow-black/60"
+        >
+          <div className="flex items-center gap-3 border-b border-white/5 px-4 py-4">
+            <Avatar name={user.user_name} isSeller={isSeller} />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-stone-100">{user.user_name}</p>
+              <p className="truncate text-xs text-stone-400">{user.user_mail}</p>
+            </div>
+          </div>
+
+          <div className="p-1.5">
+            {isSeller && (
+              <Link
+                to="/seller/dashboard"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-stone-300 transition hover:bg-white/5 hover:text-amber-300"
+              >
+                <Icon name="dashboard" className="text-lg" />
+                Seller dashboard
+              </Link>
+            )}
+            <button
+              role="menuitem"
+              onClick={() => void logout()}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-stone-300 transition hover:bg-red-500/10 hover:text-red-400"
+            >
+              <Icon name="logout" className="text-lg" />
+              Logout
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
 
 function GuestActions() {
   return (
-    <>
+    <div className="flex items-center gap-2">
       <Link
         to="/login"
-        className="rounded-sm px-2 py-1 text-xs font-semibold uppercase tracking-wider text-stone-300 transition hover:text-amber-300"
+        className="rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wider text-stone-300 transition hover:text-amber-300"
       >
         Login
       </Link>
       <Link
         to="/register"
-        className="rounded-xs bg-amber-400 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-yellow-900 transition hover:bg-amber-300"
+        className="rounded-full bg-amber-300 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-yellow-950 shadow-lg shadow-amber-300/10 transition hover:bg-amber-200"
       >
         Register
       </Link>
-    </>
+    </div>
   )
 }
 
-// ─── Buyer Navbar ─────────────────────────────────────────────────────────────
+// ─── Shared shell (dùng cho cả Buyer & Seller) ───────────────────────────────
 
-const BUYER_LINKS: NavItem[] = [
-  { label: 'HOME', to: '/buyer/home' },
-  { label: 'AUCTIONS', to: '/buyer/home#sessions' },
-  { label: 'PRODUCT', to: '/buyer/products' },
-  { label: 'HISTORY', to: '/buyer/home#results' },
-]
-
-function BuyerNavbar() {
-  const { user, logout } = useAuth()
-  const location = useLocation()
-  const [notice, setNotice] = useState('')
-  return (
-    <header className="buyer-header">
-      <div className="buyer-header-inner">
-        <Link to="/" className="buyer-brand"><strong>NEXUS</strong><span>FINE AUCTIONS • EST. 2026</span></Link>
-        <nav className="buyer-navigation" aria-label="Buyer navigation">
-          {BUYER_LINKS.map(link => <Link key={link.label} to={link.to} aria-current={location.pathname + location.hash === link.to ? 'page' : undefined}>{link.label}</Link>)}
-        </nav>
-        <div className="buyer-header-actions">
-          {user ? <>
-            <div className="buyer-wallet" aria-label="Demo balance: $25,000"><Icon name="account_balance_wallet" /><span>$25,000</span><button aria-label="Add funds" onClick={() => setNotice('Wallet top-up is not connected in this demo.')}><Icon name="add" /></button></div>
-            <Link to="/buyer/cart" id="buyer-cart-btn" className="buyer-header-icon" aria-label="Shopping cart"><Icon name="shopping_cart" /></Link>
-            <button id="buyer-notif-btn" className="buyer-header-icon" aria-label="Notifications" onClick={() => setNotice('Notifications are not connected in this demo.')}><Icon name="notifications" /><span>2</span></button>
-            <details className="buyer-account"><summary aria-label="Account menu"><span className="buyer-avatar">{user.user_name.slice(0, 1).toUpperCase()}</span><span className="buyer-account-name"><strong>{user.user_name}</strong><small>BUYER</small></span></summary><div className="buyer-account-menu"><button onClick={() => void logout()}>Logout</button></div></details>
-          </> : <GuestActions />}
-        </div>
-      </div>
-      {notice && <div className="buyer-header-note" role="status">{notice}<button aria-label="Dismiss notification" onClick={() => setNotice('')}>×</button></div>}
-    </header>
-  )
-}
-
-// ─── Seller Navbar ────────────────────────────────────────────────────────────
-
-const SELLER_LINKS: NavItem[] = [
-  { label: 'HOME', to: '/seller/dashboard' },
-  { label: 'INVENTORY', to: '#consignments' },
-  { label: 'AUCTIONS', to: '#active-auctions' },
-  { label: 'HISTORY', to: '#settlements' },
-]
-
-function SellerNavbar() {
-  const { user } = useAuth()
+function Shell({
+  links,
+  actions,
+  guestActions,
+  loggedIn,
+}: {
+  links: NavItem[]
+  actions: React.ReactNode
+  guestActions: React.ReactNode
+  loggedIn: boolean
+}) {
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const close = () => setMobileOpen(false)
 
   return (
-    <header className="sticky top-0 z-20 w-full bg-neutral-900/90 backdrop-blur-[6px]">
-      <div className="mx-auto flex h-20 max-w-[1280px] items-center justify-between gap-6 px-16">
-        {/* Logo */}
-        <div className="flex w-56 shrink-0 items-center">
-          <Logo />
-        </div>
+    <header className="sticky top-0 z-20 w-full border-b border-white/5 bg-neutral-900/80 backdrop-blur-xl">
+      <div className="mx-auto flex h-20 max-w-[1280px] items-center gap-4 px-4 sm:px-8 lg:px-16">
+        {/* Mobile toggle */}
+        <button
+          onClick={() => setMobileOpen((v) => !v)}
+          aria-label="Toggle menu"
+          aria-expanded={mobileOpen}
+          className="grid size-10 place-items-center rounded-full text-stone-300 transition hover:bg-white/5 md:hidden"
+        >
+          <Icon name={mobileOpen ? 'close' : 'menu'} className="text-2xl" />
+        </button>
 
-        {/* Nav links */}
-        <nav className="flex items-center gap-4">
-          {SELLER_LINKS.map((link) => (
-            <NavLink key={link.label} {...link} />
+        <Logo />
+
+        {/* Desktop nav */}
+        <nav className="ml-6 hidden h-full items-stretch md:flex">
+          {links.map((l) => (
+            <DesktopLink key={l.label} {...l} />
           ))}
         </nav>
 
-        {/* Right: bell + user */}
-        <div className="flex shrink-0 items-center gap-4">
-          {user ? (
-            <>
-              {/* Notification bell */}
-              <button
-                id="seller-notif-btn"
-                className="relative flex items-center justify-center p-1 text-stone-300 transition hover:text-amber-300"
-                aria-label="Notifications"
-              >
-                <Icon name="notifications" className="text-xl" />
-                <span className="absolute right-[7px] top-[4px] size-2 rounded-full bg-amber-300 shadow-[0px_0px_0px_2px_rgba(19,19,19,1)]" />
-              </button>
-
-              <UserMenu isSeller={true} />
-            </>
-          ) : (
-            <GuestActions />
-          )}
+        {/* Right side */}
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
+          {loggedIn ? actions : guestActions}
         </div>
       </div>
+
+      {/* Mobile panel */}
+      {mobileOpen && (
+        <nav className="border-t border-white/5 bg-neutral-900/95 px-4 py-3 md:hidden">
+          <div className="flex flex-col gap-1">
+            {links.map((l) => (
+              <MobileLink key={l.label} {...l} onClick={close} />
+            ))}
+          </div>
+        </nav>
+      )}
     </header>
   )
 }
 
-// ─── Main export: picks the right navbar ─────────────────────────────────────
+// ─── Buyer / Seller ──────────────────────────────────────────────────────────
+
+function BuyerNavbar() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  return (
+    <Shell
+      links={BUYER_LINKS}
+      loggedIn={!!user}
+      guestActions={<GuestActions />}
+      actions={
+        <>
+          <BalanceChip />
+          <IconButton id="buyer-cart-btn" label="Shopping cart" icon="shopping_cart" onClick={() => navigate('/buyer/cart')} />
+          <IconButton id="buyer-notif-btn" label="Notifications" icon="notifications" badge={2} />
+          <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
+          <UserMenu isSeller={false} />
+        </>
+      }
+    />
+  )
+}
+
+function SellerNavbar() {
+  const { user } = useAuth()
+  return (
+    <Shell
+      links={SELLER_LINKS}
+      loggedIn={!!user}
+      guestActions={<GuestActions />}
+      actions={
+        <>
+          <IconButton id="seller-notif-btn" label="Notifications" icon="notifications" dot />
+          <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
+          <UserMenu isSeller />
+        </>
+      }
+    />
+  )
+}
+
+// ─── Main export ─────────────────────────────────────────────────────────────
 
 export function Navbar() {
   const { user, loading } = useAuth()
-
   if (loading) return null
 
-  const isSeller = user?.roles?.some(
-    (r) => r.toUpperCase() === 'SELLER',
-  )
-
+  const isSeller = user?.roles?.some((r) => r.toUpperCase() === 'SELLER')
   return isSeller ? <SellerNavbar /> : <BuyerNavbar />
 }
