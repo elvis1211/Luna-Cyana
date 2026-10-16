@@ -13,6 +13,7 @@ import { RoleGuard, RoleHomeRoute } from './components/layout/RoleHomeRoutes'
 import { BidHistoryPage } from './pages/BidHistoryPage'
 import { MyAuctionsPage } from './pages/MyAuctionsPage'
 import { SellerAuctionDetailPage } from './pages/SellerAuctionDetailPage'
+import { BuyerProfilePage } from './pages/BuyerProfilePage'
 
 export const router = createBrowserRouter([
   { path: '/', element: <RoleHomeRoute /> },
