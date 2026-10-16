@@ -30,8 +30,8 @@ export function LotArchiveModal({ item, onClose }: { item: LiveAuctionItem; onCl
   const { result, error } = state
   const row = (label: string, value: ReactNode) => (
     <div className="flex items-center justify-between border-b border-white/5 py-2.5 text-sm last:border-0">
-      <span className="text-stone-400">{label}</span>
-      <span className="font-semibold text-stone-100">{value}</span>
+      <span className="text-(--nx-text-subtle)">{label}</span>
+      <span className="font-medium text-(--nx-text)">{value}</span>
     </div>
   )
 
@@ -42,36 +42,36 @@ export function LotArchiveModal({ item, onClose }: { item: LiveAuctionItem; onCl
         aria-modal="true"
         aria-labelledby="lot-archive-title"
         onMouseDown={(e) => e.stopPropagation()}
-        className="w-full max-w-md overflow-hidden rounded-xl border border-white/10 bg-stone-900 shadow-2xl shadow-black/60"
+        className="w-full max-w-md overflow-hidden rounded-xl border border-(--nx-outline) bg-(--nx-surface) shadow-2xl shadow-black/60"
       >
         <div className="flex items-start justify-between gap-4 border-b border-white/5 px-5 py-4">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-400">
+            <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-(--nx-text-subtle)">
               Lot #{item.lot_number} • Archive
             </div>
-            <h2 id="lot-archive-title" className="mt-1 font-display text-xl leading-7 text-stone-100">
+            <h2 id="lot-archive-title" className="mt-1 font-display text-xl leading-7 text-(--nx-text)">
               {item.product_name}
             </h2>
           </div>
-          <button onClick={onClose} aria-label="Close" className="grid size-8 shrink-0 place-items-center rounded-full text-stone-400 transition hover:bg-white/5 hover:text-stone-100">
+          <button onClick={onClose} aria-label="Close" className="grid size-8 shrink-0 place-items-center rounded-full text-(--nx-text-subtle) transition hover:bg-white/5 hover:text-(--nx-text)">
             <Icon name="close" className="text-xl" />
           </button>
         </div>
 
         <div className="px-5 py-4">
           {error && <Alert>{error}</Alert>}
-          {!result && !error && <p className="py-8 text-center text-sm text-stone-400">Loading result…</p>}
+          {!result && !error && <p className="py-8 text-center text-sm text-(--nx-text-subtle)">Loading result…</p>}
           {result && (
             <>
-              <div className="mb-3 rounded-lg bg-neutral-950/70 px-4 py-3">
-                <div className="text-xs text-stone-400">Hammer price</div>
-                <div className="font-display text-3xl text-amber-400">{formatUsd(result.hammer_price)}</div>
+              <div className="mb-3 rounded-lg bg-(--nx-neutral)/70 px-4 py-3">
+                <div className="text-xs text-(--nx-text-subtle)">Hammer price</div>
+                <div className="font-display text-3xl tabular-nums text-(--nx-primary)">{formatUsd(result.hammer_price)}</div>
               </div>
               {row('Winning paddle', result.winner_alias)}
               {row('Total bids', result.total_bids)}
               {row(
                 'Reserve',
-                <span className={result.reserve_met ? 'text-emerald-400' : 'text-red-300'}>{result.reserve_met ? 'Met' : 'Not met'}</span>,
+                <span className={result.reserve_met ? 'text-emerald-400' : 'text-(--nx-error)'}>{result.reserve_met ? 'Met' : 'Not met'}</span>,
               )}
               {row('Concluded', formatAddedDate(result.ended_at))}
               {row('Settlement', result.settlement_status.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase()))}

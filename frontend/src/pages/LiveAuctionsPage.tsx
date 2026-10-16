@@ -13,6 +13,7 @@ import { LotArchiveModal } from '../components/live-auction/LotArchiveModal'
 import { liveAuctionService } from '../services/liveAuctionService'
 import { getErrorMessage } from '../services/apiError'
 import { useNow } from '../hooks/useNow'
+import '../styles/nexusTheme.css'
 import { CONDITIONS, PAGE_SIZES, PRICE_RANGES, SORTS, TABS, shortUsd, type PriceRangeKey } from '../utils/liveAuction'
 import type {
   AuctionSort,
@@ -28,7 +29,7 @@ import type {
 type View = 'grid' | 'list'
 
 const chipCls =
-  'flex items-center gap-1.5 rounded-full border border-white/5 bg-stone-800/70 py-1 pl-3 pr-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-200'
+  'flex items-center gap-1.5 rounded-full border border-white/5 bg-(--nx-surface-high)/70 py-1 pl-3 pr-2 text-[10px] font-medium uppercase tracking-[0.12em] text-(--nx-text)'
 
 export function LiveAuctionsPage() {
   const { user } = useAuth()
@@ -231,26 +232,26 @@ export function LiveAuctionsPage() {
   const to = Math.min(page * pageSize, total)
 
   return (
-    <div className="min-h-screen bg-neutral-900">
+    <div className="nx-theme min-h-screen bg-(--nx-bg)">
       <Navbar />
 
-      <main className="relative mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-10 sm:px-8 lg:px-16">
-        <div className="pointer-events-none absolute left-1/2 top-[-120px] h-80 w-[900px] max-w-full -translate-x-1/2 rounded-xl bg-linear-to-b from-amber-300/10 via-amber-300/5 to-amber-300/0 blur-3xl" />
+      <main className="nx-font relative mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-10 sm:px-8 lg:px-16">
+        <div className="pointer-events-none absolute left-1/2 top-[-120px] h-80 w-[900px] max-w-full -translate-x-1/2 rounded-xl bg-linear-to-b from-(--nx-secondary)/10 via-(--nx-secondary)/5 to-(--nx-secondary)/0 blur-3xl" />
 
         {/* ── Tiêu đề ── */}
         <section className="relative flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="flex flex-col gap-3">
-            <h1 className="font-display text-4xl font-normal text-stone-100 sm:text-5xl">Live Auctions</h1>
-            <p className="max-w-xl font-display text-sm leading-6 text-stone-400">
+            <h1 className="font-display text-4xl text-(--nx-text) sm:text-5xl">Live Auctions</h1>
+            <p className="max-w-xl text-[15px] leading-6 text-(--nx-text-muted)">
               Bid on rare masterworks, grand complications, and museum-grade artifacts from verified private estates
               and institutional consignors.
             </p>
           </div>
-          <div className="flex w-fit items-center gap-2 rounded-full border border-white/5 bg-stone-900/80 px-4 py-2 font-display text-xs text-stone-300">
+          <div className="flex w-fit items-center gap-2 rounded-full border border-white/5 bg-(--nx-surface)/80 px-4 py-2 text-xs text-(--nx-text-muted)">
             <span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400/60" />
             Consignor Escrow: Guaranteed
-            <span className="text-stone-600">|</span>
-            <span className="font-semibold text-amber-400">USD ($)</span>
+            <span className="text-(--nx-text-faint)">|</span>
+            <span className="font-medium text-(--nx-primary)">USD ($)</span>
           </div>
         </section>
 
@@ -261,18 +262,18 @@ export function LiveAuctionsPage() {
               const active = tab === t.key
               const n = counts?.[t.count]
               const badge = active
-                ? 'bg-yellow-950/15 text-yellow-950/70'
+                ? 'bg-(--nx-on-primary)/15 text-(--nx-on-primary)/70'
                 : t.key === 'ENDING_SOON'
-                  ? 'bg-red-500/15 text-red-300'
-                  : 'bg-white/5 text-stone-400'
+                  ? 'bg-(--nx-error)/15 text-(--nx-error)'
+                  : 'bg-white/5 text-(--nx-text-subtle)'
               return (
                 <button
                   key={t.key}
                   role="tab"
                   aria-selected={active}
                   onClick={() => selectTab(t.key)}
-                  className={`flex h-9 items-center gap-2 rounded-full px-4 font-display text-sm font-semibold transition ${
-                    active ? 'bg-amber-400 text-yellow-950 shadow-md shadow-amber-400/10' : 'bg-stone-800/70 text-stone-200 hover:bg-stone-800'
+                  className={`flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition ${
+                    active ? 'bg-(--nx-primary) text-(--nx-on-primary) shadow-md shadow-(--nx-primary)/10' : 'bg-(--nx-surface-high)/70 text-(--nx-text) hover:bg-(--nx-surface-high)'
                   }`}
                 >
                   {t.label}
@@ -284,8 +285,8 @@ export function LiveAuctionsPage() {
           <button
             onClick={() => setSimulateEmpty((v) => !v)}
             aria-pressed={simulateEmpty}
-            className={`flex h-9 items-center gap-2 rounded-full border px-4 font-display text-xs transition ${
-              simulateEmpty ? 'border-amber-400/40 bg-amber-400/10 text-amber-300' : 'border-white/5 bg-stone-800/70 text-stone-300 hover:text-stone-100'
+            className={`flex h-9 items-center gap-2 rounded-full border px-4 text-xs transition ${
+              simulateEmpty ? 'border-(--nx-primary)/40 bg-(--nx-primary)/10 text-(--nx-secondary)' : 'border-white/5 bg-(--nx-surface-high)/70 text-(--nx-text-muted) hover:text-(--nx-text)'
             }`}
           >
             <Icon name="tune" className="text-base" />
@@ -294,16 +295,16 @@ export function LiveAuctionsPage() {
         </section>
 
         {/* ── Thanh tìm kiếm & lọc ── */}
-        <section className="relative flex flex-col gap-3 rounded-xl border border-white/5 bg-stone-900/80 p-3">
+        <section className="relative flex flex-col gap-3 rounded-xl border border-white/5 bg-(--nx-surface)/80 p-3">
           <label className="relative block">
             <span className="sr-only">Search auctions</span>
-            <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl text-stone-400" />
+            <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl text-(--nx-text-subtle)" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search auctions by maker, period, provenance..."
-              className="h-11 w-full rounded-lg border border-white/5 bg-neutral-950/70 pl-12 pr-4 font-display text-sm text-stone-100 outline-none transition placeholder:text-stone-500 [color-scheme:dark] focus:border-amber-400/60"
+              className="h-11 w-full rounded-lg border border-white/5 bg-(--nx-neutral)/70 pl-12 pr-4 text-sm text-(--nx-text) outline-none transition placeholder:text-(--nx-text-faint) [color-scheme:dark] focus:border-(--nx-primary)/60"
             />
           </label>
 
@@ -339,20 +340,20 @@ export function LiveAuctionsPage() {
             <button
               onClick={() => setShowFilters((v) => !v)}
               aria-expanded={showFilters}
-              className={`flex h-11 items-center gap-2 rounded-lg border px-4 font-display text-sm font-semibold transition ${
-                showFilters ? 'border-amber-400/50 bg-amber-400/10 text-amber-300' : 'border-white/5 bg-neutral-950/70 text-stone-100 hover:border-white/10'
+              className={`flex h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition ${
+                showFilters ? 'border-(--nx-primary)/50 bg-(--nx-primary)/10 text-(--nx-secondary)' : 'border-white/5 bg-(--nx-neutral)/70 text-(--nx-text) hover:border-(--nx-outline)'
               }`}
             >
               <Icon name="tune" className="text-lg" /> Filters
             </button>
-            <div className="flex h-11 items-center gap-0.5 rounded-lg border border-white/5 bg-neutral-950/70 p-1" role="group" aria-label="Layout">
+            <div className="flex h-11 items-center gap-0.5 rounded-lg border border-white/5 bg-(--nx-neutral)/70 p-1" role="group" aria-label="Layout">
               {(['grid', 'list'] as const).map((v) => (
                 <button
                   key={v}
                   onClick={() => setView(v)}
                   aria-pressed={view === v}
                   aria-label={v === 'grid' ? 'Grid view' : 'List view'}
-                  className={`grid size-8 place-items-center rounded-md transition ${view === v ? 'bg-amber-400/15 text-amber-400' : 'text-stone-400 hover:text-stone-100'}`}
+                  className={`grid size-8 place-items-center rounded-md transition ${view === v ? 'bg-(--nx-primary)/15 text-(--nx-primary)' : 'text-(--nx-text-subtle) hover:text-(--nx-text)'}`}
                 >
                   <Icon name={v === 'grid' ? 'grid_view' : 'view_list'} className="text-lg" />
                 </button>
@@ -364,7 +365,7 @@ export function LiveAuctionsPage() {
             <div className="flex flex-wrap items-end gap-3 border-t border-white/5 pt-3">
               {(['min', 'max'] as const).map((k) => (
                 <label key={k} className="flex min-w-[160px] flex-1 flex-col gap-1.5 sm:flex-none">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-400">{k === 'min' ? 'Min price (USD)' : 'Max price (USD)'}</span>
+                  <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-(--nx-text-subtle)">{k === 'min' ? 'Min price (USD)' : 'Max price (USD)'}</span>
                   <input
                     type="number"
                     min={0}
@@ -373,11 +374,11 @@ export function LiveAuctionsPage() {
                     onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))}
                     onKeyDown={(e) => e.key === 'Enter' && applyCustomPrice()}
                     placeholder={k === 'min' ? '50,000' : 'No limit'}
-                    className="h-10 rounded-lg border border-white/5 bg-neutral-950/70 px-3 text-sm text-stone-100 outline-none [color-scheme:dark] placeholder:text-stone-600 focus:border-amber-400/60"
+                    className="h-10 rounded-lg border border-white/5 bg-(--nx-neutral)/70 px-3 text-sm text-(--nx-text) outline-none [color-scheme:dark] placeholder:text-(--nx-text-faint) focus:border-(--nx-primary)/60"
                   />
                 </label>
               ))}
-              <button onClick={applyCustomPrice} className="h-10 rounded-lg bg-amber-400 px-5 text-sm font-semibold text-yellow-950 transition hover:bg-amber-300">
+              <button onClick={applyCustomPrice} className="h-10 rounded-lg bg-(--nx-primary) px-5 text-sm font-medium text-(--nx-on-primary) transition hover:bg-(--nx-secondary)">
                 Apply
               </button>
               <button
@@ -385,7 +386,7 @@ export function LiveAuctionsPage() {
                   setDraft({ min: '', max: '' })
                   setShowFilters(false)
                 }}
-                className="h-10 rounded-lg px-4 text-sm text-stone-400 transition hover:text-stone-100"
+                className="h-10 rounded-lg px-4 text-sm text-(--nx-text-subtle) transition hover:text-(--nx-text)"
               >
                 Cancel
               </button>
@@ -396,25 +397,25 @@ export function LiveAuctionsPage() {
         {/* ── Bộ lọc đang áp dụng ── */}
         <section className="relative flex flex-wrap items-center justify-between gap-3 px-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-display text-xs uppercase tracking-[0.14em] text-stone-400">Active filters:</span>
-            {chips.length === 0 && <span className="font-display text-xs text-stone-500">None</span>}
+            <span className="text-xs uppercase tracking-[0.12em] text-(--nx-text-subtle)">Active filters:</span>
+            {chips.length === 0 && <span className="text-xs text-(--nx-text-faint)">None</span>}
             {chips.map((c) => (
               <span key={c.key} className={chipCls}>
                 {c.label}
-                <button onClick={c.onRemove} aria-label={`Remove ${c.label}`} className="grid size-4 place-items-center rounded-full text-stone-400 transition hover:text-amber-400">
+                <button onClick={c.onRemove} aria-label={`Remove ${c.label}`} className="grid size-4 place-items-center rounded-full text-(--nx-text-subtle) transition hover:text-(--nx-primary)">
                   <Icon name="close" className="text-sm" />
                 </button>
               </span>
             ))}
             {chips.length > 0 && (
-              <button onClick={resetAll} className="font-display text-xs text-amber-400 transition hover:text-amber-300 hover:underline">
+              <button onClick={resetAll} className="text-xs text-(--nx-primary) transition hover:text-(--nx-secondary) hover:underline">
                 Reset all
               </button>
             )}
           </div>
-          <span className="font-display text-xs text-stone-400">
-            Displaying <b className="text-stone-100">{simulateEmpty ? 0 : items.length}</b> of{' '}
-            <b className="text-stone-100">{simulateEmpty ? 0 : total}</b> curated lots
+          <span className="text-xs text-(--nx-text-subtle)">
+            Displaying <b className="text-(--nx-text)">{simulateEmpty ? 0 : items.length}</b> of{' '}
+            <b className="text-(--nx-text)">{simulateEmpty ? 0 : total}</b> curated lots
           </span>
         </section>
 
@@ -451,9 +452,9 @@ export function LiveAuctionsPage() {
 
         {/* ── Phân trang ── */}
         {!showEmpty && total > 0 && (
-          <section className="flex flex-col items-center justify-between gap-4 rounded-xl border border-white/5 bg-stone-900/80 px-5 py-4 md:flex-row">
-            <span className="font-display text-xs text-stone-400">
-              Showing <b className="text-stone-100">{from}–{to}</b> of <b className="text-stone-100">{total}</b> auctions • Page {page} of {totalPages}
+          <section className="flex flex-col items-center justify-between gap-4 rounded-xl border border-white/5 bg-(--nx-surface)/80 px-5 py-4 md:flex-row">
+            <span className="text-xs text-(--nx-text-subtle)">
+              Showing <b className="text-(--nx-text)">{from}–{to}</b> of <b className="text-(--nx-text)">{total}</b> auctions • Page {page} of {totalPages}
             </span>
             <Pagination
               page={page}
@@ -463,7 +464,7 @@ export function LiveAuctionsPage() {
                 window.scrollTo({ top: 0, behavior: 'smooth' })
               }}
             />
-            <div className="flex items-center gap-3 font-display text-xs text-stone-400">
+            <div className="flex items-center gap-3 text-xs text-(--nx-text-subtle)">
               Items per page:
               <FilterSelect
                 label="Items per page"
@@ -480,8 +481,8 @@ export function LiveAuctionsPage() {
         )}
 
         {res && !simulateEmpty && (
-          <p className="flex items-center justify-center gap-2 font-display text-[11px] text-stone-500">
-            <Icon name="verified" className="text-sm text-amber-400/80" />
+          <p className="flex items-center justify-center gap-2 text-[11px] text-(--nx-text-faint)">
+            <Icon name="verified" className="text-sm text-(--nx-primary)/80" />
             All bids are binding and settled in USD through verified escrow.
           </p>
         )}
@@ -489,10 +490,10 @@ export function LiveAuctionsPage() {
 
       <Footer />
 
-      {archive && <LotArchiveModal item={archive} onClose={() => setArchive(null)} />}
+      {archive && <div className="nx-font"><LotArchiveModal item={archive} onClose={() => setArchive(null)} /></div>}
 
       {notice && (
-        <div role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-white/10 bg-stone-900/95 px-5 py-2.5 text-sm text-stone-100 shadow-2xl shadow-black/60 backdrop-blur">
+        <div role="status" className="nx-font fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-(--nx-outline) bg-(--nx-surface)/95 px-5 py-2.5 text-sm text-(--nx-text) shadow-2xl shadow-black/60 backdrop-blur">
           {notice}
         </div>
       )}
