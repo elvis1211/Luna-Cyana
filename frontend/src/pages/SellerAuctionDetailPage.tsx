@@ -303,21 +303,6 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
         </div>
       </section>
 
-      <section className="mt-7 flex flex-col gap-6 rounded-xl border border-zinc-800 bg-[#1C1B1B] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-        <div className="flex items-start gap-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#F2CA50]/10 text-[#F2CA50]"><Icon name="shield" className="text-2xl" /></span>
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F2CA50]">Seller protection</p>
-            <h2 className="mt-1 font-display text-xl text-stone-100">Auction security &amp; settlement</h2>
-            <p className="mt-2 max-w-2xl text-xs leading-5 text-stone-400">Escrow and settlement terms are governed by the seller agreement associated with this auction.</p>
-          </div>
-        </div>
-        <div className="flex shrink-0 gap-6 border-t border-white/10 pt-4 text-center sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-          <div><p className="font-display text-xl text-[#F2CA50]">{auction.settlement_status ?? '—'}</p><p className="mt-1 text-[9px] uppercase tracking-widest text-stone-500">Settlement</p></div>
-          <div><p className="font-display text-xl text-stone-300">{auction.bidder_count}</p><p className="mt-1 text-[9px] uppercase tracking-widest text-stone-500">Bidders</p></div>
-        </div>
-      </section>
-
       {zoomOpen && images[selectedImage] && (
         <div role="dialog" aria-modal="true" aria-label="Auction image viewer" tabIndex={-1} onClick={() => setZoomOpen(false)} className="fixed inset-0 z-50 grid place-items-center bg-black/95 p-4 sm:p-8">
           <button type="button" autoFocus aria-label="Close image viewer" onClick={() => setZoomOpen(false)} className="absolute right-4 top-4 grid size-11 place-items-center rounded-full border border-white/15 bg-[#1C1B1B] text-stone-200 transition hover:border-[#F2CA50] hover:text-[#F2CA50]">
