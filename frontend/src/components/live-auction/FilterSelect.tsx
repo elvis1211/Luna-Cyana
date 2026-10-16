@@ -20,7 +20,7 @@ export function FilterSelect<T extends string>({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
-        className="h-11 w-full cursor-pointer appearance-none rounded-lg border border-white/5 bg-neutral-950/70 pl-4 pr-10 font-display text-sm font-semibold text-stone-100 outline-none transition [color-scheme:dark] hover:border-white/10 focus:border-amber-400/60"
+        className="h-11 w-full cursor-pointer appearance-none rounded-lg border border-white/5 bg-(--nx-neutral)/70 pl-4 pr-10 text-sm font-medium text-(--nx-text) outline-none transition [color-scheme:dark] hover:border-(--nx-outline) focus:border-(--nx-primary)/60"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -28,7 +28,7 @@ export function FilterSelect<T extends string>({
           </option>
         ))}
       </select>
-      <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-stone-400" />
+      <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-(--nx-text-subtle)" />
     </label>
   )
 }
