@@ -1,13 +1,13 @@
 import { CART_IMAGES } from '../utils/cartImages'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Navbar } from '../components/layout/Navbar'
 import { Footer } from '../components/layout/Footer'
 import { Icon } from '../components/common/Icon'
 import { CartItemRow } from '../components/cart/CartItemRow'
 import { cartService, initializeCartVisit } from '../services/cartService'
-import { USE_MOCK } from '../services/config'
-import { ApiError, getErrorMessage } from '../services/apiError'
+import { startCheckout } from '../services/paymentService'
+import { getErrorMessage } from '../services/apiError'
 import type { Cart, Voucher } from '../types/cart'
 import { cartClass } from '../utils/cartStyles'
 
@@ -28,7 +28,7 @@ export function CartPage() {
   const [page, setPage] = useState(1)
   const [pageInput, setPageInput] = useState('1')
   const [details, setDetails] = useState(false)
-  const [review, setReview] = useState(false)
+  const navigate = useNavigate()
   const lock = useRef(false)
   const initialization = useRef<Promise<void> | null>(null)
   const load = useCallback(async () => {
@@ -54,16 +54,17 @@ export function CartPage() {
   }, [cart, load])
   async function act(action: () => Promise<unknown>, success = '') {
     if (lock.current) return
-    lock.current = true; setBusy(true); setError(''); setMessage(''); setReview(false)
+    lock.current = true; setBusy(true); setError(''); setMessage('')
     try { const result = await action(); await load(); setMessage(typeof result === 'string' ? result : success) }
     catch (e) { setError(getErrorMessage(e)) }
     finally { lock.current = false; setBusy(false) }
   }
   async function checkout() {
-    await act(async () => {
-      const result = await cartService.validate()
-      if (!result.is_valid) throw new ApiError(409, result.issues.map(i => i.message).join(' '))
-    }, USE_MOCK ? 'Demo validation passed. No payment has been taken and no order has been created.' : 'Cart validated. Checkout integration is not available yet.')
+    if (lock.current) return
+    lock.current = true; setBusy(true); setError('')
+    try { await startCheckout(); navigate('/buyer/payment') }
+    catch (e) { setError(getErrorMessage(e)) }
+    finally { lock.current = false; setBusy(false) }
   }
   const selectable = cart?.items ?? []
   const allSelected = selectable.length > 0 && selectable.every(i => i.is_selected)
@@ -84,16 +85,8 @@ export function CartPage() {
       <form onSubmit={e => { e.preventDefault(); void act(() => cartService.applyVoucher(code), 'Voucher applied.') }}><label className={cartClass('cart-code-label')} htmlFor="voucher-code">PROMOTIONAL / CUSTODIAL CODE <span>{vouchers.length} AVAILABLE</span></label><div className={cartClass('cart-code-input')}><input id="voucher-code" placeholder="Enter voucher code" value={code} onChange={e => setCode(e.target.value)} /><button disabled={busy || !code.trim() || !!cart.voucher}>APPLY</button></div></form>
       {cart.voucher && <div className={cartClass('cart-applied')}><span>Code applied: {cart.voucher.code}<strong>−{money(cart.voucher.discount_amount)}</strong></span><button disabled={busy} aria-label="Remove voucher" onClick={() => void act(cartService.removeVoucher)}>×</button></div>}
       <div className={cartClass('cart-voucher-heading')}><span>SELECT AVAILABLE VOUCHER:</span><button onClick={() => setDetails(!details)}>{details ? 'Hide details' : 'View details'}</button></div><div className={cartClass('cart-vouchers')}>{vouchers.map(v => <div className={cartClass(`cart-voucher ${v.is_applied ? 'applied' : ''}`)} key={v.code}><div><strong>{v.code}</strong><small>−{money(v.discount_value)}</small>{details && <p>{v.description}</p>}{!v.is_applicable && <p>{v.reason}</p>}</div><button disabled={busy || !v.is_applicable || v.is_applied || !!cart.voucher} onClick={() => void act(() => cartService.applyVoucher(v.code), 'Voucher applied.')}>{v.is_applied ? 'APPLIED' : 'APPLY'}</button></div>)}</div>
-      <div className={cartClass('cart-totals')}><div><span>Subtotal (Gross)</span><strong>{money(cart.summary.subtotal)}</strong></div><div className={cartClass('cart-discount')}><span>Discount (VIP Client Tier)</span><strong>−{money(cart.summary.discount_amount)}</strong></div><div><span>Estimated Tax / Duties (VAT 0% Freezone)</span><strong>{money(cart.summary.tax_amount)}</strong></div>{cart.summary.shipping_fee > 0 && <div><span>Shipping</span><strong>{money(cart.summary.shipping_fee)}</strong></div>}</div><div className={cartClass('cart-final')}><div><span>FINAL SETTLEMENT</span><h3>Total Payable</h3></div><strong>{money(cart.summary.total_amount)}</strong></div><button className={cartClass('cart-primary cart-checkout')} disabled={busy || !cart.selected_count} onClick={() => setReview(true)}><Icon name="lock" />PROCEED TO SECURE CHECKOUT</button>
-      {review && <div className={cartClass('cart-review')} role="region" aria-label="Review checkout"><p>Review {cart.selected_count} selected items at the displayed prices. {USE_MOCK ? 'This demo only validates your cart; it does not place an order or charge you.' : 'Validate availability before continuing.'}</p><button disabled={busy} onClick={() => void checkout()}>CONFIRM &amp; VALIDATE</button><button onClick={() => setReview(false)}>Cancel</button></div>}
+      <div className={cartClass('cart-totals')}><div><span>Subtotal (Gross)</span><strong>{money(cart.summary.subtotal)}</strong></div><div className={cartClass('cart-discount')}><span>Discount (VIP Client Tier)</span><strong>−{money(cart.summary.discount_amount)}</strong></div><div><span>Estimated Tax / Duties (VAT 0% Freezone)</span><strong>{money(cart.summary.tax_amount)}</strong></div>{cart.summary.shipping_fee > 0 && <div><span>Shipping</span><strong>{money(cart.summary.shipping_fee)}</strong></div>}</div><div className={cartClass('cart-final')}><div><span>FINAL SETTLEMENT</span><h3>Total Payable</h3></div><strong>{money(cart.summary.total_amount)}</strong></div><button className={cartClass('cart-primary cart-checkout')} disabled={busy || !cart.selected_count} onClick={() => void checkout()}><Icon name="lock" />PROCEED TO SECURE CHECKOUT</button>
       </aside></div>
     </>}
   </main><Footer /></div>
 }
-
-
-
-
-
-
-
