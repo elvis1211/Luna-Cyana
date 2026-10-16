@@ -6,9 +6,15 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    // Cookie HttpOnly cần cùng origin -> proxy /api sang backend (đổi port nếu BE chạy port khác)
+    port: 1000,        // Frontend chạy ở cổng 1000
+    strictPort: true,  // Cổng 1000 bận thì báo lỗi, không tự đổi cổng (tránh lệch CORS của backend)
+    // Chỉ dùng khi VITE_API_BASE_URL=/api/v1 (đi qua proxy, cùng origin). Backend chạy cổng 5000.
     proxy: {
-      '/api': { target: 'http://localhost:8080', changeOrigin: true },
+      '/api': { target: 'http://localhost:5000', changeOrigin: true },
     },
+  },
+  preview: {
+    port: 1000,        // npm run preview cũng dùng cổng 1000
+    strictPort: true,
   },
 })

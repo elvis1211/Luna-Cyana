@@ -5,14 +5,16 @@
 ```bash
 npm install
 cp .env.example .env     # chỉnh biến môi trường nếu cần
-npm run dev
+npm run dev              # frontend chạy tại http://localhost:1000
 ```
+
+Backend (Spring Boot) chạy ở cổng `5000`.
 
 ## Biến môi trường (`.env`)
 
 | Biến | Ý nghĩa | Mặc định |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | URL gốc của backend | `/api/v1` (proxy `/api` trong `vite.config.ts`) |
+| `VITE_API_BASE_URL` | URL gốc của backend | `http://localhost:5000/api/v1` (hoặc `/api/v1` để đi qua proxy trong `vite.config.ts`) |
 | `VITE_USE_MOCK_API` | `true` = dùng Mock API, `false` = gọi API thật | `false` |
 
 Không đặt secret trong `.env` của frontend: mọi biến `VITE_*` đều nằm trong bundle. Chỉ commit `.env.example`.
