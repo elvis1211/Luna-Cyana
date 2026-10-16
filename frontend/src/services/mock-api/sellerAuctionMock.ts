@@ -7,6 +7,7 @@ import type {
   SellerAuctionListResponse,
   SellerAuctionStatus,
   SellerAuctionSummary,
+  SellerAuctionUpsertPayload,
   SettlementStatus,
 } from '../../types/sellerAuction'
 import { MOCK_PRODUCT_IMAGE, MOCK_WATCH_GALLERY_IMAGES } from './mockAssets'
@@ -14,6 +15,7 @@ import { mockDelay } from './mockUtils'
 
 const H = 3_600_000
 const D = 24 * H
+let auctionOverrides: SellerAuction[] = []
 
 interface Seed {
   id: string
@@ -99,7 +101,7 @@ const SEEDS: Seed[] = [
 function mockAuctions(): SellerAuction[] {
   const now = Date.now()
   const iso = (t: number) => new Date(t).toISOString()
-  return SEEDS.map((s) => ({
+  const seeded = SEEDS.map((s) => ({
     auction_id: s.id,
     product_id: s.product,
     title: s.title,
@@ -120,11 +122,69 @@ function mockAuctions(): SellerAuction[] {
     estimate_low: s.est[0],
     estimate_high: s.est[1],
     starting_price: s.startingPrice ?? s.est[0],
+    bid_increment: Math.max(1, Math.round((s.startingPrice ?? s.est[0]) * 0.05)),
+    extended_bidding: true,
     bid_history: mockBidHistory(s, now),
     pre_registered: s.preReg ?? 0,
     hammer_price: s.hammer ?? null,
     settlement_status: s.settlement ?? null,
   }))
+  return [
+    ...seeded.map((auction) => auctionOverrides.find((override) => override.auction_id === auction.auction_id) ?? auction),
+    ...auctionOverrides.filter((override) => !seeded.some((auction) => auction.auction_id === override.auction_id)),
+  ]
+}
+
+function buildAuction(payload: SellerAuctionUpsertPayload, auctionId: string, status: 'DRAFT' | 'SCHEDULED'): SellerAuction {
+  const now = new Date().toISOString()
+  return {
+    auction_id: auctionId,
+    product_id: payload.product_id,
+    items: payload.items,
+    title: payload.title,
+    category: payload.category,
+    brand: payload.brand ?? null,
+    location: payload.location,
+    lot_count: payload.lot_count,
+    format: payload.format,
+    image_url: payload.image_url ?? MOCK_PRODUCT_IMAGE,
+    image_urls: payload.image_url ? [payload.image_url] : [MOCK_PRODUCT_IMAGE],
+    status,
+    start_time: payload.start_time,
+    end_time: payload.end_time,
+    created_at: now,
+    current_bid: null,
+    bid_count: 0,
+    bidder_count: 0,
+    estimate_low: payload.starting_price,
+    estimate_high: payload.reserve_price ?? payload.starting_price,
+    starting_price: payload.starting_price,
+    bid_increment: payload.bid_increment,
+    buy_now_price: payload.buy_now_price ?? null,
+    extended_bidding: payload.extended_bidding,
+    reserve_price: payload.reserve_price ?? null,
+    description: payload.description ?? '',
+    bid_history: [],
+    pre_registered: 0,
+    hammer_price: null,
+    settlement_status: null,
+  }
+}
+
+export async function createAuction(payload: SellerAuctionUpsertPayload, status: 'DRAFT' | 'SCHEDULED'): Promise<SellerAuction> {
+  await mockDelay()
+  const auction = buildAuction(payload, `AUC-${Date.now().toString().slice(-6)}`, status)
+  auctionOverrides = [...auctionOverrides, auction]
+  return auction
+}
+
+export async function updateAuction(auctionId: string, payload: SellerAuctionUpsertPayload, status: 'DRAFT' | 'SCHEDULED'): Promise<SellerAuction> {
+  await mockDelay()
+  const current = mockAuctions().find((auction) => auction.auction_id === auctionId)
+  if (!current) throw new Error('Auction not found')
+  const updated = { ...current, ...buildAuction(payload, auctionId, status), created_at: current.created_at }
+  auctionOverrides = [...auctionOverrides.filter((auction) => auction.auction_id !== auctionId), updated]
+  return updated
 }
 
 const isEnded = (a: SellerAuction) => a.status === 'ENDED' || a.status === 'CANCELLED'

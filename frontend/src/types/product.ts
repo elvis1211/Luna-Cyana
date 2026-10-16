@@ -11,6 +11,7 @@ export interface Product {
   status: ProductStatus
   /** Ảnh chính (tuỳ chọn — chưa có thì UI dùng nền gradient mặc định) */
   imageUrl?: string | null
+  stockQuantity?: number
   createdAt: string
 }
 

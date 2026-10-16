@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Alert } from '../components/common/Alert'
 import { Eyebrow } from '../components/common/Eyebrow'
 import { Icon } from '../components/common/Icon'
@@ -105,10 +106,10 @@ export function MyAuctionsPage() {
             </p>
           </div>
           <div className="flex gap-3">
-            <button className="flex items-center gap-2 rounded-xs bg-amber-300 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-yellow-950 shadow-md transition hover:bg-amber-200">
+            <Link to="/seller/auction/create" className="flex items-center gap-2 rounded-xs bg-amber-300 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-yellow-950 shadow-md transition hover:bg-amber-200">
               <Icon name="add" className="text-sm" />
               Create Auction
-            </button>
+            </Link>
           </div>
         </div>
 
