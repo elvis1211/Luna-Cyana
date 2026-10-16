@@ -30,3 +30,31 @@ export interface ProductListParams {
   page?: number
   size?: number
 }
+
+/** Một dòng của GET /product/my_products (màn My Inventory của Seller) */
+export interface MyProduct {
+  product_id: string
+  product_name: string
+  category_name: string
+  primary_image_url: string | null
+  status: ProductStatus
+  has_active_auction: boolean
+  created_at: string
+}
+
+export interface MyProductsParams {
+  keyword?: string
+  categoryId?: string
+  status?: ProductStatus
+  sortBy?: 'createdAt'
+  order?: 'asc' | 'desc'
+  page?: number
+  size?: number
+}
+
+export interface MyProductsResponse {
+  page: number
+  size: number
+  total: number
+  items: MyProduct[]
+}

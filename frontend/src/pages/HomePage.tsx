@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../state/authStore'
 import { Icon } from '../components/common/Icon'
 import { Eyebrow } from '../components/common/Eyebrow'
@@ -99,6 +99,28 @@ export function HomePage() {
       <Navbar />
       <div className="relative flex flex-col gap-10 overflow-hidden py-10">
         <div className="pointer-events-none absolute left-1/2 top-[-160px] h-96 w-[1000px] -translate-x-1/2 rounded-xl bg-linear-to-b from-amber-300/10 via-amber-300/5 to-amber-300/0 blur-3xl" />
+
+        {user && (
+          <div className="relative mx-auto flex w-full max-w-6xl items-center justify-between rounded-lg border border-white/5 bg-stone-900/60 px-6 py-3.5 backdrop-blur-sm sm:px-8">
+            <div className="flex items-center gap-3">
+              <span className="grid size-8 place-items-center rounded-full bg-amber-300/10 text-amber-300">
+                <Icon name="person" className="text-lg" />
+              </span>
+              <div>
+                <span className="text-xs text-stone-400">Signed in as </span>
+                <span className="text-xs font-semibold text-stone-200">{user.user_name}</span>
+                <span className="ml-2 hidden font-mono-code text-[11px] text-amber-300/80 sm:inline">({user.user_mail})</span>
+              </div>
+            </div>
+            <Link
+              to="/buyer/profile"
+              className="flex items-center gap-1.5 font-mono-code text-xs font-semibold uppercase tracking-wider text-amber-300 transition hover:text-amber-200 hover:underline"
+            >
+              <span>My Profile</span>
+              <Icon name="arrow_forward" className="text-sm" />
+            </Link>
+          </div>
+        )}
 
         {!data && !error && <p className="relative py-24 text-center text-sm text-stone-300">Loading auctions…</p>}
         {error && (

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../state/authStore'
 import { Logo } from '../common/Logo'
 import { Icon } from '../common/Icon'
@@ -16,7 +16,7 @@ const BUYER_LINKS: NavItem[] = [
 
 const SELLER_LINKS: NavItem[] = [
   { label: 'Home', to: '/seller/dashboard' },
-  { label: 'Inventory', to: '#consignments' },
+  { label: 'Inventory', to: '/seller/inventory' },
   { label: 'Auctions', to: '/seller/auctions' },
   { label: 'History', to: '#settlements' },
 ]
@@ -37,15 +37,13 @@ function DesktopLink({ label, to }: NavItem) {
     <Link
       to={to}
       aria-current={active ? 'page' : undefined}
-      className={`relative flex h-full items-center px-4 text-[13px] font-semibold uppercase tracking-[0.14em] transition-colors ${
-        active ? 'text-amber-300' : 'text-stone-400 hover:text-stone-100'
-      }`}
+      className={`relative flex h-full items-center px-4 text-[13px] font-semibold uppercase tracking-[0.14em] transition-colors ${active ? 'text-amber-300' : 'text-stone-400 hover:text-stone-100'
+        }`}
     >
       {label}
       <span
-        className={`absolute inset-x-4 -bottom-px h-0.5 origin-center rounded-full bg-amber-300 transition-transform duration-300 ${
-          active ? 'scale-x-100' : 'scale-x-0'
-        }`}
+        className={`absolute inset-x-4 -bottom-px h-0.5 origin-center rounded-full bg-amber-300 transition-transform duration-300 ${active ? 'scale-x-100' : 'scale-x-0'
+          }`}
       />
     </Link>
   )
@@ -58,9 +56,8 @@ function MobileLink({ label, to, onClick }: NavItem & { onClick: () => void }) {
     <Link
       to={to}
       onClick={onClick}
-      className={`flex items-center justify-between rounded-lg px-4 py-3 text-sm font-semibold uppercase tracking-[0.14em] transition ${
-        active ? 'bg-amber-300/10 text-amber-300' : 'text-stone-300 hover:bg-white/5'
-      }`}
+      className={`flex items-center justify-between rounded-lg px-4 py-3 text-sm font-semibold uppercase tracking-[0.14em] transition ${active ? 'bg-amber-300/10 text-amber-300' : 'text-stone-300 hover:bg-white/5'
+        }`}
     >
       {label}
       {active && <span className="size-1.5 rounded-full bg-amber-300" />}
@@ -76,16 +73,19 @@ function IconButton({
   icon,
   badge,
   dot,
+  onClick,
 }: {
   id: string
   label: string
   icon: string
   badge?: number
   dot?: boolean
+  onClick?: () => void
 }) {
   return (
     <button
       id={id}
+      onClick={onClick}
       aria-label={label}
       className="relative grid size-10 place-items-center rounded-full text-stone-300 transition hover:bg-white/5 hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300/60"
     >
@@ -168,9 +168,8 @@ function UserMenu({ isSeller }: { isSeller: boolean }) {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className={`flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 transition hover:bg-white/5 lg:pr-3 ${
-          open ? 'bg-white/5' : ''
-        }`}
+        className={`flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 transition hover:bg-white/5 lg:pr-3 ${open ? 'bg-white/5' : ''
+          }`}
       >
         <Avatar name={user.user_name} isSeller={isSeller} />
         <div className="hidden flex-col text-left leading-tight lg:flex">
@@ -201,6 +200,15 @@ function UserMenu({ isSeller }: { isSeller: boolean }) {
           </div>
 
           <div className="p-1.5">
+            <Link
+              to="/buyer/profile"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-stone-300 transition hover:bg-white/5 hover:text-amber-300"
+            >
+              <Icon name="person" className="text-lg" />
+              Profile
+            </Link>
             {isSeller && (
               <Link
                 to="/seller/dashboard"
@@ -308,6 +316,7 @@ function Shell({
 
 function BuyerNavbar() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   return (
     <Shell
       links={BUYER_LINKS}
@@ -316,7 +325,7 @@ function BuyerNavbar() {
       actions={
         <>
           <BalanceChip />
-          <IconButton id="buyer-cart-btn" label="Shopping cart" icon="shopping_cart" />
+          <IconButton id="buyer-cart-btn" label="Shopping cart" icon="shopping_cart" onClick={() => navigate('/buyer/cart')} />
           <IconButton id="buyer-notif-btn" label="Notifications" icon="notifications" badge={2} />
           <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
           <UserMenu isSeller={false} />
