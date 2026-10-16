@@ -10,7 +10,7 @@ interface NavItem { label: string; to: string }
 
 const BUYER_LINKS: NavItem[] = [
   { label: 'Home', to: '/buyer/home' },
-  { label: 'Auctions', to: '#sessions' },
+  { label: 'Auctions', to: '/buyer/auctions' },
   { label: 'History', to: '/buyer/history' },
 ]
 
