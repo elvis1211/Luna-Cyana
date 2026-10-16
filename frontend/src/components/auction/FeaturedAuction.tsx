@@ -2,6 +2,7 @@ import { formatVnd, pad2 } from '../../utils/format'
 import { labelCls, btnPrimary } from '../../utils/styles'
 import { useCountdown } from '../../hooks/useCountdown'
 import { Icon } from '../common/Icon'
+import { ProductImage } from '../common/ProductImage'
 import type { AuctionDetail } from '../../types/auction'
 import type { Product } from '../../types/product'
 
@@ -32,6 +33,7 @@ export function FeaturedAuction({
         <div className="relative grid gap-10 lg:grid-cols-2">
           <div className="relative flex min-h-80 flex-col justify-between overflow-hidden rounded-sm bg-stone-950">
             <div className="absolute inset-0 bg-linear-to-br from-zinc-100/90 via-zinc-300/40 to-stone-950" />
+            <ProductImage src={product?.imageUrl} alt={product?.productName} />
             <div className="relative flex items-center justify-between gap-2 p-4">
               <span className="flex items-center gap-1 rounded-xs bg-stone-950/90 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-red-300 backdrop-blur-sm">
                 <span className="size-2 rounded-full bg-red-300" />

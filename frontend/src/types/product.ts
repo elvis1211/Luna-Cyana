@@ -9,6 +9,8 @@ export interface Product {
   price: number
   currency: string
   status: ProductStatus
+  /** Ảnh chính (tuỳ chọn — chưa có thì UI dùng nền gradient mặc định) */
+  imageUrl?: string | null
   createdAt: string
 }
 
