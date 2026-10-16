@@ -130,14 +130,15 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
           <p className="mt-3 text-sm text-stone-400">{auction.category} <span className="px-1.5 text-stone-600">•</span> {auction.location} <span className="px-1.5 text-stone-600">•</span> {auction.format.replaceAll('_', ' ')}</p>
         </div>
         <div className="flex w-full flex-wrap gap-3 sm:w-auto">
-          <button
-            type="button"
-            disabled={!canManage}
-            title={canManage ? 'Configure this auction' : 'Configuration is locked after the auction starts'}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-[#F2CA50]/50 bg-[#F2CA50] px-4 text-xs font-semibold uppercase tracking-wider text-neutral-950 transition-colors hover:bg-amber-200 disabled:cursor-not-allowed disabled:border-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:hover:bg-zinc-800 sm:flex-none"
-          >
-            <Icon name="tune" className="text-base" /> Configure Auction
-          </button>
+          {canManage ? (
+            <Link to={`/seller/auction/${encodeURIComponent(auction.auction_id)}/edit`} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-[#F2CA50]/50 bg-[#F2CA50] px-4 text-xs font-semibold uppercase tracking-wider text-neutral-950 transition-colors hover:bg-amber-200 sm:flex-none">
+              <Icon name="tune" className="text-base" /> Edit Auction
+            </Link>
+          ) : (
+            <button type="button" disabled title="Configuration is locked after the auction starts" className="inline-flex min-h-11 flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-md border border-zinc-700 bg-zinc-800 px-4 text-xs font-semibold uppercase tracking-wider text-zinc-500 sm:flex-none">
+              <Icon name="tune" className="text-base" /> Edit Auction
+            </button>
+          )}
           <button
             type="button"
             disabled={!canManage}

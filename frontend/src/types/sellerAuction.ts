@@ -12,6 +12,31 @@ export interface SellerAuctionBidRecord {
   audit_status: string
 }
 
+export interface SellerAuctionUpsertPayload {
+  items: { product_id: string; quantity: number }[]
+  product_id: string
+  title: string
+  category: string
+  brand?: string | null
+  location: string
+  lot_count: number
+  format: SellerAuctionFormat
+  image_url?: string | null
+  starting_price: number
+  bid_increment: number
+  start_time: string
+  end_time: string
+  buy_now_price?: number | null
+  extended_bidding: boolean
+  reserve_price?: number | null
+  description?: string
+}
+
+export interface SellerAuctionItem {
+  product_id: string
+  quantity: number
+}
+
 /** Status filters shown on the seller auction list. */
 export type SellerAuctionTab = 'ALL' | 'LIVE' | 'UPCOMING' | 'DRAFT' | 'ENDED' | 'CANCELLED'
 export type SellerAuctionSort = 'UPCOMING_TIME' | 'ADDED_TIME'
@@ -25,6 +50,7 @@ export interface SellerAuction {
   brand?: string | null
   location: string
   lot_count: number
+  items?: SellerAuctionItem[]
   format: SellerAuctionFormat
   image_url: string | null
   image_urls?: string[]
@@ -39,6 +65,11 @@ export interface SellerAuction {
   estimate_low: number
   estimate_high: number
   starting_price?: number | null
+  bid_increment?: number | null
+  buy_now_price?: number | null
+  extended_bidding?: boolean
+  reserve_price?: number | null
+  description?: string
   bid_history?: SellerAuctionBidRecord[]
   /** Số người đã đăng ký trước (SCHEDULED) */
   pre_registered: number

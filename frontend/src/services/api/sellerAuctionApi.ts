@@ -4,6 +4,8 @@ import type {
   SellerAuctionListParams,
   SellerAuctionListResponse,
   SellerAuctionSummary,
+  SellerAuction,
+  SellerAuctionUpsertPayload,
 } from '../../types/sellerAuction'
 import { request, toQuery } from './httpClient'
 
@@ -13,3 +15,9 @@ export const myAuctions = (params?: SellerAuctionListParams) =>
 
 /** GET /auction/my_auction_summary */
 export const mySummary = () => request<SellerAuctionSummary>('GET', '/auction/my_auction_summary')
+
+export const createAuction = (payload: SellerAuctionUpsertPayload, status: 'DRAFT' | 'SCHEDULED') =>
+  request<SellerAuction>('POST', '/auction/create_auction', { ...payload, status })
+
+export const updateAuction = (auctionId: string, payload: SellerAuctionUpsertPayload, status: 'DRAFT' | 'SCHEDULED') =>
+  request<SellerAuction>('PUT', `/auction/update_auction/${encodeURIComponent(auctionId)}`, { ...payload, status })
