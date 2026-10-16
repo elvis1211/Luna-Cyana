@@ -1,0 +1,14 @@
+# ===== Cấu hình chung (mọi môi trường) =====
+server:
+  port: 5000                       # Backend chạy ở cổng 5000
+
+spring:
+  application:
+    name: backend
+  profiles:
+    active: dev                    # Mặc định dùng application-dev.yml
+
+# CORS: các origin của frontend được phép gọi API (frontend chạy cổng 1000)
+app:
+  cors:
+    allowed-origins: http://localhost:1000,http://127.0.0.1:1000
