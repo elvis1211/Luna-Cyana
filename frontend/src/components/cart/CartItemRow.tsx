@@ -3,8 +3,8 @@ import { Icon } from '../common/Icon'
 import { useCountdown } from '../../hooks/useCountdown'
 import type { CartItem } from '../../types/cart'
 
-export function CartItemRow({ item, busy, onSelect, onRemove, onNotify }: {
-  item: CartItem; busy: boolean; onSelect: () => void; onRemove: () => void; onNotify: () => void
+export function CartItemRow({ item, busy, onSelect, onNotify }: {
+  item: CartItem; busy: boolean; onSelect: () => void; onNotify: () => void
 }) {
   const time = useCountdown(item.deadline?.expires_at)
   const unavailable = item.item_status !== 'AVAILABLE' || time?.done
@@ -21,7 +21,7 @@ export function CartItemRow({ item, busy, onSelect, onRemove, onNotify }: {
         <div className={cartClass('cart-item-controls')}><span className={cartClass('cart-lot')}>{unavailable ? 'DEPLETED / EXPIRED' : `LOT ${item.lot_number}`}</span>
         </div>
       </div>
-      <div className={cartClass('cart-line-total')}><button className={cartClass('cart-icon-button')} aria-label={`Remove ${item.product_name}`} disabled={busy} onClick={onRemove}><Icon name="delete" /></button><strong>{money(item.line_total)}</strong><span className={cartClass('cart-mono cart-muted')}>SUBTOTAL</span></div>
+      <div className={cartClass('cart-line-total')}><strong>{money(item.line_total)}</strong><span className={cartClass('cart-mono cart-muted')}>SUBTOTAL</span></div>
     </div>
     <div className={cartClass(`cart-deadline ${unavailable ? 'expired' : ''}`)}>
       <span><Icon name="schedule" /> {item.deadline?.type === 'ESCROW_DEPOSIT_LOCK' ? 'Escrow Deposit Lock Deadline:' : 'Payment Clearance Deadline:'} <strong>{time && !time.done ? `${String(time.h).padStart(2, '0')}h : ${String(time.m).padStart(2, '0')}m : ${String(time.s).padStart(2, '0')}s remaining` : '00:00:00 — Session Expired'}</strong></span>
@@ -29,6 +29,7 @@ export function CartItemRow({ item, busy, onSelect, onRemove, onNotify }: {
     </div>
   </article>
 }
+
 
 
 
