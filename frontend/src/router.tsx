@@ -11,7 +11,8 @@ import { VerifyOtpPage } from './pages/VerifyOtpPage'
 import { SellerDashboardPage } from './pages/SellerDashboardPage'
 import { RoleGuard, RoleHomeRoute } from './components/layout/RoleHomeRoutes'
 import { BidHistoryPage } from './pages/BidHistoryPage'
-import { BuyerProfilePage } from './pages/BuyerProfilePage'
+import { MyAuctionsPage } from './pages/MyAuctionsPage'
+import { SellerAuctionDetailPage } from './pages/SellerAuctionDetailPage'
 
 export const router = createBrowserRouter([
   { path: '/', element: <RoleHomeRoute /> },
@@ -47,6 +48,14 @@ export const router = createBrowserRouter([
   {
     path: '/seller/dashboard',
     element: <RoleGuard role="SELLER"><SellerDashboardPage /></RoleGuard>,
+  },
+  {
+    path: '/seller/auctions',
+    element: <RoleGuard role="SELLER"><MyAuctionsPage /></RoleGuard>,
+  },
+  {
+    path: '/seller/auction/:auctionId',
+    element: <RoleGuard role="SELLER"><SellerAuctionDetailPage /></RoleGuard>,
   },
   { path: '*', element: <NotFoundPage /> },
 ])

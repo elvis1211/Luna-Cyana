@@ -1,0 +1,279 @@
+import { useEffect, useRef, useState } from 'react'
+import { Alert } from '../components/common/Alert'
+import { Eyebrow } from '../components/common/Eyebrow'
+import { Icon } from '../components/common/Icon'
+import { Pagination } from '../components/common/Pagination'
+import { SellerAuctionRow } from '../components/seller/SellerAuctionRow'
+import { Navbar } from '../components/layout/Navbar'
+import { Footer } from '../components/layout/Footer'
+import { sellerAuctionService } from '../services/sellerAuctionService'
+import { getErrorMessage } from '../services/apiError'
+import { daysUntilLabel } from '../utils/auctionTime'
+import type {
+  SellerAuctionListResponse,
+  SellerAuctionSort,
+  SellerAuctionSummary,
+  SellerAuctionTab,
+} from '../types/sellerAuction'
+
+const PAGE_SIZE = 4
+
+type Result = { key: string; data?: SellerAuctionListResponse; error?: string }
+
+const TABS: { key: SellerAuctionTab; label: string; count: (s: SellerAuctionSummary) => number }[] = [
+  { key: 'ALL', label: 'All', count: (s) => s.total },
+  { key: 'LIVE', label: 'Live', count: (s) => s.live },
+  { key: 'UPCOMING', label: 'Upcoming', count: (s) => s.upcoming },
+  { key: 'DRAFT', label: 'Draft', count: (s) => s.draft },
+  { key: 'ENDED', label: 'Ended', count: (s) => s.ended },
+  { key: 'CANCELLED', label: 'Cancelled', count: (s) => s.cancelled ?? 0 },
+]
+
+const SORTS: { key: SellerAuctionSort; label: string }[] = [
+  { key: 'UPCOMING_TIME', label: 'Upcoming time' },
+  { key: 'ADDED_TIME', label: 'Added time' },
+]
+
+export function MyAuctionsPage() {
+  const listRef = useRef<HTMLElement>(null)
+  const [tab, setTab] = useState<SellerAuctionTab>('ALL')
+  const [sort, setSort] = useState<SellerAuctionSort>('UPCOMING_TIME')
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const [result, setResult] = useState<Result | null>(null)
+  const [summary, setSummary] = useState<SellerAuctionSummary | null>(null)
+
+  // Số liệu thống kê + số đếm trên tab — tải 1 lần
+  useEffect(() => {
+    let alive = true
+    sellerAuctionService
+      .mySummary()
+      .then((s) => alive && setSummary(s))
+      .catch(() => {
+        /* thẻ thống kê hiển thị "–", lỗi chính đã có ở danh sách */
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  // Danh sách — tải lại khi đổi tab / sắp xếp / trang
+  const key = `${tab}|${sort}|${page}|${search}`
+  useEffect(() => {
+    let alive = true
+    sellerAuctionService
+      .myAuctions({ tab, sort, page, size: PAGE_SIZE, search })
+      .then((data) => alive && setResult({ key, data }))
+      .catch((err) => alive && setResult({ key, error: getErrorMessage(err) }))
+    return () => {
+      alive = false
+    }
+  }, [key, tab, sort, page, search])
+
+  const loading = !result || result.key !== key
+  const auctions = result?.data?.data ?? []
+  const pagination = result?.data?.pagination
+  const totalPages = pagination?.total_pages ?? 1
+
+  const changeTab = (t: SellerAuctionTab) => {
+    setTab(t)
+    setPage(1)
+  }
+  const changeSort = (s: SellerAuctionSort) => {
+    setSort(s)
+    setPage(1)
+  }
+  const goPage = (p: number) => {
+    setPage(p)
+    listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const dash = '–'
+
+  return (
+    <div className="min-h-screen bg-neutral-900">
+      <Navbar />
+
+      <main className="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-8 lg:px-16">
+        {/* Tiêu đề */}
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div className="flex flex-col gap-1">
+            <Eyebrow>AUCTIONEER CONSOLE</Eyebrow>
+            <h1 className="font-display text-4xl font-normal leading-tight text-stone-200 sm:text-5xl">My Auctions</h1>
+            <p className="mt-1 max-w-xl text-sm leading-relaxed text-stone-400">
+              Track and manage every auction you run — live bidding, values and schedules in one place.
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <button className="flex items-center gap-2 rounded-xs bg-amber-300 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-yellow-950 shadow-md transition hover:bg-amber-200">
+              <Icon name="add" className="text-sm" />
+              Create Auction
+            </button>
+          </div>
+        </div>
+
+        {/* Thống kê */}
+        <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {/* Total */}
+          <article className="relative overflow-hidden rounded-xl border border-zinc-800/60 bg-[#1C1B1B] p-6">
+            <div className="relative flex items-start justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Total Auctions</p>
+                <p className="mt-3 font-display text-5xl font-medium text-stone-100">{summary?.total ?? dash}</p>
+              </div>
+              <span className="grid size-11 place-items-center rounded-xl border border-zinc-800/60 bg-white/5 text-[#F2CA50]">
+                <Icon name="bar_chart" className="text-xl" />
+              </span>
+            </div>
+            <div className="relative mt-5 flex items-center gap-2 text-xs">
+              <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 font-semibold text-emerald-400">
+                ▲ {summary?.new_this_month ?? dash} new
+              </span>
+              <span className="text-stone-500">added this month</span>
+            </div>
+          </article>
+
+          {/* Live now */}
+          <article className="relative overflow-hidden rounded-xl border border-zinc-800/60 bg-[#1C1B1B] p-6">
+            <div className="relative flex items-start justify-between">
+              <div>
+                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-stone-400">
+                  Live Now
+                  <span className="relative flex size-2">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-500 opacity-75" />
+                    <span className="relative inline-flex size-2 rounded-full bg-red-500" />
+                  </span>
+                </p>
+                <p className="mt-3 font-display text-5xl font-medium text-stone-100">{summary?.live ?? dash}</p>
+                <p className="mt-2 text-xs text-stone-500">auctions accepting bids</p>
+              </div>
+              <span className="grid size-11 place-items-center rounded-xl border border-zinc-800/60 bg-white/5 text-[#F2CA50]">
+                <Icon name="schedule" className="text-xl" />
+              </span>
+            </div>
+          </article>
+
+          {/* Upcoming */}
+          <article className="relative overflow-hidden rounded-xl border border-zinc-800/60 bg-[#1C1B1B] p-6">
+            <div className="relative flex items-start justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Upcoming</p>
+                <p className="mt-3 font-display text-5xl font-medium text-stone-100">{summary?.upcoming ?? dash}</p>
+                <p className="mt-2 text-xs text-stone-500">
+                  next opens{' '}
+                  <span className="font-semibold text-stone-100">
+                    {summary?.next_open_time ? daysUntilLabel(summary.next_open_time).toLowerCase() : dash}
+                  </span>
+                </p>
+              </div>
+              <span className="grid size-11 place-items-center rounded-xl border border-zinc-800/60 bg-white/5 text-[#F2CA50]">
+                <Icon name="calendar_month" className="text-xl" />
+              </span>
+            </div>
+          </article>
+
+          <article className="relative overflow-hidden rounded-xl border border-zinc-800/60 bg-[#1C1B1B] p-6">
+            <div className="relative flex items-start justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Drafts</p>
+                <p className="mt-3 font-display text-5xl font-medium text-stone-100">{summary?.draft ?? dash}</p>
+                <p className="mt-2 text-xs text-stone-500">Auctions in preparation</p>
+              </div>
+              <span className="grid size-11 place-items-center rounded-xl border border-zinc-800/60 bg-white/5 text-[#F2CA50]">
+                <Icon name="edit_note" className="text-xl" />
+              </span>
+            </div>
+          </article>
+        </section>
+
+        {/* Tab lọc + sắp xếp */}
+        <div className="mt-10 grid min-w-0 grid-cols-1 items-center gap-3 rounded-xl border border-zinc-800/60 bg-stone-900 p-3 xl:grid-cols-[minmax(240px,1fr)_auto_168px] xl:gap-4">
+          <label className="flex min-w-0 items-center gap-2 rounded-lg bg-stone-950 px-4 py-3 text-stone-400">
+            <Icon name="search" className="text-lg" />
+            <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Search auction name, ID, or lot..." className="min-w-0 flex-1 bg-transparent text-sm text-stone-100 outline-none placeholder:text-stone-500" />
+          </label>
+          <div role="tablist" aria-label="Filter auctions" className="flex min-w-0 gap-1.5 overflow-x-auto py-0.5 xl:overflow-visible">
+            {TABS.map((t) => {
+              const active = t.key === tab
+              return (
+                <button
+                  key={t.key}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => changeTab(t.key)}
+                  className={`shrink-0 rounded-md px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide transition ${
+                    active
+                      ? 'bg-amber-300 text-yellow-950'
+                      : 'border border-zinc-800/60 text-stone-400 hover:border-zinc-600 hover:text-stone-100'
+                  }`}
+                >
+                  {t.label} · {summary ? t.count(summary) : dash}
+                </button>
+              )
+            })}
+          </div>
+          <select
+            aria-label="Sort auctions"
+            value={sort}
+            onChange={(e) => changeSort(e.target.value as SellerAuctionSort)}
+            className="w-full rounded-lg border border-zinc-800/60 bg-stone-950 px-4 py-3 text-sm font-medium text-stone-300 outline-none focus:border-amber-300/50 xl:w-[168px]"
+          >
+            {SORTS.map((s) => (
+              <option key={s.key} value={s.key}>{s.label}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Danh sách */}
+        <section ref={listRef} aria-busy={loading} className="mt-5 scroll-mt-28">
+          {result?.error ? (
+            <div className="rounded-xl border border-zinc-800/60 bg-stone-950 p-5">
+              <Alert>Could not load your auctions. {result.error}</Alert>
+            </div>
+          ) : !result ? (
+            <ListSkeleton />
+          ) : auctions.length === 0 && !loading ? (
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-zinc-800/60 bg-stone-950 px-6 py-16 text-center">
+              <p className="text-sm text-stone-300">No auctions in this view yet.</p>
+            </div>
+          ) : (
+            <div className={`flex flex-col gap-4 transition-opacity ${loading ? 'opacity-50' : 'opacity-100'}`}>
+              {auctions.map((a) => (
+                <SellerAuctionRow key={a.auction_id} auction={a} />
+              ))}
+            </div>
+          )}
+
+          {!result?.error && pagination && (
+            <div className="mt-6 flex flex-col items-center justify-between gap-4 text-xs text-stone-500 sm:flex-row">
+              <p>
+                Showing {auctions.length} of {pagination.total_items} auctions
+              </p>
+              <Pagination page={page} totalPages={totalPages} onChange={goPage} />
+            </div>
+          )}
+        </section>
+
+      </main>
+
+      <Footer />
+    </div>
+  )
+}
+
+function ListSkeleton() {
+  return (
+    <div className="flex flex-col gap-4" aria-hidden>
+      {Array.from({ length: PAGE_SIZE }, (_, i) => (
+        <div key={i} className="flex items-center gap-4 rounded-xl border border-zinc-800/60 bg-stone-950 p-5">
+          <div className="size-28 animate-pulse rounded-xl bg-stone-900" />
+          <div className="flex flex-1 flex-col gap-2">
+            <div className="h-4 w-1/2 animate-pulse rounded bg-stone-900" />
+            <div className="h-3 w-1/3 animate-pulse rounded bg-stone-900" />
+            <div className="h-8 w-2/3 animate-pulse rounded bg-stone-900" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}

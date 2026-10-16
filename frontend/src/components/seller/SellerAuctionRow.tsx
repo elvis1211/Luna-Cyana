@@ -1,0 +1,200 @@
+import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { ProductImage } from '../common/ProductImage'
+import { useCountdown } from '../../hooks/useCountdown'
+import { compactMoney, daysUntilLabel, formatOpenDate } from '../../utils/auctionTime'
+import { formatUsd, pad2 } from '../../utils/format'
+import { Icon } from '../common/Icon'
+import type { SellerAuction, SellerAuctionFormat, SellerAuctionStatus } from '../../types/sellerAuction'
+
+// ─── Cấu hình hiển thị ───────────────────────────────────────────────────────
+
+const FORMAT_LABEL: Record<SellerAuctionFormat, string> = {
+  LIVE_STREAMING: 'Live Streaming',
+  TIMED: 'Timed Auction',
+  EVENING_SALE: 'Evening Sale',
+}
+
+const BADGE: Record<SellerAuctionStatus, { label: string; cls: string }> = {
+  ACTIVE: { label: 'Live', cls: 'bg-red-500/90 text-white' },
+  SCHEDULED: { label: 'Soon', cls: 'border border-sky-400/40 bg-sky-500/20 text-sky-300' },
+  DRAFT: { label: 'Draft', cls: 'border border-stone-500/40 bg-stone-500/20 text-stone-300' },
+  ENDED: { label: 'Ended', cls: 'bg-zinc-700/90 text-stone-300' },
+  CANCELLED: { label: 'Cancelled', cls: 'bg-zinc-700/90 text-stone-400' },
+}
+
+const SIDE_TAG: Record<SellerAuctionStatus, (a: SellerAuction) => string> = {
+  ACTIVE: () => 'Live',
+  SCHEDULED: (a) => daysUntilLabel(a.start_time),
+  DRAFT: () => 'Not published',
+  ENDED: () => 'Archived',
+  CANCELLED: () => 'Archived',
+}
+
+const btnGhost =
+  'rounded-sm border border-zinc-700/60 px-4 py-2 text-xs font-semibold text-stone-300 transition hover:border-zinc-500 hover:text-stone-100'
+const btnAccent =
+  'rounded-sm border border-amber-300/40 bg-amber-300/10 px-4 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-300 hover:text-yellow-950'
+
+// ─── Ô con ───────────────────────────────────────────────────────────────────
+
+function Metric({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <span className="text-[10px] uppercase tracking-widest text-stone-500">{label}</span>
+      <div className="whitespace-nowrap text-sm font-semibold tabular-nums">{children}</div>
+    </div>
+  )
+}
+
+const Usd = () => <span className="ml-1 text-xs font-normal text-stone-500">USD</span>
+
+function EstimateRange({ a }: { a: SellerAuction }) {
+  return (
+    <span className="text-stone-100">
+      {compactMoney(a.estimate_low)} – {compactMoney(a.estimate_high)}
+      <Usd />
+    </span>
+  )
+}
+
+function Thumb({ a }: { a: SellerAuction }) {
+  const b = BADGE[a.status]
+  const ended = a.status === 'ENDED' || a.status === 'CANCELLED'
+  return (
+    <div
+      className={`relative h-36 w-full overflow-hidden rounded-lg border border-zinc-800/60 bg-linear-to-br from-stone-800 to-stone-950 sm:h-full ${ended ? 'grayscale' : ''}`}
+    >
+      <ProductImage src={a.image_url} alt={a.title} />
+      <span
+        className={`absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-lg ${b.cls}`}
+      >
+        {a.status === 'ACTIVE' && (
+          <span className="relative flex size-1.5">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75" />
+            <span className="relative inline-flex size-1.5 rounded-full bg-white" />
+          </span>
+        )}
+        {b.label}
+      </span>
+      <span className="absolute inset-x-0 bottom-0 bg-stone-950/70 py-1 text-center text-[9px] font-semibold uppercase tracking-[0.2em] text-stone-300 backdrop-blur-sm">
+        {a.category}
+      </span>
+    </div>
+  )
+}
+
+/** Đồng hồ đếm ngược — chỉ dùng cho auction ACTIVE */
+function EndsIn({ endTime }: { endTime: string }) {
+  const c = useCountdown(endTime)
+  if (!c) return null
+  return <span className="text-red-400">{`${pad2(c.h)}:${pad2(c.m)}:${pad2(c.s)}`}</span>
+}
+
+function Metrics({ a }: { a: SellerAuction }) {
+  switch (a.status) {
+    case 'ACTIVE':
+      return (
+        <>
+          <Metric label="Current bid">
+            <span className="text-amber-300">{formatUsd(a.current_bid ?? 0)}</span>
+          </Metric>
+          <Metric label="Bids"><span className="text-stone-100">{a.bid_count}</span></Metric>
+          <Metric label="Bidders"><span className="text-stone-100">{a.bidder_count}</span></Metric>
+          <Metric label="Ends in"><EndsIn endTime={a.end_time} /></Metric>
+        </>
+      )
+    case 'SCHEDULED':
+      return (
+        <>
+          <Metric label="Estimate"><EstimateRange a={a} /></Metric>
+          <Metric label="Pre-registered"><span className="text-stone-100">{a.pre_registered}</span></Metric>
+          <Metric label="Opens"><span className="text-sky-300">{formatOpenDate(a.start_time)}</span></Metric>
+        </>
+      )
+    case 'DRAFT':
+      return (
+        <>
+          <Metric label="Estimate"><EstimateRange a={a} /></Metric>
+          <Metric label="Lots"><span className="text-stone-100">{a.lot_count}</span></Metric>
+          <Metric label="Planned opening"><span className="text-stone-300">{formatOpenDate(a.start_time)}</span></Metric>
+        </>
+      )
+    default:
+      return (
+        <>
+          <Metric label="Hammer price">
+            {a.hammer_price ? <span className="text-stone-300">{formatUsd(a.hammer_price)}</span> : <span className="text-stone-500">—</span>}
+          </Metric>
+          <Metric label="Bids"><span className="text-stone-300">{a.bid_count}</span></Metric>
+          <Metric label="Settlement">
+            {a.settlement_status === 'COMPLETED' ? (
+              <span className="text-emerald-400">✓ Completed</span>
+            ) : a.settlement_status === 'AWAITING_PAYMENT' ? (
+              <span className="text-amber-300">Awaiting payment</span>
+            ) : (
+              <span className="text-stone-500">—</span>
+            )}
+          </Metric>
+        </>
+      )
+  }
+}
+
+function Actions({ a }: { a: SellerAuction }) {
+  return (
+    <Link
+      to={`/seller/auction/${encodeURIComponent(a.auction_id)}`}
+      className={`${a.status === 'ACTIVE' ? btnAccent : btnGhost} inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-3 text-[11px] uppercase tracking-wider`}
+    >
+      <Icon name="visibility" className="text-base" />
+      View Details
+    </Link>
+  )
+}
+
+// ─── Row ─────────────────────────────────────────────────────────────────────
+
+export function SellerAuctionRow({ auction: a }: { auction: SellerAuction }) {
+  const ended = a.status === 'ENDED' || a.status === 'CANCELLED'
+  const live = a.status === 'ACTIVE'
+
+  return (
+    <article
+      className={`group relative grid gap-5 overflow-hidden rounded-lg border p-4 pl-5 transition duration-300 sm:grid-cols-[14rem_minmax(0,1fr)_11rem] sm:gap-6 sm:p-6 sm:pl-6 ${
+        ended
+          ? 'border-zinc-800/40 bg-[#1C1B1B] opacity-75 hover:opacity-100'
+          : 'border-amber-300/25 bg-[#1C1B1B] hover:border-amber-300/50'
+      }`}
+    >
+      <span className={`absolute inset-y-0 left-0 w-1.5 ${live ? 'bg-amber-300' : 'bg-stone-500'}`} />
+      <Thumb a={a} />
+
+      <div className="min-w-0">
+        <Link
+          to={`/seller/auction/${encodeURIComponent(a.auction_id)}`}
+          className={`block font-display text-lg font-medium leading-snug transition sm:text-xl ${
+            ended ? 'text-stone-300' : 'text-stone-100 group-hover:text-amber-300'
+          }`}
+        >
+          {a.title}
+        </Link>
+        <p className="mt-1 text-xs text-stone-500">
+          #{a.auction_id} · {a.location} · {a.lot_count} lots · {FORMAT_LABEL[a.format]}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-x-7 gap-y-2">
+          <Metrics a={a} />
+        </div>
+      </div>
+
+      <div className="flex flex-row items-center justify-between gap-2 border-t border-white/5 pt-3 sm:flex-col sm:justify-center sm:border-l sm:border-t-0 sm:pt-0">
+        <span className="hidden rounded-sm border border-zinc-800/60 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-stone-500 sm:block">
+          {SIDE_TAG[a.status](a)}
+        </span>
+        <div className="flex gap-2">
+          <Actions a={a} />
+        </div>
+      </div>
+    </article>
+  )
+}
