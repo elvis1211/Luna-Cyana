@@ -3,8 +3,8 @@ import { Icon } from '../common/Icon'
 import { useCountdown } from '../../hooks/useCountdown'
 import type { CartItem } from '../../types/cart'
 
-export function CartItemRow({ item, busy, onSelect, onNotify }: {
-  item: CartItem; busy: boolean; onSelect: () => void; onNotify: () => void
+export function CartItemRow({ item, busy, onSelect }: {
+  item: CartItem; busy: boolean; onSelect: () => void;
 }) {
   const time = useCountdown(item.deadline?.expires_at)
   const unavailable = item.item_status !== 'AVAILABLE' || time?.done
@@ -29,11 +29,9 @@ export function CartItemRow({ item, busy, onSelect, onNotify }: {
       </div>
       <div className={cartClass('cart-line-total')}><strong>{money(item.line_total)}</strong><span className={cartClass('cart-mono cart-muted')}>SUBTOTAL</span></div>
     </div>
-    <div className={cartClass(`cart-deadline ${unavailable ? 'expired' : ''}`)}>
-      {unavailable ? <button className="ml-auto" disabled={busy} onClick={onNotify}>NOTIFY NEXT ALLOCATION</button> : <small className={cartClass('cart-mono ml-auto')}>ERD Lot Ref #{item.lot_number}</small>}
-    </div>
   </article>
 }
+
 
 
 
