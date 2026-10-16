@@ -6,7 +6,13 @@ import type {
   MyBid,
   MyBidsParams,
   MyBidsResponse,
+  NextMinimumBid,
+  PlaceBidPayload,
+  PlaceBidResponse,
 } from '../../types/bid'
+import { ApiError } from '../apiError'
+import { isMockDepositRegistered } from './depositMock'
+import { findMockLot, mockBidIncrement } from './liveAuctionMock'
 import { MOCK_PRODUCT_IMAGE } from './mockAssets'
 import { mockDelay } from './mockUtils'
 
@@ -102,4 +108,76 @@ export async function mySummary(): Promise<BidSummary> {
     lost: count('LOST'),
     cancelled: count('CANCELLED'),
   }
+}
+
+// ── Đặt giá (modal Confirm Your Bid) — dùng chung lot trong bộ nhớ với liveAuctionMock ──
+
+/** Bid rơi vào cửa sổ cuối này thì tự gia hạn (anti-sniping) */
+const SNIPING_WINDOW_MS = 5 * 60_000
+const EXTEND_MS = 5 * 60_000
+/** Các auction mà user mock đang dẫn đầu */
+const LEADING = new Set<string>()
+const PLACED = new Map<string, PlaceBidResponse>()
+let bidSeq = 200
+
+function activeLotOrThrow(auctionId: string) {
+  if (!auctionId) throw new ApiError(400, 'auction_id is required')
+  const lot = findMockLot(auctionId)
+  if (!lot) throw new ApiError(404, 'Auction not found')
+  if (lot.status !== 'ACTIVE' || Date.parse(lot.end_time) <= Date.now())
+    throw new ApiError(410, 'Auction has not started or has already ended')
+  return lot
+}
+
+export async function nextMinimum(auction_id: string): Promise<NextMinimumBid> {
+  await mockDelay()
+  const lot = activeLotOrThrow(auction_id)
+  const inc = mockBidIncrement(lot.current_price)
+  const next = lot.current_price + inc
+  return {
+    auction_id,
+    current_price: lot.current_price,
+    bid_increment: inc,
+    next_minimum_bid: next,
+    suggested_bids: [next, next + inc, next + 2 * inc],
+    auction_end_time: lot.end_time,
+  }
+}
+
+export async function placeBid(payload: PlaceBidPayload, idempotencyKey: string): Promise<PlaceBidResponse> {
+  await mockDelay()
+  const replay = PLACED.get(idempotencyKey)
+  if (replay) return replay
+
+  const { auction_id, bid_amount, confirm_binding } = payload
+  if (confirm_binding !== true) throw new ApiError(400, 'confirm_binding must be true')
+  if (!Number.isFinite(bid_amount) || bid_amount <= 0) throw new ApiError(400, 'Invalid input data')
+  const lot = activeLotOrThrow(auction_id)
+  if (!isMockDepositRegistered(auction_id)) throw new ApiError(409, 'Deposit not registered')
+  if (LEADING.has(auction_id)) throw new ApiError(409, 'You are already the highest bidder')
+  const min = lot.current_price + mockBidIncrement(lot.current_price)
+  if (bid_amount < min) throw new ApiError(409, 'Bid is lower than current_price + bid_increment')
+
+  const extended = Date.parse(lot.end_time) - Date.now() <= SNIPING_WINDOW_MS
+  if (extended) {
+    lot.end_time = new Date(Date.parse(lot.end_time) + EXTEND_MS).toISOString()
+    lot.extended_minutes += EXTEND_MS / 60_000
+  }
+  lot.current_price = bid_amount
+  lot.bid_count += 1
+  LEADING.add(auction_id)
+
+  const res: PlaceBidResponse = {
+    message: 'Bid placed',
+    bid_id: `BID-${++bidSeq}`,
+    auction_id,
+    bid_amount,
+    current_price: bid_amount,
+    is_leading: true,
+    next_minimum_bid: bid_amount + mockBidIncrement(bid_amount),
+    auction_end_time: lot.end_time,
+    extended,
+  }
+  PLACED.set(idempotencyKey, res)
+  return res
 }
