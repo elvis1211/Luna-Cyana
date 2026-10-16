@@ -48,6 +48,7 @@ export async function request<T>(
   method: Method,
   path: string,
   body?: unknown,
+  headers?: Record<string, string>,
   retried = false,
 ): Promise<T> {
 
@@ -56,7 +57,7 @@ export async function request<T>(
     res = await fetch(`${API_BASE_URL}${path}`, {
       method,
       credentials: 'include',
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     })
   } catch {
@@ -66,7 +67,7 @@ export async function request<T>(
   // Access token hết hạn -> thử refresh 1 lần (bỏ qua các endpoint auth, trừ /auth/me)
   const canRefresh = !path.startsWith('/auth/') || path.startsWith('/auth/me')
   if (res.status === 401 && canRefresh && !retried) {
-    if (await refreshOnce()) return request<T>(method, path, body, true)
+    if (await refreshOnce()) return request<T>(method, path, body, headers, true)
   }
 
   const data = await parseBody(res)

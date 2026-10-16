@@ -44,3 +44,32 @@ export interface BidSummary {
   lost: number
   cancelled: number
 }
+
+/** POST /bids/place-bid — body (header: Idempotency-Key) */
+export interface PlaceBidPayload {
+  auction_id: string
+  bid_amount: number
+  confirm_binding: true
+}
+
+export interface PlaceBidResponse {
+  message: string
+  bid_id: string
+  auction_id: string
+  bid_amount: number
+  current_price: number
+  is_leading: boolean
+  next_minimum_bid: number
+  auction_end_time: string
+  extended: boolean
+}
+
+/** GET /bids/next-minimum?auction_id= */
+export interface NextMinimumBid {
+  auction_id: string
+  current_price: number
+  bid_increment: number
+  next_minimum_bid: number
+  suggested_bids: number[]
+  auction_end_time: string
+}
