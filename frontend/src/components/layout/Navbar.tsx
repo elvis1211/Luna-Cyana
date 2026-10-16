@@ -16,7 +16,7 @@ const BUYER_LINKS: NavItem[] = [
 
 const SELLER_LINKS: NavItem[] = [
   { label: 'Home', to: '/seller/dashboard' },
-  { label: 'Inventory', to: '#consignments' },
+  { label: 'Inventory', to: '/seller/inventory' },
   { label: 'Auctions', to: '/seller/auctions' },
   { label: 'History', to: '#settlements' },
 ]
