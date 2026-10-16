@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../state/authStore'
 import { Logo } from '../common/Logo'
 import { Icon } from '../common/Icon'
@@ -76,16 +76,19 @@ function IconButton({
   icon,
   badge,
   dot,
+  onClick,
 }: {
   id: string
   label: string
   icon: string
   badge?: number
   dot?: boolean
+  onClick?: () => void
 }) {
   return (
     <button
       id={id}
+      onClick={onClick}
       aria-label={label}
       className="relative grid size-10 place-items-center rounded-full text-stone-300 transition hover:bg-white/5 hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300/60"
     >
@@ -308,6 +311,7 @@ function Shell({
 
 function BuyerNavbar() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   return (
     <Shell
       links={BUYER_LINKS}
@@ -316,7 +320,7 @@ function BuyerNavbar() {
       actions={
         <>
           <BalanceChip />
-          <IconButton id="buyer-cart-btn" label="Shopping cart" icon="shopping_cart" />
+          <IconButton id="buyer-cart-btn" label="Shopping cart" icon="shopping_cart" onClick={() => navigate('/buyer/cart')} />
           <IconButton id="buyer-notif-btn" label="Notifications" icon="notifications" badge={2} />
           <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
           <UserMenu isSeller={false} />
