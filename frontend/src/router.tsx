@@ -8,6 +8,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { VerifyOtpPage } from './pages/VerifyOtpPage'
 import { SellerDashboardPage } from './pages/SellerDashboardPage'
+import { MyInventoryPage } from './pages/MyInventoryPage'
 import { RoleGuard, RoleHomeRoute } from './components/layout/RoleHomeRoutes'
 import { BidHistoryPage } from './pages/BidHistoryPage'
 
@@ -34,6 +35,10 @@ export const router = createBrowserRouter([
   {
     path: '/seller/dashboard',
     element: <RoleGuard role="SELLER"><SellerDashboardPage /></RoleGuard>,
+  },
+  {
+    path: '/seller/inventory',
+    element: <RoleGuard role="SELLER"><MyInventoryPage /></RoleGuard>,
   },
   { path: '*', element: <NotFoundPage /> },
 ])
