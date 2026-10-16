@@ -1,5 +1,6 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { GuestOnly } from './components/layout/GuestOnly'
+import { CartPage } from './pages/CartPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
@@ -11,6 +12,9 @@ import { SellerDashboardPage } from './pages/SellerDashboardPage'
 import { MyInventoryPage } from './pages/MyInventoryPage'
 import { RoleGuard, RoleHomeRoute } from './components/layout/RoleHomeRoutes'
 import { BidHistoryPage } from './pages/BidHistoryPage'
+import { MyAuctionsPage } from './pages/MyAuctionsPage'
+import { SellerAuctionDetailPage } from './pages/SellerAuctionDetailPage'
+import { BuyerProfilePage } from './pages/BuyerProfilePage'
 
 export const router = createBrowserRouter([
   { path: '/', element: <RoleHomeRoute /> },
@@ -22,6 +26,14 @@ export const router = createBrowserRouter([
     element: <RoleGuard role="BUYER"><BidHistoryPage /></RoleGuard>,
   },
   {
+    path: '/buyer/profile',
+    element: <BuyerProfilePage />,
+  },
+  {
+    path: '/buyer/profile/update',
+    element: <BuyerProfilePage />,
+  },
+  {
     // Chỉ dành cho khách: đã đăng nhập thì tự chuyển đi
     element: <GuestOnly />,
     children: [
@@ -31,6 +43,9 @@ export const router = createBrowserRouter([
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
     ],
   },
+  { path: '/cart', element: <Navigate to="/buyer/cart" replace /> },
+  { path: '/buyer/products', element: <ComingSoonPage /> },
+  { path: '/buyer/cart', element: <CartPage /> },
   { path: '/auction/:auctionId', element: <ComingSoonPage /> },
   {
     path: '/seller/dashboard',
