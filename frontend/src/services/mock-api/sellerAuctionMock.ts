@@ -187,8 +187,6 @@ export async function updateAuction(auctionId: string, payload: SellerAuctionUps
   return updated
 }
 
-const isEnded = (a: SellerAuction) => a.status === 'ENDED' || a.status === 'CANCELLED'
-
 const time = (iso: string) => new Date(iso).getTime()
 const statusOrder: Record<SellerAuctionStatus, number> = { ACTIVE: 0, SCHEDULED: 1, DRAFT: 2, ENDED: 3, CANCELLED: 4 }
 
