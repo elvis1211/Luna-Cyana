@@ -1,14 +1,28 @@
 # ===== Cấu hình chung (mọi môi trường) =====
 server:
-  port: 5000                       # Backend chạy ở cổng 5000
+  port: 5000
 
 spring:
   application:
     name: backend
   profiles:
-    active: dev                    # Mặc định dùng application-dev.yml
+    active: dev
 
-# CORS: các origin của frontend được phép gọi API (frontend chạy cổng 1000)
+# CORS: các origin của frontend được phép gọi API
 app:
   cors:
     allowed-origins: http://localhost:1000,http://127.0.0.1:1000
+
+  security:
+    jwt:
+      secret: ${JWT_SECRET}        # >= 32 ký tự. Dev có mặc định ở application-dev.yml
+      issuer: nexus-backend
+      access-token-ttl: 15m
+      refresh-token-ttl: 7d
+    cookie:
+      secure: true                 # dev tắt ở application-dev.yml
+      same-site: Lax
+      domain:                      # để trống = cookie gắn với host backend
+    login:
+      max-failed-attempts: 5
+      lock-duration: 15m
