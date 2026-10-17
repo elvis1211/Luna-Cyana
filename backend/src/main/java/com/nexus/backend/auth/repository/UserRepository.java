@@ -11,6 +11,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByUserMailIgnoreCase(String userMail);
 
+    boolean existsByUserMailIgnoreCase(String userMail);
+
+    boolean existsByUserNameIgnoreCase(String userName);
+
     /** Tên các role của user (vd: BUYER, SELLER). */
     @Query("""
             select r.roleName

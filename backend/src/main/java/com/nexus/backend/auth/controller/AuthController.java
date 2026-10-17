@@ -1,6 +1,11 @@
 package com.nexus.backend.auth.controller;
 
+import com.nexus.backend.auth.dto.request.ForgotPasswordRequest;
 import com.nexus.backend.auth.dto.request.LoginRequest;
+import com.nexus.backend.auth.dto.request.RegisterRequest;
+import com.nexus.backend.auth.dto.request.ResendOtpRequest;
+import com.nexus.backend.auth.dto.request.ResetPasswordRequest;
+import com.nexus.backend.auth.dto.request.VerifyOtpRequest;
 import com.nexus.backend.auth.dto.response.LoginResponse;
 import com.nexus.backend.auth.dto.response.UserResponse;
 import com.nexus.backend.auth.service.AuthService;
@@ -24,10 +29,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Endpoint: /api/v1/auth — đăng nhập/đăng xuất bằng JWT đặt trong HttpOnly cookie. */
+/** Endpoint: /api/v1/auth — đăng ký, đăng nhập/đăng xuất bằng JWT đặt trong HttpOnly cookie. */
 @RestController
 @RequestMapping("/api/v1/auth")
-@Tag(name = "Auth", description = "Đăng nhập, đăng xuất, phiên hiện tại, làm mới token")
+@Tag(name = "Auth", description = "Đăng ký, đăng nhập, đăng xuất, phiên hiện tại, làm mới token")
 public class AuthController {
 
     private final AuthService authService;
@@ -36,6 +41,45 @@ public class AuthController {
     public AuthController(AuthService authService, AuthCookieFactory cookies) {
         this.authService = authService;
         this.cookies = cookies;
+    }
+
+    @Operation(summary = "Đăng ký tài khoản mới (role BUYER hoặc SELLER) và gửi OTP xác thực qua email")
+    @PostMapping("/register")
+    public ResponseEntity<MessageResponse> register(@Valid @RequestBody RegisterRequest body,
+                                                    HttpServletRequest request) {
+        authService.register(body, request.getRemoteAddr());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new MessageResponse("Registration successful. Please verify your OTP"));
+    }
+
+    @Operation(summary = "Xác thực OTP (kích hoạt tài khoản sau đăng ký)")
+    @PostMapping("/verify-otp")
+    public ResponseEntity<MessageResponse> verifyOtp(@Valid @RequestBody VerifyOtpRequest body) {
+        authService.verifyOtp(body);
+        return ResponseEntity.ok(new MessageResponse("Verification successful"));
+    }
+
+    @Operation(summary = "Gửi lại OTP đăng ký (cooldown 60s, tối đa 5 lần/24h)")
+    @PostMapping("/resend-otp")
+    public ResponseEntity<MessageResponse> resendOtp(@Valid @RequestBody ResendOtpRequest body,
+                                                     HttpServletRequest request) {
+        authService.resendOtp(body, request.getRemoteAddr());
+        return ResponseEntity.ok(new MessageResponse("OTP has been resent"));
+    }
+
+    @Operation(summary = "Quên mật khẩu — gửi OTP đặt lại mật khẩu (luôn trả 200 với email hợp lệ)")
+    @PostMapping("/forgot-password")
+    public ResponseEntity<MessageResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest body,
+                                                          HttpServletRequest request) {
+        authService.forgotPassword(body, request.getRemoteAddr());
+        return ResponseEntity.ok(new MessageResponse("If the email exists, an OTP has been sent"));
+    }
+
+    @Operation(summary = "Đặt lại mật khẩu bằng OTP")
+    @PostMapping("/reset-password")
+    public ResponseEntity<MessageResponse> resetPassword(@Valid @RequestBody ResetPasswordRequest body) {
+        authService.resetPassword(body);
+        return ResponseEntity.ok(new MessageResponse("Password reset successful"));
     }
 
     @Operation(summary = "Đăng nhập — server set access_token + refresh_token vào HttpOnly cookie")

@@ -8,8 +8,32 @@ spring:
   profiles:
     active: dev
 
+  # ===== Gửi email OTP (cần spring-boot-starter-mail) =====
+  # ĐIỀN thông tin tài khoản gửi mail vào 2 dòng username/password bên dưới
+  # (hoặc đặt biến môi trường MAIL_USERNAME / MAIL_PASSWORD — nên dùng cách này, đừng commit mật khẩu lên git).
+  # Gmail: bật xác minh 2 bước rồi tạo "Mật khẩu ứng dụng" (App password) 16 ký tự để dùng làm password.
+  # Dùng nhà cung cấp khác (Outlook, SendGrid, Mailtrap...) thì đổi host/port cho phù hợp.
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:minhkhuong06072005@gmail.com}   # <-- ĐIỀN email gửi, vd: yourname@gmail.com
+    password: ${MAIL_PASSWORD:wjkz dqss urkw jiut}   # <-- ĐIỀN mật khẩu ứng dụng (App password)
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
 # CORS: các origin của frontend được phép gọi API
 app:
+  mail:
+    from: ${spring.mail.username}   # địa chỉ hiển thị ở ô "From"; Gmail bắt buộc trùng với username
+    from-name: Nexus Auction        # tên hiển thị người gửi
+
   cors:
     allowed-origins: http://localhost:1000,http://127.0.0.1:1000
 
