@@ -16,8 +16,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: ${MAIL_USERNAME:minhkhuong06072005@gmail.com}   # <-- ĐIỀN email gửi, vd: yourname@gmail.com
-    password: ${MAIL_PASSWORD:wjkz dqss urkw jiut}   # <-- ĐIỀN mật khẩu ứng dụng (App password)
+    username: ${MAIL_USERNAME:}   # <-- ĐIỀN email gửi, vd: yourname@gmail.com
+    password: ${MAIL_PASSWORD:}   # <-- ĐIỀN mật khẩu ứng dụng (App password)
     properties:
       mail:
         smtp:
