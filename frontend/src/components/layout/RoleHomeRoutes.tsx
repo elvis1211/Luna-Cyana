@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../state/authStore'
 import { Splash } from '../common/Splash'
+import { GuestHomePage } from '../../pages/GuestHomePage'
 
 function isSeller(roles: string[] = []) {
   return roles.some((role) => role.toUpperCase() === 'SELLER')
@@ -11,8 +12,9 @@ function isSeller(roles: string[] = []) {
 export function RoleHomeRoute() {
   const { user, loading } = useAuth()
   if (loading) return <Splash />
+  if (!user) return <GuestHomePage />
 
-  return <Navigate to={user && isSeller(user.roles) ? '/seller/dashboard' : '/buyer/home'} replace />
+  return <Navigate to={isSeller(user.roles) ? '/seller/dashboard' : '/buyer/home'} replace />
 }
 
 export function RoleGuard({ role, children }: { role: 'BUYER' | 'SELLER'; children: ReactNode }) {
