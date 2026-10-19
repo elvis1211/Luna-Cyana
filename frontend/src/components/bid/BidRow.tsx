@@ -134,7 +134,7 @@ const fieldCls =
   'w-full rounded-sm border border-zinc-700/60 bg-stone-950 px-3 py-2 text-sm tabular-nums text-stone-200 ' +
   'placeholder:text-neutral-600 focus:border-amber-300 focus:outline-none'
 
-function AutoBidPanel({ bid }: { bid: MyBid }) {
+function AutoBidPanel({ bid, onSaved }: { bid: MyBid; onSaved?: () => void }) {
   const nextMin = bid.current_price + bid.bid_increment
   const [activeMax, setActiveMax] = useState<number | null>(
     bid.auto_bid?.is_active ? bid.auto_bid.max_bid_amount : null,
@@ -153,8 +153,11 @@ function AutoBidPanel({ bid }: { bid: MyBid }) {
     setNote(null)
     try {
       const res = await autoBidService.upsert(bid.auction_id, { max_bid_amount: maxN, bid_increment: incN })
-      setActiveMax(res.max_bid_amount)
-      setNote({ kind: 'ok', text: res.message })
+      // Server có thể lưu nhưng báo LIMIT_EXCEEDED (đã có người trần cao hơn) -> không hiển thị "Active"
+      const active = res.status === 'ACTIVE'
+      setActiveMax(active ? res.max_bid_amount : null)
+      setNote({ kind: active ? 'ok' : 'error', text: res.message })
+      onSaved?.() // báo trang tải lại: server có thể vừa đặt giá thay bạn nên BID_AMOUNT/status/thống kê đã đổi
     } catch (err) {
       setNote({ kind: 'error', text: getErrorMessage(err) })
     } finally {
@@ -238,7 +241,7 @@ function ArchivePanel({ bid }: { bid: MyBid }) {
 
 // ─── Row ─────────────────────────────────────────────────────────────────────
 
-export function BidRow({ bid }: { bid: MyBid }) {
+export function BidRow({ bid, onChanged }: { bid: MyBid; onChanged?: () => void }) {
   const st = STATUS_STYLE[bid.status]
   const live = isLive(bid.status)
   const amount = bid.status === 'WON' && bid.hammer_price ? bid.hammer_price : bid.my_bid_amount
@@ -283,7 +286,7 @@ export function BidRow({ bid }: { bid: MyBid }) {
       </div>
 
       {/* Hành động */}
-      {live ? <AutoBidPanel bid={bid} /> : <ArchivePanel bid={bid} />}
+      {live ? <AutoBidPanel bid={bid} onSaved={onChanged} /> : <ArchivePanel bid={bid} />}
     </article>
   )
 }

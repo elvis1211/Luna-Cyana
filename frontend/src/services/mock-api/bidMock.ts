@@ -57,9 +57,34 @@ const SEEDS: Seed[] = [
 // Bid thắng nhưng chưa thanh toán (chỉ dùng cho số liệu summary)
 const AWAITING_PAYMENT = new Set(['AUC-10482'])
 
+// Dữ liệu sống trong bộ nhớ: auto-bid sửa trực tiếp ở đây nên myBids/mySummary trả về số mới
+// (tải lại cả trang -> module nạp lại -> quay về SEEDS)
+const state: Seed[] = SEEDS.map((s) => ({ ...s }))
+
+/**
+ * Giả lập engine auto-bid của backend (cùng luật validate như PUT /auto-bids/{auction_id}):
+ * đang OUTBID mà trần đủ cao thì đặt min(trần, giá hiện tại + max(bước của bạn, bước auction)) và thành LEADING.
+ */
+export function applyMockAutoBid(auctionId: string, max: number, inc: number): void {
+  const s = state.find((x) => x.auction === auctionId)
+  if (!s) throw new ApiError(404, 'Auction not found')
+  if (s.status !== 'LEADING' && s.status !== 'OUTBID')
+    throw new ApiError(410, 'Auction has not started or has already ended')
+  if (inc < s.inc) throw new ApiError(400, "bid_increment must be at least the auction's minimum increment")
+  if (max < s.current + s.inc) throw new ApiError(400, 'max_bid_amount is lower than the next minimum bid')
+
+  s.autoMax = max
+  if (s.status === 'OUTBID') {
+    const amount = Math.min(max, s.current + Math.max(inc, s.inc))
+    s.mine = amount
+    s.current = amount
+    s.status = 'LEADING'
+  }
+}
+
 function mockBids(): MyBid[] {
   const now = Date.now()
-  return SEEDS.map((s, i) => ({
+  return state.map((s, i) => ({
     bid_id: `BID-${String(100 - i).padStart(3, '0')}`,
     auction_id: s.auction,
     product_id: s.product,
