@@ -2,7 +2,7 @@ import { GuestNavbar } from '../components/layout/GuestNavbar'
 import atlanticImg from '../assets/guest/atlantic-swiss-at-52780.jpg'
 import diamondImg from '../assets/guest/diamond-ring.jpg'
 import birkinImg from '../assets/guest/hermes-himalaya-birkin.jpg'
-import thorImg from '../assets/guest/thor-mjolnir.png'
+import thorImg from '../assets/guest/thor-mjolnir.jpg'
 
 const SHOWCASE_LOTS = [
   {

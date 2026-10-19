@@ -1,0 +1,129 @@
+package com.nexus.backend.autobid.service.impl;
+
+import com.nexus.backend.auction.repository.AuctionRepository;
+import com.nexus.backend.auctiondeposit.repository.AuctionDepositRepository;
+import com.nexus.backend.auth.repository.UserRepository;
+import com.nexus.backend.autobid.dto.request.AutoBidRequest;
+import com.nexus.backend.autobid.dto.response.AutoBidResponse;
+import com.nexus.backend.autobid.repository.AutoBidRepository;
+import com.nexus.backend.autobid.service.AutoBidEngine;
+import com.nexus.backend.autobid.service.AutoBidService;
+import com.nexus.backend.bid.repository.BidRepository;
+import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.util.PublicId;
+import com.nexus.backend.entity.Auction;
+import com.nexus.backend.entity.AuctionDeposit;
+import com.nexus.backend.entity.AutoBid;
+import com.nexus.backend.entity.Bid;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.OffsetDateTime;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class AutoBidServiceImpl implements AutoBidService {
+
+    private static final String AUCTION_ACTIVE = "ACTIVE";
+    private static final String BID_VALID = "VALID";
+    /** Chỉ cọc đang LOCKED mới được phép đấu giá. */
+    private static final String DEPOSIT_LOCKED = "LOCKED";
+
+    private final AuctionRepository auctionRepository;
+    private final AuctionDepositRepository depositRepository;
+    private final AutoBidRepository autoBidRepository;
+    private final BidRepository bidRepository;
+    private final UserRepository userRepository;
+    private final AutoBidEngine engine;
+
+    public AutoBidServiceImpl(AuctionRepository auctionRepository,
+                              AuctionDepositRepository depositRepository,
+                              AutoBidRepository autoBidRepository,
+                              BidRepository bidRepository,
+                              UserRepository userRepository,
+                              AutoBidEngine engine) {
+        this.auctionRepository = auctionRepository;
+        this.depositRepository = depositRepository;
+        this.autoBidRepository = autoBidRepository;
+        this.bidRepository = bidRepository;
+        this.userRepository = userRepository;
+        this.engine = engine;
+    }
+
+    @Override
+    @Transactional
+    public UpsertResult upsert(Long userId, String auctionPublicId, AutoBidRequest request) {
+        Long auctionId = PublicId.parse(PublicId.AUCTION, auctionPublicId);
+        if (auctionId == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Auction not found");
+        }
+        // Khoá auction: từ đây tới hết transaction chỉ một luồng được đặt giá trên auction này
+        Auction auction = auctionRepository.findByIdForUpdate(auctionId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
+
+        OffsetDateTime now = OffsetDateTime.now();
+        if (!AUCTION_ACTIVE.equals(auction.getStatus())
+                || now.isBefore(auction.getStartTime()) || !now.isBefore(auction.getEndTime())) {
+            throw new ApiException(HttpStatus.GONE, "Auction has not started or has already ended");
+        }
+
+        AuctionDeposit deposit = depositRepository
+                .findByUser_UserIdAndAuction_AuctionId(userId, auctionId).orElse(null);
+        if (deposit == null || !DEPOSIT_LOCKED.equals(deposit.getStatus())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Deposit not registered for this auction");
+        }
+
+        BigDecimal max = request.maxBidAmount().setScale(2, RoundingMode.HALF_UP);
+        BigDecimal increment = request.bidIncrement().setScale(2, RoundingMode.HALF_UP);
+
+        if (increment.compareTo(auction.getBidIncrement()) < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "bid_increment must be at least the auction's minimum increment");
+        }
+        BigDecimal topAmount = bidRepository
+                .findFirstByAuction_AuctionIdAndStatusOrderByBidAmountDescBidIdAsc(auctionId, BID_VALID)
+                .map(Bid::getBidAmount)
+                .orElse(null);
+        BigDecimal nextMinimum = topAmount == null
+                ? auction.getStartPrice()
+                : topAmount.add(auction.getBidIncrement());
+        if (max.compareTo(nextMinimum) < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "max_bid_amount is lower than the next minimum bid");
+        }
+
+        AutoBid autoBid = autoBidRepository.findByUser_UserIdAndAuction_AuctionId(userId, auctionId).orElse(null);
+        boolean created = autoBid == null;
+        if (created) {
+            autoBid = new AutoBid();
+            autoBid.setUser(userRepository.getReferenceById(userId));
+            autoBid.setAuction(auction);
+            autoBid.setCreatedAt(now);
+        }
+        autoBid.setMaxBidAmount(max);
+        autoBid.setBidIncrement(increment);
+        autoBid.setStatus(AutoBid.ACTIVE);     // sửa lại một auto-bid LIMIT_EXCEEDED/DEACTIVATED thì bật lại
+        autoBid.setUpdatedAt(now);
+        autoBid = autoBidRepository.save(autoBid);
+
+        // Chạy ngay: nếu đang bị vượt giá, auto-bid sẽ đặt giá lấy lại vị trí dẫn đầu
+        engine.resolve(auction);
+
+        String message;
+        if (!autoBid.isActive()) {
+            // Engine vừa chuyển sang LIMIT_EXCEEDED: có auto-bid khác với trần cao hơn
+            message = "Auto-bid saved, but another bidder's maximum is higher than yours";
+        } else {
+            message = created ? "Auto-bid created" : "Auto-bid updated";
+        }
+        return new UpsertResult(
+                new AutoBidResponse(
+                        message,
+                        PublicId.format(PublicId.AUTO_BID, autoBid.getAutoBidId()),
+                        PublicId.format(PublicId.AUCTION, auctionId),
+                        autoBid.getMaxBidAmount(),
+                        autoBid.getBidIncrement(),
+                        autoBid.getStatus()),
+                created);
+    }
+}
