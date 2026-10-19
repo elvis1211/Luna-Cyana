@@ -28,8 +28,10 @@ export function BidHistoryPage() {
   const [page, setPage] = useState(1)
   const [result, setResult] = useState<Result | null>(null)
   const [summary, setSummary] = useState<BidSummary | null>(null)
+  // Tăng lên để tải lại danh sách + thống kê (vd. sau khi bật auto-bid, server có thể đã đặt giá thay mình)
+  const [refreshKey, setRefreshKey] = useState(0)
 
-  // Số liệu 4 thẻ thống kê — tải 1 lần
+  // Số liệu 4 thẻ thống kê — tải lại mỗi khi refreshKey đổi
   useEffect(() => {
     let alive = true
     bidService
@@ -41,19 +43,24 @@ export function BidHistoryPage() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [refreshKey])
 
-  // Danh sách — tải lại mỗi khi đổi trang
+  // Danh sách — tải lại mỗi khi đổi trang hoặc refreshKey đổi (giữ nguyên danh sách cũ, không nháy skeleton)
   useEffect(() => {
     let alive = true
     bidService
       .myBids({ page, size: PAGE_SIZE })
       .then((data) => alive && setResult({ page, data }))
-      .catch((err) => alive && setResult({ page, error: getErrorMessage(err) }))
+      .catch(
+        (err) =>
+          alive &&
+          // Tải lại ngầm bị lỗi thì giữ danh sách đang hiển thị, chỉ báo lỗi khi chưa có dữ liệu
+          setResult((prev) => (prev?.data && prev.page === page ? prev : { page, error: getErrorMessage(err) })),
+      )
     return () => {
       alive = false
     }
-  }, [page])
+  }, [page, refreshKey])
 
   const loading = !result || result.page !== page
   const bids = result?.data?.data ?? []
@@ -123,7 +130,7 @@ export function BidHistoryPage() {
               className={`flex flex-col gap-4 transition-opacity ${loading ? 'opacity-50' : 'opacity-100'}`}
             >
               {bids.map((b) => (
-                <BidRow key={b.bid_id} bid={b} />
+                <BidRow key={b.auction_id} bid={b} onChanged={() => setRefreshKey((k) => k + 1)} />
               ))}
             </div>
           )}
