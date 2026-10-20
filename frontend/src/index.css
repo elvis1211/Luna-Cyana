@@ -16,6 +16,13 @@
   }
 }
 
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 .material-symbols-outlined {
   font-family: 'Material Symbols Outlined';
   font-weight: normal;
@@ -30,4 +37,3 @@
   font-feature-settings: 'liga';
   user-select: none;
 }
-

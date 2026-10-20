@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../common/Icon'
 import { useCountdown } from '../../hooks/useCountdown'
@@ -101,9 +101,32 @@ function Metric({
 // Mobile: ô thời gian chiếm cả hàng để đồng hồ không bị cắt
 const END_SPAN = 'col-span-2 sm:col-span-1'
 
-function EndTimeMetric({ bid }: { bid: MyBid }) {
+// Hết giờ mà server chưa chốt (scheduler chạy mỗi vài giây) → hỏi lại server cứ POLL_MS một lần, tối đa MAX_POLLS lần
+const POLL_MS = 3000
+const MAX_POLLS = 40
+
+function EndTimeMetric({ bid, onExpired }: { bid: MyBid; onExpired?: () => void }) {
   const live = isLive(bid.status)
   const c = useCountdown(live ? bid.end_time : undefined)
+
+  // Đồng hồ về 0 trong khi bid vẫn LEADING/OUTBID = đang chờ server chốt kết quả.
+  const expired = live && !!c?.done
+  const onExpiredRef = useRef(onExpired)
+  useEffect(() => {
+    onExpiredRef.current = onExpired
+  }, [onExpired])
+
+  useEffect(() => {
+    if (!expired) return
+    let tries = 0
+    const poll = () => {
+      if (++tries > MAX_POLLS) return clearInterval(id)
+      onExpiredRef.current?.() // trang tải lại danh sách → bid nhận status WON/LOST mới (hoặc end_time mới nếu được gia hạn)
+    }
+    const id = setInterval(poll, POLL_MS)
+    poll()
+    return () => clearInterval(id) // status đổi / end_time bị gia hạn / rời trang → expired=false → dừng hỏi
+  }, [expired])
 
   if (live && c && !c.done) {
     return (
@@ -282,7 +305,7 @@ export function BidRow({ bid, onChanged }: { bid: MyBid; onChanged?: () => void 
         <Metric label="BID_INCREMENT" note="Min Increment">
           <span className="text-stone-100">+{formatUsd(bid.bid_increment)}</span>
         </Metric>
-        <EndTimeMetric bid={bid} />
+        <EndTimeMetric bid={bid} onExpired={onChanged} />
       </div>
 
       {/* Hành động */}
