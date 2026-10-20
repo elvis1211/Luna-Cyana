@@ -1,0 +1,136 @@
+package com.nexus.backend.auction.service;
+
+import com.nexus.backend.auction.repository.AuctionRepository;
+import com.nexus.backend.auctiondeposit.repository.AuctionDepositRepository;
+import com.nexus.backend.autobid.repository.AutoBidRepository;
+import com.nexus.backend.bid.repository.BidRepository;
+import com.nexus.backend.entity.Auction;
+import com.nexus.backend.entity.AuctionDeposit;
+import com.nexus.backend.entity.Bid;
+import com.nexus.backend.entity.Wallet;
+import com.nexus.backend.entity.WalletTransaction;
+import com.nexus.backend.wallet.repository.WalletRepository;
+import com.nexus.backend.wallet.repository.WalletTransactionRepository;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Chốt một phiên đấu giá đã hết giờ (mỗi auction một transaction riêng):
+ *
+ *  1. Khoá dòng auction, kiểm tra lại còn ACTIVE và thật sự đã quá end_time
+ *     (anti-sniping có thể vừa gia hạn, hoặc luồng khác đã chốt/huỷ).
+ *  2. Người thắng = bid VALID cao nhất; bằng giá thì bid đặt trước thắng (cùng quy tắc với AutoBidEngine).
+ *  3. auction -> ENDED, lưu winner_id + hammer_price + closed_at.
+ *  4. Auto-bid còn hiệu lực -> ENDED.
+ *  5. Cọc LOCKED: người thắng -> HELD (giữ lại để cấn trừ khi thanh toán), người khác -> REFUNDED
+ *     (trả tiền từ held_balance về balance và ghi wallet_transaction DEPOSIT_REFUND).
+ *
+ * Phiên không có bid nào vẫn được chốt (ENDED, không có người thắng) và hoàn cọc cho tất cả.
+ */
+@Slf4j
+@Service
+public class AuctionCloseService {
+
+    private static final String AUCTION_ACTIVE = "ACTIVE";
+    private static final String AUCTION_ENDED = "ENDED";
+    private static final String BID_VALID = "VALID";
+
+    private static final String DEPOSIT_LOCKED = "LOCKED";
+    private static final String DEPOSIT_HELD = "HELD";
+    private static final String DEPOSIT_REFUNDED = "REFUNDED";
+
+    private static final String TXN_DEPOSIT_REFUND = "DEPOSIT_REFUND";
+    private static final String TXN_SUCCESS = "SUCCESS";
+
+    private final AuctionRepository auctionRepository;
+    private final BidRepository bidRepository;
+    private final AutoBidRepository autoBidRepository;
+    private final AuctionDepositRepository depositRepository;
+    private final WalletRepository walletRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
+
+    public AuctionCloseService(AuctionRepository auctionRepository,
+                               BidRepository bidRepository,
+                               AutoBidRepository autoBidRepository,
+                               AuctionDepositRepository depositRepository,
+                               WalletRepository walletRepository,
+                               WalletTransactionRepository walletTransactionRepository) {
+        this.auctionRepository = auctionRepository;
+        this.bidRepository = bidRepository;
+        this.autoBidRepository = autoBidRepository;
+        this.depositRepository = depositRepository;
+        this.walletRepository = walletRepository;
+        this.walletTransactionRepository = walletTransactionRepository;
+    }
+
+    /** @return true nếu phiên vừa được chốt trong lần gọi này; false nếu không cần/không thể chốt (đã chốt, bị huỷ, được gia hạn...). */
+    @Transactional
+    public boolean close(Long auctionId) {
+        OffsetDateTime now = OffsetDateTime.now();
+
+        Auction auction = auctionRepository.findByIdForUpdate(auctionId).orElse(null);
+        if (auction == null || !AUCTION_ACTIVE.equals(auction.getStatus()) || auction.getEndTime().isAfter(now)) {
+            return false;
+        }
+
+        Bid top = bidRepository
+                .findFirstByAuction_AuctionIdAndStatusOrderByBidAmountDescBidIdAsc(auctionId, BID_VALID)
+                .orElse(null);
+        Long winnerId = top == null ? null : top.getUser().getUserId();
+
+        auction.setStatus(AUCTION_ENDED);
+        auction.setClosedAt(now);
+        auction.setWinnerId(winnerId);
+        auction.setHammerPrice(top == null ? null : top.getBidAmount());
+
+        autoBidRepository.endAllByAuctionId(auctionId, now);
+
+        List<AuctionDeposit> deposits = depositRepository.findAllByAuctionId(auctionId);
+        for (AuctionDeposit deposit : deposits) {
+            if (!DEPOSIT_LOCKED.equals(deposit.getStatus())) {
+                continue; // PENDING / đã xử lý từ trước
+            }
+            if (winnerId != null && winnerId.equals(deposit.getUser().getUserId())) {
+                deposit.setStatus(DEPOSIT_HELD);
+            } else {
+                refund(deposit, now);
+            }
+        }
+
+        log.info("Auction {} ENDED: winner={}, hammer={}, deposits={}", auctionId, winnerId, auction.getHammerPrice(), deposits.size());
+        return true;
+    }
+
+    /** Hoàn cọc: held_balance -> balance, ghi lịch sử ví. Không có ví thì bỏ qua (giữ LOCKED, báo lỗi để xử lý tay). */
+    private void refund(AuctionDeposit deposit, OffsetDateTime now) {
+        Long userId = deposit.getUser().getUserId();
+        Wallet wallet = walletRepository.findByUserIdForUpdate(userId).orElse(null);
+        if (wallet == null) {
+            log.error("Không hoàn được cọc {}: user {} chưa có ví", deposit.getDepositId(), userId);
+            return;
+        }
+
+        BigDecimal amount = deposit.getRequiredAmount();
+        if (wallet.getHeldBalance().compareTo(amount) < 0) {
+            // Dữ liệu lệch (held_balance nhỏ hơn số cọc): không tạo tiền từ hư không, dừng và báo lỗi.
+            log.error("Không hoàn được cọc {}: held_balance {} < {}", deposit.getDepositId(), wallet.getHeldBalance(), amount);
+            return;
+        }
+        wallet.setHeldBalance(wallet.getHeldBalance().subtract(amount));
+        wallet.setBalance(wallet.getBalance().add(amount));
+
+        WalletTransaction txn = new WalletTransaction();
+        txn.setWallet(wallet);
+        txn.setTransactionType(TXN_DEPOSIT_REFUND);
+        txn.setAmount(amount);
+        txn.setStatus(TXN_SUCCESS);
+        walletTransactionRepository.save(txn);
+
+        deposit.setStatus(DEPOSIT_REFUNDED);
+        deposit.setRefundedAt(now);
+    }
+}

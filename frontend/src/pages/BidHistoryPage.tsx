@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../state/authStore'
 import { Alert } from '../components/common/Alert'
@@ -45,6 +45,7 @@ export function BidHistoryPage() {
   const [summary, setSummary] = useState<BidSummary | null>(null)
   // Tăng lên để tải lại danh sách + thống kê (vd. sau khi bật auto-bid, server có thể đã đặt giá thay mình)
   const [refreshKey, setRefreshKey] = useState(0)
+  const refresh = useCallback(() => setRefreshKey((k) => k + 1), [])
 
   // Số liệu 4 thẻ thống kê — tải lại mỗi khi refreshKey đổi
   useEffect(() => {
@@ -294,7 +295,7 @@ export function BidHistoryPage() {
               className={`flex flex-col gap-4 transition-opacity ${loading ? 'opacity-50' : 'opacity-100'}`}
             >
               {bids.map((b) => (
-                <BidRow key={b.auction_id} bid={b} onChanged={() => setRefreshKey((k) => k + 1)} />
+                <BidRow key={b.auction_id} bid={b} onChanged={refresh} />
               ))}
             </div>
           )}

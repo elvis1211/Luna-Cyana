@@ -46,4 +46,16 @@ public class Auction {
 
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
+
+    /** Người thắng (user_id) — chỉ có sau khi phiên được chốt và có ít nhất 1 bid hợp lệ. */
+    @Column(name = "winner_id")
+    private Long winnerId;
+
+    /** Giá búa = bid cao nhất lúc chốt phiên. */
+    @Column(name = "hammer_price", precision = 18, scale = 2)
+    private BigDecimal hammerPrice;
+
+    /** Thời điểm scheduler chốt phiên. */
+    @Column(name = "closed_at")
+    private OffsetDateTime closedAt;
 }
