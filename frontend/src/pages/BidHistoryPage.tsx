@@ -9,11 +9,21 @@ import { Navbar } from '../components/layout/Navbar'
 import { Footer } from '../components/layout/Footer'
 import { bidService } from '../services/bidService'
 import { getErrorMessage } from '../services/apiError'
-import type { BidSummary, MyBidsResponse } from '../types/bid'
+import type { BidStatus, BidSummary, MyBidsResponse } from '../types/bid'
 
 const PAGE_SIZE = 5
 
-type Result = { page: number; data?: MyBidsResponse; error?: string }
+type Result = { page: number; status: BidStatus | ''; keyword: string; data?: MyBidsResponse; error?: string }
+
+/** Các lựa chọn trong dropdown lọc theo trạng thái ('' = tất cả) */
+const FILTERS: { value: BidStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'LEADING', label: 'Leading' },
+  { value: 'OUTBID', label: 'Outbid' },
+  { value: 'WON', label: 'Won' },
+  { value: 'LOST', label: 'Lost' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+]
 
 const STATS: { key: keyof BidSummary; label: string; dot: string }[] = [
   { key: 'active', label: 'Active Bids', dot: 'bg-sky-400' },
@@ -26,6 +36,11 @@ export function BidHistoryPage() {
   const { user } = useAuth()
   const listRef = useRef<HTMLElement>(null)
   const [page, setPage] = useState(1)
+  const [status, setStatus] = useState<BidStatus | ''>('')
+  const [searchInput, setSearchInput] = useState('')
+  const [keyword, setKeyword] = useState('') // giá trị đã debounce, dùng để gọi API
+  const [filterOpen, setFilterOpen] = useState(false)
+  const filterRef = useRef<HTMLDivElement>(null)
   const [result, setResult] = useState<Result | null>(null)
   const [summary, setSummary] = useState<BidSummary | null>(null)
   // Tăng lên để tải lại danh sách + thống kê (vd. sau khi bật auto-bid, server có thể đã đặt giá thay mình)
@@ -45,26 +60,63 @@ export function BidHistoryPage() {
     }
   }, [refreshKey])
 
+  // Đóng dropdown khi bấm ra ngoài hoặc nhấn Esc
+  useEffect(() => {
+    if (!filterOpen) return
+    const onDown = (e: MouseEvent) => {
+      if (!filterRef.current?.contains(e.target as Node)) setFilterOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFilterOpen(false)
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [filterOpen])
+
+  // Debounce ô tìm kiếm 350ms, đổi từ khoá thì quay về trang 1
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const k = searchInput.trim()
+      setKeyword((prev) => {
+        if (prev !== k) setPage(1)
+        return k
+      })
+    }, 350)
+    return () => clearTimeout(t)
+  }, [searchInput])
+
   // Danh sách — tải lại mỗi khi đổi trang hoặc refreshKey đổi (giữ nguyên danh sách cũ, không nháy skeleton)
   useEffect(() => {
     let alive = true
     bidService
-      .myBids({ page, size: PAGE_SIZE })
-      .then((data) => alive && setResult({ page, data }))
+      .myBids({ page, size: PAGE_SIZE, status: status || undefined, keyword: keyword || undefined })
+      .then((data) => alive && setResult({ page, status, keyword, data }))
       .catch(
         (err) =>
           alive &&
           // Tải lại ngầm bị lỗi thì giữ danh sách đang hiển thị, chỉ báo lỗi khi chưa có dữ liệu
-          setResult((prev) => (prev?.data && prev.page === page ? prev : { page, error: getErrorMessage(err) })),
+          setResult((prev) =>
+            prev?.data && prev.page === page && prev.status === status && prev.keyword === keyword
+              ? prev
+              : { page, status, keyword, error: getErrorMessage(err) },
+          ),
       )
     return () => {
       alive = false
     }
-  }, [page, refreshKey])
+  }, [page, status, keyword, refreshKey])
 
-  const loading = !result || result.page !== page
+  const loading = !result || result.page !== page || result.status !== status || result.keyword !== keyword
   const bids = result?.data?.data ?? []
   const totalPages = result?.data?.pagination.total_pages ?? 1
+
+  const changeStatus = (v: BidStatus | '') => {
+    setStatus(v)
+    setPage(1)
+    setFilterOpen(false)
+  }
 
   const goPage = (p: number) => {
     setPage(p)
@@ -103,6 +155,118 @@ export function BidHistoryPage() {
           ))}
         </section>
 
+        {/* Thanh lọc + tìm kiếm */}
+        <nav
+          aria-label="Bid filters"
+          className="mt-7 flex w-full flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center"
+        >
+          <div ref={filterRef} className="relative w-full shrink-0 sm:w-auto">
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={filterOpen}
+              onClick={() => setFilterOpen((o) => !o)}
+              className={`flex w-full items-center justify-between gap-3 rounded-xl px-5 py-2.5 text-sm tracking-tight transition sm:w-auto sm:min-w-44 sm:text-base ${
+                status
+                  ? 'bg-amber-300 font-bold text-black hover:bg-amber-200'
+                  : 'border border-zinc-800/80 bg-stone-900 font-medium text-stone-200 hover:border-zinc-700 hover:bg-stone-800'
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="size-4"
+                >
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                </svg>
+                {status ? FILTERS.find((f) => f.value === status)?.label : 'Filter'}
+              </span>
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.4}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`size-4 transition-transform ${filterOpen ? 'rotate-180' : ''}`}
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+
+            {filterOpen && (
+              <ul
+                role="listbox"
+                aria-label="Filter by status"
+                className="absolute left-0 top-full z-20 mt-2 w-full min-w-44 overflow-hidden rounded-xl border border-zinc-800/80 bg-stone-900 py-1.5 shadow-xl shadow-black/40"
+              >
+                {FILTERS.map((f) => {
+                  const active = status === f.value
+                  return (
+                    <li key={f.label} role="option" aria-selected={active}>
+                      <button
+                        type="button"
+                        onClick={() => changeStatus(f.value)}
+                        className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition hover:bg-stone-800 ${
+                          active ? 'font-semibold text-amber-300' : 'text-stone-200'
+                        }`}
+                      >
+                        {f.label}
+                        {active && (
+                          <svg
+                            aria-hidden
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2.6}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="size-4"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        )}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+
+          <div className="relative w-full shrink-0 sm:w-80 lg:w-96">
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-400"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" x2="16.65" y1="21" y2="16.65" />
+            </svg>
+            <input
+              id="lot-search"
+              type="search"
+              autoComplete="off"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search by lot number, title..."
+              className="w-full rounded-xl border border-zinc-800/80 bg-stone-900 py-2.5 pl-10 pr-4 text-sm text-stone-100 outline-none transition placeholder:text-stone-500 focus:border-amber-300/60"
+            />
+          </div>
+        </nav>
+
         {/* Danh sách */}
         <section
           ref={listRef}
@@ -117,7 +281,7 @@ export function BidHistoryPage() {
             <ListSkeleton />
           ) : bids.length === 0 && !loading ? (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-zinc-800/60 bg-stone-950 px-6 py-16 text-center">
-              <p className="text-sm text-stone-300">You haven&apos;t placed any bids yet.</p>
+              <p className="text-sm text-stone-300">{status || keyword ? 'No bids match your filters.' : <>You haven&apos;t placed any bids yet.</>}</p>
               <Link
                 to="/buyer/home#sessions"
                 className="text-xs font-semibold uppercase tracking-wide text-amber-300 underline"
