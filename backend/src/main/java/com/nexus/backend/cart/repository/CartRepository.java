@@ -1,0 +1,109 @@
+package com.nexus.backend.cart.repository;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class CartRepository {
+    private final JdbcTemplate jdbc;
+    public CartRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    // Serialize cart mutations on the buyer, including creation of the first cart.
+    public boolean lockBuyer(long userId) {
+        return !jdbc.queryForList("select user_id from identity.users where user_id = ? for update", Long.class, userId).isEmpty();
+    }
+
+    public boolean isBuyer(long userId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+            select exists(select 1 from identity.role_user ru join identity.role r on r.role_id=ru.role_id
+                          where ru.user_id=? and upper(r.role_name)='BUYER')
+            """, Boolean.class, userId));
+    }
+
+    public long getOrCreate(long userId) {
+        List<Long> ids = jdbc.queryForList("select cart_id from commerce.cart where user_id=? order by cart_id", Long.class, userId);
+        if (!ids.isEmpty()) return ids.getFirst();
+        return jdbc.queryForObject("insert into commerce.cart(user_id) values (?) returning cart_id", Long.class, userId);
+    }
+
+    public record Lot(long auctionId, long productId, String status, OffsetDateTime endTime,
+                      Long winnerId, BigDecimal price) {}
+
+    public Optional<Lot> latestLot(long productId) {
+        return jdbc.query("""
+            select a.auction_id,a.product_id,a.status,a.end_time,b.user_id,b.bid_amount
+            from auction.auction a
+            left join lateral (
+              select user_id,bid_amount from trading.bid where auction_id=a.auction_id and status='VALID'
+              order by bid_amount desc,bid_id asc limit 1
+            ) b on true
+            where a.product_id=? order by a.end_time desc,a.auction_id desc limit 1
+            """, (rs, n) -> new Lot(rs.getLong(1), rs.getLong(2), rs.getString(3),
+                    rs.getObject(4, OffsetDateTime.class), rs.getObject(5, Long.class), rs.getBigDecimal(6)), productId)
+                .stream().findFirst();
+    }
+
+    public boolean productAvailable(long productId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+            select exists(select 1 from catalog.product where product_id=?
+                          and status not in ('INACTIVE','CANCELLED','UNAVAILABLE'))
+            """, Boolean.class, productId));
+    }
+
+    public boolean ordered(long productId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+            select exists(select 1 from trading.order_product op join commerce.orders o on o.order_id=op.order_id
+              where op.product_id=? and upper(o.order_status) not in ('CANCELLED','FAILED','EXPIRED'))
+            """, Boolean.class, productId));
+    }
+
+    public long add(long cartId, Lot lot) {
+        List<Long> existing = jdbc.queryForList(
+                "select cart_product_id from trading.cart_product where cart_id=? and product_id=?",
+                Long.class, cartId, lot.productId());
+        if (!existing.isEmpty()) {
+            // A previous auction for this product must never silently become a new purchase.
+            Long auctionId = jdbc.queryForObject("select auction_id from trading.cart_product where cart_product_id=?",
+                    Long.class, existing.getFirst());
+            if (!java.util.Objects.equals(auctionId, lot.auctionId())) {
+                throw new com.nexus.backend.common.exception.ApiException(org.springframework.http.HttpStatus.CONFLICT,
+                        "This product already belongs to a different cart settlement");
+            }
+            return existing.getFirst();
+        }
+        return jdbc.queryForObject("""
+            insert into trading.cart_product(cart_id,product_id,auction_id,quantity,unit_price,is_selected)
+            values (?,?,?,1,?,true) returning cart_product_id
+            """, Long.class, cartId, lot.productId(), lot.auctionId(), lot.price());
+    }
+
+    public record Item(long id, long productId, Long auctionId, String name, String condition,
+                       String productStatus, String image, String warehouse, int quantity,
+                       BigDecimal price, boolean selected) {}
+
+    public List<Item> items(long userId) {
+        return jdbc.query("""
+            select cp.cart_product_id,cp.product_id,cp.auction_id,p.product_name,p.product_condition,p.status,
+              (select pi.image_url from catalog.product_image pi where pi.product_id=p.product_id
+               order by pi.is_primary desc,pi.display_order,pi.image_id limit 1) image_url,
+              (select w.warehouse_name from catalog.inventory i join catalog.warehouse w on w.warehouse_id=i.warehouse_id
+               where i.product_id=p.product_id order by i.inventory_id limit 1) warehouse_name,
+              cp.quantity,cp.unit_price,cp.is_selected
+            from trading.cart_product cp join commerce.cart c on c.cart_id=cp.cart_id
+            join catalog.product p on p.product_id=cp.product_id where c.user_id=? order by cp.cart_product_id
+            """, (rs, n) -> new Item(rs.getLong(1), rs.getLong(2), rs.getObject(3, Long.class),
+                rs.getString(4),rs.getString(5),rs.getString(6),rs.getString(7),rs.getString(8),
+                rs.getInt(9),rs.getBigDecimal(10),rs.getBoolean(11)), userId);
+    }
+
+    public void select(long userId, long itemId, boolean selected) {
+        jdbc.update("""
+            update trading.cart_product cp set is_selected=? from commerce.cart c
+            where cp.cart_id=c.cart_id and c.user_id=? and cp.cart_product_id=?
+            """, selected, userId, itemId);
+    }
+}
