@@ -23,4 +23,14 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
             where t.tokenHash = :hash and t.revokedAt is null and t.expiresAt > :now
             """)
     int revokeIfActive(@Param("hash") String hash, @Param("now") OffsetDateTime now);
+
+    /** Thu hồi mọi refresh token còn hiệu lực của user (đăng xuất khỏi mọi thiết bị, vd: sau khi đặt lại mật khẩu). */
+    @Modifying
+    @Transactional
+    @Query("""
+            update RefreshToken t
+            set t.revokedAt = :now
+            where t.user.userId = :userId and t.revokedAt is null
+            """)
+    int revokeAllByUserId(@Param("userId") Long userId, @Param("now") OffsetDateTime now);
 }

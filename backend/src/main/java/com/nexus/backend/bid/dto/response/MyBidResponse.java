@@ -1,0 +1,33 @@
+package com.nexus.backend.bid.dto.response;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.math.BigDecimal;
+import java.time.Instant;
+
+/** Một dòng của GET /bids/me (khớp type MyBid trong frontend/src/types/bid.ts). */
+public record MyBidResponse(
+        @JsonProperty("bid_id") String bidId,
+        @JsonProperty("auction_id") String auctionId,
+        @JsonProperty("product_id") String productId,
+        @JsonProperty("product_name") String productName,
+        @JsonProperty("image_url") String imageUrl,
+        @JsonProperty("my_bid_amount") BigDecimal myBidAmount,
+        @JsonProperty("current_price") BigDecimal currentPrice,
+        @JsonProperty("bid_increment") BigDecimal bidIncrement,
+        @JsonProperty("start_price") BigDecimal startPrice,
+        @JsonProperty("status") String status,
+        @JsonProperty("end_time") Instant endTime,
+        @JsonProperty("hammer_price") BigDecimal hammerPrice,
+        @JsonProperty("deposit") Deposit deposit,
+        @JsonProperty("auto_bid") AutoBidInfo autoBid) {
+
+    public record Deposit(
+            @JsonProperty("required_amount") BigDecimal requiredAmount,
+            @JsonProperty("status") String status) {
+    }
+
+    public record AutoBidInfo(
+            @JsonProperty("is_active") boolean active,
+            @JsonProperty("max_bid_amount") BigDecimal maxBidAmount) {
+    }
+}
