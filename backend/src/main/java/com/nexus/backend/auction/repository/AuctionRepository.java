@@ -1,11 +1,15 @@
 package com.nexus.backend.auction.repository;
 
 import com.nexus.backend.entity.Auction;
+import com.nexus.backend.entity.Bid;
 import jakarta.persistence.LockModeType;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -26,7 +30,146 @@ public interface AuctionRepository extends JpaRepository<Auction, Long>, Auction
     @Query("select a.auctionId from Auction a where a.status = 'ACTIVE' and a.endTime <= :now order by a.endTime")
     List<Long> findDueAuctionIds(@Param("now") OffsetDateTime now);
 
-    /** Nạp nhiều auction kèm product + category trong 1 query (tránh N+1 khi dựng danh sách). */
+/** Nạp nhiều auction kèm product + category trong 1 query (tránh N+1 khi dựng danh sách). */
     @Query("select a from Auction a join fetch a.product p join fetch p.category where a.auctionId in :ids")
     List<Auction> findAllWithProductByIdIn(@Param("ids") Collection<Long> ids);
+>>>>>>> backend/src/main/java/com/nexus/backend/auction/repository/AuctionRepository.java
 }
+<<<<<<< backend/src/main/java/com/nexus/backend/auction/repository/AuctionRepository.java
+    // ----------------------------------------------------------------- Seller Auction
+
+    /**
+     * Điều kiện lọc "auction của seller": sản phẩm trong phiên thuộc về seller (có bản ghi trong catalog.inventory).
+     * - :pattern đã lower-case và escape bằng '!' (xem SellerAuctionServiceImpl.likePattern); "%" = không lọc từ khoá.
+     * - :status = '' nghĩa là không lọc theo status.
+     * - :exactId = 0L nghĩa là không lọc theo ID chính xác.
+     */
+    String SELLER_AUCTION_FILTER = """
+            where exists (select 1 from Inventory i where i.product = a.product and i.user.userId = :userId)
+              and (:status = '' or a.status = :status)
+              and (:exactId = 0L or a.auctionId = :exactId
+                   or lower(p.productName) like :pattern escape '!'
+                   or lower(coalesce(p.productBranch, '')) like :pattern escape '!'
+                   or lower(c.categoryName) like :pattern escape '!')
+            """;
+
+    @Query(value = "select a from Auction a join fetch a.product p join fetch p.category c " + SELLER_AUCTION_FILTER,
+            countQuery = "select count(a) from Auction a join a.product p join p.category c " + SELLER_AUCTION_FILTER)
+    Page<Auction> searchSellerAuctions(@Param("userId") Long userId,
+                                       @Param("pattern") String pattern,
+                                       @Param("exactId") long exactId,
+                                       @Param("status") String status,
+                                       Pageable pageable);
+
+    /** Kiểm tra xem sản phẩm có nằm trong inventory của seller hay không. */
+    @Query("select count(i) from Inventory i where i.product.productId = :productId and i.user.userId = :userId")
+    long countInventoryByProductAndUser(@Param("productId") Long productId, @Param("userId") Long userId);
+
+    /** Kiểm tra xem sản phẩm đã có auction đang SCHEDULED hoặc ACTIVE hay chưa. */
+    @Query("""
+            select count(a) from Auction a
+            where a.product.productId = :productId
+              and a.status in ('SCHEDULED', 'ACTIVE')
+            """)
+    long countActiveOrScheduledByProductId(@Param("productId") Long productId);
+
+    /** Kiểm tra xem sản phẩm đã có auction đang SCHEDULED hoặc ACTIVE hay chưa (loại trừ auctionId hiện tại khi update). */
+    @Query("""
+            select count(a) from Auction a
+            where a.product.productId = :productId
+              and a.auctionId <> :excludeAuctionId
+              and a.status in ('SCHEDULED', 'ACTIVE')
+            """)
+    long countActiveOrScheduledByProductIdExcluding(@Param("productId") Long productId,
+                                                    @Param("excludeAuctionId") Long excludeAuctionId);
+
+    interface StatusCountView {
+        String getStatus();
+        long getCount();
+    }
+
+    /** Đếm số lượng auction của seller gom nhóm theo trạng thái. */
+    @Query("""
+            select a.status as status, count(a) as count
+            from Auction a
+            where exists (select 1 from Inventory i where i.product = a.product and i.user.userId = :userId)
+            group by a.status
+            """)
+    List<StatusCountView> countAuctionsByStatusForSeller(@Param("userId") Long userId);
+
+    /** Số auction mới tạo trong tháng này của seller. */
+    @Query("""
+            select count(a)
+            from Auction a
+            where exists (select 1 from Inventory i where i.product = a.product and i.user.userId = :userId)
+              and a.createdAt >= :startOfMonth
+            """)
+    long countNewThisMonthForSeller(@Param("userId") Long userId,
+                                    @Param("startOfMonth") OffsetDateTime startOfMonth);
+
+    /** Thời điểm mở phiên sớm nhất của các auction SCHEDULED của seller. */
+    @Query("""
+            select min(a.startTime)
+            from Auction a
+            where exists (select 1 from Inventory i where i.product = a.product and i.user.userId = :userId)
+              and a.status = 'SCHEDULED'
+              and a.startTime >= :now
+            """)
+    OffsetDateTime findNextOpenTimeForSeller(@Param("userId") Long userId,
+                                            @Param("now") OffsetDateTime now);
+
+    /** Giá bid cao nhất trong các phiên ACTIVE hiện tại của seller. */
+    @Query("""
+            select max(b.bidAmount)
+            from Bid b
+            join b.auction a
+            where a.status = 'ACTIVE'
+              and b.status = 'VALID'
+              and exists (select 1 from Inventory i where i.product = a.product and i.user.userId = :userId)
+            """)
+    BigDecimal findHighestLiveBidForSeller(@Param("userId") Long userId);
+
+    interface AuctionBidStatView {
+        Long getAuctionId();
+        long getBidCount();
+        long getBidderCount();
+        BigDecimal getHighestBid();
+    }
+
+    /** Thống kê bid (tổng số bid, số bidder duy nhất, giá bid cao nhất) cho tập các auction. */
+    @Query("""
+            select b.auction.auctionId as auctionId,
+                   count(b.bidId) as bidCount,
+                   count(distinct b.user.userId) as bidderCount,
+                   max(b.bidAmount) as highestBid
+            from Bid b
+            where b.auction.auctionId in :auctionIds and b.status = 'VALID'
+            group by b.auction.auctionId
+            """)
+    List<AuctionBidStatView> findBidStatsForAuctions(@Param("auctionIds") Collection<Long> auctionIds);
+
+    interface AuctionDepositCountView {
+        Long getAuctionId();
+        long getDepositCount();
+    }
+
+    /** Số lượng cọc cho tập các auction. */
+    @Query("""
+            select d.auction.auctionId as auctionId, count(d.depositId) as depositCount
+            from AuctionDeposit d
+            where d.auction.auctionId in :auctionIds
+            group by d.auction.auctionId
+            """)
+    List<AuctionDepositCountView> findDepositCountsForAuctions(@Param("auctionIds") Collection<Long> auctionIds);
+
+    /** Lịch sử các bid hợp lệ của một auction (mới nhất trước). */
+    @Query("""
+            select b from Bid b
+            join fetch b.user
+            where b.auction.auctionId = :auctionId and b.status = 'VALID'
+            order by b.bidId desc
+            """)
+    List<Bid> findValidBidsForAuction(@Param("auctionId") Long auctionId);
+=======
+    
+

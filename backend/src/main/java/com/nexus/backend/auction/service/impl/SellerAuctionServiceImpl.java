@@ -1,0 +1,603 @@
+package com.nexus.backend.auction.service.impl;
+
+import com.nexus.backend.auction.dto.request.CreateAuctionRequest;
+import com.nexus.backend.auction.dto.request.UpdateAuctionRequest;
+import com.nexus.backend.auction.dto.response.SellerAuctionBidRecordResponse;
+import com.nexus.backend.auction.dto.response.SellerAuctionItemResponse;
+import com.nexus.backend.auction.dto.response.SellerAuctionListResponse;
+import com.nexus.backend.auction.dto.response.SellerAuctionResponse;
+import com.nexus.backend.auction.dto.response.SellerAuctionSummaryResponse;
+import com.nexus.backend.auction.repository.AuctionRepository;
+import com.nexus.backend.auction.repository.AuctionRepository.AuctionBidStatView;
+import com.nexus.backend.auction.repository.AuctionRepository.AuctionDepositCountView;
+import com.nexus.backend.auction.repository.AuctionRepository.StatusCountView;
+import com.nexus.backend.auction.service.SellerAuctionService;
+import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.response.PaginationResponse;
+import com.nexus.backend.entity.Auction;
+import com.nexus.backend.entity.Bid;
+import com.nexus.backend.entity.Category;
+import com.nexus.backend.entity.Product;
+import com.nexus.backend.entity.ProductImage;
+import com.nexus.backend.product.repository.ProductImageRepository;
+import com.nexus.backend.product.repository.ProductRepository;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class SellerAuctionServiceImpl implements SellerAuctionService {
+
+    private static final int MAX_PAGE_SIZE = 100;
+    private static final int MAX_KEYWORD_LENGTH = 100;
+    private static final Set<String> ALLOWED_CREATE_STATUSES = Set.of("DRAFT", "SCHEDULED");
+    private static final Set<String> VALID_AUCTION_STATUSES = Set.of("DRAFT", "SCHEDULED", "ACTIVE", "ENDED", "CANCELLED");
+
+    private final AuctionRepository auctionRepository;
+    private final ProductRepository productRepository;
+    private final ProductImageRepository productImageRepository;
+
+    public SellerAuctionServiceImpl(AuctionRepository auctionRepository,
+                                   ProductRepository productRepository,
+                                   ProductImageRepository productImageRepository) {
+        this.auctionRepository = auctionRepository;
+        this.productRepository = productRepository;
+        this.productImageRepository = productImageRepository;
+    }
+
+    // ------------------------------------------------- Act-01 & Act-02
+
+    @Override
+    @Transactional(readOnly = true)
+    public SellerAuctionListResponse listMyAuctions(Long userId, String tab, String status, String sort, String search, int page, int size) {
+        verifySellerRole();
+        if (page < 1 || size < 1 || size > MAX_PAGE_SIZE) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid page or size (page >= 1, 1 <= size <= " + MAX_PAGE_SIZE + ")");
+        }
+        if (search != null && search.length() > MAX_KEYWORD_LENGTH) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Search keyword is too long (max " + MAX_KEYWORD_LENGTH + " characters)");
+        }
+
+        String statusFilter = resolveStatusFilter(tab, status);
+        Sort sortOrder = parseSort(sort);
+        long exactId = parseExactAuctionId(search);
+        String pattern = likePattern(search);
+
+        Page<Auction> auctionPage = auctionRepository.searchSellerAuctions(
+                userId,
+                pattern,
+                exactId,
+                statusFilter,
+                PageRequest.of(page - 1, size, sortOrder)
+        );
+
+        List<Auction> content = auctionPage.getContent();
+        if (content.isEmpty()) {
+            PaginationResponse pagination = PaginationResponse.of(page, size, auctionPage.getTotalElements());
+            return SellerAuctionListResponse.of(Collections.emptyList(), pagination);
+        }
+
+        List<Long> auctionIds = content.stream().map(Auction::getAuctionId).toList();
+        List<Long> productIds = content.stream().map(a -> a.getProduct().getProductId()).distinct().toList();
+
+        // Batch load images
+        Map<Long, List<String>> productImagesMap = loadProductImages(productIds);
+
+        // Batch load bid stats
+        Map<Long, AuctionBidStatView> bidStatsMap = new HashMap<>();
+        for (AuctionBidStatView stat : auctionRepository.findBidStatsForAuctions(auctionIds)) {
+            bidStatsMap.put(stat.getAuctionId(), stat);
+        }
+
+        // Batch load deposit counts
+        Map<Long, Long> depositCountsMap = new HashMap<>();
+        for (AuctionDepositCountView dep : auctionRepository.findDepositCountsForAuctions(auctionIds)) {
+            depositCountsMap.put(dep.getAuctionId(), dep.getDepositCount());
+        }
+
+        List<SellerAuctionResponse> dtoList = content.stream()
+                .map(a -> buildAuctionResponse(a, productImagesMap, bidStatsMap, depositCountsMap, null))
+                .toList();
+
+        PaginationResponse pagination = PaginationResponse.of(page, size, auctionPage.getTotalElements());
+        return SellerAuctionListResponse.of(dtoList, pagination);
+    }
+
+    // ------------------------------------------------- Act-03
+
+    @Override
+    @Transactional
+    public SellerAuctionResponse createAuction(Long userId, CreateAuctionRequest request) {
+        verifySellerRole();
+        if (request == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Request body is required");
+        }
+
+        Long productId = resolveProductId(request.productId(), request.items());
+        if (productId == null || productId <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Product ID is required and must be valid");
+        }
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
+
+        // Kiểm tra quyền sở hữu sản phẩm: product phải có trong catalog.inventory của seller
+        if (auctionRepository.countInventoryByProductAndUser(productId, userId) == 0) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Seller permission denied: Product does not belong to your inventory");
+        }
+
+        // Kiểm tra xem product đã có phiên đấu giá nào đang SCHEDULED hoặc ACTIVE chưa
+        if (auctionRepository.countActiveOrScheduledByProductId(productId) > 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "Product already has an active or scheduled auction");
+        }
+
+        BigDecimal startingPrice = request.startingPrice();
+        if (startingPrice == null || startingPrice.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Starting price must be greater than 0");
+        }
+
+        BigDecimal bidIncrement = request.bidIncrement();
+        if (bidIncrement == null || bidIncrement.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Bid increment must be greater than 0");
+        }
+
+        OffsetDateTime startTime = request.startTime();
+        OffsetDateTime endTime = request.endTime();
+        if (startTime == null || endTime == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Start time and end time are required");
+        }
+        if (!endTime.isAfter(startTime)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "End time must be after start time");
+        }
+
+        String status = request.status() != null && !request.status().isBlank()
+                ? request.status().trim().toUpperCase(Locale.ROOT)
+                : "DRAFT";
+
+        if (!ALLOWED_CREATE_STATUSES.contains(status)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Initial auction status must be DRAFT or SCHEDULED");
+        }
+
+        OffsetDateTime now = OffsetDateTime.now();
+        if ("SCHEDULED".equals(status) && startTime.isBefore(now)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Start time must be in the future for scheduled auctions");
+        }
+
+        BigDecimal buyNowPrice = request.buyNowPrice();
+        if (buyNowPrice != null && buyNowPrice.compareTo(BigDecimal.ZERO) > 0) {
+            if (buyNowPrice.compareTo(startingPrice) <= 0) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Buy now price must be higher than starting price");
+            }
+        } else {
+            buyNowPrice = null;
+        }
+
+        Auction auction = new Auction();
+        auction.setProduct(product);
+        auction.setStartPrice(startingPrice);
+        auction.setBidIncrement(bidIncrement);
+        auction.setStartTime(startTime);
+        auction.setEndTime(endTime);
+        auction.setSpotPrice(buyNowPrice);
+        auction.setStatus(status);
+        auction.setCreatedAt(now);
+
+        Auction saved = auctionRepository.save(auction);
+
+        // Fetch product images
+        Map<Long, List<String>> productImagesMap = loadProductImages(List.of(productId));
+
+        return buildAuctionResponse(saved, productImagesMap, Collections.emptyMap(), Collections.emptyMap(), null);
+    }
+
+    // ------------------------------------------------- Act-04
+
+    @Override
+    @Transactional(readOnly = true)
+    public SellerAuctionSummaryResponse getMyAuctionSummary(Long userId) {
+        verifySellerRole();
+
+        List<StatusCountView> statusCounts = auctionRepository.countAuctionsByStatusForSeller(userId);
+        long live = 0;
+        long upcoming = 0;
+        long draft = 0;
+        long ended = 0;
+        long cancelled = 0;
+        long total = 0;
+
+        for (StatusCountView sc : statusCounts) {
+            long count = sc.getCount();
+            total += count;
+            String st = sc.getStatus();
+            if ("ACTIVE".equalsIgnoreCase(st)) {
+                live = count;
+            } else if ("SCHEDULED".equalsIgnoreCase(st)) {
+                upcoming = count;
+            } else if ("DRAFT".equalsIgnoreCase(st)) {
+                draft = count;
+            } else if ("ENDED".equalsIgnoreCase(st)) {
+                ended = count;
+            } else if ("CANCELLED".equalsIgnoreCase(st)) {
+                cancelled = count;
+            }
+        }
+
+        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime startOfMonth = now.withDayOfMonth(1).withHour(0).withMinute(0).withSecond(0).withNano(0);
+        long newThisMonth = auctionRepository.countNewThisMonthForSeller(userId, startOfMonth);
+        BigDecimal highestLiveBid = auctionRepository.findHighestLiveBidForSeller(userId);
+        OffsetDateTime nextOpenTime = auctionRepository.findNextOpenTimeForSeller(userId, now);
+
+        return new SellerAuctionSummaryResponse(
+                total,
+                live,
+                upcoming,
+                draft,
+                ended,
+                cancelled,
+                newThisMonth,
+                highestLiveBid,
+                nextOpenTime,
+                live,       // live_now
+                0,          // ending_soon (tính linh hoạt nếu cần)
+                live        // most_popular
+        );
+    }
+
+    // ------------------------------------------------- Detail / Update / Cancel
+
+    @Override
+    @Transactional(readOnly = true)
+    public SellerAuctionResponse getAuctionDetail(Long userId, Long auctionId) {
+        Auction auction = auctionRepository.findById(auctionId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
+
+        Long productId = auction.getProduct().getProductId();
+        Map<Long, List<String>> productImagesMap = loadProductImages(List.of(productId));
+
+        // Bid stats
+        Map<Long, AuctionBidStatView> bidStatsMap = new HashMap<>();
+        for (AuctionBidStatView stat : auctionRepository.findBidStatsForAuctions(List.of(auctionId))) {
+            bidStatsMap.put(stat.getAuctionId(), stat);
+        }
+
+        // Deposit counts
+        Map<Long, Long> depositCountsMap = new HashMap<>();
+        for (AuctionDepositCountView dep : auctionRepository.findDepositCountsForAuctions(List.of(auctionId))) {
+            depositCountsMap.put(dep.getAuctionId(), dep.getDepositCount());
+        }
+
+        // Load bid history
+        List<Bid> bids = auctionRepository.findValidBidsForAuction(auctionId);
+        List<SellerAuctionBidRecordResponse> bidHistory = new ArrayList<>();
+        int totalBids = bids.size();
+        for (int i = 0; i < totalBids; i++) {
+            Bid bid = bids.get(i);
+            int sequence = totalBids - i;
+            String bidderLabel = "Paddle #" + (bid.getUser().getUserId() % 900 + 100);
+            bidHistory.add(new SellerAuctionBidRecordResponse(
+                    sequence,
+                    bidderLabel,
+                    bid.getBidAmount(),
+                    bid.getBidTime(),
+                    "VERIFIED"
+            ));
+        }
+
+        return buildAuctionResponse(auction, productImagesMap, bidStatsMap, depositCountsMap, bidHistory);
+    }
+
+    @Override
+    @Transactional
+    public SellerAuctionResponse updateAuction(Long userId, Long auctionId, UpdateAuctionRequest request) {
+        verifySellerRole();
+        if (request == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Request body is required");
+        }
+
+        Auction auction = auctionRepository.findById(auctionId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
+
+        Long currentProductId = auction.getProduct().getProductId();
+        if (auctionRepository.countInventoryByProductAndUser(currentProductId, userId) == 0) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Not the auction owner or insufficient permissions");
+        }
+
+        // Chỉ cho phép sửa khi DRAFT hoặc (SCHEDULED và chưa bắt đầu)
+        String currentStatus = auction.getStatus();
+        if (!"DRAFT".equals(currentStatus) && !"SCHEDULED".equals(currentStatus)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Auction has started/ended and cannot be updated (current status: " + currentStatus + ")");
+        }
+        OffsetDateTime now = OffsetDateTime.now();
+        if ("SCHEDULED".equals(currentStatus) && auction.getStartTime().isBefore(now)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Auction has already started and cannot be updated");
+        }
+
+        // Cập nhật sản phẩm nếu có yêu cầu đổi
+        Long newProductId = resolveProductId(request.productId(), request.items());
+        if (newProductId != null && !Objects.equals(newProductId, currentProductId)) {
+            Product newProduct = productRepository.findById(newProductId)
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "New product not found"));
+            if (auctionRepository.countInventoryByProductAndUser(newProductId, userId) == 0) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Seller permission denied: New product does not belong to your inventory");
+            }
+            if (auctionRepository.countActiveOrScheduledByProductIdExcluding(newProductId, auctionId) > 0) {
+                throw new ApiException(HttpStatus.CONFLICT, "New product already has an active or scheduled auction");
+            }
+            auction.setProduct(newProduct);
+        }
+
+        if (request.startingPrice() != null) {
+            if (request.startingPrice().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Starting price must be greater than 0");
+            }
+            auction.setStartPrice(request.startingPrice());
+        }
+
+        if (request.bidIncrement() != null) {
+            if (request.bidIncrement().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Bid increment must be greater than 0");
+            }
+            auction.setBidIncrement(request.bidIncrement());
+        }
+
+        if (request.startTime() != null) {
+            auction.setStartTime(request.startTime());
+        }
+        if (request.endTime() != null) {
+            auction.setEndTime(request.endTime());
+        }
+        if (!auction.getEndTime().isAfter(auction.getStartTime())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "End time must be after start time");
+        }
+
+        if (request.status() != null && !request.status().isBlank()) {
+            String newStatus = request.status().trim().toUpperCase(Locale.ROOT);
+            if (!ALLOWED_CREATE_STATUSES.contains(newStatus)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Auction status can only be updated to DRAFT or SCHEDULED");
+            }
+            if ("SCHEDULED".equals(newStatus) && auction.getStartTime().isBefore(now)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Start time must be in the future for scheduled auctions");
+            }
+            auction.setStatus(newStatus);
+        }
+
+        if (request.buyNowPrice() != null) {
+            if (request.buyNowPrice().compareTo(BigDecimal.ZERO) > 0) {
+                if (request.buyNowPrice().compareTo(auction.getStartPrice()) <= 0) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "Buy now price must be higher than starting price");
+                }
+                auction.setSpotPrice(request.buyNowPrice());
+            } else {
+                auction.setSpotPrice(null);
+            }
+        }
+
+        Auction updated = auctionRepository.save(auction);
+        Map<Long, List<String>> productImagesMap = loadProductImages(List.of(updated.getProduct().getProductId()));
+        return buildAuctionResponse(updated, productImagesMap, Collections.emptyMap(), Collections.emptyMap(), null);
+    }
+
+    @Override
+    @Transactional
+    public SellerAuctionResponse cancelAuction(Long userId, Long auctionId, String reason) {
+        verifySellerRole();
+        Auction auction = auctionRepository.findById(auctionId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
+
+        Long productId = auction.getProduct().getProductId();
+        if (auctionRepository.countInventoryByProductAndUser(productId, userId) == 0) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Not the auction owner or insufficient permissions");
+        }
+
+        String status = auction.getStatus();
+        if ("CANCELLED".equals(status)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Auction has already been cancelled");
+        }
+        if ("ENDED".equals(status)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Auction has already ended and cannot be cancelled");
+        }
+        if ("ACTIVE".equals(status)) {
+            List<Bid> bids = auctionRepository.findValidBidsForAuction(auctionId);
+            if (!bids.isEmpty()) {
+                throw new ApiException(HttpStatus.CONFLICT, "Auction is currently active with bids and cannot be cancelled by seller");
+            }
+        }
+
+        auction.setStatus("CANCELLED");
+        Auction cancelled = auctionRepository.save(auction);
+        Map<Long, List<String>> productImagesMap = loadProductImages(List.of(productId));
+        return buildAuctionResponse(cancelled, productImagesMap, Collections.emptyMap(), Collections.emptyMap(), null);
+    }
+
+    // ------------------------------------------------- Helper methods
+
+    private void verifySellerRole() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Not authenticated");
+        }
+        boolean hasSeller = auth.getAuthorities().stream().anyMatch(a -> {
+            String role = a.getAuthority();
+            return "ROLE_SELLER".equalsIgnoreCase(role)
+                    || "SELLER".equalsIgnoreCase(role)
+                    || "ROLE_ADMIN".equalsIgnoreCase(role)
+                    || "ADMIN".equalsIgnoreCase(role);
+        });
+        if (!hasSeller) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Seller permission denied");
+        }
+    }
+
+    private Long resolveProductId(String rawId, List<CreateAuctionRequest.AuctionItemPayload> items) {
+        if (rawId != null && !rawId.isBlank()) {
+            String clean = rawId.replaceAll("(?i)^PRD-?", "").trim();
+            try {
+                return Long.parseLong(clean);
+            } catch (NumberFormatException ignored) {}
+        }
+        if (items != null && !items.isEmpty()) {
+            String itemProductId = items.get(0).productId();
+            if (itemProductId != null && !itemProductId.isBlank()) {
+                String clean = itemProductId.replaceAll("(?i)^PRD-?", "").trim();
+                try {
+                    return Long.parseLong(clean);
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        return null;
+    }
+
+    private String resolveStatusFilter(String tab, String status) {
+        if (tab != null && !tab.isBlank()) {
+            String normalizedTab = tab.trim().toUpperCase(Locale.ROOT);
+            return switch (normalizedTab) {
+                case "LIVE" -> "ACTIVE";
+                case "UPCOMING" -> "SCHEDULED";
+                case "DRAFT" -> "DRAFT";
+                case "ENDED" -> "ENDED";
+                case "CANCELLED" -> "CANCELLED";
+                case "ALL" -> "";
+                default -> "";
+            };
+        }
+        if (status != null && !status.isBlank()) {
+            String normalizedStatus = status.trim().toUpperCase(Locale.ROOT);
+            return VALID_AUCTION_STATUSES.contains(normalizedStatus) ? normalizedStatus : "";
+        }
+        return "";
+    }
+
+    private Sort parseSort(String sort) {
+        if ("UPCOMING_TIME".equalsIgnoreCase(sort)) {
+            return Sort.by(Sort.Direction.ASC, "startTime").and(Sort.by(Sort.Direction.DESC, "auctionId"));
+        }
+        // Mặc định hoặc ADDED_TIME: mới tạo trước
+        return Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "auctionId"));
+    }
+
+    private long parseExactAuctionId(String search) {
+        if (search == null || search.isBlank()) {
+            return 0L;
+        }
+        String clean = search.replaceAll("(?i)^AUC-?", "").trim();
+        try {
+            return Long.parseLong(clean);
+        } catch (NumberFormatException ignored) {
+            return 0L;
+        }
+    }
+
+    private static String likePattern(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return "%";
+        }
+        String escaped = keyword.trim().toLowerCase(Locale.ROOT)
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
+        return "%" + escaped + "%";
+    }
+
+    private Map<Long, List<String>> loadProductImages(List<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<ProductImage> images = productImageRepository.findByProductIds(productIds);
+        Map<Long, List<String>> result = new HashMap<>();
+        for (ProductImage img : images) {
+            Long pid = img.getProduct().getProductId();
+            result.computeIfAbsent(pid, k -> new ArrayList<>()).add(img.getImageUrl());
+        }
+        return result;
+    }
+
+    private SellerAuctionResponse buildAuctionResponse(
+            Auction a,
+            Map<Long, List<String>> imagesMap,
+            Map<Long, AuctionBidStatView> bidStatsMap,
+            Map<Long, Long> depositCountsMap,
+            List<SellerAuctionBidRecordResponse> bidHistory) {
+
+        Product p = a.getProduct();
+        Category c = p.getCategory();
+        List<String> images = imagesMap.getOrDefault(p.getProductId(), Collections.emptyList());
+        String primaryImage = images.isEmpty() ? null : images.get(0);
+
+        AuctionBidStatView stat = bidStatsMap.get(a.getAuctionId());
+        int bidCount = stat != null ? (int) stat.getBidCount() : 0;
+        int bidderCount = stat != null ? (int) stat.getBidderCount() : 0;
+        BigDecimal highestBid = stat != null ? stat.getHighestBid() : null;
+
+        long depositCount = depositCountsMap.getOrDefault(a.getAuctionId(), 0L);
+
+        // Estimate range: estimate_low = start_price (hoặc giá sản phẩm); estimate_high = spot_price hoặc estimate_low * 1.35
+        BigDecimal estimateLow = a.getStartPrice() != null ? a.getStartPrice() : p.getPrice();
+        BigDecimal estimateHigh = a.getSpotPrice() != null
+                ? a.getSpotPrice()
+                : estimateLow.multiply(BigDecimal.valueOf(1.35)).setScale(0, RoundingMode.HALF_UP);
+
+        BigDecimal currentBid = null;
+        if ("ACTIVE".equals(a.getStatus())) {
+            currentBid = highestBid != null ? highestBid : a.getStartPrice();
+        } else if ("ENDED".equals(a.getStatus())) {
+            currentBid = a.getHammerPrice() != null ? a.getHammerPrice() : highestBid;
+        }
+
+        String settlementStatus = null;
+        if ("ENDED".equals(a.getStatus())) {
+            settlementStatus = a.getWinnerId() != null ? "AWAITING_PAYMENT" : null;
+        }
+
+        return SellerAuctionResponse.builder()
+                .auctionId(String.valueOf(a.getAuctionId()))
+                .productId(String.valueOf(p.getProductId()))
+                .title(p.getProductName())
+                .category(c != null ? c.getCategoryName() : "General")
+                .brand(p.getProductBranch() != null ? p.getProductBranch() : "")
+                .location("Geneva, Switzerland")
+                .lotCount(1)
+                .items(List.of(new SellerAuctionItemResponse(String.valueOf(p.getProductId()), 1)))
+                .format("TIMED")
+                .imageUrl(primaryImage)
+                .imageUrls(images)
+                .status(a.getStatus())
+                .startTime(a.getStartTime())
+                .endTime(a.getEndTime())
+                .createdAt(a.getCreatedAt())
+                .currentBid(currentBid)
+                .bidCount(bidCount)
+                .bidderCount(bidderCount)
+                .estimateLow(estimateLow)
+                .estimateHigh(estimateHigh)
+                .startingPrice(a.getStartPrice())
+                .bidIncrement(a.getBidIncrement())
+                .buyNowPrice(a.getSpotPrice())
+                .extendedBidding(true)
+                .reservePrice(a.getStartPrice())
+                .description(p.getDescription())
+                .bidHistory(bidHistory)
+                .preRegistered((int) depositCount)
+                .hammerPrice(a.getHammerPrice())
+                .settlementStatus(settlementStatus)
+                .winnerId(a.getWinnerId())
+                .build();
+    }
+}
