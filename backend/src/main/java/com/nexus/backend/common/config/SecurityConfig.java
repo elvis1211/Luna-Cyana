@@ -48,6 +48,7 @@ public class SecurityConfig {
             "/api/v1/auth/resend-otp",
             "/api/v1/auth/forgot-password",
             "/api/v1/auth/reset-password",
+            "/api/v1/auction/auction_list",                      // Live Auctions: khách chưa đăng nhập vẫn xem được
             "/error",                                            // nếu không mở, lỗi 500 sẽ bị che thành 401
             "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**" // Swagger UI (springdoc)
     };

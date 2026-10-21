@@ -1,0 +1,134 @@
+package com.nexus.backend.auction.repository;
+
+import com.nexus.backend.auction.dto.request.AuctionListFilter;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
+import jakarta.persistence.Tuple;
+import jakarta.persistence.TypedQuery;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Ghép câu JPQL theo bộ lọc. Chỉ nối các mệnh đề cố định; mọi giá trị người dùng nhập đều đi qua tham số bind.
+ */
+public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepository {
+
+    /** Lot ACTIVE kết thúc trong khoảng này được tính là "Ending Soon". */
+    static final Duration ENDING_SOON_WINDOW = Duration.ofHours(1);
+    /** Lot ACTIVE có từ chừng này bid trở lên được tính là "Most Popular". */
+    static final long POPULAR_MIN_BIDS = 30;
+
+    private static final String CURRENT_PRICE = "coalesce(max(b.bidAmount), a.startPrice)";
+    private static final String BID_COUNT = "count(b.bidId)";
+
+    private static final String FROM = """
+            from Auction a
+              join a.product p
+              join p.category c
+              left join Bid b on b.auction = a and b.status = 'VALID'
+            """;
+    private static final String GROUP_BY = " group by a.auctionId, a.startPrice, a.status, a.startTime, a.endTime";
+
+    @PersistenceContext
+    private EntityManager em;
+
+    @Override
+    public ListPage searchLiveAuctions(AuctionListFilter f, OffsetDateTime now) {
+        Map<String, Object> params = new HashMap<>();
+        List<String> where = new ArrayList<>();
+        List<String> having = new ArrayList<>();
+
+        if (f.tab() == null) {
+            where.add("a.status <> 'CANCELLED'");
+        } else {
+            switch (f.tab()) {
+                case LIVE_NOW -> where.add("a.status = 'ACTIVE'");
+                case ENDING_SOON -> {
+                    where.add("a.status = 'ACTIVE' and a.endTime > :now and a.endTime <= :soon");
+                    params.put("now", now);
+                    params.put("soon", now.plus(ENDING_SOON_WINDOW));
+                }
+                case UPCOMING -> where.add("a.status = 'SCHEDULED'");
+                case MOST_POPULAR -> {
+                    where.add("a.status = 'ACTIVE'");
+                    having.add(BID_COUNT + " >= :minBids");
+                    params.put("minBids", POPULAR_MIN_BIDS);
+                }
+                case ENDED -> where.add("a.status = 'ENDED'");
+            }
+        }
+        if (f.keyword() != null) {
+            where.add("(lower(p.productName) like :kw escape '\\' or lower(c.categoryName) like :kw escape '\\')");
+            params.put("kw", "%" + escapeLike(f.keyword().toLowerCase(Locale.ROOT)) + "%");
+        }
+        if (f.categoryId() != null) {
+            where.add("c.categoryId = :categoryId");
+            params.put("categoryId", f.categoryId());
+        }
+        if (f.condition() != null) {
+            // "Very Good" / "very-good" / "VERY_GOOD" đều khớp VERY_GOOD
+            where.add("upper(replace(replace(trim(p.productCondition), ' ', '_'), '-', '_')) = :condition");
+            params.put("condition", f.condition().name());
+        }
+        if (f.minPrice() != null) {
+            having.add(CURRENT_PRICE + " >= :minPrice");
+            params.put("minPrice", f.minPrice());
+        }
+        if (f.maxPrice() != null) {
+            having.add(CURRENT_PRICE + " <= :maxPrice");
+            params.put("maxPrice", f.maxPrice());
+        }
+
+        String filters = FROM
+                + (where.isEmpty() ? "" : " where " + String.join(" and ", where))
+                + GROUP_BY
+                + (having.isEmpty() ? "" : " having " + String.join(" and ", having));
+
+        TypedQuery<Tuple> query = em.createQuery(
+                "select a.auctionId as id, " + CURRENT_PRICE + " as price, " + BID_COUNT + " as bids "
+                        + filters + " order by " + orderBy(f.sort()),
+                Tuple.class);
+        params.forEach(query::setParameter);
+        List<ListRow> rows = query
+                .setFirstResult((f.page() - 1) * f.pageSize())
+                .setMaxResults(f.pageSize())
+                .getResultList().stream()
+                .map(t -> new ListRow(
+                        t.get("id", Long.class),
+                        t.get("price", BigDecimal.class),
+                        t.get("bids", Long.class)))
+                .toList();
+
+        Query countQuery = em.createQuery("select count(*) from (select a.auctionId as id " + filters + ") x");
+        params.forEach(countQuery::setParameter);
+        long total = ((Number) countQuery.getSingleResult()).longValue();
+
+        return new ListPage(rows, total);
+    }
+
+    private static String orderBy(AuctionListFilter.Sort sort) {
+        return switch (sort) {
+            case NEWLY_LISTED -> "a.startTime desc, a.auctionId desc";
+            case PRICE_DESC -> CURRENT_PRICE + " desc, a.auctionId";
+            case PRICE_ASC -> CURRENT_PRICE + " asc, a.auctionId";
+            case MOST_BIDS -> BID_COUNT + " desc, a.auctionId";
+            // Đang chạy -> sắp mở -> đã kết thúc; đang chạy/sắp mở: gần nhất trước, đã kết thúc: mới kết thúc trước
+            case ENDING_SOONEST -> """
+                    case a.status when 'ACTIVE' then 0 when 'SCHEDULED' then 1 else 2 end,
+                    case when a.status = 'SCHEDULED' then a.startTime when a.status = 'ACTIVE' then a.endTime end asc nulls last,
+                    a.endTime desc, a.auctionId
+                    """;
+        };
+    }
+
+    private static String escapeLike(String s) {
+        return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+}
