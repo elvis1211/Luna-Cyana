@@ -1,14 +1,52 @@
 # ===== Cấu hình chung (mọi môi trường) =====
 server:
-  port: 5000                       # Backend chạy ở cổng 5000
+  port: 5000
 
 spring:
   application:
     name: backend
   profiles:
-    active: dev                    # Mặc định dùng application-dev.yml
+    active: dev
 
-# CORS: các origin của frontend được phép gọi API (frontend chạy cổng 1000)
+  # ===== Gửi email OTP (cần spring-boot-starter-mail) =====
+  # ĐIỀN thông tin tài khoản gửi mail vào 2 dòng username/password bên dưới
+  # (hoặc đặt biến môi trường MAIL_USERNAME / MAIL_PASSWORD — nên dùng cách này, đừng commit mật khẩu lên git).
+  # Gmail: bật xác minh 2 bước rồi tạo "Mật khẩu ứng dụng" (App password) 16 ký tự để dùng làm password.
+  # Dùng nhà cung cấp khác (Outlook, SendGrid, Mailtrap...) thì đổi host/port cho phù hợp.
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:}   # <-- ĐIỀN email gửi, vd: yourname@gmail.com
+    password: ${MAIL_PASSWORD:}   # <-- ĐIỀN mật khẩu ứng dụng (App password)
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+# CORS: các origin của frontend được phép gọi API
 app:
+  mail:
+    from: ${spring.mail.username}   # địa chỉ hiển thị ở ô "From"; Gmail bắt buộc trùng với username
+    from-name: Nexus Auction        # tên hiển thị người gửi
+
   cors:
     allowed-origins: http://localhost:1000,http://127.0.0.1:1000
+
+  security:
+    jwt:
+      secret: ${JWT_SECRET}        # >= 32 ký tự. Dev có mặc định ở application-dev.yml
+      issuer: nexus-backend
+      access-token-ttl: 15m
+      refresh-token-ttl: 7d
+    cookie:
+      secure: true                 # dev tắt ở application-dev.yml
+      same-site: Lax
+      domain:                      # để trống = cookie gắn với host backend
+    login:
+      max-failed-attempts: 5
+      lock-duration: 15m

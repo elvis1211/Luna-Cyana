@@ -21,3 +21,10 @@ spring:
 logging:
   level:
     org.hibernate.SQL: debug       # In câu SQL ra console khi dev
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+    cookie:
+      secure: false                # localhost chạy http nên không đặt Secure

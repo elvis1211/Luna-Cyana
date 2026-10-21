@@ -42,4 +42,12 @@ public class User {
 
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
+
+    /** Đã xác thực email bằng OTP chưa. Chưa xác thực thì không đăng nhập được (403). */
+    @Column(name = "is_verified", nullable = false)
+    private boolean verified;
+
+    /** Tài khoản bị khoá bởi quản trị. Bị khoá thì không đăng nhập được (403). */
+    @Column(name = "is_locked", nullable = false)
+    private boolean locked;
 }
