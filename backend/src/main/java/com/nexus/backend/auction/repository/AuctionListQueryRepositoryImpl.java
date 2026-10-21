@@ -1,6 +1,7 @@
 package com.nexus.backend.auction.repository;
 
 import com.nexus.backend.auction.dto.request.AuctionListFilter;
+import com.nexus.backend.common.util.PublicId;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
@@ -12,7 +13,6 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -64,9 +64,23 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
                 case ENDED -> where.add("a.status = 'ENDED'");
             }
         }
-        if (f.keyword() != null) {
-            where.add("(lower(p.productName) like :kw escape '\\' or lower(c.categoryName) like :kw escape '\\')");
-            params.put("kw", "%" + escapeLike(f.keyword().toLowerCase(Locale.ROOT)) + "%");
+        // Act-02: mỗi từ khoá phải khớp ít nhất một trường; "rolex 1971" -> có "rolex" VÀ có "1971"
+        for (int i = 0; i < f.keywords().size(); i++) {
+            String term = f.keywords().get(i);
+            String kw = "kw" + i;
+            List<String> anyOf = new ArrayList<>(List.of(
+                    "lower(p.productName) like :" + kw + " escape '\\'",
+                    "lower(coalesce(p.productBranch, '')) like :" + kw + " escape '\\'",
+                    "lower(c.categoryName) like :" + kw + " escape '\\'",
+                    "lower(coalesce(p.description, '')) like :" + kw + " escape '\\'"));
+            params.put(kw, "%" + escapeLike(term) + "%");
+            // Mã lot: "AUC-007", "#007" hoặc "7"
+            Long lotId = PublicId.parse(PublicId.AUCTION, term.startsWith("#") ? term.substring(1) : term);
+            if (lotId != null) {
+                anyOf.add("a.auctionId = :" + kw + "id");
+                params.put(kw + "id", lotId);
+            }
+            where.add("(" + String.join(" or ", anyOf) + ")");
         }
         if (f.categoryId() != null) {
             where.add("c.categoryId = :categoryId");

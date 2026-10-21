@@ -17,6 +17,7 @@ import com.nexus.backend.product.repository.ProductImageRepository;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -32,6 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuctionQueryServiceImpl implements AuctionQueryService {
 
     private static final int MAX_PAGE_SIZE = 50;
+    private static final int MAX_KEYWORD_LENGTH = 100;
+    private static final int MAX_KEYWORD_TERMS = 8;
 
     private static final String AUCTION_SCHEDULED = "SCHEDULED";
     private static final String AUCTION_ENDED = "ENDED";
@@ -78,11 +81,10 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
                 throw invalidFilter();
             }
         }
-        String kw = keyword == null || keyword.isBlank() ? null : keyword.trim();
         AuctionListFilter.Sort s = parseEnum(AuctionListFilter.Sort.class, sort);
         return new AuctionListFilter(
                 parseEnum(AuctionListFilter.Tab.class, tab),
-                kw,
+                parseKeywords(keyword),
                 category,
                 minPrice,
                 maxPrice,
@@ -90,6 +92,24 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
                 s == null ? AuctionListFilter.Sort.ENDING_SOONEST : s,
                 page,
                 Math.min(pageSize, MAX_PAGE_SIZE));
+    }
+
+    /**
+     * Act-02: tách keyword thành các từ (viết thường, bỏ trùng, giữ thứ tự).
+     * Rỗng -> không tìm; dài quá {@value #MAX_KEYWORD_LENGTH} ký tự -> 400; chỉ lấy {@value #MAX_KEYWORD_TERMS} từ đầu.
+     */
+    private static List<String> parseKeywords(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return List.of();
+        }
+        String kw = keyword.strip();
+        if (kw.length() > MAX_KEYWORD_LENGTH) {
+            throw invalidFilter();
+        }
+        return Arrays.stream(kw.toLowerCase(Locale.ROOT).split("\\s+"))
+                .distinct()
+                .limit(MAX_KEYWORD_TERMS)
+                .toList();
     }
 
     /** Rỗng -> null; không thuộc enum -> 400. */

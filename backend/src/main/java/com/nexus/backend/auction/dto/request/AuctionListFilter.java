@@ -1,14 +1,18 @@
 package com.nexus.backend.auction.dto.request;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * Bộ lọc đã kiểm tra hợp lệ của GET /auction/auction_list.
  * Các trường null = không lọc theo trường đó.
+ *
+ * @param keywords Act-02: các từ khoá (đã tách theo khoảng trắng, viết thường, bỏ trùng); rỗng = không tìm kiếm.
+ *                 Lot phải khớp TẤT CẢ từ khoá, mỗi từ khớp ít nhất một trong: tên, hãng, danh mục, mô tả, mã lot.
  */
 public record AuctionListFilter(
         Tab tab,
-        String keyword,
+        List<String> keywords,
         Long categoryId,
         BigDecimal minPrice,
         BigDecimal maxPrice,

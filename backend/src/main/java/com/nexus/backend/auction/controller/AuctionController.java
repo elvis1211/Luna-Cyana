@@ -22,7 +22,9 @@ public class AuctionController {
         this.auctionQueryService = auctionQueryService;
     }
 
-    @Operation(summary = "Danh sách lot đấu giá: lọc theo tab/keyword/danh mục/giá/tình trạng, sắp xếp, phân trang (không cần đăng nhập)")
+    @Operation(summary = "Danh sách lot đấu giá: lọc theo tab/keyword/danh mục/giá/tình trạng, sắp xếp, phân trang (không cần đăng nhập)",
+            description = "Act-02 search: keyword (≤100 ký tự) tách theo khoảng trắng, lot phải khớp mọi từ trong tên, hãng, "
+                    + "danh mục, mô tả hoặc mã lot (AUC-007 / #007 / 7). Lot đang đấu giá: tab=LIVE_NOW.")
     @GetMapping("/auction_list")
     public AuctionListResponse list(@RequestParam(name = "tab", required = false) String tab,
                                     @RequestParam(name = "keyword", required = false) String keyword,
