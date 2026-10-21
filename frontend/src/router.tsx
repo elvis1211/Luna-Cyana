@@ -53,8 +53,8 @@ export const router = createBrowserRouter([
   },
   { path: '/cart', element: <Navigate to="/buyer/cart" replace /> },
   { path: '/buyer/products', element: <ComingSoonPage /> },
-  { path: '/buyer/payment', element: <PaymentPage /> },
-  { path: '/buyer/cart', element: <CartPage /> },
+  { path: '/buyer/payment', element: <RoleGuard role="BUYER"><PaymentPage /></RoleGuard> },
+  { path: '/buyer/cart', element: <RoleGuard role="BUYER"><CartPage /></RoleGuard> },
   {
     path: '/auction/:auctionId',
     element: <RoleGuard role="BUYER"><AuctionLotPage /></RoleGuard>,

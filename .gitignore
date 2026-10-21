@@ -1,0 +1,28 @@
+# Local tooling, database data, credentials and screenshots
+/.local/
+/.tools/
+/tmp/
+/.idea/
+*.dump
+*.backup
+*.log
+
+# Machine-specific environment files; keep shared templates
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Local-only launch and manual test scripts
+/start-backend.ps1
+/stop-nexus-database.ps1
+/test-cart.ps1
+/demo-cart.ps1
+
+# Keep this local integration test out of the shared branch
+/backend/src/test/java/com/nexus/backend/cart/CartIntegrationTest.java
+
+# Generated browser test results (keep test source files tracked)
+**/playwright-report/
+**/test-results/
+**/coverage/
