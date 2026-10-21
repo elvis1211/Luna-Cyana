@@ -39,8 +39,82 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
     @PersistenceContext
     private EntityManager em;
 
+    /** Phần "from ... where ... group by ... having ..." đã ghép xong cùng tham số bind của nó. */
+    private record Filters(String jpql, Map<String, Object> params) {
+    }
+
     @Override
     public ListPage searchLiveAuctions(AuctionListFilter f, OffsetDateTime now) {
+        Filters filters = buildFilters(f, now);
+
+        TypedQuery<Tuple> query = em.createQuery(
+                "select a.auctionId as id, " + CURRENT_PRICE + " as price, " + BID_COUNT + " as bids "
+                        + filters.jpql() + " order by " + orderBy(f.sort()),
+                Tuple.class);
+        filters.params().forEach(query::setParameter);
+        List<ListRow> rows = query
+                .setFirstResult((f.page() - 1) * f.pageSize())
+                .setMaxResults(f.pageSize())
+                .getResultList().stream()
+                .map(t -> new ListRow(
+                        t.get("id", Long.class),
+                        t.get("price", BigDecimal.class),
+                        t.get("bids", Long.class)))
+                .toList();
+
+        Query countQuery = em.createQuery("select count(*) from (select a.auctionId as id " + filters.jpql() + ") x");
+        filters.params().forEach(countQuery::setParameter);
+        long total = ((Number) countQuery.getSingleResult()).longValue();
+
+        return new ListPage(rows, total);
+    }
+
+    @Override
+    public TabCounts countByTab(AuctionListFilter f, OffsetDateTime now) {
+        Filters filters = buildFilters(f.withoutTab(), now);
+        // Mỗi lot chỉ đếm 1 lần ở subquery (đã lọc giá theo bid cao nhất), rồi chia vào các tab ở query ngoài —
+        // điều kiện từng tab giống hệt switch trong buildFilters.
+        TypedQuery<Tuple> query = em.createQuery("""
+                select
+                  sum(case when x.status = 'ACTIVE' then 1 else 0 end) as liveNow,
+                  sum(case when x.status = 'ACTIVE' and x.endTime > :tabNow and x.endTime <= :tabSoon then 1 else 0 end) as endingSoon,
+                  sum(case when x.status = 'SCHEDULED' then 1 else 0 end) as upcoming,
+                  sum(case when x.status = 'ACTIVE' and x.bids >= :tabMinBids then 1 else 0 end) as mostPopular,
+                  sum(case when x.status = 'ENDED' then 1 else 0 end) as ended
+                from (select a.status as status, a.endTime as endTime, %s as bids %s) x
+                """.formatted(BID_COUNT, filters.jpql()), Tuple.class);
+        filters.params().forEach(query::setParameter);
+        query.setParameter("tabNow", now);
+        query.setParameter("tabSoon", now.plus(ENDING_SOON_WINDOW));
+        query.setParameter("tabMinBids", POPULAR_MIN_BIDS);
+
+        Tuple t = query.getSingleResult();
+        return new TabCounts(
+                count(t.get("liveNow")),
+                count(t.get("endingSoon")),
+                count(t.get("upcoming")),
+                count(t.get("mostPopular")),
+                count(t.get("ended")));
+    }
+
+    @Override
+    public PriceRange priceRange(AuctionListFilter f, OffsetDateTime now) {
+        Filters filters = buildFilters(f.withoutPrice(), now);
+        TypedQuery<Tuple> query = em.createQuery(
+                "select min(x.price) as minPrice, max(x.price) as maxPrice, count(*) as total "
+                        + "from (select " + CURRENT_PRICE + " as price " + filters.jpql() + ") x",
+                Tuple.class);
+        filters.params().forEach(query::setParameter);
+
+        Tuple t = query.getSingleResult();
+        return new PriceRange(
+                t.get("minPrice", BigDecimal.class),
+                t.get("maxPrice", BigDecimal.class),
+                count(t.get("total")));
+    }
+
+    /** Ghép điều kiện lọc dùng chung cho danh sách, đếm tab và khoảng giá. */
+    private static Filters buildFilters(AuctionListFilter f, OffsetDateTime now) {
         Map<String, Object> params = new HashMap<>();
         List<String> where = new ArrayList<>();
         List<String> having = new ArrayList<>();
@@ -91,6 +165,7 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
             where.add("upper(replace(replace(trim(p.productCondition), ' ', '_'), '-', '_')) = :condition");
             params.put("condition", f.condition().name());
         }
+        // Act-03: lọc theo giá hiện tại (bid hợp lệ cao nhất, chưa có bid = giá khởi điểm)
         if (f.minPrice() != null) {
             having.add(CURRENT_PRICE + " >= :minPrice");
             params.put("minPrice", f.minPrice());
@@ -100,31 +175,11 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
             params.put("maxPrice", f.maxPrice());
         }
 
-        String filters = FROM
+        String jpql = FROM
                 + (where.isEmpty() ? "" : " where " + String.join(" and ", where))
                 + GROUP_BY
                 + (having.isEmpty() ? "" : " having " + String.join(" and ", having));
-
-        TypedQuery<Tuple> query = em.createQuery(
-                "select a.auctionId as id, " + CURRENT_PRICE + " as price, " + BID_COUNT + " as bids "
-                        + filters + " order by " + orderBy(f.sort()),
-                Tuple.class);
-        params.forEach(query::setParameter);
-        List<ListRow> rows = query
-                .setFirstResult((f.page() - 1) * f.pageSize())
-                .setMaxResults(f.pageSize())
-                .getResultList().stream()
-                .map(t -> new ListRow(
-                        t.get("id", Long.class),
-                        t.get("price", BigDecimal.class),
-                        t.get("bids", Long.class)))
-                .toList();
-
-        Query countQuery = em.createQuery("select count(*) from (select a.auctionId as id " + filters + ") x");
-        params.forEach(countQuery::setParameter);
-        long total = ((Number) countQuery.getSingleResult()).longValue();
-
-        return new ListPage(rows, total);
+        return new Filters(jpql, params);
     }
 
     private static String orderBy(AuctionListFilter.Sort sort) {
@@ -140,6 +195,11 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
                     a.endTime desc, a.auctionId
                     """;
         };
+    }
+
+    /** sum() trên tập rỗng trả null. */
+    private static long count(Object value) {
+        return value == null ? 0 : ((Number) value).longValue();
     }
 
     private static String escapeLike(String s) {

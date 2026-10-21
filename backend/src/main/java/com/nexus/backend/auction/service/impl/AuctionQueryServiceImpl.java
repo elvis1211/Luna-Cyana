@@ -3,8 +3,12 @@ package com.nexus.backend.auction.service.impl;
 import com.nexus.backend.auction.dto.request.AuctionListFilter;
 import com.nexus.backend.auction.dto.response.AuctionListItemResponse;
 import com.nexus.backend.auction.dto.response.AuctionListResponse;
+import com.nexus.backend.auction.dto.response.AuctionPriceRangeResponse;
+import com.nexus.backend.auction.dto.response.AuctionTabCountsResponse;
 import com.nexus.backend.auction.repository.AuctionListQueryRepository.ListPage;
 import com.nexus.backend.auction.repository.AuctionListQueryRepository.ListRow;
+import com.nexus.backend.auction.repository.AuctionListQueryRepository.PriceRange;
+import com.nexus.backend.auction.repository.AuctionListQueryRepository.TabCounts;
 import com.nexus.backend.auction.repository.AuctionRepository;
 import com.nexus.backend.auction.service.AuctionQueryService;
 import com.nexus.backend.auctiondeposit.repository.AuctionDepositRepository;
@@ -59,6 +63,23 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
         AuctionListFilter filter = toFilter(tab, keyword, categoryId, minPrice, maxPrice, condition, sort, page, pageSize);
         ListPage result = auctionRepository.searchLiveAuctions(filter, OffsetDateTime.now(ZoneOffset.UTC));
         return new AuctionListResponse(toItems(result.rows()), filter.page(), filter.pageSize(), result.total());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AuctionTabCountsResponse countTabs(String keyword, String categoryId,
+                                              BigDecimal minPrice, BigDecimal maxPrice, String condition) {
+        AuctionListFilter filter = toFilter(null, keyword, categoryId, minPrice, maxPrice, condition, null, 1, 1);
+        TabCounts c = auctionRepository.countByTab(filter, OffsetDateTime.now(ZoneOffset.UTC));
+        return new AuctionTabCountsResponse(c.liveNow(), c.endingSoon(), c.upcoming(), c.mostPopular(), c.ended());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AuctionPriceRangeResponse priceRange(String tab, String keyword, String categoryId, String condition) {
+        AuctionListFilter filter = toFilter(tab, keyword, categoryId, null, null, condition, null, 1, 1);
+        PriceRange r = auctionRepository.priceRange(filter, OffsetDateTime.now(ZoneOffset.UTC));
+        return new AuctionPriceRangeResponse(r.minPrice(), r.maxPrice(), r.total());
     }
 
     // ───────────────────────── nội bộ ─────────────────────────

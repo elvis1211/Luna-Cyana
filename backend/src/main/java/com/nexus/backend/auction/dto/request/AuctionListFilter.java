@@ -21,6 +21,16 @@ public record AuctionListFilter(
         int page,
         int pageSize) {
 
+    /** Act-03 /auction_tabs: đếm cho mọi tab nên bỏ điều kiện tab. */
+    public AuctionListFilter withoutTab() {
+        return new AuctionListFilter(null, keywords, categoryId, minPrice, maxPrice, condition, sort, page, pageSize);
+    }
+
+    /** Act-03 /auction_price_range: khoảng giá phải tính trước khi người dùng chọn giá, nên bỏ min/max. */
+    public AuctionListFilter withoutPrice() {
+        return new AuctionListFilter(tab, keywords, categoryId, null, null, condition, sort, page, pageSize);
+    }
+
     /** Các tab trên trang Live Auctions. */
     public enum Tab {
         LIVE_NOW, ENDING_SOON, UPCOMING, MOST_POPULAR, ENDED

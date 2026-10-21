@@ -1,6 +1,8 @@
 package com.nexus.backend.auction.service;
 
 import com.nexus.backend.auction.dto.response.AuctionListResponse;
+import com.nexus.backend.auction.dto.response.AuctionPriceRangeResponse;
+import com.nexus.backend.auction.dto.response.AuctionTabCountsResponse;
 import java.math.BigDecimal;
 
 /** Các API đọc auction phía người mua. */
@@ -9,8 +11,16 @@ public interface AuctionQueryService {
     /**
      * Danh sách lot trên trang Live Auctions; tham số null/rỗng = không lọc.
      * Act-02 (search lot đang đấu giá): keyword + tab=LIVE_NOW; keyword khớp tên, hãng, danh mục, mô tả hoặc mã lot.
+     * Act-03 (filter): tab LIVE_NOW / ENDING_SOON / UPCOMING, category_id, min_price / max_price theo giá hiện tại.
      */
     AuctionListResponse listAuctions(String tab, String keyword, String categoryId,
                                      BigDecimal minPrice, BigDecimal maxPrice, String condition,
                                      String sort, int page, int pageSize);
+
+    /** Act-03: số lot của từng tab, áp cùng bộ lọc với {@link #listAuctions} (không có tab/sort/phân trang). */
+    AuctionTabCountsResponse countTabs(String keyword, String categoryId,
+                                       BigDecimal minPrice, BigDecimal maxPrice, String condition);
+
+    /** Act-03: giá hiện tại thấp nhất / cao nhất có thể đấu trong tab + bộ lọc đang chọn (không tính min/max price). */
+    AuctionPriceRangeResponse priceRange(String tab, String keyword, String categoryId, String condition);
 }
