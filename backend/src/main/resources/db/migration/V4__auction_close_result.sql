@@ -1,6 +1,4 @@
--- Migration: lưu kết quả chốt phiên đấu giá (người thắng, giá búa, thời điểm chốt) cho DATABASE ĐANG CHẠY.
--- Idempotent: chạy lại nhiều lần không lỗi.
---   psql -U postgres -d Nexus -f database/auction_close_migration.sql
+-- Migration: lưu kết quả chốt phiên đấu giá (người thắng, giá búa, thời điểm chốt).
 
 ALTER TABLE auction.auction
     ADD COLUMN IF NOT EXISTS winner_id     BIGINT REFERENCES identity.users(user_id),

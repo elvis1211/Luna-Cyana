@@ -11,7 +11,6 @@
 --        identity.users và commerce.orders
 -- =====================================================================
 
-BEGIN;
 
 CREATE SCHEMA IF NOT EXISTS identity;
 CREATE SCHEMA IF NOT EXISTS trading;
@@ -434,5 +433,3 @@ CREATE INDEX idx_wallet_txn_wallet      ON commerce.wallet_transaction(wallet_id
 
 CREATE INDEX idx_shipment_order         ON logistics.shipment(order_id);
 CREATE INDEX idx_shipment_tracking      ON logistics.shipment(tracking_number);
-
-COMMIT;

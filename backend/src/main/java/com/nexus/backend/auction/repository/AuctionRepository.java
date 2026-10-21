@@ -30,12 +30,10 @@ public interface AuctionRepository extends JpaRepository<Auction, Long>, Auction
     @Query("select a.auctionId from Auction a where a.status = 'ACTIVE' and a.endTime <= :now order by a.endTime")
     List<Long> findDueAuctionIds(@Param("now") OffsetDateTime now);
 
-/** Nạp nhiều auction kèm product + category trong 1 query (tránh N+1 khi dựng danh sách). */
+    /** Nạp nhiều auction kèm product + category trong 1 query (tránh N+1 khi dựng danh sách). */
     @Query("select a from Auction a join fetch a.product p join fetch p.category where a.auctionId in :ids")
     List<Auction> findAllWithProductByIdIn(@Param("ids") Collection<Long> ids);
->>>>>>> backend/src/main/java/com/nexus/backend/auction/repository/AuctionRepository.java
-}
-<<<<<<< backend/src/main/java/com/nexus/backend/auction/repository/AuctionRepository.java
+
     // ----------------------------------------------------------------- Seller Auction
 
     /**
@@ -170,6 +168,4 @@ public interface AuctionRepository extends JpaRepository<Auction, Long>, Auction
             order by b.bidId desc
             """)
     List<Bid> findValidBidsForAuction(@Param("auctionId") Long auctionId);
-=======
-    
-
+}
