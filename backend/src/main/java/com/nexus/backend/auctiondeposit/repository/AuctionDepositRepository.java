@@ -17,4 +17,20 @@ public interface AuctionDepositRepository extends JpaRepository<AuctionDeposit, 
     /** Toàn bộ cọc của một auction (kèm user) — dùng khi chốt phiên. */
     @Query("select d from AuctionDeposit d join fetch d.user where d.auction.auctionId = :auctionId")
     List<AuctionDeposit> findAllByAuctionId(@Param("auctionId") Long auctionId);
+
+    /** Số người đã đăng ký (khoá cọc) của từng auction. */
+    interface AuctionRegistrationCount {
+        Long getAuctionId();
+
+        long getRegistrations();
+    }
+
+    /** Đếm số lượt đăng ký của nhiều auction trong 1 query; auction chưa có ai đăng ký thì không có dòng. */
+    @Query("""
+            select d.auction.auctionId as auctionId, count(d) as registrations
+            from AuctionDeposit d
+            where d.auction.auctionId in :auctionIds
+            group by d.auction.auctionId
+            """)
+    List<AuctionRegistrationCount> countRegistrations(@Param("auctionIds") Collection<Long> auctionIds);
 }
