@@ -1,5 +1,15 @@
 // MOCK API — Product (dùng khi VITE_USE_MOCK_API=true)
-import type { MyProduct, MyProductsParams, MyProductsResponse, Product, ProductListResponse, ProductStatus } from '../../types/product'
+import type {
+  MyProduct,
+  MyProductsParams,
+  MyProductsResponse,
+  Product,
+  ProductDetail,
+  ProductListResponse,
+  ProductStatus,
+} from '../../types/product'
+import { ApiError } from '../apiError'
+import { findMockLotByProduct } from './liveAuctionMock'
 import { MOCK_PRODUCT_IMAGE } from './mockAssets'
 import { mockDelay } from './mockUtils'
 
@@ -82,4 +92,177 @@ export async function myProducts(params: MyProductsParams = {}): Promise<MyProdu
   filtered.sort((a, b) => (order === 'asc' ? 1 : -1) * (Date.parse(a.created_at) - Date.parse(b.created_at)))
   const start = (page - 1) * size
   return { page, size, total: filtered.length, items: filtered.slice(start, start + size) }
+}
+
+// ── Chi tiết sản phẩm (GET /product/{productId}) — trang chi tiết lot ─────────────
+
+interface LotCopy {
+  description: string[]
+  condition: string
+  attributes: { label: string; value: string }[]
+  captions: string[]
+}
+
+/** Nội dung mô tả theo danh mục của lot */
+const CATEGORY_COPY: Record<string, LotCopy> = {
+  'CAT-HOR': {
+    description: [
+      'Consigned from a distinguished private European collection, this timepiece is offered with full saleroom provenance and has remained in the same ownership for over three decades.',
+      'The case retains crisp, unpolished lines and original hallmarks. The dial presents an even, warm patina with matching luminous plots and original hands. The movement has been inspected by the house horologist and is presented in running order.',
+    ],
+    condition: 'Pre-owned vintage condition. Case and lugs show minor hairline surface marks consistent with age and gentle wear. Dial and hands remain well-preserved with authentic patina; original pushers and crown intact. Movement is in running condition.',
+    attributes: [
+      { label: 'Movement', value: 'Manual-winding' },
+      { label: 'Case', value: '37mm' },
+    ],
+    captions: ['Dial macro', 'Caliber', 'Hallmarks', 'Archives', 'Profile'],
+  },
+  'CAT-PWC': {
+    description: [
+      'Acquired directly from the artist’s studio and held in a single private collection since, this work is a defining example of the artist’s most celebrated period.',
+      'Executed with assured, layered gesture, the composition balances raw immediacy with deliberate structure. The work is accompanied by a certificate of authenticity and a full exhibition history.',
+    ],
+    condition: 'Excellent overall condition. Minor handling wear to the extreme edges, not affecting the image. Colours remain vivid and fresh. Unframed examination available on request.',
+    attributes: [
+      { label: 'Medium', value: 'Acrylic & oilstick on canvas' },
+      { label: 'Signed', value: 'Verso' },
+    ],
+    captions: ['Full view', 'Detail', 'Signature', 'Certificate', 'Verso'],
+  },
+  'CAT-IMP': {
+    description: [
+      'Painted during the artist’s mature period, this study is a luminous meditation on light and reflection, and a direct precursor to the monumental canvases that followed.',
+      'Provenance can be traced uninterrupted from the artist’s family to the present owner. The work is recorded in the catalogue raisonné and has been exhibited internationally.',
+    ],
+    condition: 'Very good condition. The canvas has been lined. Minor retouching visible under UV along the lower edge. Surface clean and stable.',
+    attributes: [
+      { label: 'Medium', value: 'Oil on canvas' },
+      { label: 'Literature', value: 'Catalogue raisonné' },
+    ],
+    captions: ['Full view', 'Brushwork', 'Signature', 'Archive label', 'Verso'],
+  },
+  'CAT-JEW': {
+    description: [
+      'Offered from a noble private collection, this jewel exemplifies the finest craftsmanship of its maison, combining exceptional stones with meticulous hand-finished settings.',
+      'The principal stone is accompanied by an independent gemmological report confirming origin and the absence of treatment. Original fitted case included.',
+    ],
+    condition: 'Excellent condition. Minor surface wear to the metalwork consistent with age. All stones secure; no chips or abrasions noted under 10x loupe.',
+    attributes: [
+      { label: 'Metal', value: 'Platinum' },
+      { label: 'Report', value: 'Independent lab' },
+    ],
+    captions: ['Front', 'Principal stone', 'Hallmarks', 'Lab report', 'Profile'],
+  },
+  'CAT-AUT': {
+    description: [
+      'One of the most significant motor cars of its era, this example benefits from continuous documented history and period competition provenance.',
+      'Matching-numbers chassis and engine, accompanied by factory build sheets, original tool roll, and an extensive file of restoration invoices.',
+    ],
+    condition: 'Concours-level restoration completed by a marque specialist. Light stone chips to the front valance. Mechanically sorted and road-registered.',
+    attributes: [
+      { label: 'Chassis', value: 'Matching numbers' },
+      { label: 'Engine', value: 'Original' },
+    ],
+    captions: ['Three-quarter', 'Engine bay', 'Cockpit', 'Build sheet', 'Profile'],
+  },
+  'CAT-LUX': {
+    description: [
+      'Among the most sought-after accessories in the collecting world, this example is presented in unworn condition with all original packaging.',
+      'Finished with palladium hardware and accompanied by the original receipt, lock, keys, clochette and dust bag.',
+    ],
+    condition: 'Unworn store-fresh condition. Protective plastic remains on hardware. Faint scent of storage only.',
+    attributes: [
+      { label: 'Material', value: 'Niloticus crocodile' },
+      { label: 'Hardware', value: 'Palladium' },
+    ],
+    captions: ['Front', 'Hardware', 'Stamp', 'Receipt', 'Profile'],
+  },
+  'CAT-CER': {
+    description: [
+      'Of exceptional imperial quality, this vessel is a masterpiece of the Qianlong court workshops, combining a rich cobalt ground with finely gilt lotus scrolls.',
+      'Formerly in an important European collection assembled in the early twentieth century, with published exhibition history.',
+    ],
+    condition: 'Very good condition. Minute frits to the mouth rim; light wear to the gilding consistent with age. No restoration.',
+    attributes: [
+      { label: 'Period', value: 'Qianlong (1736–1795)' },
+      { label: 'Mark', value: 'Six-character seal mark' },
+    ],
+    captions: ['Front', 'Gilt detail', 'Base mark', 'Archive', 'Profile'],
+  },
+}
+
+/** Nội dung riêng cho lot trùng thiết kế Figma (Patek Philippe Ref. 2499) */
+const PATEK_2499: LotCopy & { brand: string } = {
+  brand: 'Patek Philippe & Cie (CH)',
+  description: [
+    'Consigned from an esteemed private Swiss dynastic collection, this exemplar represents the quintessential benchmark of mid-century Swiss horology. Delivered directly via the historic Patek Philippe Geneva Salons in September 1952.',
+    'Features the ultra-rare First Series case profile defined by crisp rectangular chronograph pushers and an exquisite stepped concave bezel crafted by Master Casemaker Emile Vichet. The ivory enamel dial retains pristine original warm patina with sharp feuille hands, applied yellow gold Arabic numerals, and an unaltered moonphase disc. Movement number 868’331 exhibits full Geneva Seal provenance with immaculate anglaged bridges.',
+  ],
+  condition: CATEGORY_COPY['CAT-HOR'].condition,
+  attributes: [
+    { label: 'Caliber', value: '868’331' },
+    { label: 'Casemaker', value: 'Emile Vichet (Key 1)' },
+  ],
+  captions: ['Dial macro', 'Caliber', 'Hallmarks', 'Archives', 'Profile'],
+}
+
+/** Nhà chế tác / thương hiệu suy ra từ tên lot */
+const BRANDS: [string, string][] = [
+  ['Rolex', 'Rolex SA (CH)'],
+  ['Audemars Piguet', 'Audemars Piguet (CH)'],
+  ['Basquiat', 'Estate of Jean-Michel Basquiat'],
+  ['Cartier', 'Cartier Paris'],
+  ['Ferrari', 'Ferrari S.p.A. · Scaglietti'],
+  ['Mercedes', 'Mercedes-Benz AG'],
+  ['Hermès', 'Hermès Paris'],
+  ['Monet', 'Claude Monet'],
+  ['Harry Winston', 'Harry Winston Inc.'],
+  ['Qianlong', 'Imperial Kilns, Jingdezhen'],
+  ['Burmese', 'Private Atelier, Geneva'],
+]
+
+/** GET /product/{productId} */
+export async function detail(productId: string): Promise<ProductDetail> {
+  await mockDelay()
+  const lot = findMockLotByProduct(productId)
+  if (lot) {
+    const isPatek = lot.product_name.startsWith('Patek Philippe Ref. 2499')
+    const copy = isPatek ? PATEK_2499 : (CATEGORY_COPY[lot.category_id] ?? CATEGORY_COPY['CAT-HOR'])
+    return {
+      productId: lot.product_id,
+      categoryId: lot.category_id,
+      discountId: null,
+      productName: isPatek
+        ? 'Patek Philippe Ref. 2499 First Series Yellow Gold Perpetual Calendar Chronograph (1951)'
+        : lot.product_name,
+      description: copy.description.join('\n\n'),
+      price: lot.starting_price,
+      currency: 'USD',
+      categoryName: lot.category_name,
+      status: 'ACTIVE',
+      createdAt: new Date(Date.parse(lot.start_time) - 7 * DAY_MS).toISOString(),
+      brand: isPatek ? PATEK_2499.brand : BRANDS.find(([k]) => lot.product_name.includes(k))?.[1],
+      quantityLabel: '1 Lot (Single Sovereign Asset)',
+      conditionNote: copy.condition,
+      // Ảnh mock dùng chung: public/images/product.png
+      images: copy.captions.map((caption) => ({ url: MOCK_PRODUCT_IMAGE, caption })),
+      attributes: copy.attributes,
+    }
+  }
+
+  const p = mockProducts().find((x) => x.productId === productId)
+  if (!p) throw new ApiError(404, 'Product does not exist or is no longer on sale')
+  return {
+    productId: p.productId,
+    categoryId: p.categoryId,
+    discountId: p.discountId,
+    productName: p.productName,
+    description: p.description,
+    price: p.price,
+    currency: p.currency,
+    categoryName: 'Haute Horlogerie',
+    status: p.status,
+    createdAt: p.createdAt,
+    images: [{ url: MOCK_PRODUCT_IMAGE, caption: 'Primary view' }],
+  }
 }

@@ -26,17 +26,26 @@ interface Quote {
   error?: string
 }
 
+/** Thông tin lot cần cho modal (thẻ Live Auctions hoặc trang chi tiết lot) */
+export type BidLot = Pick<
+  LiveAuctionItem,
+  'auction_id' | 'product_id' | 'product_name' | 'image_url' | 'lot_number' | 'category_name' | 'starting_price'
+>
+
 /**
  * Modal "Confirm Your Bid" — đặt giá có ràng buộc pháp lý.
  * GET /bids/next-minimum + GET /deposits/requirement khi mở;
- * xác nhận: POST /deposits/register (nếu chưa khóa cọc) -> POST /bids/place-bid với next_minimum_bid.
+ * xác nhận: POST /deposits/register (nếu chưa khóa cọc) -> POST /bids/place-bid
+ * với `bidAmount` (nếu có và không thấp hơn mức tối thiểu) hoặc next_minimum_bid.
  */
 export function ConfirmBidModal({
   item,
+  bidAmount,
   onClose,
   onPlaced,
 }: {
-  item: LiveAuctionItem
+  item: BidLot
+  bidAmount?: number
   onClose: () => void
   onPlaced: (res: PlaceBidResponse) => void
 }) {
@@ -69,9 +78,11 @@ export function ConfirmBidModal({
   const { next, deposit, error } = quote
   const insufficient = !!deposit && !deposit.is_sufficient
   const canSubmit = !!next && !!deposit && agreed && !insufficient && !submitting
+  // Giá có thể đã tăng sau khi người dùng chọn mức -> không bao giờ gửi thấp hơn mức tối thiểu mới
+  const amount = next ? Math.max(bidAmount ?? 0, next.next_minimum_bid) : undefined
 
   const submit = async () => {
-    if (!canSubmit || !next || !deposit) return
+    if (!canSubmit || !next || !deposit || amount === undefined) return
     setSubmitting(true)
     setSubmitError('')
     try {
@@ -80,7 +91,7 @@ export function ConfirmBidModal({
         setQuote((q) => (q.deposit ? { ...q, deposit: { ...q.deposit, is_registered: true } } : q))
       }
       const res = await bidService.placeBid(
-        { auction_id: item.auction_id, bid_amount: next.next_minimum_bid, confirm_binding: true },
+        { auction_id: item.auction_id, bid_amount: amount, confirm_binding: true },
         keys.bid,
       )
       setPlaced(res)
@@ -215,6 +226,16 @@ export function ConfirmBidModal({
                 <div className="flex items-center border-l border-t border-white/10 bg-[#111] px-4 py-4 sm:px-5">
                   {price(deposit?.required_amount, 'text-emerald-400')}
                 </div>
+                {bidAmount !== undefined && (
+                  <>
+                    <div className="flex items-center border-t border-white/10 px-4 py-4 sm:px-5">
+                      {label('Your Binding Bid', 'bg-(--nx-secondary)', 'font-medium text-white')}
+                    </div>
+                    <div className="flex items-center border-l border-t border-white/10 bg-[#111] px-4 py-4 sm:px-5">
+                      {price(amount, 'text-(--nx-primary)')}
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* ── Cam kết ── */}

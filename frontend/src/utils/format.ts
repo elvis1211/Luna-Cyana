@@ -10,3 +10,7 @@ export const formatShortDate = (iso: string) =>
 /** "Oct 08, 2026" */
 export const formatAddedDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
+
+const usd2 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
+/** "$420,000.00" */
+export const formatUsd2 = (n: number) => usd2.format(n)
