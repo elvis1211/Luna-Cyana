@@ -58,3 +58,9 @@ export interface MyProductsResponse {
   total: number
   items: MyProduct[]
 }
+
+/** Body của DELETE /product/{productId} */
+export interface DeleteProductResponse {
+  message: string
+  productId: string
+}

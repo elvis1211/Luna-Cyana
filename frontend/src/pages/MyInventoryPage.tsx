@@ -41,6 +41,10 @@ export function MyInventoryPage() {
   const [size, setSize] = useState(PAGE_SIZES[0])
   const [page, setPage] = useState(1)
   const [result, setResult] = useState<Result | null>(null)
+  const [refresh, setRefresh] = useState(0) // tăng lên để tải lại danh sách (vd: sau khi xoá)
+  const [toDelete, setToDelete] = useState<MyProduct | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   // Ô tìm kiếm: chờ người dùng ngừng gõ rồi mới gọi API, và quay về trang 1
   useEffect(() => {
@@ -51,7 +55,7 @@ export function MyInventoryPage() {
     return () => clearTimeout(id)
   }, [input])
 
-  const key = `${keyword}|${order}|${size}|${page}`
+  const key = `${keyword}|${order}|${size}|${page}|${refresh}`
 
   useEffect(() => {
     let alive = true
@@ -71,6 +75,32 @@ export function MyInventoryPage() {
   const totalPages = Math.max(1, Math.ceil(total / size))
   const from = total === 0 ? 0 : (page - 1) * size + 1
   const to = Math.min(page * size, total)
+
+  const openDelete = (product: MyProduct) => {
+    setDeleteError(null)
+    setToDelete(product)
+  }
+
+  const closeDelete = () => {
+    if (!deleting) setToDelete(null)
+  }
+
+  const confirmDelete = async () => {
+    if (!toDelete) return
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      await productService.deleteMyProduct(toDelete.product_id)
+      setToDelete(null)
+      // Xoá món cuối của trang > 1 thì lùi 1 trang để không rơi vào trang trống
+      if (items.length === 1 && page > 1) setPage(page - 1)
+      else setRefresh((n) => n + 1)
+    } catch (err) {
+      setDeleteError(getErrorMessage(err))
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   const goPage = (p: number) => {
     setPage(p)
@@ -154,7 +184,7 @@ export function MyInventoryPage() {
               }`}
             >
               {items.map((p) => (
-                <InventoryCard key={p.product_id} product={p} />
+                <InventoryCard key={p.product_id} product={p} onDelete={openDelete} />
               ))}
             </div>
           )}
@@ -201,11 +231,21 @@ export function MyInventoryPage() {
       </main>
 
       <Footer />
+
+      {toDelete && (
+        <DeleteDialog
+          product={toDelete}
+          busy={deleting}
+          error={deleteError}
+          onCancel={closeDelete}
+          onConfirm={confirmDelete}
+        />
+      )}
     </div>
   )
 }
 
-function InventoryCard({ product }: { product: MyProduct }) {
+function InventoryCard({ product, onDelete }: { product: MyProduct; onDelete: (p: MyProduct) => void }) {
   return (
     <article className="group overflow-hidden rounded-xl border border-zinc-800/60 bg-stone-900 transition hover:border-neutral-600">
       <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-stone-800 to-stone-950">
@@ -225,6 +265,15 @@ function InventoryCard({ product }: { product: MyProduct }) {
             </span>
           )}
         </div>
+        <button
+          type="button"
+          onClick={() => onDelete(product)}
+          aria-label={`Delete ${product.product_name}`}
+          title="Delete item"
+          className="absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full bg-stone-950/80 text-stone-300 backdrop-blur-[6px] transition hover:bg-red-400/20 hover:text-red-300 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 lg:opacity-0 lg:group-hover:opacity-100"
+        >
+          <Icon name="delete" className="text-lg" />
+        </button>
       </div>
       <div className="p-5">
         <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-amber-300">
@@ -234,6 +283,75 @@ function InventoryCard({ product }: { product: MyProduct }) {
         <p className="text-sm text-neutral-500">Added {formatAddedDate(product.created_at)}</p>
       </div>
     </article>
+  )
+}
+
+function DeleteDialog({
+  product,
+  busy,
+  error,
+  onCancel,
+  onConfirm,
+}: {
+  product: MyProduct
+  busy: boolean
+  error: string | null
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  // Esc để đóng (trừ khi đang xoá)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) onCancel()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [busy, onCancel])
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
+      onClick={onCancel}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-title"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-xl border border-zinc-800/60 bg-stone-900 p-6 shadow-xl"
+      >
+        <h2 id="delete-title" className="text-lg font-semibold text-stone-100">
+          Delete this item?
+        </h2>
+        <p className="mt-2 text-sm text-stone-400">
+          <span className="font-semibold text-stone-200">{product.product_name}</span> will be removed from your
+          inventory. This action cannot be undone.
+        </p>
+        {error && (
+          <div className="mt-4">
+            <Alert>{error}</Alert>
+          </div>
+        )}
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            className="rounded-xs border border-zinc-800/60 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-stone-300 transition hover:border-amber-300/60 disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy}
+            className="rounded-xs bg-red-400 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-red-950 transition hover:bg-red-300 disabled:opacity-60"
+          >
+            {busy ? 'Deleting…' : 'Delete'}
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 
