@@ -26,6 +26,7 @@ export function CartItemRow({ item, busy, onSelect }: {
         </div>
         <div className={cartClass('cart-item-controls')}><span className={cartClass('cart-lot')}>{unavailable ? 'DEPLETED / EXPIRED' : `LOT ${item.lot_number}`}</span>
         </div>
+        {unavailable && <p className="mt-2 text-xs text-amber-200">This lot is expired or unavailable. Selecting it does not add to the payable total.</p>}
       </div>
       <div className={cartClass('cart-line-total')}><strong>{money(item.line_total)}</strong><span className={cartClass('cart-mono cart-muted')}>SUBTOTAL</span></div>
     </div>
