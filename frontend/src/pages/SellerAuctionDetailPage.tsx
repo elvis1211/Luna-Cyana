@@ -54,7 +54,7 @@ function SellerAuctionDetail({ auctionId }: { auctionId: string }) {
   return (
     <div className="min-h-screen bg-neutral-950 text-stone-200">
       <Navbar />
-      <main className="mx-auto min-h-[65vh] w-full max-w-[1440px] px-4 py-7 sm:px-8 lg:px-12">
+      <main className="mx-auto min-h-[65vh] w-full max-w-[1280px] px-4 py-7 sm:px-8 lg:px-16">
         <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-xs text-stone-500">
           <Link to="/seller/auctions" className="transition hover:text-[#F2CA50]">My Auctions</Link>
           <Icon name="chevron_right" className="text-sm" />
