@@ -19,6 +19,9 @@
 /test-cart.ps1
 /demo-cart.ps1
 
+# Keep this local integration test out of the shared branch
+/backend/src/test/java/com/nexus/backend/cart/CartIntegrationTest.java
+
 # Generated browser test results (keep test source files tracked)
 **/playwright-report/
 **/test-results/
