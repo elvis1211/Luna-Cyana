@@ -1,0 +1,14 @@
+package com.nexus.backend.inventory.repository;
+
+import com.nexus.backend.entity.Inventory;
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface InventoryRepository extends JpaRepository<Inventory, Long> {
+
+    /** Các dòng tồn kho của một seller cho một sản phẩm (có thể nhiều dòng nếu nhiều kho/SKU). */
+    List<Inventory> findByUserUserIdAndProductProductId(Long userId, Long productId);
+
+    /** Còn dòng tồn kho nào (của bất kỳ ai) trỏ tới sản phẩm này không. */
+    boolean existsByProductProductId(Long productId);
+}

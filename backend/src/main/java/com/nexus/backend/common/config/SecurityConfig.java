@@ -10,6 +10,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -63,6 +64,10 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable) // logout do AuthController xử lý
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        // Inventory của seller: chỉ role SELLER
+                        .requestMatchers(HttpMethod.GET, "/api/v1/product/my_products").hasRole("SELLER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/product/create_product").hasRole("SELLER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/product/*").hasRole("SELLER")
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, e) ->

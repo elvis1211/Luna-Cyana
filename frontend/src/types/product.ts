@@ -82,3 +82,9 @@ export interface ProductDetail {
   /** Thông số nổi bật, VD Caliber / Casemaker */
   attributes?: { label: string; value: string }[]
 }
+
+/** Body của DELETE /product/{productId} */
+export interface DeleteProductResponse {
+  message: string
+  productId: string
+}

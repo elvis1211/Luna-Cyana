@@ -1,5 +1,6 @@
 // MOCK API — Product (dùng khi VITE_USE_MOCK_API=true)
 import type {
+  DeleteProductResponse,
   MyProduct,
   MyProductsParams,
   MyProductsResponse,
@@ -78,12 +79,16 @@ function mockMyProducts(): MyProduct[] {
   })
 }
 
+// Giữ danh sách trong bộ nhớ để xoá xong tải lại vẫn thấy mất (reset khi F5).
+let myProductsCache: MyProduct[] | null = null
+const myProductStore = () => (myProductsCache ??= mockMyProducts())
+
 /** GET /product/my_products — keyword, categoryId, status, sortBy=createdAt, order, page, size */
 export async function myProducts(params: MyProductsParams = {}): Promise<MyProductsResponse> {
   await mockDelay()
   const { keyword, categoryId, status, order = 'desc', page = 1, size = 20 } = params
   const kw = keyword?.trim().toLowerCase()
-  const filtered = mockMyProducts().filter(
+  const filtered = myProductStore().filter(
     (p) =>
       (!kw || p.product_name.toLowerCase().includes(kw)) &&
       (!categoryId || p.category_name.toLowerCase().replace(/[^a-z]+/g, '-') === categoryId) &&
@@ -265,4 +270,15 @@ export async function detail(productId: string): Promise<ProductDetail> {
     createdAt: p.createdAt,
     images: [{ url: MOCK_PRODUCT_IMAGE, caption: 'Primary view' }],
   }
+}
+
+/** DELETE /product/{productId} — 404 nếu không có, 409 nếu đang trong phiên đấu giá (giống backend) */
+export async function deleteMyProduct(productId: string): Promise<DeleteProductResponse> {
+  await mockDelay()
+  const store = myProductStore()
+  const index = store.findIndex((p) => p.product_id === productId)
+  if (index === -1) throw new ApiError(404, 'Product not found')
+  if (store[index].has_active_auction) throw new ApiError(409, 'Product is used in an auction')
+  store.splice(index, 1)
+  return { message: 'Product deleted', productId }
 }
