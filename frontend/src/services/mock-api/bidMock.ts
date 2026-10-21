@@ -1,5 +1,9 @@
 // MOCK API — Bid (dùng khi VITE_USE_MOCK_API=true)
+import type { AutoBidDetail, AutoBidStatus } from '../../types/autoBid'
 import type {
+  AuctionBid,
+  AuctionBidsParams,
+  AuctionBidsResponse,
   BidStatus,
   BidSummary,
   DepositStatus,
@@ -65,6 +69,30 @@ const state: Seed[] = SEEDS.map((s) => ({ ...s }))
  * Giả lập engine auto-bid của backend (cùng luật validate như PUT /auto-bids/{auction_id}):
  * đang OUTBID mà trần đủ cao thì đặt min(trần, giá hiện tại + max(bước của bạn, bước auction)) và thành LEADING.
  */
+/** Auto-bid của user trên một dòng My Bids (GET /auto-bids/{auction_id}) */
+export function getMockSeedAutoBid(auctionId: string): AutoBidDetail | null {
+  const s = state.find((x) => x.auction === auctionId)
+  if (!s?.autoMax) return null
+  return {
+    auto_bid_id: `AB-${auctionId.slice(4)}`,
+    auction_id: auctionId,
+    max_bid_amount: s.autoMax,
+    bid_increment: s.inc,
+    status: 'ACTIVE',
+    current_auto_bid_amount: s.mine,
+    limit_exceeded: false,
+  }
+}
+
+/** Tắt auto-bid trên một dòng My Bids — false nếu không có auto-bid đang bật */
+export function deactivateMockSeedAutoBid(auctionId: string): boolean {
+  const s = state.find((x) => x.auction === auctionId)
+  if (!s?.autoMax) return false
+  if (s.status !== 'LEADING' && s.status !== 'OUTBID') throw new ApiError(409, 'Auction has already ended')
+  s.autoMax = undefined
+  return true
+}
+
 export function applyMockAutoBid(auctionId: string, max: number, inc: number): void {
   const s = state.find((x) => x.auction === auctionId)
   if (!s) throw new ApiError(404, 'Auction not found')
@@ -135,23 +163,133 @@ export async function mySummary(): Promise<BidSummary> {
   }
 }
 
-// ── Đặt giá (modal Confirm Your Bid) — dùng chung lot trong bộ nhớ với liveAuctionMock ──
+// ── Bid log + đặt giá trên lot (modal Confirm Your Bid, trang chi tiết lot) ──
+// Dùng chung lot trong bộ nhớ với liveAuctionMock nên giá / số bid trên lưới Live Auctions cũng đổi theo.
 
+type Lot = NonNullable<ReturnType<typeof findMockLot>>
+
+/** Bí danh paddle của user mock */
+export const MOCK_MY_PADDLE = 'Paddle #204'
+const RIVAL_PADDLES = ['Paddle #118', 'Paddle #305', 'Paddle #077', 'Paddle #412', 'Paddle #261', 'Paddle #149']
 /** Bid rơi vào cửa sổ cuối này thì tự gia hạn (anti-sniping) */
 const SNIPING_WINDOW_MS = 5 * 60_000
 const EXTEND_MS = 5 * 60_000
-/** Các auction mà user mock đang dẫn đầu */
-const LEADING = new Set<string>()
+/** Bạn dẫn đầu được chừng này thì một bidder khác trả giá cao hơn — để thử trạng thái Outbid và auto-bid */
+const RIVAL_DELAY_MS = 60_000
+/** Mỗi lot bidder khác chỉ phản công tối đa chừng này lần, sau đó bạn giữ được vị trí dẫn đầu */
+const RIVAL_MAX_ROUNDS = 3
+
+/** auction_id -> bid log (mới nhất trước), tạo khi được hỏi lần đầu */
+const HISTORY = new Map<string, AuctionBid[]>()
+/** auction_id -> thời điểm bid gần nhất của bạn */
+const MY_LAST_BID_AT = new Map<string, number>()
+const RIVAL_ROUNDS = new Map<string, number>()
+/** auction_id -> auto-bid của bạn trên lot */
+const LOT_AUTO_BIDS = new Map<string, { auto_bid_id: string; max: number; inc: number; status: AutoBidStatus }>()
 const PLACED = new Map<string, PlaceBidResponse>()
 let bidSeq = 200
 
-function activeLotOrThrow(auctionId: string) {
+const isLive = (lot: Lot) => lot.status === 'ACTIVE' && Date.parse(lot.end_time) > Date.now()
+
+/** Sinh bid log khớp với bid_count và giá của lot: trải đều từ giá khởi điểm tới giá hiện tại */
+function historyOf(lot: Lot): AuctionBid[] {
+  let log = HISTORY.get(lot.auction_id)
+  if (log) return log
+  log = []
+  const n = lot.bid_count
+  const step = n > 1 ? (lot.current_price - lot.starting_price) / (n - 1) : 0
+  const last = Math.min(Date.now(), Date.parse(lot.end_time))
+  const lotNo = Number(lot.lot_number) || 0
+  for (let i = 0; i < n; i++) {
+    log.push({
+      bid_id: `BID-${lot.auction_id.slice(4)}-${String(n - i).padStart(3, '0')}`,
+      bidder_alias: RIVAL_PADDLES[(lotNo + i) % RIVAL_PADDLES.length],
+      bid_amount: i === 0 ? lot.current_price : Math.max(lot.starting_price, Math.round((lot.current_price - i * step) / 500) * 500),
+      bid_time: new Date(last - i * 6 * 60_000 - (i ? 37_000 : 90_000)).toISOString(),
+      status: i === 0 ? 'LEADING' : 'OUTBID',
+      is_mine: false,
+    })
+  }
+  HISTORY.set(lot.auction_id, log)
+  return log
+}
+
+const isMockLeader = (lot: Lot) => historyOf(lot)[0]?.is_mine === true
+
+/** Ghi một bid lên lot: bid cũ -> OUTBID, cập nhật giá / số bid, gia hạn nếu rơi vào 5 phút cuối */
+function recordBid(lot: Lot, amount: number, mine: boolean) {
+  const log = historyOf(lot) // tạo log trước khi đổi giá để lịch sử cũ không lệch
+  for (const b of log) if (b.status === 'LEADING') b.status = 'OUTBID'
+  const extended = Date.parse(lot.end_time) - Date.now() <= SNIPING_WINDOW_MS
+  if (extended) {
+    lot.end_time = new Date(Date.parse(lot.end_time) + EXTEND_MS).toISOString()
+    lot.extended_minutes += EXTEND_MS / 60_000
+  }
+  lot.current_price = amount
+  lot.bid_count += 1
+  const lotNo = Number(lot.lot_number) || 0
+  const bid: AuctionBid = {
+    bid_id: `BID-${++bidSeq}`,
+    bidder_alias: mine ? MOCK_MY_PADDLE : RIVAL_PADDLES[(lotNo + bidSeq) % RIVAL_PADDLES.length],
+    bid_amount: amount,
+    bid_time: new Date().toISOString(),
+    status: 'LEADING',
+    is_mine: mine,
+  }
+  log.unshift(bid)
+  if (mine) MY_LAST_BID_AT.set(lot.auction_id, Date.now())
+  return { bid, extended }
+}
+
+/** Engine proxy bidding: bạn đang bị vượt mà còn trần thì tự nâng giá theo bước đã chọn */
+function runLotAutoBid(lot: Lot) {
+  const ab = LOT_AUTO_BIDS.get(lot.auction_id)
+  if (!ab || ab.status !== 'ACTIVE' || !isLive(lot) || isMockLeader(lot)) return
+  const inc = mockBidIncrement(lot.current_price)
+  if (lot.current_price + inc > ab.max) {
+    ab.status = 'LIMIT_EXCEEDED'
+    return
+  }
+  recordBid(lot, Math.min(ab.max, lot.current_price + Math.max(ab.inc, inc)), true)
+}
+
+/** Giả lập bidder khác vượt giá bạn sau RIVAL_DELAY_MS (chạy mỗi lần FE hỏi dữ liệu của lot) */
+function simulateRival(lot: Lot) {
+  const at = MY_LAST_BID_AT.get(lot.auction_id)
+  const rounds = RIVAL_ROUNDS.get(lot.auction_id) ?? 0
+  if (!at || !isLive(lot) || !isMockLeader(lot) || rounds >= RIVAL_MAX_ROUNDS || Date.now() - at < RIVAL_DELAY_MS) return
+  RIVAL_ROUNDS.set(lot.auction_id, rounds + 1)
+  MY_LAST_BID_AT.delete(lot.auction_id)
+  recordBid(lot, lot.current_price + mockBidIncrement(lot.current_price), false)
+  runLotAutoBid(lot)
+}
+
+function lotOrThrow(auctionId: string) {
   if (!auctionId) throw new ApiError(400, 'auction_id is required')
   const lot = findMockLot(auctionId)
   if (!lot) throw new ApiError(404, 'Auction not found')
-  if (lot.status !== 'ACTIVE' || Date.parse(lot.end_time) <= Date.now())
-    throw new ApiError(410, 'Auction has not started or has already ended')
+  simulateRival(lot)
   return lot
+}
+
+function activeLotOrThrow(auctionId: string) {
+  const lot = lotOrThrow(auctionId)
+  if (!isLive(lot)) throw new ApiError(410, 'Auction has not started or has already ended')
+  return lot
+}
+
+export async function history(auction_id: string, params: AuctionBidsParams = {}): Promise<AuctionBidsResponse> {
+  await mockDelay()
+  const { page = 1, size = 20 } = params
+  if (page < 1 || size < 1) throw new ApiError(400, 'Invalid filter')
+  const log = historyOf(lotOrThrow(auction_id))
+  const start = (page - 1) * size
+  return {
+    auction_id,
+    total_bids: log.length,
+    data: log.slice(start, start + size).map((b) => ({ ...b })),
+    pagination: { page, size, total_items: log.length, total_pages: Math.max(1, Math.ceil(log.length / size)) },
+  }
 }
 
 export async function nextMinimum(auction_id: string): Promise<NextMinimumBid> {
@@ -179,22 +317,14 @@ export async function placeBid(payload: PlaceBidPayload, idempotencyKey: string)
   if (!Number.isFinite(bid_amount) || bid_amount <= 0) throw new ApiError(400, 'Invalid input data')
   const lot = activeLotOrThrow(auction_id)
   if (!isMockDepositRegistered(auction_id)) throw new ApiError(409, 'Deposit not registered')
-  if (LEADING.has(auction_id)) throw new ApiError(409, 'You are already the highest bidder')
+  if (isMockLeader(lot)) throw new ApiError(409, 'You are already the highest bidder')
   const min = lot.current_price + mockBidIncrement(lot.current_price)
   if (bid_amount < min) throw new ApiError(409, 'Bid is lower than current_price + bid_increment')
 
-  const extended = Date.parse(lot.end_time) - Date.now() <= SNIPING_WINDOW_MS
-  if (extended) {
-    lot.end_time = new Date(Date.parse(lot.end_time) + EXTEND_MS).toISOString()
-    lot.extended_minutes += EXTEND_MS / 60_000
-  }
-  lot.current_price = bid_amount
-  lot.bid_count += 1
-  LEADING.add(auction_id)
-
+  const { bid, extended } = recordBid(lot, bid_amount, true)
   const res: PlaceBidResponse = {
     message: 'Bid placed',
-    bid_id: `BID-${++bidSeq}`,
+    bid_id: bid.bid_id,
     auction_id,
     bid_amount,
     current_price: bid_amount,
@@ -205,4 +335,57 @@ export async function placeBid(payload: PlaceBidPayload, idempotencyKey: string)
   }
   PLACED.set(idempotencyKey, res)
   return res
+}
+
+// ── Auto-bid trên lot (autoBidMock gọi vào đây) ──
+
+/** GET /auto-bids/{auction_id} cho lot — null nếu chưa bật, undefined nếu không phải lot */
+export function getMockLotAutoBid(auctionId: string): AutoBidDetail | null | undefined {
+  const lot = findMockLot(auctionId)
+  if (!lot) return undefined
+  simulateRival(lot)
+  const ab = LOT_AUTO_BIDS.get(auctionId)
+  if (!ab) return null
+  if (ab.status === 'ACTIVE' && !isLive(lot)) ab.status = 'ENDED'
+  return {
+    auto_bid_id: ab.auto_bid_id,
+    auction_id: auctionId,
+    max_bid_amount: ab.max,
+    bid_increment: ab.inc,
+    status: ab.status,
+    current_auto_bid_amount: historyOf(lot).find((b) => b.is_mine)?.bid_amount ?? 0,
+    limit_exceeded: ab.status === 'LIMIT_EXCEEDED',
+  }
+}
+
+/** PUT /auto-bids/{auction_id} cho lot — cùng luật validate với backend; undefined nếu không phải lot */
+export function upsertMockLotAutoBid(
+  auctionId: string,
+  max: number,
+  inc: number,
+): { created: boolean; auto_bid_id: string } | undefined {
+  const lot = findMockLot(auctionId)
+  if (!lot) return undefined
+  if (!isLive(lot)) throw new ApiError(410, 'Auction has ended')
+  if (!isMockDepositRegistered(auctionId)) throw new ApiError(409, 'Deposit not registered for this auction')
+  const lotInc = mockBidIncrement(lot.current_price)
+  if (inc < lotInc) throw new ApiError(400, "bid_increment must be at least the auction's minimum increment")
+  if (max < lot.current_price + lotInc) throw new ApiError(400, 'max_bid_amount is lower than the next minimum bid')
+
+  const existing = LOT_AUTO_BIDS.get(auctionId)
+  const auto_bid_id = existing?.auto_bid_id ?? `AB-${auctionId.slice(4)}`
+  LOT_AUTO_BIDS.set(auctionId, { auto_bid_id, max, inc, status: 'ACTIVE' })
+  runLotAutoBid(lot) // đang không dẫn đầu -> đặt ngay một bid thay bạn
+  return { created: !existing, auto_bid_id }
+}
+
+/** DELETE /auto-bids/{auction_id} cho lot — false nếu chưa bật, undefined nếu không phải lot */
+export function deactivateMockLotAutoBid(auctionId: string): boolean | undefined {
+  const lot = findMockLot(auctionId)
+  if (!lot) return undefined
+  const ab = LOT_AUTO_BIDS.get(auctionId)
+  if (!ab || ab.status === 'DEACTIVATED') return false
+  if (!isLive(lot)) throw new ApiError(409, 'Auction has already ended')
+  ab.status = 'DEACTIVATED'
+  return true
 }

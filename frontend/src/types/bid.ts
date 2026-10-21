@@ -73,3 +73,27 @@ export interface NextMinimumBid {
   suggested_bids: number[]
   auction_end_time: string
 }
+
+export type AuctionBidStatus = 'LEADING' | 'OUTBID' | 'CANCELLED'
+
+/** Một dòng của GET /bids/?auction_id= (Bid log, mới nhất trước) */
+export interface AuctionBid {
+  bid_id: string
+  bidder_alias: string
+  bid_amount: number
+  bid_time: string
+  status: AuctionBidStatus
+  is_mine: boolean
+}
+
+export interface AuctionBidsParams {
+  page?: number
+  size?: number
+}
+
+export interface AuctionBidsResponse {
+  auction_id: string
+  total_bids: number
+  data: AuctionBid[]
+  pagination: Pagination
+}

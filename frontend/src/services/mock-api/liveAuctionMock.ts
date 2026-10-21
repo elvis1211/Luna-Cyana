@@ -295,6 +295,9 @@ export async function removeFromWatchlist(auctionId: string): Promise<WatchlistM
 /** Lot trong bộ nhớ (tham chiếu thật — sửa trực tiếp để danh sách phản ánh bid mới) */
 export const findMockLot = (auctionId: string) => LOTS.find((a) => a.auction_id === auctionId)
 
+/** Lot chứa sản phẩm này (mỗi sản phẩm chỉ thuộc một lot) */
+export const findMockLotByProduct = (productId: string) => LOTS.find((a) => a.product_id === productId)
+
 /** Bước giá theo bậc giá hiện tại */
 export function mockBidIncrement(price: number): number {
   if (price < 10_000) return 250

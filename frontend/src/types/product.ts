@@ -59,6 +59,30 @@ export interface MyProductsResponse {
   items: MyProduct[]
 }
 
+/** GET /product/{productId} — chi tiết sản phẩm kèm tên danh mục */
+export interface ProductDetail {
+  productId: string
+  categoryId: string
+  discountId: string | null
+  productName: string
+  description: string
+  price: number
+  currency: string
+  categoryName: string
+  status: ProductStatus
+  createdAt: string
+  // ── Trường hiển thị cho trang lot (chưa có trong API_LIST_FULL — tuỳ chọn) ──
+  brand?: string
+  /** VD "1 Lot (Single Sovereign Asset)" */
+  quantityLabel?: string
+  /** Mô tả tình trạng do seller cung cấp */
+  conditionNote?: string
+  /** Ảnh lưu trữ của lot, ảnh đầu tiên là ảnh chính */
+  images?: { url: string; caption: string }[]
+  /** Thông số nổi bật, VD Caliber / Casemaker */
+  attributes?: { label: string; value: string }[]
+}
+
 /** Body của DELETE /product/{productId} */
 export interface DeleteProductResponse {
   message: string
