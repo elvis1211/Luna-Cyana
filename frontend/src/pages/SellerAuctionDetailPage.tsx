@@ -6,6 +6,7 @@ import { Navbar } from '../components/layout/Navbar'
 import { Footer } from '../components/layout/Footer'
 import { ProductImage } from '../components/common/ProductImage'
 import { useCountdown } from '../hooks/useCountdown'
+import { useNow } from '../hooks/useNow'
 import { auctionService } from '../services/auctionService'
 import { sellerAuctionService } from '../services/sellerAuctionService'
 import { MOCK_WATCH_GALLERY_IMAGES } from '../services/mock-api/mockAssets'
@@ -24,14 +25,16 @@ const STATUS_LABEL: Record<SellerAuction['status'], string> = {
 
 export function SellerAuctionDetailPage() {
   const { auctionId = '' } = useParams()
+  return <SellerAuctionDetail key={auctionId} auctionId={auctionId} />
+}
+
+function SellerAuctionDetail({ auctionId }: { auctionId: string }) {
   const [auction, setAuction] = useState<SellerAuction | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let active = true
-    setLoading(true)
-    setError(null)
     Promise.all([
       sellerAuctionService.myAuctions({ search: auctionId, page: 1, size: 1 }),
       auctionService.detail(auctionId).catch(() => null),
@@ -51,7 +54,7 @@ export function SellerAuctionDetailPage() {
   return (
     <div className="min-h-screen bg-neutral-950 text-stone-200">
       <Navbar />
-      <main className="mx-auto min-h-[65vh] w-full max-w-[1440px] px-4 py-7 sm:px-8 lg:px-12">
+      <main className="mx-auto min-h-[65vh] w-full max-w-[1280px] px-4 py-7 sm:px-8 lg:px-16">
         <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-xs text-stone-500">
           <Link to="/seller/auctions" className="transition hover:text-[#F2CA50]">My Auctions</Link>
           <Icon name="chevron_right" className="text-sm" />
@@ -81,6 +84,7 @@ export function SellerAuctionDetailPage() {
 }
 
 function AuctionContent({ auction }: { auction: SellerAuction }) {
+  const now = useNow()
   const [selectedImage, setSelectedImage] = useState(0)
   const [galleryStart, setGalleryStart] = useState(0)
   const [zoomOpen, setZoomOpen] = useState(false)
@@ -89,7 +93,7 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
     ? MOCK_WATCH_GALLERY_IMAGES
     : auctionImages
   const visibleImages = images.slice(galleryStart, galleryStart + 5)
-  const canManage = auction.status === 'DRAFT' || (auction.status === 'SCHEDULED' && Date.parse(auction.start_time) > Date.now())
+  const canManage = auction.status === 'DRAFT' || (auction.status === 'SCHEDULED' && Date.parse(auction.start_time) > now)
   const currentBid = auction.current_bid ?? auction.hammer_price
   const startingPrice = auction.starting_price != null ? formatUsd(auction.starting_price) : '—'
   const moveGallery = (direction: 'previous' | 'next') => {

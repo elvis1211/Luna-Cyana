@@ -34,8 +34,11 @@ public class CartRepository {
                       Long winnerId, BigDecimal price) {}
 
     public Optional<Lot> latestLot(long productId) {
+        // Finalized results are authoritative; pre-V4 auctions have no closed_at.
         return jdbc.query("""
-            select a.auction_id,a.product_id,a.status,a.end_time,b.user_id,b.bid_amount
+            select a.auction_id,a.product_id,a.status,a.end_time,
+              case when a.closed_at is not null then a.winner_id else b.user_id end,
+              case when a.closed_at is not null then a.hammer_price else b.bid_amount end
             from auction.auction a
             left join lateral (
               select user_id,bid_amount from trading.bid where auction_id=a.auction_id and status='VALID'

@@ -8,6 +8,12 @@ spring:
   profiles:
     active: dev
 
+  # ===== Flyway: quản lý schema DB, file migration nằm ở src/main/resources/db/migration =====
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+
   # ===== Gửi email OTP (cần spring-boot-starter-mail) =====
   # ĐIỀN thông tin tài khoản gửi mail vào 2 dòng username/password bên dưới
   # (hoặc đặt biến môi trường MAIL_USERNAME / MAIL_PASSWORD — nên dùng cách này, đừng commit mật khẩu lên git).

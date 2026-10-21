@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../common/Icon'
 import { useCountdown } from '../../hooks/useCountdown'
@@ -101,9 +101,32 @@ function Metric({
 // Mobile: ô thời gian chiếm cả hàng để đồng hồ không bị cắt
 const END_SPAN = 'col-span-2 sm:col-span-1'
 
-function EndTimeMetric({ bid }: { bid: MyBid }) {
+// Hết giờ mà server chưa chốt (scheduler chạy mỗi vài giây) → hỏi lại server cứ POLL_MS một lần, tối đa MAX_POLLS lần
+const POLL_MS = 3000
+const MAX_POLLS = 40
+
+function EndTimeMetric({ bid, onExpired }: { bid: MyBid; onExpired?: () => void }) {
   const live = isLive(bid.status)
   const c = useCountdown(live ? bid.end_time : undefined)
+
+  // Đồng hồ về 0 trong khi bid vẫn LEADING/OUTBID = đang chờ server chốt kết quả.
+  const expired = live && !!c?.done
+  const onExpiredRef = useRef(onExpired)
+  useEffect(() => {
+    onExpiredRef.current = onExpired
+  }, [onExpired])
+
+  useEffect(() => {
+    if (!expired) return
+    let tries = 0
+    const poll = () => {
+      if (++tries > MAX_POLLS) return clearInterval(id)
+      onExpiredRef.current?.() // trang tải lại danh sách → bid nhận status WON/LOST mới (hoặc end_time mới nếu được gia hạn)
+    }
+    const id = setInterval(poll, POLL_MS)
+    poll()
+    return () => clearInterval(id) // status đổi / end_time bị gia hạn / rời trang → expired=false → dừng hỏi
+  }, [expired])
 
   if (live && c && !c.done) {
     return (
@@ -134,7 +157,7 @@ const fieldCls =
   'w-full rounded-sm border border-zinc-700/60 bg-stone-950 px-3 py-2 text-sm tabular-nums text-stone-200 ' +
   'placeholder:text-neutral-600 focus:border-amber-300 focus:outline-none'
 
-function AutoBidPanel({ bid }: { bid: MyBid }) {
+function AutoBidPanel({ bid, onSaved }: { bid: MyBid; onSaved?: () => void }) {
   const nextMin = bid.current_price + bid.bid_increment
   const [activeMax, setActiveMax] = useState<number | null>(
     bid.auto_bid?.is_active ? bid.auto_bid.max_bid_amount : null,
@@ -153,8 +176,11 @@ function AutoBidPanel({ bid }: { bid: MyBid }) {
     setNote(null)
     try {
       const res = await autoBidService.upsert(bid.auction_id, { max_bid_amount: maxN, bid_increment: incN })
-      setActiveMax(res.max_bid_amount)
-      setNote({ kind: 'ok', text: res.message })
+      // Server có thể lưu nhưng báo LIMIT_EXCEEDED (đã có người trần cao hơn) -> không hiển thị "Active"
+      const active = res.status === 'ACTIVE'
+      setActiveMax(active ? res.max_bid_amount : null)
+      setNote({ kind: active ? 'ok' : 'error', text: res.message })
+      onSaved?.() // báo trang tải lại: server có thể vừa đặt giá thay bạn nên BID_AMOUNT/status/thống kê đã đổi
     } catch (err) {
       setNote({ kind: 'error', text: getErrorMessage(err) })
     } finally {
@@ -238,7 +264,7 @@ function ArchivePanel({ bid }: { bid: MyBid }) {
 
 // ─── Row ─────────────────────────────────────────────────────────────────────
 
-export function BidRow({ bid }: { bid: MyBid }) {
+export function BidRow({ bid, onChanged }: { bid: MyBid; onChanged?: () => void }) {
   const st = STATUS_STYLE[bid.status]
   const live = isLive(bid.status)
   const amount = bid.status === 'WON' && bid.hammer_price ? bid.hammer_price : bid.my_bid_amount
@@ -279,11 +305,11 @@ export function BidRow({ bid }: { bid: MyBid }) {
         <Metric label="BID_INCREMENT" note="Min Increment">
           <span className="text-stone-100">+{formatUsd(bid.bid_increment)}</span>
         </Metric>
-        <EndTimeMetric bid={bid} />
+        <EndTimeMetric bid={bid} onExpired={onChanged} />
       </div>
 
       {/* Hành động */}
-      {live ? <AutoBidPanel bid={bid} /> : <ArchivePanel bid={bid} />}
+      {live ? <AutoBidPanel bid={bid} onSaved={onChanged} /> : <ArchivePanel bid={bid} />}
     </article>
   )
 }

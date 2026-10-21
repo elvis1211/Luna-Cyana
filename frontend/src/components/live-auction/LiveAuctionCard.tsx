@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { formatUsd } from '../../utils/format'
 import { CLOSING_MS, dhm, hms, shortUsd } from '../../utils/liveAuction'
 import { Icon } from '../common/Icon'
@@ -53,6 +54,7 @@ export function LiveAuctionCard({
   const closing = live && left <= CLOSING_MS
   const extended = live && item.extended_minutes > 0
   const list = view === 'list'
+  const lotUrl = `/auction/${encodeURIComponent(item.auction_id)}`
 
   // ── Dòng giá ──
   const priceLabel = live ? 'Current bid' : upcoming ? 'Starting bid' : 'Hammer price'
@@ -109,6 +111,8 @@ export function LiveAuctionCard({
           <ProductImage src={item.image_url} alt={item.product_name} />
         </div>
         <div className={`pointer-events-none absolute inset-0 ${list ? 'bg-linear-to-t from-(--nx-surface)/70 to-transparent' : 'bg-linear-to-t from-(--nx-surface) via-(--nx-surface)/10 to-transparent'}`} />
+        {/* Bấm ảnh -> trang chi tiết lot (nhãn / nút bookmark nằm đè lên trên) */}
+        <Link to={lotUrl} aria-label={`View lot ${item.lot_number}: ${item.product_name}`} className="absolute inset-0" />
 
         <div className="absolute inset-x-3 top-3 flex items-start gap-2">
           <StatusBadge item={item} closing={closing} />
@@ -141,7 +145,9 @@ export function LiveAuctionCard({
             {item.category_name}
           </span>
           <h3 className="line-clamp-2 min-h-12 font-display text-lg leading-6 text-(--nx-text)" title={item.product_name}>
-            {item.product_name}
+            <Link to={lotUrl} className="transition hover:text-(--nx-primary)">
+              {item.product_name}
+            </Link>
           </h3>
         </div>
 

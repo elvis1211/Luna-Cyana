@@ -1,3 +1,4 @@
+import { PaymentPage } from './pages/PaymentPage'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { GuestOnly } from './components/layout/GuestOnly'
 import { CartPage } from './pages/CartPage'
@@ -17,6 +18,7 @@ import { SellerAuctionDetailPage } from './pages/SellerAuctionDetailPage'
 import { SellerAuctionEditorPage } from './pages/SellerAuctionEditorPage'
 import { BuyerProfilePage } from './pages/BuyerProfilePage'
 import { LiveAuctionsPage } from './pages/LiveAuctionsPage'
+import { AuctionLotPage } from './pages/AuctionLotPage'
 
 export const router = createBrowserRouter([
   { path: '/', element: <RoleHomeRoute /> },
@@ -51,8 +53,12 @@ export const router = createBrowserRouter([
   },
   { path: '/cart', element: <Navigate to="/buyer/cart" replace /> },
   { path: '/buyer/products', element: <ComingSoonPage /> },
-  { path: '/buyer/cart', element: <CartPage /> },
-  { path: '/auction/:auctionId', element: <ComingSoonPage /> },
+  { path: '/buyer/payment', element: <RoleGuard role="BUYER"><PaymentPage /></RoleGuard> },
+  { path: '/buyer/cart', element: <RoleGuard role="BUYER"><CartPage /></RoleGuard> },
+  {
+    path: '/auction/:auctionId',
+    element: <RoleGuard role="BUYER"><AuctionLotPage /></RoleGuard>,
+  },
   {
     path: '/seller/dashboard',
     element: <RoleGuard role="SELLER"><SellerDashboardPage /></RoleGuard>,

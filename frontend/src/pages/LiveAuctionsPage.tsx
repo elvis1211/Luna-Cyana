@@ -10,11 +10,13 @@ import { LiveAuctionCard, LiveAuctionCardSkeleton } from '../components/live-auc
 import { FilterSelect } from '../components/live-auction/FilterSelect'
 import { EmptyState } from '../components/live-auction/EmptyState'
 import { LotArchiveModal } from '../components/live-auction/LotArchiveModal'
+import { ConfirmBidModal } from '../components/live-auction/ConfirmBidModal'
 import { liveAuctionService } from '../services/liveAuctionService'
 import { getErrorMessage } from '../services/apiError'
 import { useNow } from '../hooks/useNow'
 import '../styles/nexusTheme.css'
 import { CONDITIONS, PAGE_SIZES, PRICE_RANGES, SORTS, TABS, shortUsd, type PriceRangeKey } from '../utils/liveAuction'
+import type { PlaceBidResponse } from '../types/bid'
 import type {
   AuctionSort,
   AuctionTab,
@@ -54,6 +56,7 @@ export function LiveAuctionsPage() {
   const [draft, setDraft] = useState({ min: '', max: '' })
   const [simulateEmpty, setSimulateEmpty] = useState(false)
   const [archive, setArchive] = useState<LiveAuctionItem | null>(null)
+  const [bidding, setBidding] = useState<LiveAuctionItem | null>(null)
   const [notice, setNotice] = useState('')
   const [watchOverrides, setWatchOverrides] = useState<Record<string, boolean>>({})
 
@@ -184,6 +187,38 @@ export function LiveAuctionsPage() {
     const target = `/auction/${auctionId}`
     if (user) navigate(target)
     else navigate('/login', { state: { from: target } })
+  }
+
+  // Lot đang chạy -> mở modal Confirm Your Bid (khách thì sang Login)
+  const openBid = (item: LiveAuctionItem) => {
+    if (item.status !== 'ACTIVE') return goAuction(item.auction_id)
+    if (user) setBidding(item)
+    else navigate('/login', { state: { from: '/buyer/auctions' } })
+  }
+
+  // POST /bids/place-bid thành công -> cập nhật giá, số bid, giờ kết thúc (anti-sniping) trên thẻ
+  const onBidPlaced = (res: PlaceBidResponse) => {
+    setListState((s) =>
+      s.res
+        ? {
+            ...s,
+            res: {
+              ...s.res,
+              items: s.res.items.map((it) =>
+                it.auction_id === res.auction_id
+                  ? {
+                      ...it,
+                      current_price: res.current_price,
+                      bid_count: it.bid_count + 1,
+                      end_time: res.auction_end_time,
+                      extended_minutes: it.extended_minutes + (res.extended ? 5 : 0),
+                    }
+                  : it,
+              ),
+            },
+          }
+        : s,
+    )
   }
 
   // POST /watchlist/ · DELETE /watchlist/{auction_id} — cập nhật lạc quan, lỗi thì hoàn tác
@@ -442,7 +477,7 @@ export function LiveAuctionsPage() {
                   view={view}
                   watchlisted={watched}
                   onToggleWatch={() => void toggleWatch(item, watched)}
-                  onBid={() => goAuction(item.auction_id)}
+                  onBid={() => openBid(item)}
                   onArchive={() => setArchive(item)}
                 />
               )
@@ -491,6 +526,11 @@ export function LiveAuctionsPage() {
       <Footer />
 
       {archive && <div className="nx-font"><LotArchiveModal item={archive} onClose={() => setArchive(null)} /></div>}
+      {bidding && (
+        <div className="nx-font">
+          <ConfirmBidModal item={bidding} onClose={() => setBidding(null)} onPlaced={onBidPlaced} />
+        </div>
+      )}
 
       {notice && (
         <div role="status" className="nx-font fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-(--nx-outline) bg-(--nx-surface)/95 px-5 py-2.5 text-sm text-(--nx-text) shadow-2xl shadow-black/60 backdrop-blur">

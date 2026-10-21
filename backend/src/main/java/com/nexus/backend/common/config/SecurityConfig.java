@@ -10,6 +10,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -47,6 +48,10 @@ public class SecurityConfig {
             "/api/v1/auth/resend-otp",
             "/api/v1/auth/forgot-password",
             "/api/v1/auth/reset-password",
+            "/api/v1/auction/auction_list",                      // Live Auctions: khách chưa đăng nhập vẫn xem được
+            "/api/v1/auction/auction_tabs",                      // Act-03: số lot theo tab
+            "/api/v1/auction/auction_price_range",               // Act-03: phạm vi giá có thể đấu
+            "/api/v1/category/category_list",                    // Act-03: dropdown lọc theo danh mục
             "/error",                                            // nếu không mở, lỗi 500 sẽ bị che thành 401
             "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**" // Swagger UI (springdoc)
     };
@@ -63,6 +68,10 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable) // logout do AuthController xử lý
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        // Inventory của seller: chỉ role SELLER
+                        .requestMatchers(HttpMethod.GET, "/api/v1/product/my_products").hasRole("SELLER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/product/create_product").hasRole("SELLER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/product/*").hasRole("SELLER")
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, e) ->

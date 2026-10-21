@@ -1,7 +1,4 @@
--- Migration: thêm bảng trading.auto_bid (auto-bid / proxy bidding) cho DATABASE ĐANG CHẠY.
--- Idempotent: chạy lại nhiều lần không lỗi.
---   psql -U postgres -d Nexus -f database/auto_bid_migration.sql
--- (Database tạo mới từ Nexus.sql cũng cần chạy file này một lần.)
+-- Migration: thêm bảng trading.auto_bid (auto-bid / proxy bidding).
 
 CREATE TABLE IF NOT EXISTS trading.auto_bid (
     auto_bid_id     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

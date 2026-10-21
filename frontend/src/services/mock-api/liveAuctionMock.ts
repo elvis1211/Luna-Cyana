@@ -289,3 +289,25 @@ export async function removeFromWatchlist(auctionId: string): Promise<WatchlistM
   if (!WATCHLIST.delete(auctionId)) throw new ApiError(404, 'Auction is not in watchlist')
   return { message: 'Removed from watchlist', auction_id: auctionId }
 }
+
+// ── Dùng chung cho bidMock / depositMock (không phải endpoint) ──
+
+/** Lot trong bộ nhớ (tham chiếu thật — sửa trực tiếp để danh sách phản ánh bid mới) */
+export const findMockLot = (auctionId: string) => LOTS.find((a) => a.auction_id === auctionId)
+
+/** Lot chứa sản phẩm này (mỗi sản phẩm chỉ thuộc một lot) */
+export const findMockLotByProduct = (productId: string) => LOTS.find((a) => a.product_id === productId)
+
+/** Bước giá theo bậc giá hiện tại */
+export function mockBidIncrement(price: number): number {
+  if (price < 10_000) return 250
+  if (price < 50_000) return 1_000
+  if (price < 250_000) return 2_500
+  if (price < 1_000_000) return 5_000
+  if (price < 5_000_000) return 25_000
+  return 100_000
+}
+
+/** Tiền cọc ≈ 1.5% giá khởi điểm, làm tròn xuống bội số 500 (VD: 350,000 -> 5,000) */
+export const mockRequiredDeposit = (startingPrice: number) =>
+  Math.max(500, Math.floor((startingPrice * 0.015) / 500) * 500)

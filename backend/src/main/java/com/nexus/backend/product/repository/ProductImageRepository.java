@@ -9,11 +9,28 @@ import org.springframework.data.repository.query.Param;
 
 public interface ProductImageRepository extends JpaRepository<ProductImage, Long> {
 
-    /** Ảnh của các sản phẩm, ảnh chính (is_primary) đứng trước -> lấy phần tử đầu tiên của mỗi product là ảnh đại diện. */
+    /** Cặp (productId, imageUrl). */
+    interface PrimaryImageView {
+        Long getProductId();
+
+        String getImageUrl();
+    }
+
+    /** Ảnh chính của nhiều sản phẩm trong 1 query (tránh N+1); nếu có nhiều ảnh chính thì ảnh display_order nhỏ nhất đứng trước. */
+    @Query("""
+            select pi.product.productId as productId, pi.imageUrl as imageUrl
+            from ProductImage pi
+            where pi.product.productId in :productIds and pi.isPrimary = true
+            order by pi.displayOrder, pi.imageId
+            """)
+    List<PrimaryImageView> findPrimaryImages(@Param("productIds") Collection<Long> productIds);
+
+        /** Ảnh của các sản phẩm, ảnh chính (is_primary) đứng trước -> lấy phần tử đầu tiên của mỗi product là ảnh đại diện. */
     @Query("""
             select i from ProductImage i
             where i.product.productId in :productIds
             order by i.isPrimary desc, i.displayOrder asc, i.imageId asc
             """)
     List<ProductImage> findByProductIds(@Param("productIds") Collection<Long> productIds);
+
 }

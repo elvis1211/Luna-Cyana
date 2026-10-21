@@ -10,7 +10,7 @@ import { productService } from '../services/productService'
 import { sellerAuctionService } from '../services/sellerAuctionService'
 import { getErrorMessage } from '../services/apiError'
 import { formatVnd } from '../utils/format'
-import type { Product } from '../types/product'
+import type { Product, ProductStatus } from '../types/product'
 import type { SellerAuction, SellerAuctionUpsertPayload } from '../types/sellerAuction'
 
 type FormState = {
@@ -105,12 +105,25 @@ export function SellerAuctionEditorPage() {
   useEffect(() => {
     let alive = true
     Promise.all([
-      productService.list(),
+      productService.myProducts({ size: 100 }).catch(() => productService.list()),
       auctionId ? sellerAuctionService.myAuctions({ search: auctionId, page: 1, size: 1 }) : Promise.resolve(null),
     ])
       .then(([inventory, auctions]) => {
         if (!alive) return
-        const items = inventory.items.filter((item) => item.status === 'ACTIVE')
+        const rawItems = (inventory?.items ?? []) as unknown as Array<Record<string, unknown>>
+        const items: Product[] = rawItems.map((item) => ({
+          productId: String(item.productId ?? item.product_id ?? ''),
+          productName: String(item.productName ?? item.product_name ?? ''),
+          categoryId: String(item.categoryId ?? item.category_name ?? ''),
+          discountId: (item.discountId as string | null) ?? null,
+          description: String(item.description ?? ''),
+          price: typeof item.price === 'number' ? item.price : 0,
+          currency: String(item.currency ?? 'VND'),
+          status: (item.status as ProductStatus) ?? 'ACTIVE',
+          imageUrl: (item.imageUrl as string | null) ?? (item.primary_image_url as string | null) ?? null,
+          stockQuantity: typeof item.stockQuantity === 'number' ? item.stockQuantity : 1,
+          createdAt: String(item.createdAt ?? item.created_at ?? ''),
+        })).filter((item) => item.status === 'ACTIVE')
         setProducts(items)
         const auction = auctions?.data.find((item) => item.auction_id === auctionId)
         if (editing && (!auction || (auction.status !== 'DRAFT' && auction.status !== 'SCHEDULED'))) {
@@ -192,7 +205,7 @@ export function SellerAuctionEditorPage() {
   return (
     <div className="min-h-screen bg-neutral-950 text-stone-200">
       <Navbar />
-      <main className="mx-auto w-full max-w-[1440px] px-4 py-7 sm:px-8 lg:px-12">
+      <main className="mx-auto w-full max-w-[1280px] px-4 py-7 sm:px-8 lg:px-16">
         <Link to="/seller/auctions" className="inline-flex items-center gap-2 text-xs text-stone-400 transition hover:text-[#F2CA50]"><Icon name="arrow_back" /> Back to My Auctions</Link>
         <header className="mb-8 mt-5">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F2CA50]">Consignment mandate · {editing ? 'Auction setup' : 'Draft setup'}</p>
@@ -218,7 +231,7 @@ export function SellerAuctionEditorPage() {
                         return { ...current, items: hasItem ? current.items.filter((item) => item.productId !== product.productId) : [...current.items, { productId: product.productId, quantity: 1 }] }
                       })} aria-pressed={selected} className="flex w-full items-center gap-4 p-3 text-left">
                         <div className="relative size-16 shrink-0 overflow-hidden rounded-md bg-neutral-950"><ProductImage src={product.imageUrl} alt={product.productName} /></div>
-                        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-stone-100">{product.productName}</span><span className="mt-1 block text-xs text-stone-500">{product.productId} · {product.categoryId}</span><span className="mt-1 block text-xs text-[#F2CA50]">Inventory value {formatVnd(product.price)} · {maxQuantity} available</span></span>
+                        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-stone-100">{product.productName}</span><span className="mt-1 block text-xs text-stone-500">{product.productId} · {product.categoryId}</span><span className="mt-1 block text-xs text-[#F2CA50]">{product.price > 0 ? `Inventory value ${formatVnd(product.price)} · ` : ''}{maxQuantity} available</span></span>
                         <Icon name={selected ? 'check_circle' : 'radio_button_unchecked'} className={selected ? 'text-xl text-[#F2CA50]' : 'text-xl text-stone-600'} />
                       </button>
                       {selectedItem && <div className="flex items-center justify-between border-t border-white/10 px-3 py-2.5 text-xs"><span className="text-stone-400">Quantity for this item</span><div className="flex items-center gap-3"><button type="button" aria-label={`Decrease ${product.productName} quantity`} disabled={selectedItem.quantity <= 1} onClick={() => setForm((current) => current ? { ...current, items: current.items.map((item) => item.productId === product.productId ? { ...item, quantity: Math.max(1, item.quantity - 1) } : item) } : current)} className="grid size-7 place-items-center rounded border border-zinc-700 text-stone-200 disabled:opacity-40">−</button><span className="min-w-5 text-center tabular-nums text-stone-100">{selectedItem.quantity}</span><button type="button" aria-label={`Increase ${product.productName} quantity`} disabled={selectedItem.quantity >= maxQuantity} onClick={() => setForm((current) => current ? { ...current, items: current.items.map((item) => item.productId === product.productId ? { ...item, quantity: Math.min(maxQuantity, item.quantity + 1) } : item) } : current)} className="grid size-7 place-items-center rounded border border-zinc-700 text-stone-200 disabled:opacity-40">+</button></div></div>}

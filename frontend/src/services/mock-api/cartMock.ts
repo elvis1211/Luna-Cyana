@@ -143,3 +143,18 @@ export async function validate(): Promise<CartValidation> {
 
 
 
+
+// Used only by simulated settlement after checkout validates the latest cart.
+export function completeMockSettlement(expectedItems: CartItem[]) {
+  const state = read()
+  for (const expected of expectedItems) {
+    const item = find(state, expected.cart_product_id)
+    if (!available(item) || item.quantity !== 1 || item.unit_price !== expected.unit_price) {
+      throw new ApiError(409, 'A lot is no longer available at the confirmed price.')
+    }
+  }
+  const paidIds = new Set(expectedItems.map(item => item.cart_product_id))
+  state.items = state.items.filter(item => !paidIds.has(item.cart_product_id))
+  state.code = null
+  save(state)
+}
