@@ -1,8 +1,4 @@
--- Migration cho DATABASE ĐANG CHẠY (đã tạo từ Nexus.sql cũ): thêm trạng thái tài khoản + bảng OTP.
--- Nếu bạn tạo database MỚI từ Nexus.sql đã cập nhật thì KHÔNG cần chạy file này.
--- Idempotent: chạy lại nhiều lần không lỗi.
---   psql -U postgres -d Nexus -f database/otp_migration.sql
-
+-- Migration: thêm trạng thái tài khoản (is_verified, is_locked) + bảng identity.otp_code.
 -- Tài khoản đã có sẵn coi như ĐÃ xác thực (DEFAULT TRUE lúc thêm cột để backfill),
 -- sau đó đổi DEFAULT thành FALSE cho tài khoản tạo về sau.
 ALTER TABLE identity.users ADD COLUMN IF NOT EXISTS is_verified BOOLEAN NOT NULL DEFAULT TRUE;

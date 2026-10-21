@@ -1,0 +1,51 @@
+name: nexus
+
+services:
+  # ---------------------------------------------------------------
+  # PostgreSQL: Spring Boot (spring-boot-docker-compose) tự `up` service này
+  # khi chạy backend và tự lấy URL/user/password từ đây -> Flyway migrate khi app khởi động.
+  # ---------------------------------------------------------------
+  postgres:
+    image: postgres:17
+    container_name: nexus-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-Nexus}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-12345}
+    ports:
+      - "${DB_PORT:-5433}:5432"   # đụng port với Postgres cài sẵn trên máy -> đặt DB_PORT=5433 trong backend/.env
+    volumes:
+      - nexus_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------
+  # Flyway CLI: chỉ dùng khi muốn điều khiển migration bằng tay (profile "tools",
+  # nên Spring Boot KHÔNG tự chạy service này).
+  #   docker compose run --rm flyway            # info (mặc định)
+  #   docker compose run --rm flyway migrate
+  #   docker compose run --rm flyway validate
+  #   docker compose run --rm flyway repair
+  # ---------------------------------------------------------------
+  flyway:
+    image: flyway/flyway:11
+    profiles: ["tools"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-Nexus}
+      FLYWAY_USER: ${DB_USERNAME:-postgres}
+      FLYWAY_PASSWORD: ${DB_PASSWORD:-12345}
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+      FLYWAY_CONNECT_RETRIES: 10
+    volumes:
+      - ./src/main/resources/db/migration:/flyway/sql:ro
+    command: info
+
+volumes:
+  nexus_pgdata:
