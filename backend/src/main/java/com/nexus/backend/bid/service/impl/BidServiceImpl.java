@@ -11,7 +11,7 @@ import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.response.PaginationResponse;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.auction.entity.Auction;
-import com.nexus.backend.auction.entity.AuctionDeposit;
+import com.nexus.backend.auctiondeposit.entity.AuctionDeposit;
 import com.nexus.backend.autobid.entity.AutoBid;
 import com.nexus.backend.bid.entity.Bid;
 import com.nexus.backend.product.entity.Product;

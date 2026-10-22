@@ -1,5 +1,6 @@
 package com.nexus.backend.role.entity;
 
+import com.nexus.backend.user.entity.User;
 import java.io.Serializable;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;

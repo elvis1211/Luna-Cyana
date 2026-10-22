@@ -1,5 +1,6 @@
 package com.nexus.backend.product.entity;
 
+import com.nexus.backend.category.entity.Category;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import jakarta.persistence.*;

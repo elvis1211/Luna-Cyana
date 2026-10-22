@@ -1,5 +1,7 @@
 package com.nexus.backend.inventory.entity;
 
+import com.nexus.backend.product.entity.Product;
+import com.nexus.backend.user.entity.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

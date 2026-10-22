@@ -1,5 +1,7 @@
 package com.nexus.backend.shipping.entity;
 
+import com.nexus.backend.inventory.entity.Warehouse;
+import com.nexus.backend.order.entity.Order;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;

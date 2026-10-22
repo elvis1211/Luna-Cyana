@@ -1,5 +1,6 @@
 package com.nexus.backend.cart.entity;
 
+import com.nexus.backend.user.entity.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

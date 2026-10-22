@@ -1,5 +1,6 @@
 package com.nexus.backend.wallet.entity;
 
+import com.nexus.backend.user.entity.User;
 import java.math.BigDecimal;
 import jakarta.persistence.*;
 import lombok.Getter;
