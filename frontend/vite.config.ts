@@ -11,6 +11,7 @@ export default defineConfig({
     // Chỉ dùng khi VITE_API_BASE_URL=/api/v1 (đi qua proxy, cùng origin). Backend chạy cổng 5000.
     proxy: {
       '/api': { target: 'http://localhost:5000', changeOrigin: true },
+      '/images': { target: 'http://localhost:5000', changeOrigin: true },
     },
   },
   preview: {
