@@ -68,6 +68,7 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable) // logout do AuthController xử lý
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/images/**").permitAll() // ảnh công khai (app.storage.image-url-path)
                         // Inventory của seller: chỉ role SELLER
                         .requestMatchers(HttpMethod.GET, "/api/v1/product/my_products").hasRole("SELLER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/product/create_product").hasRole("SELLER")

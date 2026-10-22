@@ -40,6 +40,14 @@ app:
     from: ${spring.mail.username}   # địa chỉ hiển thị ở ô "From"; Gmail bắt buộc trùng với username
     from-name: Nexus Auction        # tên hiển thị người gửi
 
+  # ===== Ảnh: đọc file ảnh từ thư mục trên máy và public qua URL =====
+  # Bỏ ảnh vào image-dir, rồi mở trình duyệt: {public-base-url}{image-url-path}/<tên-file>
+  # Vd: http://localhost:5000/images/abc.jpg
+  storage:
+    image-dir: ${IMAGE_DIR:E:/test/OJT/images}              # <-- ĐỔI thành thư mục chứa ảnh, vd: D:/nexus-images
+    image-url-path: /images                               # tiền tố URL để đọc ảnh
+    public-base-url: ${IMAGE_BASE_URL:http://localhost:5000}  # domain/cổng backend (đổi khi deploy)
+
   cors:
     allowed-origins: http://localhost:1000,http://127.0.0.1:1000
 
