@@ -1,5 +1,6 @@
 package com.nexus.backend.campaign.entity;
 
+import com.nexus.backend.auction.entity.Auction;
 import java.time.OffsetDateTime;
 import jakarta.persistence.*;
 import lombok.Getter;

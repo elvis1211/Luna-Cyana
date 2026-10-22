@@ -1,5 +1,6 @@
 package com.nexus.backend.cart.entity;
 
+import com.nexus.backend.product.entity.Product;
 import java.math.BigDecimal;
 import jakarta.persistence.*;
 import lombok.Getter;

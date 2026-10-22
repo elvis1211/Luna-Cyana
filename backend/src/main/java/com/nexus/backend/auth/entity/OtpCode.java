@@ -1,5 +1,6 @@
 package com.nexus.backend.auth.entity;
 
+import com.nexus.backend.user.entity.User;
 import jakarta.persistence.*;
 import java.time.OffsetDateTime;
 import lombok.Getter;

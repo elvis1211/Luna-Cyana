@@ -5,7 +5,7 @@ import com.nexus.backend.auctiondeposit.repository.AuctionDepositRepository;
 import com.nexus.backend.autobid.repository.AutoBidRepository;
 import com.nexus.backend.bid.repository.BidRepository;
 import com.nexus.backend.auction.entity.Auction;
-import com.nexus.backend.auction.entity.AuctionDeposit;
+import com.nexus.backend.auctiondeposit.entity.AuctionDeposit;
 import com.nexus.backend.bid.entity.Bid;
 import com.nexus.backend.wallet.entity.Wallet;
 import com.nexus.backend.wallet.entity.WalletTransaction;

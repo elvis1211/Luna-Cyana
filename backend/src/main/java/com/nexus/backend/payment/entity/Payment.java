@@ -1,5 +1,6 @@
 package com.nexus.backend.payment.entity;
 
+import com.nexus.backend.order.entity.Order;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import jakarta.persistence.*;

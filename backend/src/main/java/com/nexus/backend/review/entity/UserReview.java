@@ -1,5 +1,7 @@
 package com.nexus.backend.review.entity;
 
+import com.nexus.backend.order.entity.Order;
+import com.nexus.backend.user.entity.User;
 import java.time.OffsetDateTime;
 import jakarta.persistence.*;
 import lombok.Getter;

@@ -1,5 +1,6 @@
 package com.nexus.backend.refund.entity;
 
+import com.nexus.backend.payment.entity.Payment;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import jakarta.persistence.*;

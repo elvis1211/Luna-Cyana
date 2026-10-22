@@ -1,5 +1,7 @@
 package com.nexus.backend.auction.entity;
 
+import com.nexus.backend.bid.entity.Bid;
+import com.nexus.backend.product.entity.Product;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import jakarta.persistence.*;

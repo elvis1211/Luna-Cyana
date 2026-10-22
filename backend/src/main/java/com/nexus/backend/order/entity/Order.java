@@ -1,5 +1,8 @@
 package com.nexus.backend.order.entity;
 
+import com.nexus.backend.discount.entity.DiscountCode;
+import com.nexus.backend.user.entity.User;
+import com.nexus.backend.user.entity.UserAddress;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import jakarta.persistence.*;
