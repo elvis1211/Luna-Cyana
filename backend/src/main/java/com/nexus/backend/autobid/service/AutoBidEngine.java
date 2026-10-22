@@ -2,9 +2,9 @@ package com.nexus.backend.autobid.service;
 
 import com.nexus.backend.autobid.repository.AutoBidRepository;
 import com.nexus.backend.bid.repository.BidRepository;
-import com.nexus.backend.entity.Auction;
-import com.nexus.backend.entity.AutoBid;
-import com.nexus.backend.entity.Bid;
+import com.nexus.backend.auction.entity.Auction;
+import com.nexus.backend.autobid.entity.AutoBid;
+import com.nexus.backend.bid.entity.Bid;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.OffsetDateTime;

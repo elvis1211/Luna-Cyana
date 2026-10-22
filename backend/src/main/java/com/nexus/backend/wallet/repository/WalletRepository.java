@@ -1,6 +1,6 @@
 package com.nexus.backend.wallet.repository;
 
-import com.nexus.backend.entity.Wallet;
+import com.nexus.backend.wallet.entity.Wallet;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;

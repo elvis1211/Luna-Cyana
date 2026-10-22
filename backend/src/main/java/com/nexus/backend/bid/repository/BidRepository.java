@@ -1,6 +1,6 @@
 package com.nexus.backend.bid.repository;
 
-import com.nexus.backend.entity.Bid;
+import com.nexus.backend.bid.entity.Bid;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;

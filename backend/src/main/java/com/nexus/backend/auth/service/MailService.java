@@ -1,6 +1,6 @@
 package com.nexus.backend.auth.service;
 
-import com.nexus.backend.entity.OtpPurpose;
+import com.nexus.backend.auth.entity.OtpPurpose;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

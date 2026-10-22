@@ -1,6 +1,6 @@
 package com.nexus.backend.product.repository;
 
-import com.nexus.backend.entity.Product;
+import com.nexus.backend.product.entity.Product;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Page;

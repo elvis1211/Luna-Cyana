@@ -1,6 +1,6 @@
 package com.nexus.backend.auth.repository;
 
-import com.nexus.backend.entity.User;
+import com.nexus.backend.user.entity.User;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;

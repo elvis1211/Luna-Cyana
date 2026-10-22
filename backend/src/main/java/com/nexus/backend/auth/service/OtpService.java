@@ -2,9 +2,9 @@ package com.nexus.backend.auth.service;
 
 import com.nexus.backend.auth.repository.OtpCodeRepository;
 import com.nexus.backend.common.exception.ApiException;
-import com.nexus.backend.entity.OtpCode;
-import com.nexus.backend.entity.OtpPurpose;
-import com.nexus.backend.entity.User;
+import com.nexus.backend.auth.entity.OtpCode;
+import com.nexus.backend.auth.entity.OtpPurpose;
+import com.nexus.backend.user.entity.User;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.OffsetDateTime;

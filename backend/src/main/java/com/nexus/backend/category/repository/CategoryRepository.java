@@ -1,6 +1,6 @@
 package com.nexus.backend.category.repository;
 
-import com.nexus.backend.entity.Category;
+import com.nexus.backend.category.entity.Category;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
