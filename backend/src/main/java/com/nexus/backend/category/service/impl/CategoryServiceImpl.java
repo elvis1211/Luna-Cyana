@@ -6,7 +6,7 @@ import com.nexus.backend.category.repository.CategoryRepository;
 import com.nexus.backend.category.service.CategoryService;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.util.PublicId;
-import com.nexus.backend.entity.Category;
+import com.nexus.backend.category.entity.Category;
 import java.util.Locale;
 import java.util.Set;
 import org.springframework.data.domain.Page;

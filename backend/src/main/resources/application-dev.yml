@@ -1,11 +1,11 @@
 # ===== Cấu hình môi trường dev =====
 spring:
   datasource:
-    # PostgreSQL - chạy bằng docker (backend/docker-compose.yaml), schema do Flyway tạo
+    # PostgreSQL 18 cài trực tiếp trên máy; Flyway tự chạy migration khi backend khởi động
     # Có thể ghi đè bằng biến môi trường: DB_HOST, DB_PORT, DB_NAME, DB_USERNAME, DB_PASSWORD
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:Nexus}
     username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:12345}   # <-- đổi thành mật khẩu PostgreSQL của bạn
+    password: ${DB_PASSWORD:12345}
     driver-class-name: org.postgresql.Driver
 
   jpa:

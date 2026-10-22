@@ -1,6 +1,6 @@
 package com.nexus.backend.product.repository;
 
-import com.nexus.backend.entity.ProductImage;
+import com.nexus.backend.product.entity.ProductImage;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;

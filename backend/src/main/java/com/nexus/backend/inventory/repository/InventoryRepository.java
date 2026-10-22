@@ -1,6 +1,6 @@
 package com.nexus.backend.inventory.repository;
 
-import com.nexus.backend.entity.Inventory;
+import com.nexus.backend.inventory.entity.Inventory;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 

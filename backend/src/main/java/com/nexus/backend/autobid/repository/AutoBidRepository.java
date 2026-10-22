@@ -1,6 +1,6 @@
 package com.nexus.backend.autobid.repository;
 
-import com.nexus.backend.entity.AutoBid;
+import com.nexus.backend.autobid.entity.AutoBid;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

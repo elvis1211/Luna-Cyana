@@ -1,7 +1,7 @@
 package com.nexus.backend.auction.repository;
 
-import com.nexus.backend.entity.Auction;
-import com.nexus.backend.entity.Bid;
+import com.nexus.backend.auction.entity.Auction;
+import com.nexus.backend.bid.entity.Bid;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;

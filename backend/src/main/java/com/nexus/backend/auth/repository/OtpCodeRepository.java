@@ -1,7 +1,7 @@
 package com.nexus.backend.auth.repository;
 
-import com.nexus.backend.entity.OtpCode;
-import com.nexus.backend.entity.OtpPurpose;
+import com.nexus.backend.auth.entity.OtpCode;
+import com.nexus.backend.auth.entity.OtpPurpose;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;

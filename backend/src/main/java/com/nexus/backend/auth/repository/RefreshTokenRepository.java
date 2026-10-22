@@ -1,6 +1,6 @@
 package com.nexus.backend.auth.repository;
 
-import com.nexus.backend.entity.RefreshToken;
+import com.nexus.backend.auth.entity.RefreshToken;
 import java.time.OffsetDateTime;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;

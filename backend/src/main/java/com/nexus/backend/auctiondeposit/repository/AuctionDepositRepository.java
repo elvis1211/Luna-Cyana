@@ -1,6 +1,6 @@
 package com.nexus.backend.auctiondeposit.repository;
 
-import com.nexus.backend.entity.AuctionDeposit;
+import com.nexus.backend.auction.entity.AuctionDeposit;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
