@@ -46,7 +46,7 @@ public class SellerAuctionController {
 
     @Operation(summary = "Act-01 & Act-02: Danh sách auction của seller — tìm kiếm, lọc theo tab/status, sắp xếp, phân trang",
             description = "tab: ALL|LIVE|UPCOMING|DRAFT|ENDED|CANCELLED. sort: UPCOMING_TIME (sớm nhất trước) hoặc ADDED_TIME (mới tạo trước). page bắt đầu từ 1.")
-    @GetMapping({"/my_auction_list", "/seller/auctions", "/my_auctions", "/auction_list"})
+    @GetMapping({"/my_auction_list", "/seller/auctions", "/my_auctions"})
     public SellerAuctionListResponse myAuctions(
             @AuthenticationPrincipal AuthenticatedUser user,
             @RequestParam(required = false) String tab,
@@ -63,7 +63,7 @@ public class SellerAuctionController {
 
     @Operation(summary = "Act-04: Thống kê các Auction gồm Total auctions, Live now, Upcoming, Drafts, Ended...",
             description = "Trả về số liệu thống kê cho các thẻ summary và badge count trên các tab của seller.")
-    @GetMapping({"/my_auction_summary", "/auction_tabs", "/seller/summary"})
+    @GetMapping({"/my_auction_summary", "/seller/summary"})
     public SellerAuctionSummaryResponse mySummary(
             @AuthenticationPrincipal AuthenticatedUser user) {
         if (user == null) {
