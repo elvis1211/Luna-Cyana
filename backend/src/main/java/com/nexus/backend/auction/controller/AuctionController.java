@@ -1,13 +1,17 @@
 package com.nexus.backend.auction.controller;
 
+import com.nexus.backend.auction.dto.response.AuctionDetailResponse;
 import com.nexus.backend.auction.dto.response.AuctionListResponse;
 import com.nexus.backend.auction.dto.response.AuctionPriceRangeResponse;
 import com.nexus.backend.auction.dto.response.AuctionTabCountsResponse;
+import com.nexus.backend.auction.dto.response.HomeStatsResponse;
+import com.nexus.backend.auction.dto.response.RecentResultsResponse;
 import com.nexus.backend.auction.service.AuctionQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.math.BigDecimal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -61,5 +65,28 @@ public class AuctionController {
                                                 @RequestParam(name = "category_id", required = false) String categoryId,
                                                 @RequestParam(name = "condition", required = false) String condition) {
         return auctionQueryService.priceRange(tab, keyword, categoryId, condition);
+    }
+
+    @Operation(summary = "Trang chủ Buyer: các lot đã bán gần nhất (Recently Realized Sales)",
+            description = "Phiên ENDED đã có giá búa, mới chốt trước. limit 1–12 (mặc định 4); ngoài khoảng -> 400.")
+    @GetMapping("/recent_results")
+    public RecentResultsResponse recentResults(@RequestParam(name = "limit", defaultValue = "4") int limit) {
+        return auctionQueryService.recentResults(limit);
+    }
+
+    @Operation(summary = "Chi tiết một auction cho người mua (trang chủ Featured Auction, trang lot)",
+            description = "auctionId dạng AUC-007 hoặc 7. current_price = bid hợp lệ cao nhất, chưa có bid thì = giá khởi điểm; "
+                    + "phiên ENDED thì = giá búa. Không tồn tại hoặc đang DRAFT -> 404.")
+    @GetMapping("/auction_detail/{auctionId}")
+    public AuctionDetailResponse detail(@PathVariable String auctionId) {
+        return auctionQueryService.auctionDetail(auctionId);
+    }
+
+    @Operation(summary = "Trang chủ Buyer: số liệu thanh thống kê",
+            description = "lifetime_sales_volume = tổng giá búa các phiên ENDED; realized_lots = số phiên đó; "
+                    + "collectors = số người đã có ít nhất 1 bid hợp lệ.")
+    @GetMapping("/home_stats")
+    public HomeStatsResponse homeStats() {
+        return auctionQueryService.homeStats();
     }
 }

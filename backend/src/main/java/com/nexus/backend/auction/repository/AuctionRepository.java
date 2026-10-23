@@ -34,6 +34,26 @@ public interface AuctionRepository extends JpaRepository<Auction, Long>, Auction
     @Query("select a from Auction a join fetch a.product p join fetch p.category where a.auctionId in :ids")
     List<Auction> findAllWithProductByIdIn(@Param("ids") Collection<Long> ids);
 
+    /** Trang chủ Buyer: các phiên đã chốt có giá búa, mới chốt trước (kèm product + category trong 1 query). */
+    @Query("""
+            select a from Auction a join fetch a.product p join fetch p.category
+            where a.status = 'ENDED' and a.hammerPrice is not null
+            order by coalesce(a.closedAt, a.endTime) desc, a.auctionId desc
+            """)
+    List<Auction> findRecentRealized(Pageable pageable);
+
+    /** Trang chủ Buyer: tổng giá búa của các phiên đã chốt (0 nếu chưa có). */
+    @Query("select coalesce(sum(a.hammerPrice), 0) from Auction a where a.status = 'ENDED' and a.hammerPrice is not null")
+    BigDecimal sumRealizedHammer();
+
+    /** Trang chủ Buyer: số phiên đã chốt có giá búa. */
+    @Query("select count(a) from Auction a where a.status = 'ENDED' and a.hammerPrice is not null")
+    long countRealized();
+
+    /** Trang chủ Buyer: số người đã đặt ít nhất 1 bid hợp lệ. */
+    @Query("select count(distinct b.user.userId) from Bid b where b.status = 'VALID'")
+    long countDistinctBidders();
+
     // ----------------------------------------------------------------- Seller Auction
 
     /**

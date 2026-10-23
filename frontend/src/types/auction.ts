@@ -1,5 +1,3 @@
-import type { Product } from './product'
-
 export type AuctionStatus = 'SCHEDULED' | 'ACTIVE' | 'ENDED' | 'CANCELLED'
 
 export interface AuctionSummary {
@@ -39,7 +37,26 @@ export interface AuctionListParams {
   status?: AuctionStatus
 }
 
-export interface AuctionCardData {
-  auction: AuctionSummary
-  product?: Product
+/** Một lot đã bán — GET /auction/recent_results (khối Recently Realized Sales trên trang chủ) */
+export interface RecentResultItem {
+  auction_id: string
+  product_id: string
+  lot_number: string
+  product_name: string
+  category_name: string
+  description: string | null
+  image_url: string | null
+  hammer_price: number
+  sold_at: string
+}
+
+export interface RecentResultsResponse {
+  items: RecentResultItem[]
+}
+
+/** GET /auction/home_stats — thanh thống kê cuối trang chủ */
+export interface HomeStats {
+  lifetime_sales_volume: number
+  realized_lots: number
+  collectors: number
 }

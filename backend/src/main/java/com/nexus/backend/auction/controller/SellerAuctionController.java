@@ -87,7 +87,7 @@ public class SellerAuctionController {
 
     @Operation(summary = "Xem chi tiết một auction",
             description = "Trả về thông tin chi tiết phiên đấu giá, danh sách hình ảnh sản phẩm và lịch sử đặt giá.")
-    @GetMapping({"/auction_detail/{auctionId}", "/{auctionId}/detail", "/detail/{auctionId}"})
+    @GetMapping({"/{auctionId}/detail", "/detail/{auctionId}"})
     public SellerAuctionResponse auctionDetail(
             @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable String auctionId) {

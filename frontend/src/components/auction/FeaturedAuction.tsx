@@ -4,16 +4,16 @@ import { useCountdown } from '../../hooks/useCountdown'
 import { Icon } from '../common/Icon'
 import { ProductImage } from '../common/ProductImage'
 import type { AuctionDetail } from '../../types/auction'
-import type { Product } from '../../types/product'
+import type { LiveAuctionItem } from '../../types/liveAuction'
 
 export function FeaturedAuction({
   data,
   onJoin,
 }: {
-  data: { auction: AuctionDetail; product?: Product }
+  data: { auction: AuctionDetail; lot: LiveAuctionItem }
   onJoin: () => void
 }) {
-  const { auction, product } = data
+  const { auction, lot } = data
   const c = useCountdown(auction.end_time)
   const live = auction.status === 'ACTIVE'
   const nextBid = auction.current_price + auction.bid_increment
@@ -33,7 +33,7 @@ export function FeaturedAuction({
         <div className="relative grid gap-10 lg:grid-cols-2">
           <div className="relative flex min-h-80 flex-col justify-between overflow-hidden rounded-sm bg-stone-950">
             <div className="absolute inset-0 bg-linear-to-br from-zinc-100/90 via-zinc-300/40 to-stone-950" />
-            <ProductImage src={product?.imageUrl} alt={product?.productName} />
+            <ProductImage src={lot.image_url} alt={lot.product_name} />
             <div className="relative flex items-center justify-between gap-2 p-4">
               <span className="flex items-center gap-1 rounded-xs bg-stone-950/90 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-red-300 backdrop-blur-sm">
                 <span className="size-2 rounded-full bg-red-300" />
@@ -56,10 +56,7 @@ export function FeaturedAuction({
             <span className="w-fit rounded-xs bg-amber-300/10 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-amber-300">
               FEATURED LIVE AUCTION • {auction.auction_id}
             </span>
-            <h1 className="font-display text-4xl font-normal leading-[1.25] text-stone-200">
-              {product?.productName ?? auction.product_id}
-            </h1>
-            {product?.description && <p className="text-sm leading-6 text-stone-300">{product.description}</p>}
+            <h1 className="font-display text-4xl font-normal leading-[1.25] text-stone-200">{lot.product_name}</h1>
 
             <div className="rounded-xs bg-stone-900 p-4 shadow-inner">
               <div className="flex items-center justify-between">

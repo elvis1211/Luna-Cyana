@@ -1,20 +1,27 @@
 package com.nexus.backend.auction.service.impl;
 
 import com.nexus.backend.auction.dto.request.AuctionListFilter;
+import com.nexus.backend.auction.dto.response.AuctionDetailResponse;
 import com.nexus.backend.auction.dto.response.AuctionListItemResponse;
 import com.nexus.backend.auction.dto.response.AuctionListResponse;
 import com.nexus.backend.auction.dto.response.AuctionPriceRangeResponse;
 import com.nexus.backend.auction.dto.response.AuctionTabCountsResponse;
+import com.nexus.backend.auction.dto.response.HomeStatsResponse;
+import com.nexus.backend.auction.dto.response.RecentResultItemResponse;
+import com.nexus.backend.auction.dto.response.RecentResultsResponse;
 import com.nexus.backend.auction.repository.AuctionListQueryRepository.ListPage;
 import com.nexus.backend.auction.repository.AuctionListQueryRepository.ListRow;
 import com.nexus.backend.auction.repository.AuctionListQueryRepository.PriceRange;
 import com.nexus.backend.auction.repository.AuctionListQueryRepository.TabCounts;
 import com.nexus.backend.auction.repository.AuctionRepository;
+import com.nexus.backend.auction.repository.AuctionRepository.AuctionBidStatView;
 import com.nexus.backend.auction.service.AuctionQueryService;
 import com.nexus.backend.auctiondeposit.repository.AuctionDepositRepository;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.auction.entity.Auction;
+import com.nexus.backend.inventory.entity.Inventory;
+import com.nexus.backend.inventory.repository.InventoryRepository;
 import com.nexus.backend.product.entity.Product;
 import com.nexus.backend.product.entity.ProductImage;
 import com.nexus.backend.product.repository.ProductImageRepository;
@@ -29,6 +36,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +47,7 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
     private static final int MAX_PAGE_SIZE = 50;
     private static final int MAX_KEYWORD_LENGTH = 100;
     private static final int MAX_KEYWORD_TERMS = 8;
+    private static final int MAX_RECENT_RESULTS = 12;
 
     private static final String AUCTION_SCHEDULED = "SCHEDULED";
     private static final String AUCTION_ENDED = "ENDED";
@@ -46,13 +55,16 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
     private final AuctionRepository auctionRepository;
     private final AuctionDepositRepository depositRepository;
     private final ProductImageRepository productImageRepository;
+    private final InventoryRepository inventoryRepository;
 
     public AuctionQueryServiceImpl(AuctionRepository auctionRepository,
                                    AuctionDepositRepository depositRepository,
-                                   ProductImageRepository productImageRepository) {
+                                   ProductImageRepository productImageRepository,
+                                   InventoryRepository inventoryRepository) {
         this.auctionRepository = auctionRepository;
         this.depositRepository = depositRepository;
         this.productImageRepository = productImageRepository;
+        this.inventoryRepository = inventoryRepository;
     }
 
     @Override
@@ -80,6 +92,90 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
         AuctionListFilter filter = toFilter(tab, keyword, categoryId, null, null, condition, null, 1, 1);
         PriceRange r = auctionRepository.priceRange(filter, OffsetDateTime.now(ZoneOffset.UTC));
         return new AuctionPriceRangeResponse(r.minPrice(), r.maxPrice(), r.total());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RecentResultsResponse recentResults(int limit) {
+        if (limit < 1 || limit > MAX_RECENT_RESULTS) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid limit");
+        }
+        List<Auction> auctions = auctionRepository.findRecentRealized(PageRequest.of(0, limit));
+        if (auctions.isEmpty()) {
+            return new RecentResultsResponse(List.of());
+        }
+        Set<Long> productIds = auctions.stream()
+                .map(a -> a.getProduct().getProductId())
+                .collect(Collectors.toSet());
+        Map<Long, String> images = new HashMap<>();
+        for (ProductImage img : productImageRepository.findByProductIds(productIds)) {
+            images.putIfAbsent(img.getProduct().getProductId(), img.getImageUrl()); // ảnh chính đứng đầu
+        }
+        List<RecentResultItemResponse> items = auctions.stream().map(a -> {
+            Product product = a.getProduct();
+            OffsetDateTime soldAt = a.getClosedAt() != null ? a.getClosedAt() : a.getEndTime();
+            return new RecentResultItemResponse(
+                    PublicId.format(PublicId.AUCTION, a.getAuctionId()),
+                    PublicId.format(PublicId.PRODUCT, product.getProductId()),
+                    String.format(Locale.ROOT, "%03d", a.getAuctionId()),
+                    product.getProductName(),
+                    product.getCategory().getCategoryName(),
+                    product.getDescription(),
+                    images.get(product.getProductId()),
+                    a.getHammerPrice(),
+                    soldAt.toInstant());
+        }).toList();
+        return new RecentResultsResponse(items);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AuctionDetailResponse auctionDetail(String auctionId) {
+        Long id = PublicId.parse(PublicId.AUCTION, auctionId);
+        if (id == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid auctionId");
+        }
+        Auction a = auctionRepository.findAllWithProductByIdIn(List.of(id)).stream()
+                .filter(x -> !"DRAFT".equals(x.getStatus())) // bản nháp của seller không hiển thị cho người mua
+                .findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
+        Product product = a.getProduct();
+
+        BigDecimal highestBid = auctionRepository.findBidStatsForAuctions(List.of(id)).stream()
+                .findFirst()
+                .map(AuctionBidStatView::getHighestBid)
+                .orElse(null);
+        BigDecimal currentPrice = AUCTION_ENDED.equals(a.getStatus()) && a.getHammerPrice() != null
+                ? a.getHammerPrice()
+                : highestBid != null ? highestBid : a.getStartPrice();
+
+        Inventory owner = inventoryRepository.findByProductWithWarehouse(product.getProductId()).stream()
+                .findFirst()
+                .orElse(null);
+
+        return new AuctionDetailResponse(
+                PublicId.format(PublicId.AUCTION, a.getAuctionId()),
+                PublicId.format(PublicId.PRODUCT, product.getProductId()),
+                owner != null ? PublicId.format(PublicId.USER, owner.getUser().getUserId()) : null,
+                a.getStartPrice(),
+                currentPrice,
+                a.getBidIncrement(),
+                a.getStatus(),
+                a.getStartTime().toInstant(),
+                a.getEndTime().toInstant(),
+                String.format(Locale.ROOT, "%03d", a.getAuctionId()),
+                product.getCategory().getCategoryName(),
+                owner != null ? owner.getWarehouse().getWarehouseName() : null,
+                0); // chưa có cột lưu số phút gia hạn anti-sniping
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public HomeStatsResponse homeStats() {
+        return new HomeStatsResponse(
+                auctionRepository.sumRealizedHammer(),
+                auctionRepository.countRealized(),
+                auctionRepository.countDistinctBidders());
     }
 
     // ───────────────────────── nội bộ ─────────────────────────
