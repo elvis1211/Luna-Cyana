@@ -33,4 +33,12 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, Long
             """)
     List<ProductImage> findByProductIds(@Param("productIds") Collection<Long> productIds);
 
+    /** Sản phẩm đã có ảnh chính chưa (để quyết định ảnh đầu tiên của lần upload mới có là ảnh chính không). */
+    @Query("select count(pi) > 0 from ProductImage pi where pi.product.productId = :productId and pi.isPrimary = true")
+    boolean hasPrimaryImage(@Param("productId") Long productId);
+
+    /** display_order lớn nhất hiện có của sản phẩm (0 nếu chưa có ảnh) — ảnh mới được nối tiếp phía sau. */
+    @Query("select coalesce(max(pi.displayOrder), 0) from ProductImage pi where pi.product.productId = :productId")
+    int findMaxDisplayOrder(@Param("productId") Long productId);
+
 }

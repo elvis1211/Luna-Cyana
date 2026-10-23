@@ -51,14 +51,16 @@ export async function request<T>(
   headers?: Record<string, string>,
   retried = false,
 ): Promise<T> {
+  const isForm = body instanceof FormData
 
   let res: Response
   try {
     res = await fetch(`${API_BASE_URL}${path}`, {
       method,
       credentials: 'include',
-      headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      // FormData: để trình duyệt tự đặt Content-Type (kèm boundary) — không stringify
+      headers: { ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}), ...headers },
+      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, defaultMessage(0))

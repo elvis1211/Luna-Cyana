@@ -16,8 +16,10 @@ import java.math.BigDecimal;
  * warehouseId, sku, imageUrl, productCondition, productBranch, description là tuỳ chọn.
  */
 public record CreateProductRequest(
-        @NotNull(message = "categoryId is required")
-        Long categoryId,
+        /** Id danh mục đúng như GET /category/category_list trả về ("CAT-001"), hoặc số thuần ("1"). */
+        @NotBlank(message = "categoryId is required")
+        @Size(max = 30, message = "categoryId is too long")
+        String categoryId,
 
         @NotBlank(message = "productName is required")
         @Size(max = 255, message = "productName must be at most 255 characters")
@@ -49,7 +51,7 @@ public record CreateProductRequest(
         @Max(value = 1_000_000, message = "totalQuantity is too large")
         Integer totalQuantity,
 
-        /** Ảnh chính (http/https hoặc đường dẫn bắt đầu bằng "/"). Upload file nằm ở API ProductImage, chưa làm. */
+        /** Ảnh chính (http/https hoặc đường dẫn bắt đầu bằng "/"). Upload file: POST /product/{productId}/images (ProductImageController). */
         @Size(max = 2048, message = "imageUrl must be at most 2048 characters")
         @Pattern(regexp = "^(https?://|/)\\S+$", message = "imageUrl must be an http(s) URL or an absolute path")
         String imageUrl) {

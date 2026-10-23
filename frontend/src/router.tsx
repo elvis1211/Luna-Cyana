@@ -11,6 +11,7 @@ import { RegisterPage } from './pages/RegisterPage'
 import { VerifyOtpPage } from './pages/VerifyOtpPage'
 import { SellerDashboardPage } from './pages/SellerDashboardPage'
 import { MyInventoryPage } from './pages/MyInventoryPage'
+import { AddInventoryItemPage } from './pages/AddInventoryItemPage'
 import { RoleGuard, RoleHomeRoute } from './components/layout/RoleHomeRoutes'
 import { BidHistoryPage } from './pages/BidHistoryPage'
 import { MyAuctionsPage } from './pages/MyAuctionsPage'
@@ -18,7 +19,6 @@ import { SellerAuctionDetailPage } from './pages/SellerAuctionDetailPage'
 import { SellerAuctionEditorPage } from './pages/SellerAuctionEditorPage'
 import { BuyerProfilePage } from './pages/BuyerProfilePage'
 import { LiveAuctionsPage } from './pages/LiveAuctionsPage'
-import { AuctionLotPage } from './pages/AuctionLotPage'
 
 export const router = createBrowserRouter([
   { path: '/', element: <RoleHomeRoute /> },
@@ -53,12 +53,9 @@ export const router = createBrowserRouter([
   },
   { path: '/cart', element: <Navigate to="/buyer/cart" replace /> },
   { path: '/buyer/products', element: <ComingSoonPage /> },
-  { path: '/buyer/payment', element: <RoleGuard role="BUYER"><PaymentPage /></RoleGuard> },
-  { path: '/buyer/cart', element: <RoleGuard role="BUYER"><CartPage /></RoleGuard> },
-  {
-    path: '/auction/:auctionId',
-    element: <RoleGuard role="BUYER"><AuctionLotPage /></RoleGuard>,
-  },
+  { path: '/buyer/payment', element: <PaymentPage /> },
+  { path: '/buyer/cart', element: <CartPage /> },
+  { path: '/auction/:auctionId', element: <ComingSoonPage /> },
   {
     path: '/seller/dashboard',
     element: <RoleGuard role="SELLER"><SellerDashboardPage /></RoleGuard>,
@@ -66,6 +63,10 @@ export const router = createBrowserRouter([
   {
     path: '/seller/inventory',
     element: <RoleGuard role="SELLER"><MyInventoryPage /></RoleGuard>,
+  },
+  {
+    path: '/seller/inventory/new',
+    element: <RoleGuard role="SELLER"><AddInventoryItemPage /></RoleGuard>,
   },
   {
     path: '/seller/auctions',

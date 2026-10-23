@@ -9,6 +9,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 /** Gom lỗi về một dạng duy nhất {"message": "..."} để FE hiển thị (xem messageFrom() trong httpClient.ts). */
 @RestControllerAdvice
@@ -39,5 +41,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<MessageResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new MessageResponse("Invalid parameter: " + ex.getName()));
+    }
+
+    /** Upload vượt spring.servlet.multipart.max-file-size / max-request-size -> 413 (xảy ra trước khi vào controller). */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<MessageResponse> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
+        return ResponseEntity.status(413).body(new MessageResponse("File too large (max 25 MB)"));
+    }
+
+    /** Request multipart hỏng / không đọc được -> 400. (MaxUploadSizeExceededException có handler riêng ở trên.) */
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<MessageResponse> handleMultipart(MultipartException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new MessageResponse("Invalid multipart request"));
     }
 }

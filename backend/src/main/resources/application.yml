@@ -8,6 +8,13 @@ spring:
   profiles:
     active: dev
 
+  # ===== Upload file (multipart): mặc định Spring chỉ cho 1 MB/file, 10 MB/request nên phải nâng lên =====
+  # max-file-size khớp ProductImageServiceImpl.MAX_FILE_BYTES (25 MB); max-request-size = 10 ảnh x 25 MB.
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 250MB
+
   # ===== Flyway: quản lý schema DB, file migration nằm ở src/main/resources/db/migration =====
   flyway:
     enabled: true

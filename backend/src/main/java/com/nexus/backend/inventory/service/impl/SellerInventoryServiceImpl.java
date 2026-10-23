@@ -3,6 +3,7 @@ package com.nexus.backend.inventory.service.impl;
 import com.nexus.backend.auth.repository.UserRepository;
 import com.nexus.backend.category.repository.CategoryRepository;
 import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.category.entity.Category;
 import com.nexus.backend.inventory.entity.Inventory;
 import com.nexus.backend.product.entity.Product;
@@ -116,7 +117,11 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     @Override
     @Transactional
     public CreateProductResponse addProduct(Long userId, CreateProductRequest request) {
-        Category category = categoryRepository.findById(request.categoryId())
+        Long categoryId = PublicId.parse(PublicId.CATEGORY, request.categoryId());
+        if (categoryId == null || categoryId < 1) {
+            throw badRequest("Invalid categoryId");
+        }
+        Category category = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Category not found"));
         if (!"ACTIVE".equalsIgnoreCase(category.getStatus())) {
             throw new ApiException(HttpStatus.CONFLICT, "Category is inactive");
@@ -157,7 +162,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
 
         return new CreateProductResponse(
                 String.valueOf(product.getProductId()),
-                category.getCategoryId(),
+                PublicId.format(PublicId.CATEGORY, category.getCategoryId()),
                 product.getProductName(),
                 product.getDescription(),
                 product.getPrice(),
@@ -246,15 +251,12 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         if (!isPresent(categoryId)) {
             return 0L;
         }
-        try {
-            long id = Long.parseLong(categoryId.trim());
-            if (id < 1) {
-                throw badRequest("Invalid categoryId");
-            }
-            return id;
-        } catch (NumberFormatException ex) {
+        // Nhận "CAT-001" (như category_list trả về) hoặc "1".
+        Long id = PublicId.parse(PublicId.CATEGORY, categoryId);
+        if (id == null || id < 1) {
             throw badRequest("Invalid categoryId");
         }
+        return id;
     }
 
     /** Pattern LIKE đã lower-case; escape '!' '%' '_' để người dùng gõ ký tự đặc biệt vẫn tìm đúng nghĩa đen. */
