@@ -1,8 +1,11 @@
 package com.nexus.backend.auction.service;
 
+import com.nexus.backend.auction.dto.response.AuctionDetailResponse;
 import com.nexus.backend.auction.dto.response.AuctionListResponse;
 import com.nexus.backend.auction.dto.response.AuctionPriceRangeResponse;
 import com.nexus.backend.auction.dto.response.AuctionTabCountsResponse;
+import com.nexus.backend.auction.dto.response.HomeStatsResponse;
+import com.nexus.backend.auction.dto.response.RecentResultsResponse;
 import java.math.BigDecimal;
 
 /** Các API đọc auction phía người mua. */
@@ -23,4 +26,13 @@ public interface AuctionQueryService {
 
     /** Act-03: giá hiện tại thấp nhất / cao nhất có thể đấu trong tab + bộ lọc đang chọn (không tính min/max price). */
     AuctionPriceRangeResponse priceRange(String tab, String keyword, String categoryId, String condition);
+
+    /** Trang chủ Buyer: {@code limit} lot đã bán gần nhất (có giá búa), mới chốt trước. */
+    RecentResultsResponse recentResults(int limit);
+
+    /** Chi tiết một auction cho người mua; auctionId dạng "AUC-007" hoặc "7". Không có / đang DRAFT -> 404. */
+    AuctionDetailResponse auctionDetail(String auctionId);
+
+    /** Trang chủ Buyer: tổng giá búa, số lot đã bán, số người đã từng đặt bid hợp lệ. */
+    HomeStatsResponse homeStats();
 }

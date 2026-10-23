@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../state/authStore'
 import { Icon } from '../components/common/Icon'
+import { ProductImage } from '../components/common/ProductImage'
 import { Eyebrow } from '../components/common/Eyebrow'
 import { Alert } from '../components/common/Alert'
 import { Navbar } from '../components/layout/Navbar'
@@ -9,23 +10,22 @@ import { Footer } from '../components/layout/Footer'
 import { FeaturedAuction } from '../components/auction/FeaturedAuction'
 import { SessionCard } from '../components/auction/SessionCard'
 import { auctionService } from '../services/auctionService'
-import { productService } from '../services/productService'
+import { liveAuctionService } from '../services/liveAuctionService'
 import { getErrorMessage } from '../services/apiError'
-import type { AuctionDetail, AuctionCardData } from '../types/auction'
-import type { Product } from '../types/product'
+import { formatAddedDate, formatVnd } from '../utils/format'
+import type { AuctionDetail, RecentResultItem } from '../types/auction'
+import type { LiveAuctionItem } from '../types/liveAuction'
 
 interface HomeData {
-  featured: { auction: AuctionDetail; product?: Product } | null
-  sessions: AuctionCardData[]
+  featured: { auction: AuctionDetail; lot: LiveAuctionItem } | null
+  sessions: LiveAuctionItem[]
 }
 
-// Chưa có API "kết quả đã bán" -> dữ liệu mẫu tĩnh (giữ nguyên theo thiết kế)
-const REALIZED_SAMPLES = [
-  { dept: 'HAUTE HORLOGERIE • LOT 114', name: 'Patek Philippe Ref. 2499 First Series', desc: 'Perpetual calendar chronograph, manufactured 1951.', sold: 'Oct 18, 2024', price: '$2,150,000 USD' },
-  { dept: 'POST-WAR ART • LOT 088', name: 'Yves Klein, Anthropométrie', desc: 'Pure pigment and synthetic resin on paper laid down on canvas, 1960.', sold: 'Nov 14, 2024', price: '$4,800,000 USD' },
-  { dept: 'RARE GEMS • LOT 029', name: '14.22ct Fancy Vivid Blue Diamond Ring', desc: 'Type IIb internally flawless ocean blue diamond accompanied by GIA report.', sold: 'Dec 04, 2024', price: '$7,250,000 USD' },
-  { dept: 'CLASSICAL ANTIQUITIES • LOT 063', name: 'Roman Imperial Marble Torso', desc: '1st Century AD, carved Parian marble representing Dionysus.', sold: 'Jan 19, 2025', price: '$620,000 USD' },
-]
+/** Số thẻ tối đa ở khối Curated Auction Sessions */
+const MAX_SESSIONS = 6
+
+/** Số lot ở khối Recently Realized Sales */
+const RECENT_RESULTS_LIMIT = 4
 
 type SessionFilter = 'ALL' | 'LIVE' | 'UPCOMING'
 
@@ -35,27 +35,33 @@ export function HomePage() {
   const [data, setData] = useState<HomeData | null>(null)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<SessionFilter>('ALL')
+  const [results, setResults] = useState<RecentResultItem[] | null>(null)
+
+  // Khối Recently Realized Sales tải riêng: lỗi chỉ làm khối này trống, không chặn Featured/Sessions
+  useEffect(() => {
+    let alive = true
+    auctionService
+      .recentResults(RECENT_RESULTS_LIMIT)
+      .then((r) => alive && setResults(r.items))
+      .catch(() => alive && setResults([]))
+    return () => {
+      alive = false
+    }
+  }, [])
 
   useEffect(() => {
     let alive = true
     async function load() {
       try {
-        const [al, pl] = await Promise.allSettled([
-          auctionService.list({ page: 1, page_size: 7 }),
-          productService.list({ page: 1, size: 50 }),
-        ])
-        if (al.status === 'rejected') throw al.reason
-        const products = new Map((pl.status === 'fulfilled' ? pl.value.items : []).map((p) => [p.productId, p]))
-        const items = al.value.items
-        const first = items.find((a) => a.status === 'ACTIVE') ?? items[0]
+        // auction_list đã kèm tên/ảnh sản phẩm; chỉ giữ phiên đang chạy hoặc sắp mở (sort mặc định: ACTIVE trước)
+        const res = await liveAuctionService.list({ page: 1, page_size: 12 })
+        const lots = res.items.filter((a) => a.status === 'ACTIVE' || a.status === 'SCHEDULED')
+        const first = lots.find((a) => a.status === 'ACTIVE') ?? lots[0]
         let featured: HomeData['featured'] = null
         if (first) {
-          const detail = await auctionService.detail(first.auction_id)
-          featured = { auction: detail, product: products.get(detail.product_id) }
+          featured = { auction: await auctionService.detail(first.auction_id), lot: first }
         }
-        const sessions = items
-          .filter((a) => a.auction_id !== first?.auction_id)
-          .map((a) => ({ auction: a, product: products.get(a.product_id) }))
+        const sessions = lots.filter((a) => a.auction_id !== first?.auction_id).slice(0, MAX_SESSIONS)
         if (alive) setData({ featured, sessions })
       } catch (err) {
         if (alive) setError(getErrorMessage(err))
@@ -79,10 +85,10 @@ export function HomePage() {
     else navigate('/login', { state: { from: target } })
   }
 
-  const liveCount = data?.sessions.filter((s) => s.auction.status === 'ACTIVE').length ?? 0
-  const upcomingCount = data?.sessions.filter((s) => s.auction.status === 'SCHEDULED').length ?? 0
+  const liveCount = data?.sessions.filter((s) => s.status === 'ACTIVE').length ?? 0
+  const upcomingCount = data?.sessions.filter((s) => s.status === 'SCHEDULED').length ?? 0
   const visible = (data?.sessions ?? []).filter((s) =>
-    filter === 'ALL' ? true : filter === 'LIVE' ? s.auction.status === 'ACTIVE' : s.auction.status === 'SCHEDULED',
+    filter === 'ALL' ? true : filter === 'LIVE' ? s.status === 'ACTIVE' : s.status === 'SCHEDULED',
   )
   const tab = (key: SessionFilter, label: string) => (
     <button
@@ -150,7 +156,7 @@ export function HomePage() {
             ) : (
               <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-3">
                 {visible.map((s, i) => (
-                  <SessionCard key={s.auction.auction_id} item={s} index={i} onEnter={() => goAuction(s.auction.auction_id)} />
+                  <SessionCard key={s.auction_id} item={s} index={i} onEnter={() => goAuction(s.auction_id)} />
                 ))}
               </div>
             )}
@@ -162,36 +168,46 @@ export function HomePage() {
             <Eyebrow>RECENT HAMMER RESULTS • ARCHIVE</Eyebrow>
             <h2 className="font-display text-4xl font-normal leading-12 text-stone-200">Recently Realized Sales &amp; Provenance</h2>
           </div>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {REALIZED_SAMPLES.map((r) => (
-              <article key={r.name} className="flex flex-col justify-between gap-3.5 rounded-xs bg-stone-900 p-4">
-                <div className="flex flex-col gap-1">
-                  <div className="relative h-44 overflow-hidden rounded-xs bg-linear-to-br from-stone-800 to-stone-950">
-                    <span className="absolute left-2 top-2 rounded-xs border border-amber-300/30 bg-stone-950/90 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-amber-300">
-                      SOLD • HAMMER REALIZED
-                    </span>
+          {results === null ? (
+            <p className="py-10 text-center text-sm text-stone-300">Loading realized sales…</p>
+          ) : results.length === 0 ? (
+            <p className="py-10 text-center text-sm text-stone-300">No realized sales yet.</p>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {results.map((r) => (
+                <article key={r.auction_id} className="flex flex-col justify-between gap-3.5 rounded-xs bg-stone-900 p-4">
+                  <div className="flex flex-col gap-1">
+                    <div className="relative h-44 overflow-hidden rounded-xs bg-linear-to-br from-stone-800 to-stone-950">
+                      <ProductImage src={r.image_url} alt={r.product_name} />
+                      <span className="absolute left-2 top-2 rounded-xs border border-amber-300/30 bg-stone-950/90 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-amber-300">
+                        SOLD • HAMMER REALIZED
+                      </span>
+                    </div>
+                    <div className="pt-3 text-xs font-semibold uppercase tracking-wider text-amber-300">
+                      {r.category_name} • LOT {r.lot_number}
+                    </div>
+                    <h3 className="line-clamp-2 font-display text-xl font-medium leading-8 text-stone-200">{r.product_name}</h3>
+                    {r.description && <p className="line-clamp-2 text-xs leading-4 text-stone-300">{r.description}</p>}
                   </div>
-                  <div className="pt-3 text-xs font-semibold uppercase tracking-wider text-amber-300">{r.dept}</div>
-                  <h3 className="font-display text-xl font-medium leading-8 text-stone-200">{r.name}</h3>
-                  <p className="text-xs leading-4 text-stone-300">{r.desc}</p>
-                </div>
-                <div className="border-t border-zinc-800/60 pt-4">
-                  <div className="flex items-center justify-between text-xs text-stone-300">
-                    <span className="font-semibold uppercase tracking-wider">HAMMER PRICE</span>
-                    <span className="flex items-center gap-1">
-                      <Icon name="event_available" className="text-sm text-amber-300" /> {r.sold}
-                    </span>
+                  <div className="border-t border-zinc-800/60 pt-4">
+                    <div className="flex items-center justify-between text-xs text-stone-300">
+                      <span className="font-semibold uppercase tracking-wider">HAMMER PRICE</span>
+                      <span className="flex items-center gap-1">
+                        <Icon name="event_available" className="text-sm text-amber-300" /> Sold: {formatAddedDate(r.sold_at)}
+                      </span>
+                    </div>
+                    <div className="text-base font-semibold text-amber-300">{formatVnd(r.hammer_price)}</div>
                   </div>
-                  <div className="text-base font-semibold text-amber-300">{r.price}</div>
-                </div>
-              </article>
-            ))}
-          </div>
+                </article>
+              ))}
+            </div>
+          )}
           <p className="flex items-center gap-2 border-t border-zinc-800/60 pt-6 text-xs text-stone-300">
             <Icon name="verified" className="text-sm text-amber-300" />
             All realized prices include buyer&apos;s premium and verified Swiss escrow settlement.
           </p>
         </section>
+
       </div>
       <Footer />
     </div>

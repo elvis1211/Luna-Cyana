@@ -55,4 +55,11 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     @Query("select count(cmp) from CampaignProduct cmp where cmp.product.productId = :productId")
     long countCampaignLines(@Param("productId") Long productId);
+
+    /** Sản phẩm có phiên đấu giá công khai (đã lên lịch / đang chạy / đã kết thúc) — người mua được xem chi tiết. */
+    @Query("""
+            select count(a) > 0 from Auction a
+            where a.product.productId = :productId and a.status in ('SCHEDULED', 'ACTIVE', 'ENDED')
+            """)
+    boolean hasPublicAuction(@Param("productId") Long productId);
 }

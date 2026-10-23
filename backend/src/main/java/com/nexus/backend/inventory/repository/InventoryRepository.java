@@ -3,6 +3,8 @@ package com.nexus.backend.inventory.repository;
 import com.nexus.backend.inventory.entity.Inventory;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface InventoryRepository extends JpaRepository<Inventory, Long> {
 
@@ -11,4 +13,8 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
 
     /** Còn dòng tồn kho nào (của bất kỳ ai) trỏ tới sản phẩm này không. */
     boolean existsByProductProductId(Long productId);
+
+    /** Các dòng tồn kho của một sản phẩm kèm kho (dòng tạo sớm nhất trước) — lấy seller và nơi lưu giữ cho trang lot. */
+    @Query("select i from Inventory i join fetch i.warehouse where i.product.productId = :productId order by i.inventoryId")
+    List<Inventory> findByProductWithWarehouse(@Param("productId") Long productId);
 }

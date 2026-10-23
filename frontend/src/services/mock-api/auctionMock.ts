@@ -3,9 +3,13 @@ import type {
   AuctionDetail,
   AuctionListResponse,
   AuctionSummary,
+  HomeStats,
+  RecentResultItem,
+  RecentResultsResponse,
 } from '../../types/auction'
 import { ApiError } from '../apiError'
 import { findMockLot, mockBidIncrement } from './liveAuctionMock'
+import { MOCK_PRODUCT_IMAGE } from './mockAssets'
 import { mockDelay } from './mockUtils'
 
 /** Phiên đấu giá + nơi lưu giữ theo danh mục của lot (hiển thị ở trang chi tiết lot) */
@@ -68,4 +72,23 @@ export async function detail(auctionId: string): Promise<AuctionDetail> {
   const a = mockAuctions().find((x) => x.auction_id === auctionId)
   if (!a) throw new ApiError(404, 'Auction not found')
   return a
+}
+
+/** Các lot đã bán (khối Recently Realized Sales) — mới chốt trước */
+const RECENT_RESULTS: RecentResultItem[] = [
+  { auction_id: 'AUC-114', product_id: 'PRD-114', lot_number: '114', product_name: 'Patek Philippe Ref. 2499 First Series', category_name: 'Haute Horlogerie', description: 'Perpetual calendar chronograph, manufactured 1951. Archive extract confirming original sale.', image_url: MOCK_PRODUCT_IMAGE, hammer_price: 2_150_000, sold_at: '2025-01-19T16:00:00Z' },
+  { auction_id: 'AUC-088', product_id: 'PRD-088', lot_number: '088', product_name: 'Yves Klein, Anthropométrie', category_name: 'Post-War Art', description: 'Pure pigment and synthetic resin on paper laid down on canvas, 1960.', image_url: null, hammer_price: 4_800_000, sold_at: '2024-12-04T16:00:00Z' },
+  { auction_id: 'AUC-029', product_id: 'PRD-029', lot_number: '029', product_name: '14.22ct Fancy Vivid Blue Diamond Ring', category_name: 'Rare Gems', description: 'Type IIb internally flawless ocean blue diamond accompanied by GIA report.', image_url: null, hammer_price: 7_250_000, sold_at: '2024-11-14T16:00:00Z' },
+  { auction_id: 'AUC-063', product_id: 'PRD-063', lot_number: '063', product_name: 'Roman Imperial Marble Torso', category_name: 'Classical Antiquities', description: '1st Century AD, carved Parian marble representing Dionysus.', image_url: null, hammer_price: 620_000, sold_at: '2024-10-18T16:00:00Z' },
+]
+
+export async function recentResults(limit = 4): Promise<RecentResultsResponse> {
+  await mockDelay()
+  if (limit < 1 || limit > 12) throw new ApiError(400, 'Invalid limit')
+  return { items: RECENT_RESULTS.slice(0, limit) }
+}
+
+export async function homeStats(): Promise<HomeStats> {
+  await mockDelay()
+  return { lifetime_sales_volume: 1_420_000_000, realized_lots: RECENT_RESULTS.length, collectors: 42 }
 }

@@ -57,6 +57,11 @@ export function AuctionLotPage() {
 }
 
 function AuctionLot({ auctionId }: { auctionId: string }) {
+  // Mở lot luôn bắt đầu từ đầu trang (router không tự cuộn về đầu khi chuyển trang)
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [])
+
   const [auction, setAuction] = useState<AuctionDetail | null>(null)
   const [product, setProduct] = useState<ProductDetail | null>(null)
   const [live, setLive] = useState<LotLiveData>(EMPTY_LIVE)
