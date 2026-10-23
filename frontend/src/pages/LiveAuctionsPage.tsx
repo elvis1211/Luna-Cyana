@@ -288,12 +288,6 @@ export function LiveAuctionsPage() {
               and institutional consignors.
             </p>
           </div>
-          <div className="flex w-fit items-center gap-2 rounded-full border border-white/5 bg-(--nx-surface)/80 px-4 py-2 text-xs text-(--nx-text-muted)">
-            <span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400/60" />
-            Consignor Escrow: Guaranteed
-            <span className="text-(--nx-text-faint)">|</span>
-            <span className="font-medium text-(--nx-primary)">USD ($)</span>
-          </div>
         </section>
 
         {/* ── Tabs ── */}
