@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../state/authStore'
 import { Logo } from '../common/Logo'
 import { Icon } from '../common/Icon'
+import { getPaymentOptions } from '../../services/paymentService'
 
 // ─── Types & link config ─────────────────────────────────────────────────────
 
@@ -103,6 +104,28 @@ function IconButton({
 }
 
 function BalanceChip() {
+  const { user } = useAuth()
+  const userId = user?.user_id
+  const [wallet, setWallet] = useState<{ userId: number | string; balance: number } | null>(null)
+  useEffect(() => {
+    if (userId == null) return
+    let active = true
+    let revision = 0
+    const refresh = () => {
+      const current = ++revision
+      void getPaymentOptions().then(options => {
+        if (active && current === revision) setWallet({ userId, balance: options.walletBalance })
+      }).catch(() => { if (active && current === revision) setWallet(null) })
+    }
+    refresh()
+    window.addEventListener('nexus:wallet-changed', refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      active = false
+      window.removeEventListener('nexus:wallet-changed', refresh)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [userId])
   return (
     <div className="hidden items-center gap-2.5 rounded-full border border-amber-300/20 bg-amber-300/5 py-1.5 pl-2 pr-4 md:flex">
       <span className="grid size-7 place-items-center rounded-full bg-amber-300/15 text-amber-300">
@@ -113,8 +136,8 @@ function BalanceChip() {
           Balance
         </span>
         <span className="mt-1 text-sm font-bold tabular-nums text-amber-300">
-          $12,500.00{' '}
-          <span className="text-[10px] font-medium text-stone-400">USD</span>
+          {wallet?.userId === userId ? wallet?.balance.toLocaleString('en-US') : '—'}{' '}
+          <span className="text-[10px] font-medium text-stone-400">VND</span>
         </span>
       </div>
     </div>

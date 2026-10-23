@@ -134,4 +134,16 @@ public class CartService {
         }
         return Map.of("is_valid", issues.isEmpty(), "issues", issues);
     }
+
+    /** Same availability rules as cart, across every page; caller joins this transaction. */
+    public List<Map<String,Object>> checkoutItems(long userId) {
+        buyer(userId);
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        List<Map<String,Object>> rows = repository.items(userId).stream().filter(Item::selected)
+            .map(i -> response(i, userId, now)).toList();
+        if (rows.isEmpty()) throw new ApiException(HttpStatus.CONFLICT, "Select at least one lot before checkout");
+        if (rows.stream().anyMatch(row -> !"AVAILABLE".equals(row.get("item_status"))))
+            throw new ApiException(HttpStatus.CONFLICT, "Selected lots are expired or unavailable. Review your cart");
+        return rows;
+    }
 }

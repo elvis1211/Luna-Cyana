@@ -1,0 +1,118 @@
+package com.nexus.backend.payment.repository;
+
+import com.nexus.backend.payment.dto.CheckoutModels.*;
+import java.math.BigDecimal;
+import java.util.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+import tools.jackson.databind.ObjectMapper;
+
+@Repository
+public class CheckoutRepository {
+    private final JdbcTemplate jdbc;
+    private final ObjectMapper json;
+    public CheckoutRepository(JdbcTemplate jdbc, ObjectMapper json) { this.jdbc = jdbc; this.json = json; }
+    public record Saved(Session session, String requestHash) {}
+    public record Wallet(long id, BigDecimal balance, BigDecimal held, String currency, String status) {}
+    public record Deposit(long id, BigDecimal amount, String status) {}
+
+    public Optional<Saved> find(long user, UUID id) {
+        return jdbc.query("select snapshot::text,request_hash from commerce.checkout_session where user_id=? and checkout_id=?",
+            (r,n) -> new Saved(json.readValue(r.getString(1), Session.class), r.getString(2)), user, id).stream().findFirst();
+    }
+    public Optional<Session> byKey(long user, UUID key) {
+        return jdbc.query("select snapshot::text from commerce.checkout_session where user_id=? and idempotency_key=?",
+            (r,n) -> json.readValue(r.getString(1), Session.class), user, key).stream().findFirst();
+    }
+    public Optional<Session> current(long user) {
+        return jdbc.query("select snapshot::text from commerce.checkout_session where user_id=? order by created_at desc,checkout_id desc limit 1",
+            (r,n) -> json.readValue(r.getString(1), Session.class), user).stream().findFirst();
+    }
+    public void create(long user, UUID key, Session session) {
+        jdbc.update("insert into commerce.checkout_session(checkout_id,user_id,idempotency_key,snapshot) values (?,?,?,?::jsonb)",
+            session.id(), user, key, json.writeValueAsString(session));
+    }
+    public void complete(Session session, String hash) {
+        jdbc.update("update commerce.checkout_session set snapshot=?::jsonb,request_hash=? where checkout_id=?",
+            json.writeValueAsString(session), hash, session.id());
+    }
+    public Address address(long user) {
+        return jdbc.query("select address::text from commerce.checkout_address where user_id=?",
+            (r,n) -> json.readValue(r.getString(1), Address.class), user).stream().findFirst().orElse(null);
+    }
+    public void saveAddress(long user, Address address) {
+        jdbc.update("insert into commerce.checkout_address(user_id,address) values (?,?::jsonb) on conflict(user_id) do update set address=excluded.address",
+            user, json.writeValueAsString(address));
+    }
+    public Optional<Wallet> wallet(long user, boolean lock) {
+        return jdbc.query("select wallet_id,balance,held_balance,currency,status from commerce.wallet where user_id=?" + (lock ? " for update" : ""),
+            (r,n) -> new Wallet(r.getLong(1),r.getBigDecimal(2),r.getBigDecimal(3),r.getString(4),r.getString(5)), user).stream().findFirst();
+    }
+    // Lock ordering matches auction closing: auction -> deposit -> wallet.
+    public void lockLot(long auction, long product) {
+        jdbc.queryForList("select auction_id from auction.auction where auction_id=? for update", auction);
+        jdbc.queryForList("select product_id from catalog.product where product_id=? for update", product);
+    }
+    public Optional<Deposit> deposit(long user, long auction) {
+        return jdbc.query("select deposit_id,required_amount,status from auction.auction_deposit where user_id=? and auction_id=? for update",
+            (r,n) -> new Deposit(r.getLong(1),r.getBigDecimal(2),r.getString(3)), user, auction).stream().findFirst();
+    }
+    public Optional<Long> inventory(long product) {
+        return jdbc.query("""
+            select inventory_id from catalog.inventory where product_id=?
+              and total_quantity-reserved_quantity-unavailable_quantity>=1 order by inventory_id limit 1 for update
+            """, (r,n) -> r.getLong(1), product).stream().findFirst();
+    }
+    public long order(long user, Session session, Address address, Shipping shipping, BigDecimal total) {
+        // Immutable order-only address; never overwrite a buyer's profile address or invent district/ward values.
+        long addressId = jdbc.queryForObject("""
+            insert into identity.user_address(user_id,receiver_name,receiver_phone,province,district,ward,street_detail,address_type,status)
+            values (?,?,?,?,'','',?,'CHECKOUT_SNAPSHOT','ARCHIVED') returning address_id
+            """, Long.class, user,address.name(),address.phone(),address.city(),address.street());
+        long order = jdbc.queryForObject("""
+            insert into commerce.orders(user_id,address_id,order_status,payment_deadline,shipping_fee,tax,subtotal_amount,total_amount,
+              address_snapshot,shipping_service,deposit_applied)
+            values (?,?,'PAID',?,?,?, ?,?,?::jsonb,?,?) returning order_id
+            """, Long.class,user,addressId,session.expiresAt(),shipping.fee(),session.tax(),session.subtotal(),total,
+            json.writeValueAsString(address),shipping.id(),session.depositCredit());
+        jdbc.update("insert into commerce.order_status_history(order_id,status) values (?,'PAID')", order);
+        return order;
+    }
+    public void orderItem(long user, long order, long product, long auction, long cartItem, long inventory,
+                          BigDecimal price, Map<String,Object> snapshot) {
+        jdbc.update("""
+            insert into trading.order_product(order_id,product_id,quantity,unit_price,product_snapshot,inventory_id)
+            values (?,?,1,?,?::jsonb,?)
+            """, order,product,price,json.writeValueAsString(snapshot),inventory);
+        jdbc.update("insert into commerce.auction_settlement(auction_id,product_id,order_id) values (?,?,?)",auction,product,order);
+        jdbc.update("update catalog.inventory set reserved_quantity=reserved_quantity+1 where inventory_id=?",inventory);
+        jdbc.update("""
+            delete from trading.cart_product cp using commerce.cart c
+            where cp.cart_id=c.cart_id and c.user_id=? and cp.cart_product_id=?
+            """, user,cartItem);
+    }
+    public long payment(long order, BigDecimal total) {
+        long method = jdbc.queryForObject("select min(method_id) from commerce.payment_method where provider_code='NEXUS_WALLET' and status='ACTIVE'",Long.class);
+        long payment = jdbc.queryForObject("""
+            insert into commerce.payment(order_id,method_id,amount,currency,status,paid_at)
+            values (?, ?, ?, 'VND','SUCCESS',now()) returning payment_id
+            """,Long.class,order,method,total);
+        jdbc.update("""
+            insert into commerce.payment_transaction(payment_id,gateway_txn_ref,txn_type,response_code,response_message)
+            values (?,?,'WALLET_SETTLEMENT','00','Wallet settlement completed')
+            """,payment,"wallet:"+payment);
+        return payment;
+    }
+    public void debit(Wallet wallet, BigDecimal total, BigDecimal deposit, long payment, List<Deposit> deposits) {
+        jdbc.update("update commerce.wallet set balance=balance-?,held_balance=held_balance-? where wallet_id=?",total,deposit,wallet.id());
+        jdbc.update("""
+            insert into commerce.wallet_transaction(wallet_id,transaction_type,amount,status,payment_id)
+            values (?,'PAYMENT',?,'SUCCESS',?)
+            """,wallet.id(),total,payment);
+        if (deposit.signum()>0) jdbc.update("""
+            insert into commerce.wallet_transaction(wallet_id,transaction_type,amount,status,payment_id)
+            values (?,'DEPOSIT_APPLIED',?,'SUCCESS',?)
+            """,wallet.id(),deposit,payment);
+        for (Deposit d : deposits) jdbc.update("update auction.auction_deposit set status='CLEARED' where deposit_id=?",d.id());
+    }
+}
