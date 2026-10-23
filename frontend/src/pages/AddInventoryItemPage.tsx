@@ -237,7 +237,7 @@ export function AddInventoryItemPage() {
     try {
       if (!productId) {
         const created = await productService.createProduct({
-          categoryId: Number(form.categoryId),
+          categoryId: form.categoryId, // chuỗi như API category_list trả về (vd "CAT-002") — không ép số
           productName: form.name.trim(),
           productBranch: form.brand.trim() || undefined,
           productCondition: form.condition.trim(),

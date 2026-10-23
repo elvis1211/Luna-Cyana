@@ -9,6 +9,9 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
     /** Các dòng tồn kho của một seller cho một sản phẩm (có thể nhiều dòng nếu nhiều kho/SKU). */
     List<Inventory> findByUserUserIdAndProductProductId(Long userId, Long productId);
 
+    /** Seller này có dòng tồn kho cho sản phẩm không (= là chủ sản phẩm). */
+    boolean existsByUserUserIdAndProductProductId(Long userId, Long productId);
+
     /** Còn dòng tồn kho nào (của bất kỳ ai) trỏ tới sản phẩm này không. */
     boolean existsByProductProductId(Long productId);
 }

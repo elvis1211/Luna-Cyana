@@ -118,7 +118,7 @@ export async function createProduct(body: CreateProductRequest): Promise<CreateP
   if (!body.productName?.trim() || !(body.price > 0) || body.totalQuantity < 0) {
     throw new ApiError(400, 'Invalid product data')
   }
-  const category = MOCK_CATEGORIES.find((c) => Number(c.categoryId) === body.categoryId)
+  const category = MOCK_CATEGORIES.find((c) => c.categoryId === body.categoryId || `CAT-${String(c.categoryId).padStart(3, '0')}` === body.categoryId)
   if (!category) throw new ApiError(404, 'Category not found')
   if (category.status !== 'ACTIVE') throw new ApiError(409, 'Category is inactive')
 

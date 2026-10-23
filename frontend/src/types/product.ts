@@ -67,7 +67,8 @@ export interface DeleteProductResponse {
 
 /** Body của POST /product/create_product (khớp CreateProductRequest.java của backend) */
 export interface CreateProductRequest {
-  categoryId: number
+  /** Id danh mục đúng như GET /category/category_list trả về (vd "CAT-002" hoặc "2") */
+  categoryId: string
   productName: string
   /** Backend giới hạn 50 ký tự (cột product_condition VARCHAR(50)) */
   productCondition?: string
@@ -85,7 +86,7 @@ export interface CreateProductRequest {
 /** Body 201 của POST /product/create_product */
 export interface CreateProductResponse {
   productId: string
-  categoryId: number
+  categoryId: string
   productName: string
   description: string | null
   price: number

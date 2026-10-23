@@ -6,7 +6,7 @@ import java.time.OffsetDateTime;
 /** Body 201 của POST /product/create_product. */
 public record CreateProductResponse(
         String productId,
-        Long categoryId,
+        String categoryId,
         String productName,
         String description,
         BigDecimal price,

@@ -72,6 +72,7 @@ public class SecurityConfig {
                         // Inventory của seller: chỉ role SELLER
                         .requestMatchers(HttpMethod.GET, "/api/v1/product/my_products").hasRole("SELLER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/product/create_product").hasRole("SELLER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/product/*/images").hasRole("SELLER")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/product/*").hasRole("SELLER")
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
