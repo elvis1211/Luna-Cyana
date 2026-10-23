@@ -20,6 +20,7 @@ export interface Cart {
   currency: string
   total_items: number
   selected_count: number
+  selectable_count?: number
   items: CartItem[]
   pagination: { page: number; size: number; total_items: number; total_pages: number }
   voucher: { code: string; discount_amount: number } | null
