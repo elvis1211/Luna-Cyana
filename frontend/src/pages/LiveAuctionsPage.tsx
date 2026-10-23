@@ -33,17 +33,21 @@ type View = 'grid' | 'list'
 const chipCls =
   'flex items-center gap-1.5 rounded-full border border-white/5 bg-(--nx-surface-high)/70 py-1 pl-3 pr-2 text-[10px] font-medium uppercase tracking-[0.12em] text-(--nx-text)'
 
+// Giá trị mặc định — không tính là bộ lọc người dùng chọn
+const DEFAULT_TAB: AuctionTab = 'LIVE_NOW'
+const DEFAULT_PRICE: PriceRangeKey = 'ANY'
+
 export function LiveAuctionsPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const now = useNow()
 
   // ── Bộ lọc ──
-  const [tab, setTab] = useState<AuctionTab | null>('LIVE_NOW')
+  const [tab, setTab] = useState<AuctionTab | null>(DEFAULT_TAB)
   const [search, setSearch] = useState('')
   const [keyword, setKeyword] = useState('')
   const [categoryId, setCategoryId] = useState('')
-  const [priceKey, setPriceKey] = useState<PriceRangeKey>('50K_PLUS')
+  const [priceKey, setPriceKey] = useState<PriceRangeKey>(DEFAULT_PRICE)
   const [custom, setCustom] = useState<{ min?: number; max?: number }>({})
   const [condition, setCondition] = useState<LotCondition | ''>('')
   const [sort, setSort] = useState<AuctionSort>('ENDING_SOONEST')
@@ -145,11 +149,11 @@ export function LiveAuctionsPage() {
   }
 
   const resetAll = () => {
-    setTab(null)
+    setTab(DEFAULT_TAB)
     setSearch('')
     setKeyword('')
     setCategoryId('')
-    setPriceKey('ANY')
+    setPriceKey(DEFAULT_PRICE)
     setCustom({})
     setDraft({ min: '', max: '' })
     setCondition('')
@@ -247,12 +251,14 @@ export function LiveAuctionsPage() {
       ? `${custom.min !== undefined ? shortUsd(custom.min) : '$0'} - ${custom.max !== undefined ? shortUsd(custom.max) : 'Any'}`
       : PRICE_RANGES.find((r) => r.key === priceKey)?.label.replace(' – ', ' - ')
   const chips: { key: string; label: string; onRemove: () => void }[] = [
-    ...(tab ? [{ key: 'tab', label: `Status: ${TABS.find((t) => t.key === tab)?.label}`, onRemove: () => resetPage(setTab)(null) }] : []),
+    ...(tab && tab !== DEFAULT_TAB
+      ? [{ key: 'tab', label: `Status: ${TABS.find((t) => t.key === tab)?.label}`, onRemove: () => resetPage(setTab)(DEFAULT_TAB) }]
+      : []),
     ...(keyword ? [{ key: 'kw', label: `Search: “${keyword}”`, onRemove: () => setSearch('') }] : []),
     ...(categoryId
       ? [{ key: 'cat', label: `Category: ${categories.find((c) => c.categoryId === categoryId)?.categoryName ?? categoryId}`, onRemove: () => resetPage(setCategoryId)('') }]
       : []),
-    ...(priceKey !== 'ANY' ? [{ key: 'price', label: `Price: ${priceLabel}`, onRemove: () => resetPage(setPriceKey)('ANY') }] : []),
+    ...(priceKey !== DEFAULT_PRICE ? [{ key: 'price', label: `Price: ${priceLabel}`, onRemove: () => resetPage(setPriceKey)(DEFAULT_PRICE) }] : []),
     ...(condition
       ? [{ key: 'cond', label: `Condition: ${CONDITIONS.find((c) => c.key === condition)?.label}`, onRemove: () => resetPage(setCondition)('') }]
       : []),
@@ -281,12 +287,6 @@ export function LiveAuctionsPage() {
               Bid on rare masterworks, grand complications, and museum-grade artifacts from verified private estates
               and institutional consignors.
             </p>
-          </div>
-          <div className="flex w-fit items-center gap-2 rounded-full border border-white/5 bg-(--nx-surface)/80 px-4 py-2 text-xs text-(--nx-text-muted)">
-            <span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400/60" />
-            Consignor Escrow: Guaranteed
-            <span className="text-(--nx-text-faint)">|</span>
-            <span className="font-medium text-(--nx-primary)">USD ($)</span>
           </div>
         </section>
 
@@ -431,23 +431,24 @@ export function LiveAuctionsPage() {
 
         {/* ── Bộ lọc đang áp dụng ── */}
         <section className="relative flex flex-wrap items-center justify-between gap-3 px-1">
+          {chips.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs uppercase tracking-[0.12em] text-(--nx-text-subtle)">Active filters:</span>
-            {chips.length === 0 && <span className="text-xs text-(--nx-text-faint)">None</span>}
             {chips.map((c) => (
               <span key={c.key} className={chipCls}>
                 {c.label}
-                <button onClick={c.onRemove} aria-label={`Remove ${c.label}`} className="grid size-4 place-items-center rounded-full text-(--nx-text-subtle) transition hover:text-(--nx-primary)">
-                  <Icon name="close" className="text-sm" />
+                <button onClick={c.onRemove} aria-label={`Remove ${c.label}`} className="grid size-4 shrink-0 place-items-center rounded-full text-(--nx-text-subtle) transition hover:text-(--nx-primary)">
+                  <Icon name="close" className="text-[14px]! leading-none!" />
                 </button>
               </span>
             ))}
-            {chips.length > 0 && (
-              <button onClick={resetAll} className="text-xs text-(--nx-primary) transition hover:text-(--nx-secondary) hover:underline">
-                Reset all
-              </button>
-            )}
+            <button onClick={resetAll} className="text-xs text-(--nx-primary) transition hover:text-(--nx-secondary) hover:underline">
+              Reset all
+            </button>
           </div>
+          ) : (
+            <span />
+          )}
           <span className="text-xs text-(--nx-text-subtle)">
             Displaying <b className="text-(--nx-text)">{simulateEmpty ? 0 : items.length}</b> of{' '}
             <b className="text-(--nx-text)">{simulateEmpty ? 0 : total}</b> curated lots
