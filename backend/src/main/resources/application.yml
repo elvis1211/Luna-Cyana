@@ -44,7 +44,7 @@ app:
   # Bỏ ảnh vào image-dir, rồi mở trình duyệt: {public-base-url}{image-url-path}/<tên-file>
   # Vd: http://localhost:5000/images/abc.jpg
   storage:
-    image-dir: ${IMAGE_DIR:E:/test/OJT/images}              # <-- ĐỔI thành thư mục chứa ảnh, vd: D:/nexus-images
+    image-dir: ${IMAGE_DIR:./uploads/images}                # Mặc định lưu tương đối với thư mục chạy backend
     image-url-path: /images                               # tiền tố URL để đọc ảnh
     public-base-url: ${IMAGE_BASE_URL:http://localhost:5000}  # domain/cổng backend (đổi khi deploy)
 
