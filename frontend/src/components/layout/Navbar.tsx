@@ -15,7 +15,7 @@ const BUYER_LINKS: NavItem[] = [
 ]
 
 const SELLER_LINKS: NavItem[] = [
-  { label: 'Home', to: '/seller/dashboard' },
+  { label: 'Dashboard', to: '/seller/dashboard' },
   { label: 'Inventory', to: '/seller/inventory' },
   { label: 'Auctions', to: '/seller/auctions' },
   { label: 'History', to: '#settlements' },
@@ -121,7 +121,7 @@ function BalanceChip() {
   )
 }
 
-function Avatar({ name, isSeller }: { name: string; isSeller: boolean }) {
+function Avatar({ name }: { name: string }) {
   return (
     <div className="relative shrink-0">
       <img
@@ -129,11 +129,6 @@ function Avatar({ name, isSeller }: { name: string; isSeller: boolean }) {
         alt={name}
         className="size-9 rounded-full object-cover ring-1 ring-white/10"
       />
-      {isSeller && (
-        <span className="absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-amber-300 text-yellow-900 ring-2 ring-neutral-900">
-          <Icon name="storefront" className="text-[10px]" />
-        </span>
-      )}
     </div>
   )
 }
@@ -171,7 +166,7 @@ function UserMenu({ isSeller }: { isSeller: boolean }) {
         className={`flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 transition hover:bg-white/5 lg:pr-3 ${open ? 'bg-white/5' : ''
           }`}
       >
-        <Avatar name={user.user_name} isSeller={isSeller} />
+        <Avatar name={user.user_name} />
         <div className="hidden flex-col text-left leading-tight lg:flex">
           <span className="max-w-32 truncate text-[13px] font-semibold text-stone-100">
             {user.user_name}
@@ -192,7 +187,7 @@ function UserMenu({ isSeller }: { isSeller: boolean }) {
           className="absolute right-0 top-full z-30 mt-3 w-64 overflow-hidden rounded-xl border border-white/10 bg-neutral-900 shadow-2xl shadow-black/60"
         >
           <div className="flex items-center gap-3 border-b border-white/5 px-4 py-4">
-            <Avatar name={user.user_name} isSeller={isSeller} />
+            <Avatar name={user.user_name} />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-stone-100">{user.user_name}</p>
               <p className="truncate text-xs text-stone-400">{user.user_mail}</p>
@@ -217,7 +212,7 @@ function UserMenu({ isSeller }: { isSeller: boolean }) {
                 className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-stone-300 transition hover:bg-white/5 hover:text-amber-300"
               >
                 <Icon name="dashboard" className="text-lg" />
-                Seller dashboard
+                Dashboard
               </Link>
             )}
             <button
@@ -261,18 +256,20 @@ function Shell({
   actions,
   guestActions,
   loggedIn,
+  sellerHeader = false,
 }: {
   links: NavItem[]
   actions: React.ReactNode
   guestActions: React.ReactNode
   loggedIn: boolean
+  sellerHeader?: boolean
 }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const close = () => setMobileOpen(false)
 
   return (
     <header className="sticky top-0 z-20 w-full border-b border-white/5 bg-neutral-900/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-20 max-w-[1280px] items-center gap-4 px-4 sm:px-8 lg:px-16">
+      <div className="relative mx-auto flex h-20 max-w-[1280px] items-center gap-4 px-4 sm:px-8 lg:px-16">
         {/* Mobile toggle */}
         <button
           onClick={() => setMobileOpen((v) => !v)}
@@ -283,10 +280,10 @@ function Shell({
           <Icon name={mobileOpen ? 'close' : 'menu'} className="text-2xl" />
         </button>
 
-        <Logo />
+        <Logo subtitleClassName={sellerHeader ? 'text-amber-300' : 'text-stone-300'} />
 
         {/* Desktop nav */}
-        <nav className="ml-6 hidden h-full items-stretch md:flex">
+        <nav className={`hidden h-full items-stretch md:flex ${sellerHeader ? 'absolute left-1/2 -translate-x-1/2' : 'ml-6 min-w-0 flex-1 justify-center'}`}>
           {links.map((l) => (
             <DesktopLink key={l.label} {...l} />
           ))}
@@ -340,6 +337,7 @@ function SellerNavbar() {
   return (
     <Shell
       links={SELLER_LINKS}
+      sellerHeader
       loggedIn={!!user}
       guestActions={<GuestActions />}
       actions={
