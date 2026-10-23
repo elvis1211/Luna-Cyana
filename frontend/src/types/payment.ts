@@ -2,7 +2,13 @@ import type { CartItem } from './cart'
 
 export interface DeliveryAddress { name: string; phone: string; street: string; city: string }
 export type PaymentMethod = 'card' | 'paypal' | 'wallet' | 'vnpay'
-export type DemoOutcome = 'success' | 'failed' | 'pending'
+export interface ShippingOption { id: string; name: string; days: string; fee: number }
+export interface PaymentOptions {
+  walletBalance: number
+  shippingOptions: ShippingOption[]
+  methods: { id: PaymentMethod; enabled: boolean; description: string }[]
+  address: DeliveryAddress | null
+}
 export interface CheckoutSession {
   id: string
   items: CartItem[]
@@ -10,18 +16,18 @@ export interface CheckoutSession {
   discount: number
   voucher: string | null
   tax: number
+  depositCredit: number
   createdAt: string
   expiresAt: string
   status: 'ready' | 'pending' | 'paid' | 'failed'
   orderId?: string
   delivery?: { address: DeliveryAddress; shippingId: string }
-  receipt?: { total: number; shipping: number; method: PaymentMethod; paidAt?: string }
+  receipt?: { total: number; shipping: number; method: PaymentMethod; paidAt?: string; paymentId: string; depositApplied: number }
 }
 export interface PaymentInput {
   address: DeliveryAddress
   shippingId: string
   method: PaymentMethod
   expectedTotal: number
-  outcome: DemoOutcome
   accepted: boolean
 }

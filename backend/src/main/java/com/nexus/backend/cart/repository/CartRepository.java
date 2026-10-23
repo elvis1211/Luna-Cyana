@@ -24,6 +24,30 @@ public class CartRepository {
             """, Boolean.class, userId));
     }
 
+    public List<Long> expiredCartOwners(OffsetDateTime expiredBefore) {
+        return jdbc.queryForList("""
+            select distinct c.user_id from commerce.cart c
+            join trading.cart_product cp on cp.cart_id=c.cart_id
+            join auction.auction a on a.auction_id=cp.auction_id
+            where a.status='ENDED' and a.end_time<=? order by c.user_id
+            """, Long.class, expiredBefore);
+    }
+
+    // Use the item's original auction, never a newer auction for the same product.
+    public void expireItems(long userId, OffsetDateTime expiredBefore, OffsetDateTime removeBefore) {
+        jdbc.update("""
+            update trading.cart_product cp set is_selected=false
+            from commerce.cart c, auction.auction a
+            where cp.cart_id=c.cart_id and c.user_id=? and cp.auction_id=a.auction_id
+              and a.status='ENDED' and a.end_time<=? and cp.is_selected=true
+            """, userId, expiredBefore);
+        jdbc.update("""
+            delete from trading.cart_product cp using commerce.cart c, auction.auction a
+            where cp.cart_id=c.cart_id and c.user_id=? and cp.auction_id=a.auction_id
+              and a.status='ENDED' and a.end_time<=?
+            """, userId, removeBefore);
+    }
+
     public long getOrCreate(long userId) {
         List<Long> ids = jdbc.queryForList("select cart_id from commerce.cart where user_id=? order by cart_id", Long.class, userId);
         if (!ids.isEmpty()) return ids.getFirst();

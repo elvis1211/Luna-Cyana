@@ -11,7 +11,7 @@ export function CartItemRow({ item, busy, onSelect }: {
   const money = (n: number) => `${n.toLocaleString('en-US')} ₫`
   return <article className={cartClass(`cart-item ${unavailable ? 'cart-item-unavailable' : ''}`)}>
     <div className={cartClass('cart-item-main')}>
-      <input aria-label={`Select ${item.product_name}`} type="checkbox" checked={item.is_selected} disabled={busy} onChange={onSelect} />
+      <input aria-label={`Select ${item.product_name}`} type="checkbox" checked={!unavailable && item.is_selected} disabled={busy || !!unavailable} onChange={onSelect} />
       <img className={cartClass('cart-product-image')} src={item.image_url} alt={item.product_name} />
       <div className={cartClass('cart-item-info')}>
         <h2>{item.product_name}</h2>
@@ -26,7 +26,7 @@ export function CartItemRow({ item, busy, onSelect }: {
         </div>
         <div className={cartClass('cart-item-controls')}><span className={cartClass('cart-lot')}>{unavailable ? 'DEPLETED / EXPIRED' : `LOT ${item.lot_number}`}</span>
         </div>
-        {unavailable && <p className="mt-2 text-xs text-amber-200">This lot is expired or unavailable. Selecting it does not add to the payable total.</p>}
+        {unavailable && <p className="mt-2 text-xs text-amber-200">{item.item_status === 'EXPIRED' || time?.done ? 'This lot has expired and cannot be selected. It will be removed from your cart 24 hours after its payment deadline.' : 'This lot is unavailable and cannot be selected.'}</p>}
       </div>
       <div className={cartClass('cart-line-total')}><strong>{money(item.line_total)}</strong><span className={cartClass('cart-mono cart-muted')}>SUBTOTAL</span></div>
     </div>

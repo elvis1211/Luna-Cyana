@@ -33,14 +33,14 @@ export function CartPage() {
   const initialization = useRef<Promise<void> | null>(null)
   const load = useCallback(async () => {
     const [next, offers] = await Promise.all([cartService.list(page), cartService.vouchers()])
-    setCart(next); setVouchers(offers.data); setPageInput(String(next.pagination.page))
+    setCart(next); setVouchers(offers.data); setPageInput(String(next.pagination.page)); setPage(next.pagination.page)
     window.dispatchEvent(new CustomEvent('nexus:cart-changed', { detail: next.total_items }))
   }, [page])
   useEffect(() => {
     let active = true
     initialization.current ??= initializeCartVisit()
     initialization.current.then(() => Promise.all([cartService.list(page), cartService.vouchers()])).then(([next, offers]) => {
-      if (active) { setCart(next); setVouchers(offers.data); setPageInput(String(next.pagination.page)) }
+      if (active) { setCart(next); setVouchers(offers.data); setPageInput(String(next.pagination.page)); setPage(next.pagination.page) }
     }).catch(e => { if (active) setError(getErrorMessage(e)) })
     return () => { active = false }
   }, [page])
@@ -52,6 +52,13 @@ export function CartPage() {
     }, Math.min(2147483647, Math.max(0, Math.min(...deadlines) - Date.now()) + 100))
     return () => clearTimeout(timeout)
   }, [cart, load])
+  useEffect(() => {
+    // Reflect server-side expiry cleanup even while this page stays open.
+    const refresh = () => { if (!lock.current) void load().catch(e => setError(getErrorMessage(e))) }
+    const interval = window.setInterval(refresh, 30000)
+    window.addEventListener('focus', refresh)
+    return () => { window.clearInterval(interval); window.removeEventListener('focus', refresh) }
+  }, [load])
   async function act(action: () => Promise<unknown>, success = '') {
     if (lock.current) return
     lock.current = true; setBusy(true); setError(''); setMessage('')
@@ -66,8 +73,9 @@ export function CartPage() {
     catch (e) { setError(getErrorMessage(e)) }
     finally { lock.current = false; setBusy(false) }
   }
-  const selectable = cart?.items ?? []
-  const allSelected = selectable.length > 0 && selectable.every(i => i.is_selected)
+  const selectable = cart?.items.filter(item => item.item_status === 'AVAILABLE') ?? []
+  const selectableCount = cart?.selectable_count ?? selectable.length
+  const allSelected = selectableCount > 0 && cart?.selected_count === selectableCount
   return <div className={cartClass('cart-shell')}><Navbar /><main className={cartClass('cart-page')}>
     <nav className={cartClass('cart-breadcrumb')} aria-label="Breadcrumb"><Link to="/">HOME</Link><span>/</span><span>CART</span></nav>
     {error && <div role="alert" className={cartClass('cart-error')}>{error}<button disabled={busy} onClick={() => void act(load)}>Thử lại</button></div>}
@@ -78,7 +86,7 @@ export function CartPage() {
       <div className={cartClass('cart-concierge')}><Icon name="support_agent" /><div><h3>Seeking a specific private allocation?</h3><p>Nexus Concierge sources unlisted private collection pieces directly from vetted estates.</p></div><button onClick={() => setMessage('Concierge requests are not connected in this demo.')}>REQUEST ASSISTANCE <Icon name="arrow_forward" /></button></div>
     </> : <>
       <div className={cartClass('cart-title')}><h1>Your Cart</h1><span>{cart.total_items} ITEMS</span></div>
-      <div className={cartClass('cart-layout')}><section aria-label="Cart items"><div className={cartClass('cart-selection')}><label><input type="checkbox" aria-label="Select all items" disabled={busy || !selectable.length} checked={allSelected} onChange={() => void act(() => cartService.select(!allSelected))} /> SELECT ALL ({cart.total_items} ITEMS)</label></div>
+      <div className={cartClass('cart-layout')}><section aria-label="Cart items"><div className={cartClass('cart-selection')}><label><input type="checkbox" aria-label="Select all items" disabled={busy || !selectableCount} checked={allSelected} onChange={() => void act(() => cartService.select(!allSelected))} /> SELECT ALL ({selectableCount} AVAILABLE ITEMS)</label></div>
       {cart.items.map(item => <CartItemRow key={item.cart_product_id} item={item} busy={busy} onSelect={() => void act(() => cartService.select(!item.is_selected, [item.cart_product_id]))} />)}
       <nav className={cartClass('cart-pagination')} aria-label="Cart pagination"><div><button aria-label="Previous page" disabled={busy || cart.pagination.page <= 1} onClick={() => setPage(cart.pagination.page - 1)}>‹</button>{Array.from({ length: cart.pagination.total_pages }, (_, i) => <button key={i} disabled={busy} aria-current={cart.pagination.page === i + 1 ? 'page' : undefined} onClick={() => setPage(i + 1)}>{i + 1}</button>)}<button aria-label="Next page" disabled={busy || cart.pagination.page >= cart.pagination.total_pages} onClick={() => setPage(cart.pagination.page + 1)}>›</button></div><form onSubmit={e => { e.preventDefault(); const n = Number(pageInput); if (Number.isInteger(n) && n > 0 && n <= cart.pagination.total_pages) setPage(n) }}><label htmlFor="cart-page-number">PAGE:</label><input id="cart-page-number" type="number" min="1" max={cart.pagination.total_pages} value={pageInput} onChange={e => setPageInput(e.target.value)} /><button disabled={busy}>GO</button></form></nav></section>
       <aside className={cartClass('cart-summary')}><h2>Order Summary</h2><div className={cartClass('cart-reference cart-mono')}><span>CUSTODIAL REFERENCE:</span><strong>{cart.cart_id}</strong></div><div className={cartClass('cart-summary-selected cart-mono')}><span>SELECTED ITEMS:</span><strong>{cart.selected_count} items selected</strong></div>

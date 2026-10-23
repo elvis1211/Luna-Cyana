@@ -28,6 +28,21 @@ public class CartService {
     private void buyer(long userId) {
         if (!repository.lockBuyer(userId)) throw ApiException.unauthorized("User no longer exists");
         if (!repository.isBuyer(userId)) throw new ApiException(HttpStatus.FORBIDDEN, "Only buyers can use a cart");
+        expireItems(userId);
+    }
+
+    private void expireItems(long userId) {
+        OffsetDateTime expiredBefore = OffsetDateTime.now(ZoneOffset.UTC).minusHours(paymentHours);
+        repository.expireItems(userId, expiredBefore, expiredBefore.minusHours(24));
+    }
+
+    public List<Long> expiredCartOwners() {
+        return repository.expiredCartOwners(OffsetDateTime.now(ZoneOffset.UTC).minusHours(paymentHours));
+    }
+
+    public void cleanupExpired(long userId) {
+        // Same lock as checkout/cart mutations; cleanup must not race a payment.
+        if (repository.lockBuyer(userId)) expireItems(userId);
     }
 
     public static long parseId(String prefix, String value) {
@@ -76,7 +91,8 @@ public class CartService {
         row.put("previous_unit_price", null);
         row.put("line_total", item.price().multiply(BigDecimal.valueOf(item.quantity())));
         row.put("item_status", status);
-        row.put("is_selected", item.selected());
+        row.put("is_selected", item.selected() && "AVAILABLE".equals(status));
+        row.put("removes_at", "EXPIRED".equals(status) ? lot.endTime().plusHours(paymentHours + 24).toInstant() : null);
         row.put("deadline", lot == null || !Objects.equals(item.auctionId(), lot.auctionId()) ? null
                 : Map.of("type", "PAYMENT", "expires_at", lot.endTime().plusHours(paymentHours).toInstant()));
         return row;
@@ -90,14 +106,17 @@ public class CartService {
         List<Map<String, Object>> rows = repository.items(userId).stream().map(i -> response(i, userId, now)).toList();
         BigDecimal subtotal = rows.stream().filter(r -> Boolean.TRUE.equals(r.get("is_selected")) && "AVAILABLE".equals(r.get("item_status")))
                 .map(r -> (BigDecimal) r.get("line_total")).reduce(BigDecimal.ZERO, BigDecimal::add);
-        int from = (int) Math.min((long) (page - 1) * size, rows.size());
+        int totalPages = Math.max(1, (rows.size() + size - 1) / size);
+        page = Math.min(page, totalPages);
+        int from = (page - 1) * size;
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("cart_id", PublicId.format("CART", cartId));
         result.put("currency", "VND");
         result.put("total_items", rows.size());
+        result.put("selectable_count", rows.stream().filter(r -> "AVAILABLE".equals(r.get("item_status"))).count());
         result.put("selected_count", rows.stream().filter(r -> Boolean.TRUE.equals(r.get("is_selected"))).count());
         result.put("items", rows.subList(from, Math.min(from + size, rows.size())));
-        result.put("pagination", Map.of("page", page, "size", size, "total_items", rows.size(), "total_pages", Math.max(1, (rows.size() + size - 1) / size)));
+        result.put("pagination", Map.of("page", page, "size", size, "total_items", rows.size(), "total_pages", totalPages));
         result.put("voucher", null);
         result.put("summary", Map.of("subtotal", subtotal, "discount_amount", BigDecimal.ZERO,
                 "tax_amount", BigDecimal.ZERO, "shipping_fee", BigDecimal.ZERO, "total_amount", subtotal));
@@ -118,6 +137,17 @@ public class CartService {
         Set<Long> owned = new HashSet<>();
         items.forEach(i -> owned.add(i.id()));
         if (!owned.containsAll(targets)) throw new ApiException(HttpStatus.NOT_FOUND, "Cart item not found");
+        if (selected) {
+            OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+            Set<Long> available = new HashSet<>();
+            for (Item item : items) {
+                if ("AVAILABLE".equals(response(item, userId, now).get("item_status"))) available.add(item.id());
+                else if (item.selected()) repository.select(userId, item.id(), false);
+            }
+            if (ids != null && !available.containsAll(targets))
+                throw new ApiException(HttpStatus.CONFLICT, "Expired or unavailable lots cannot be selected");
+            targets.retainAll(available);
+        }
         targets.forEach(id -> repository.select(userId, id, selected));
     }
 
@@ -133,5 +163,17 @@ public class CartService {
                     "code", status, "message", "Lot is expired or unavailable"));
         }
         return Map.of("is_valid", issues.isEmpty(), "issues", issues);
+    }
+
+    /** Same availability rules as cart, across every page; caller joins this transaction. */
+    public List<Map<String,Object>> checkoutItems(long userId) {
+        buyer(userId);
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        List<Map<String,Object>> rows = repository.items(userId).stream().filter(Item::selected)
+            .map(i -> response(i, userId, now)).toList();
+        if (rows.isEmpty()) throw new ApiException(HttpStatus.CONFLICT, "Select at least one lot before checkout");
+        if (rows.stream().anyMatch(row -> !"AVAILABLE".equals(row.get("item_status"))))
+            throw new ApiException(HttpStatus.CONFLICT, "Selected lots are expired or unavailable. Review your cart");
+        return rows;
     }
 }
