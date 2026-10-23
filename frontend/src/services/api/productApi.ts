@@ -6,6 +6,8 @@ import type {
   MyProductsParams,
   MyProductsResponse,
   ProductListParams,
+  ProductDetail,
+  ProductImagesResponse,
   ProductListResponse,
   UploadProductImagesResponse,
 } from '../../types/product'
@@ -32,3 +34,11 @@ export const uploadProductImages = (productId: string, files: File[]) => {
   files.forEach((file) => form.append('files', file))
   return request<UploadProductImagesResponse>('POST', `/product/${encodeURIComponent(productId)}/images`, form)
 }
+
+/** GET /product/{productId} — chi tiết một sản phẩm (kèm tên danh mục) */
+export const getProduct = (productId: string) =>
+  request<ProductDetail>('GET', `/product/${encodeURIComponent(productId)}`)
+
+/** GET /product/{productId}/images — ảnh của sản phẩm, sắp theo display_order */
+export const getProductImages = (productId: string) =>
+  request<ProductImagesResponse>('GET', `/product/${encodeURIComponent(productId)}/images`)
