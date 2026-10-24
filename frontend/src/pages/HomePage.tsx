@@ -7,22 +7,26 @@ import { Eyebrow } from '../components/common/Eyebrow'
 import { Alert } from '../components/common/Alert'
 import { Navbar } from '../components/layout/Navbar'
 import { Footer } from '../components/layout/Footer'
-import { FeaturedAuction } from '../components/auction/FeaturedAuction'
+import { FeaturedAuction, type FeaturedItem } from '../components/auction/FeaturedAuction'
 import { SessionCard } from '../components/auction/SessionCard'
 import { auctionService } from '../services/auctionService'
 import { liveAuctionService } from '../services/liveAuctionService'
 import { getErrorMessage } from '../services/apiError'
 import { formatAddedDate, formatVnd } from '../utils/format'
-import type { AuctionDetail, RecentResultItem } from '../types/auction'
+import type { RecentResultItem } from '../types/auction'
 import type { LiveAuctionItem } from '../types/liveAuction'
 
 interface HomeData {
-  featured: { auction: AuctionDetail; lot: LiveAuctionItem } | null
+  /** Các lot đang ACTIVE có giá bid cao nhất (carousel), giảm dần theo giá */
+  featured: FeaturedItem[]
   sessions: LiveAuctionItem[]
 }
 
 /** Số thẻ tối đa ở khối Curated Auction Sessions */
 const MAX_SESSIONS = 6
+
+/** Số sản phẩm ở carousel Featured (giá bid cao nhất) */
+const FEATURED_COUNT = 5
 
 /** Số lot ở khối Recently Realized Sales */
 const RECENT_RESULTS_LIMIT = 4
@@ -54,14 +58,25 @@ export function HomePage() {
     async function load() {
       try {
         // auction_list đã kèm tên/ảnh sản phẩm; chỉ giữ phiên đang chạy hoặc sắp mở (sort mặc định: ACTIVE trước)
-        const res = await liveAuctionService.list({ page: 1, page_size: 12 })
+        // Song song: top 5 lot đang live có giá cao nhất cho carousel Featured
+        const [res, top] = await Promise.all([
+          liveAuctionService.list({ page: 1, page_size: 12 }),
+          liveAuctionService.list({ tab: 'LIVE_NOW', sort: 'PRICE_DESC', page: 1, page_size: FEATURED_COUNT }),
+        ])
         const lots = res.items.filter((a) => a.status === 'ACTIVE' || a.status === 'SCHEDULED')
-        const first = lots.find((a) => a.status === 'ACTIVE') ?? lots[0]
-        let featured: HomeData['featured'] = null
-        if (first) {
-          featured = { auction: await auctionService.detail(first.auction_id), lot: first }
-        }
-        const sessions = lots.filter((a) => a.auction_id !== first?.auction_id).slice(0, MAX_SESSIONS)
+        let picks = top.items.filter((a) => a.status === 'ACTIVE').slice(0, FEATURED_COUNT)
+        // Không có lot nào đang live -> quay về hành vi cũ: lot đầu tiên (sắp mở)
+        if (picks.length === 0 && lots[0]) picks = [lots[0]]
+
+        const details = await Promise.allSettled(picks.map((p) => auctionService.detail(p.auction_id)))
+        const featured: FeaturedItem[] = []
+        details.forEach((d, i) => {
+          if (d.status === 'fulfilled') featured.push({ auction: d.value, lot: picks[i] })
+        })
+        if (picks.length > 0 && featured.length === 0) throw (details[0] as PromiseRejectedResult).reason
+
+        const featuredIds = new Set(featured.map((f) => f.lot.auction_id))
+        const sessions = lots.filter((a) => !featuredIds.has(a.auction_id)).slice(0, MAX_SESSIONS)
         if (alive) setData({ featured, sessions })
       } catch (err) {
         if (alive) setError(getErrorMessage(err))
@@ -134,9 +149,7 @@ export function HomePage() {
             <Alert>Live sessions are unavailable right now. {error}</Alert>
           </div>
         )}
-        {data?.featured && (
-          <FeaturedAuction data={data.featured} onJoin={() => goAuction(data.featured!.auction.auction_id)} />
-        )}
+        {data && data.featured.length > 0 && <FeaturedAuction items={data.featured} onJoin={goAuction} />}
 
         {data && (
           <section id="sessions" className="relative mx-auto flex w-full max-w-7xl flex-col gap-10 px-6 py-6 lg:px-16">
