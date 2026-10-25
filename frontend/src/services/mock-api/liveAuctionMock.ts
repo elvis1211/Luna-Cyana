@@ -223,6 +223,17 @@ export async function list(params: LiveAuctionListParams = {}): Promise<LiveAuct
   }
 }
 
+/** Trending Lots (mock): lot ACTIVE nhiều bid nhất — xấp xỉ Trending Score của BE */
+export async function trendingLots(limit = 6): Promise<LiveAuctionListResponse> {
+  await mockDelay()
+  if (limit < 1 || limit > 12) throw new ApiError(400, 'Invalid limit')
+  const items = LOTS.filter((a) => a.status === 'ACTIVE')
+    .sort((a, b) => b.bid_count - a.bid_count)
+    .slice(0, limit)
+    .map((a) => ({ ...a, is_watchlisted: WATCHLIST.has(a.auction_id) }))
+  return { items, page: 1, page_size: limit, total: items.length }
+}
+
 export async function tabCounts(filters: LiveAuctionFilters = {}): Promise<AuctionTabCounts> {
   await mockDelay()
   const now = Date.now()

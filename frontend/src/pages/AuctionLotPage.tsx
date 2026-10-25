@@ -62,6 +62,11 @@ function AuctionLot({ auctionId }: { auctionId: string }) {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
+  // Ghi 1 lượt xem cho Trending Lots (BE tự bỏ qua nếu cùng user mở lại trong 30 phút); lỗi thì bỏ qua
+  useEffect(() => {
+    void auctionService.recordView(auctionId).catch(() => undefined)
+  }, [auctionId])
+
   const [auction, setAuction] = useState<AuctionDetail | null>(null)
   const [product, setProduct] = useState<ProductDetail | null>(null)
   const [live, setLive] = useState<LotLiveData>(EMPTY_LIVE)

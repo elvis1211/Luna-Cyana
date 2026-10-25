@@ -48,6 +48,9 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
     private static final int MAX_KEYWORD_LENGTH = 100;
     private static final int MAX_KEYWORD_TERMS = 8;
     private static final int MAX_RECENT_RESULTS = 12;
+    private static final int MAX_TRENDING_LOTS = 12;
+    /** Cùng user mở lại lot trong khoảng này chỉ tính 1 lượt xem (chống F5 / refresh làm tăng view). */
+    private static final int VIEW_DEDUP_MINUTES = 30;
 
     private static final String AUCTION_SCHEDULED = "SCHEDULED";
     private static final String AUCTION_ENDED = "ENDED";
@@ -176,6 +179,32 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
                 auctionRepository.sumRealizedHammer(),
                 auctionRepository.countRealized(),
                 auctionRepository.countDistinctBidders());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AuctionListResponse trendingLots(int limit) {
+        if (limit < 1 || limit > MAX_TRENDING_LOTS) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid limit");
+        }
+        List<AuctionListItemResponse> items = toItems(auctionRepository.searchTrending(limit)); // giữ nguyên thứ tự điểm giảm dần
+        return new AuctionListResponse(items, 1, limit, items.size());
+    }
+
+    @Override
+    @Transactional
+    public void recordView(Long userId, String auctionId) {
+        Long id = PublicId.parse(PublicId.AUCTION, auctionId);
+        if (id == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid auctionId");
+        }
+        boolean visible = auctionRepository.findById(id)
+                .filter(a -> !"DRAFT".equals(a.getStatus())) // bản nháp của seller không hiển thị cho người mua
+                .isPresent();
+        if (!visible) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Auction not found");
+        }
+        auctionRepository.recordViewIfNew(userId, id, VIEW_DEDUP_MINUTES);
     }
 
     // ───────────────────────── nội bộ ─────────────────────────

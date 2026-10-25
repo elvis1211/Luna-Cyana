@@ -35,4 +35,10 @@ public interface AuctionQueryService {
 
     /** Trang chủ Buyer: tổng giá búa, số lot đã bán, số người đã từng đặt bid hợp lệ. */
     HomeStatsResponse homeStats();
+
+    /** Trang chủ Buyer (Trending Lots): {@code limit} lot ACTIVE có Trending Score cao nhất. limit 1–12, ngoài khoảng -> 400. */
+    AuctionListResponse trendingLots(int limit);
+
+    /** Ghi nhận người dùng vừa mở trang lot (tín hiệu View Count). auctionId dạng "AUC-007" hoặc "7"; không có / đang DRAFT -> 404. */
+    void recordView(Long userId, String auctionId);
 }

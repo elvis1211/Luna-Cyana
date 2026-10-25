@@ -12,6 +12,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -53,6 +54,31 @@ public interface AuctionRepository extends JpaRepository<Auction, Long>, Auction
     /** Trang chủ Buyer: số người đã đặt ít nhất 1 bid hợp lệ. */
     @Query("select count(distinct b.user.userId) from Bid b where b.status = 'VALID'")
     long countDistinctBidders();
+
+    // ----------------------------------------------------------------- Trending signals (V7)
+
+    /** Ghi 1 lượt xem lot, bỏ qua nếu cùng user đã xem lot này trong {@code minutes} phút qua. Trả về 1 nếu có ghi, 0 nếu bỏ qua. */
+    @Modifying
+    @Query(value = """
+            insert into auction.auction_view (auction_id, user_id)
+            select cast(:auctionId as bigint), cast(:userId as bigint)
+            where not exists (
+                select 1 from auction.auction_view v
+                where v.auction_id = :auctionId and v.user_id = :userId
+                  and v.viewed_at > now() - (cast(:minutes as integer) * interval '1 minute'))
+            """, nativeQuery = true)
+    int recordViewIfNew(@Param("userId") Long userId, @Param("auctionId") Long auctionId, @Param("minutes") int minutes);
+
+    /** Thêm auction vào watchlist; trả về 1 nếu thêm mới, 0 nếu đã có sẵn. */
+    @Modifying
+    @Query(value = "insert into trading.watchlist (user_id, auction_id) values (:userId, :auctionId) on conflict do nothing",
+            nativeQuery = true)
+    int addToWatchlist(@Param("userId") Long userId, @Param("auctionId") Long auctionId);
+
+    /** Bỏ auction khỏi watchlist; trả về 1 nếu đã xoá, 0 nếu không có trong watchlist. */
+    @Modifying
+    @Query(value = "delete from trading.watchlist where user_id = :userId and auction_id = :auctionId", nativeQuery = true)
+    int removeFromWatchlist(@Param("userId") Long userId, @Param("auctionId") Long auctionId);
 
     // ----------------------------------------------------------------- Seller Auction
 

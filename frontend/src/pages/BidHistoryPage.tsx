@@ -284,7 +284,7 @@ export function BidHistoryPage() {
             <div className="flex flex-col items-center gap-3 rounded-xl border border-zinc-800/60 bg-stone-950 px-6 py-16 text-center">
               <p className="text-sm text-stone-300">{status || keyword ? 'No bids match your filters.' : <>You haven&apos;t placed any bids yet.</>}</p>
               <Link
-                to="/buyer/home#sessions"
+                to="/buyer/home#trending"
                 className="text-xs font-semibold uppercase tracking-wide text-amber-300 underline"
               >
                 Browse live auctions

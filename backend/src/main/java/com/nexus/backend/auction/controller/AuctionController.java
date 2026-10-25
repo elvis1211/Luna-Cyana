@@ -9,11 +9,16 @@ import com.nexus.backend.auction.dto.response.RecentResultsResponse;
 import com.nexus.backend.auction.service.AuctionQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import com.nexus.backend.common.security.AuthenticatedUser;
 import java.math.BigDecimal;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Endpoint: /api/v1/auction — phần phục vụ người mua (trang Live Auctions). */
@@ -72,6 +77,24 @@ public class AuctionController {
     @GetMapping("/recent_results")
     public RecentResultsResponse recentResults(@RequestParam(name = "limit", defaultValue = "4") int limit) {
         return auctionQueryService.recentResults(limit);
+    }
+
+    @Operation(summary = "Trang chủ Buyer: các lot đang LIVE đang thịnh hành (Trending Lots), không cần đăng nhập",
+            description = "Trending Score = 40% Bid Activity + 30% View Count + 20% Watchlist Adds + 10% Recent Growth "
+                    + "(tính trên 7 ngày gần nhất). limit 1–12 (mặc định 6); ngoài khoảng -> 400. "
+                    + "Body cùng dạng /auction_list, items đã sắp theo điểm giảm dần.")
+    @GetMapping("/trending_lots")
+    public AuctionListResponse trendingLots(@RequestParam(name = "limit", defaultValue = "6") int limit) {
+        return auctionQueryService.trendingLots(limit);
+    }
+
+    @Operation(summary = "Ghi nhận lượt xem lot (tín hiệu View Count cho Trending Lots)",
+            description = "FE gọi 1 lần khi mở trang lot. Cùng user mở lại trong 30 phút chỉ tính 1 lượt. "
+                    + "Auction không tồn tại hoặc đang DRAFT -> 404.")
+    @PostMapping("/{auctionId}/view")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void recordView(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String auctionId) {
+        auctionQueryService.recordView(user.userId(), auctionId);
     }
 
     @Operation(summary = "Chi tiết một auction cho người mua (trang chủ Featured Auction, trang lot)",

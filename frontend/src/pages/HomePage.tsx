@@ -8,7 +8,7 @@ import { Alert } from '../components/common/Alert'
 import { Navbar } from '../components/layout/Navbar'
 import { Footer } from '../components/layout/Footer'
 import { FeaturedAuction, type FeaturedItem } from '../components/auction/FeaturedAuction'
-import { SessionCard } from '../components/auction/SessionCard'
+import { TrendingLotCard } from '../components/auction/TrendingLotCard'
 import { auctionService } from '../services/auctionService'
 import { liveAuctionService } from '../services/liveAuctionService'
 import { getErrorMessage } from '../services/apiError'
@@ -19,11 +19,10 @@ import type { LiveAuctionItem } from '../types/liveAuction'
 interface HomeData {
   /** Các lot đang ACTIVE có giá bid cao nhất (carousel), giảm dần theo giá */
   featured: FeaturedItem[]
-  sessions: LiveAuctionItem[]
 }
 
-/** Số thẻ tối đa ở khối Curated Auction Sessions */
-const MAX_SESSIONS = 6
+/** Số lot ở khối Trending Lots (xếp theo Trending Score ở BE) */
+const TRENDING_COUNT = 6
 
 /** Số sản phẩm ở carousel Featured (giá bid cao nhất) */
 const FEATURED_COUNT = 5
@@ -31,15 +30,25 @@ const FEATURED_COUNT = 5
 /** Số lot ở khối Recently Realized Sales */
 const RECENT_RESULTS_LIMIT = 4
 
-type SessionFilter = 'ALL' | 'LIVE' | 'UPCOMING'
-
 export function HomePage() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [data, setData] = useState<HomeData | null>(null)
   const [error, setError] = useState('')
-  const [filter, setFilter] = useState<SessionFilter>('ALL')
   const [results, setResults] = useState<RecentResultItem[] | null>(null)
+  const [trending, setTrending] = useState<LiveAuctionItem[] | null>(null)
+
+  // Khối Trending Lots tải riêng: lỗi chỉ làm khối này trống, không chặn Featured / Recent Results
+  useEffect(() => {
+    let alive = true
+    liveAuctionService
+      .trendingLots(TRENDING_COUNT)
+      .then((r) => alive && setTrending(r.items))
+      .catch(() => alive && setTrending([]))
+    return () => {
+      alive = false
+    }
+  }, [])
 
   // Khối Recently Realized Sales tải riêng: lỗi chỉ làm khối này trống, không chặn Featured/Sessions
   useEffect(() => {
@@ -57,8 +66,8 @@ export function HomePage() {
     let alive = true
     async function load() {
       try {
-        // auction_list đã kèm tên/ảnh sản phẩm; chỉ giữ phiên đang chạy hoặc sắp mở (sort mặc định: ACTIVE trước)
-        // Song song: top 5 lot đang live có giá cao nhất cho carousel Featured
+        // Song song: danh sách mặc định (chỉ dùng làm phương án dự phòng cho Featured)
+        // và top 5 lot đang live có giá cao nhất cho carousel Featured
         const [res, top] = await Promise.all([
           liveAuctionService.list({ page: 1, page_size: 12 }),
           liveAuctionService.list({ tab: 'LIVE_NOW', sort: 'PRICE_DESC', page: 1, page_size: FEATURED_COUNT }),
@@ -75,9 +84,7 @@ export function HomePage() {
         })
         if (picks.length > 0 && featured.length === 0) throw (details[0] as PromiseRejectedResult).reason
 
-        const featuredIds = new Set(featured.map((f) => f.lot.auction_id))
-        const sessions = lots.filter((a) => !featuredIds.has(a.auction_id)).slice(0, MAX_SESSIONS)
-        if (alive) setData({ featured, sessions })
+        if (alive) setData({ featured })
       } catch (err) {
         if (alive) setError(getErrorMessage(err))
       }
@@ -88,10 +95,10 @@ export function HomePage() {
     }
   }, [])
 
-  // Cuộn tới anchor (#sessions...) sau khi nội dung đã render
+  // Cuộn tới anchor (#trending...) sau khi nội dung đã render
   useEffect(() => {
-    if (data && window.location.hash) document.querySelector(window.location.hash)?.scrollIntoView()
-  }, [data])
+    if (data && trending && window.location.hash) document.querySelector(window.location.hash)?.scrollIntoView()
+  }, [data, trending])
 
   // Khách -> sang Login (nhớ trang đích). Đã đăng nhập -> vào phòng đấu giá.
   const goAuction = (auctionId: string) => {
@@ -99,21 +106,6 @@ export function HomePage() {
     if (user) navigate(target)
     else navigate('/login', { state: { from: target } })
   }
-
-  const liveCount = data?.sessions.filter((s) => s.status === 'ACTIVE').length ?? 0
-  const upcomingCount = data?.sessions.filter((s) => s.status === 'SCHEDULED').length ?? 0
-  const visible = (data?.sessions ?? []).filter((s) =>
-    filter === 'ALL' ? true : filter === 'LIVE' ? s.status === 'ACTIVE' : s.status === 'SCHEDULED',
-  )
-  const tab = (key: SessionFilter, label: string) => (
-    <button
-      key={key}
-      onClick={() => setFilter(key)}
-      className={`rounded-xs px-4 py-1.5 text-xs font-semibold uppercase tracking-wider transition ${filter === key ? 'bg-amber-400 text-yellow-900' : 'text-stone-300 hover:text-amber-300'}`}
-    >
-      {label}
-    </button>
-  )
 
   return (
     <div className="min-h-screen bg-neutral-900">
@@ -152,24 +144,19 @@ export function HomePage() {
         {data && data.featured.length > 0 && <FeaturedAuction items={data.featured} onJoin={goAuction} />}
 
         {data && (
-          <section id="sessions" className="relative mx-auto flex w-full max-w-7xl flex-col gap-10 px-6 py-6 lg:px-16">
-            <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-              <div className="flex flex-col gap-1">
-                <Eyebrow>SALEROOM CALENDAR</Eyebrow>
-                <h2 className="font-display text-4xl font-normal leading-12 text-stone-200">Curated Auction Sessions</h2>
-              </div>
-              <div className="flex flex-wrap items-center gap-1 rounded-xs bg-stone-900 p-1">
-                {tab('ALL', 'ALL SESSIONS')}
-                {tab('LIVE', `LIVE NOW (${liveCount})`)}
-                {tab('UPCOMING', `UPCOMING (${upcomingCount})`)}
-              </div>
+          <section id="trending" className="relative mx-auto flex w-full max-w-7xl flex-col gap-10 px-6 py-6 lg:px-16">
+            <div className="flex flex-col gap-1">
+              <Eyebrow>WHAT COLLECTORS ARE WATCHING</Eyebrow>
+              <h2 className="font-display text-4xl font-normal leading-12 text-stone-200">Trending Lots</h2>
             </div>
-            {visible.length === 0 ? (
-              <p className="py-10 text-center text-sm text-stone-300">No sessions to show.</p>
+            {trending === null ? (
+              <p className="py-10 text-center text-sm text-stone-300">Loading trending lots…</p>
+            ) : trending.length === 0 ? (
+              <p className="py-10 text-center text-sm text-stone-300">No trending lots right now.</p>
             ) : (
-              <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-3">
-                {visible.map((s, i) => (
-                  <SessionCard key={s.auction_id} item={s} index={i} onEnter={() => goAuction(s.auction_id)} />
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {trending.map((t, i) => (
+                  <TrendingLotCard key={t.auction_id} item={t} rank={i + 1} onEnter={() => goAuction(t.auction_id)} />
                 ))}
               </div>
             )}

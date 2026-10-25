@@ -25,6 +25,82 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
     /** Lot ACTIVE có từ chừng này bid trở lên được tính là "Most Popular". */
     static final long POPULAR_MIN_BIDS = 30;
 
+    /** Cửa sổ thời gian (ngày) để đếm bid / view / watchlist cho Trending Score. */
+    static final int TRENDING_WINDOW_DAYS = 7;
+    /** Trọng số Trending Score — tổng = 1.0. */
+    static final BigDecimal TRENDING_W_BID = new BigDecimal("0.40");
+    static final BigDecimal TRENDING_W_VIEW = new BigDecimal("0.30");
+    static final BigDecimal TRENDING_W_WATCH = new BigDecimal("0.20");
+    static final BigDecimal TRENDING_W_GROWTH = new BigDecimal("0.10");
+
+    /**
+     * Native SQL (PostgreSQL) vì cần CTE + window function mà JPQL không hỗ trợ.
+     * - Bid Activity: số bid VALID trong cửa sổ; Recent Growth: (bid 24h gần nhất - bid 24h liền trước) / bid 24h liền trước, kẹp 0..1.
+     * - View Count: auction.auction_view; Watchlist Adds: trading.watchlist (cùng cửa sổ).
+     * - Mỗi thành phần chia cho giá trị lớn nhất trong các lot ACTIVE để về thang 0..1 (max = 0 -> 0 điểm).
+     * - Hoà điểm: nhiều bid hơn trước, rồi kết thúc sớm hơn, rồi auction_id nhỏ hơn.
+     */
+    private static final String TRENDING_SQL = """
+            with cand as (
+                select a.auction_id, a.start_price, a.end_time
+                from auction.auction a
+                where a.status = 'ACTIVE'
+            ),
+            bid_stats as (
+                select b.auction_id,
+                       count(*)                                                                   as bids_total,
+                       max(b.bid_amount)                                                          as highest_bid,
+                       count(*) filter (where b.bid_time >= now() - (cast(:windowDays as integer) * interval '1 day')) as bids_window,
+                       count(*) filter (where b.bid_time >= now() - interval '24 hours')           as bids_24h,
+                       count(*) filter (where b.bid_time >= now() - interval '48 hours'
+                                          and b.bid_time <  now() - interval '24 hours')           as bids_prev_24h
+                from trading.bid b
+                join cand c on c.auction_id = b.auction_id
+                where b.status = 'VALID'
+                group by b.auction_id
+            ),
+            view_stats as (
+                select v.auction_id, count(*) as views_window
+                from auction.auction_view v
+                join cand c on c.auction_id = v.auction_id
+                where v.viewed_at >= now() - (cast(:windowDays as integer) * interval '1 day')
+                group by v.auction_id
+            ),
+            watch_stats as (
+                select w.auction_id, count(*) as watch_window
+                from trading.watchlist w
+                join cand c on c.auction_id = w.auction_id
+                where w.created_at >= now() - (cast(:windowDays as integer) * interval '1 day')
+                group by w.auction_id
+            ),
+            raw as (
+                select c.auction_id,
+                       c.end_time,
+                       coalesce(bs.bids_total, 0)                          as bids_total,
+                       coalesce(bs.highest_bid, c.start_price)             as current_price,
+                       coalesce(bs.bids_window, 0)                         as bids_window,
+                       coalesce(vs.views_window, 0)                        as views_window,
+                       coalesce(ws.watch_window, 0)                        as watch_window,
+                       least(1, cast(greatest(coalesce(bs.bids_24h, 0) - coalesce(bs.bids_prev_24h, 0), 0) as numeric)
+                                / greatest(coalesce(bs.bids_prev_24h, 0), 1)) as growth
+                from cand c
+                left join bid_stats bs   on bs.auction_id = c.auction_id
+                left join view_stats vs  on vs.auction_id = c.auction_id
+                left join watch_stats ws on ws.auction_id = c.auction_id
+            )
+            select r.auction_id, r.current_price, r.bids_total
+            from raw r
+            order by
+                (  cast(:wBid as numeric)    * coalesce(cast(r.bids_window  as numeric) / nullif(max(r.bids_window)  over (), 0), 0)
+                 + cast(:wView as numeric)   * coalesce(cast(r.views_window as numeric) / nullif(max(r.views_window) over (), 0), 0)
+                 + cast(:wWatch as numeric)  * coalesce(cast(r.watch_window as numeric) / nullif(max(r.watch_window) over (), 0), 0)
+                 + cast(:wGrowth as numeric) * r.growth ) desc,
+                r.bids_total desc,
+                r.end_time asc,
+                r.auction_id asc
+            limit :limit
+            """;
+
     private static final String CURRENT_PRICE = "coalesce(max(b.bidAmount), a.startPrice)";
     private static final String BID_COUNT = "count(b.bidId)";
 
@@ -111,6 +187,22 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
                 t.get("minPrice", BigDecimal.class),
                 t.get("maxPrice", BigDecimal.class),
                 count(t.get("total")));
+    }
+
+    @Override
+    public List<ListRow> searchTrending(int limit) {
+        Query query = em.createNativeQuery(TRENDING_SQL)
+                .setParameter("windowDays", TRENDING_WINDOW_DAYS)
+                .setParameter("wBid", TRENDING_W_BID)
+                .setParameter("wView", TRENDING_W_VIEW)
+                .setParameter("wWatch", TRENDING_W_WATCH)
+                .setParameter("wGrowth", TRENDING_W_GROWTH)
+                .setParameter("limit", limit);
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = query.getResultList();
+        return rows.stream()
+                .map(r -> new ListRow(((Number) r[0]).longValue(), (BigDecimal) r[1], ((Number) r[2]).longValue()))
+                .toList();
     }
 
     /** Ghép điều kiện lọc dùng chung cho danh sách, đếm tab và khoảng giá. */
