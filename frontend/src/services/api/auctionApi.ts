@@ -12,5 +12,9 @@ export const detail = (auctionId: string) =>
 export const recentResults = (limit = 4) =>
   request<RecentResultsResponse>('GET', `/auction/recent_results${toQuery({ limit })}`)
 
+/** POST /auction/{auctionId}/view — ghi lượt xem lot (tín hiệu View Count cho Trending Lots), trả 204 */
+export const recordView = (auctionId: string) =>
+  request<void>('POST', `/auction/${encodeURIComponent(auctionId)}/view`)
+
 /** GET /auction/home_stats — thanh thống kê cuối trang chủ */
 export const homeStats = () => request<HomeStats>('GET', '/auction/home_stats')

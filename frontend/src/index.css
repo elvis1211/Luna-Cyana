@@ -4,6 +4,19 @@
 @theme {
   --font-display: 'Playfair Display', serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+
+  /* Hiệu ứng chuyển slide ở carousel Featured Auction */
+  --animate-slide-in: slide-in 0.45s ease-out;
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
 }
 
 @layer base {

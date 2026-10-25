@@ -31,4 +31,11 @@ public interface AuctionListQueryRepository {
 
     /** Act-03: phạm vi giá có thể đấu của các lot khớp bộ lọc; {@code filter.minPrice()/maxPrice()} bị bỏ qua. */
     PriceRange priceRange(AuctionListFilter filter, OffsetDateTime now);
+
+    /**
+     * Trang chủ Buyer (Trending Lots): {@code limit} lot ACTIVE có Trending Score cao nhất, điểm cao trước.
+     * Trending Score = 40% Bid Activity + 30% View Count + 20% Watchlist Adds + 10% Recent Growth
+     * (mỗi thành phần được chuẩn hoá về 0..1 so với lot cao nhất). {@code currentPrice}/{@code bidCount} là tổng, không theo cửa sổ.
+     */
+    List<ListRow> searchTrending(int limit);
 }

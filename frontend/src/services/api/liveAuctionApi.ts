@@ -16,6 +16,10 @@ import { request, toQuery } from './httpClient'
 export const list = (params?: LiveAuctionListParams) =>
   request<LiveAuctionListResponse>('GET', `/auction/auction_list${toQuery({ ...params })}`)
 
+/** GET /auction/trending_lots — top lot đang LIVE theo Trending Score (limit 1–12), điểm cao trước */
+export const trendingLots = (limit = 6) =>
+  request<LiveAuctionListResponse>('GET', `/auction/trending_lots${toQuery({ limit })}`)
+
 /** GET /auction/auction_tabs — số lượng cho các tab, nhận cùng bộ filter với /auction_list */
 export const tabCounts = (filters?: LiveAuctionFilters) =>
   request<AuctionTabCounts>('GET', `/auction/auction_tabs${toQuery({ ...filters })}`)

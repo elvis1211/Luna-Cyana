@@ -88,6 +88,12 @@ export async function recentResults(limit = 4): Promise<RecentResultsResponse> {
   return { items: RECENT_RESULTS.slice(0, limit) }
 }
 
+/** Mock: không lưu lượt xem */
+export async function recordView(auctionId: string): Promise<void> {
+  void auctionId
+  await mockDelay()
+}
+
 export async function homeStats(): Promise<HomeStats> {
   await mockDelay()
   return { lifetime_sales_volume: 1_420_000_000, realized_lots: RECENT_RESULTS.length, collectors: 42 }

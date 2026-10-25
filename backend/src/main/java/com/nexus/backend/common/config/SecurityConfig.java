@@ -51,6 +51,7 @@ public class SecurityConfig {
             "/api/v1/auction/auction_list",                      // Live Auctions: khách chưa đăng nhập vẫn xem được
             "/api/v1/auction/auction_tabs",                      // Act-03: số lot theo tab
             "/api/v1/auction/auction_price_range",               // Act-03: phạm vi giá có thể đấu
+            "/api/v1/auction/trending_lots",                     // Trang chủ: Trending Lots
             "/api/v1/category/category_list",                    // Act-03: dropdown lọc theo danh mục
             "/error",                                            // nếu không mở, lỗi 500 sẽ bị che thành 401
             "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**" // Swagger UI (springdoc)
