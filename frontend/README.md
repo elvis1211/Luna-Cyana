@@ -5,7 +5,7 @@
 ```bash
 npm install
 cp .env.example .env     # chỉnh biến môi trường nếu cần
-npm run dev              # frontend chạy tại http://localhost:1000
+Fix-BE-and-FE-Seller-Auctionnpm run dev              # frontend chạy tại http://localhost:1000
 ```
 
 Backend (Spring Boot) chạy ở cổng `5000`.

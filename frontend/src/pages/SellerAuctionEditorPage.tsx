@@ -10,11 +10,25 @@ import { productService } from '../services/productService'
 import { sellerAuctionService } from '../services/sellerAuctionService'
 import { getErrorMessage } from '../services/apiError'
 import { formatVnd } from '../utils/format'
-import type { Product, ProductStatus } from '../types/product'
 import type { SellerAuction, SellerAuctionUpsertPayload } from '../types/sellerAuction'
 
+export interface InventoryItem {
+  productId: string
+  productName: string
+  categoryId: string
+  categoryName: string
+  description: string
+  price: number
+  currency: string
+  status: string
+  imageUrl: string | null
+  imageUrls: string[]
+  stockQuantity: number
+  hasActiveAuction: boolean
+}
+
 type FormState = {
-  items: { productId: string; quantity: number }[]
+  selectedProductId: string | null
   title: string
   startingPrice: string
   increment: string
@@ -28,7 +42,8 @@ type FormState = {
   description: string
 }
 
-const inputClass = 'w-full rounded-md border border-zinc-700 bg-neutral-950 px-3.5 py-3 text-sm text-stone-100 outline-none transition focus:border-[#F2CA50]'
+const inputClass =
+  'w-full rounded-md border border-zinc-700 bg-neutral-950 px-3.5 py-3 text-sm text-stone-100 outline-none transition focus:border-[#F2CA50]'
 const sectionClass = 'rounded-xl border border-zinc-800 bg-[#1C1B1B] p-5 sm:p-6'
 
 function dateTimeInputValue(value: string) {
@@ -37,44 +52,44 @@ function dateTimeInputValue(value: string) {
   return { date: local.slice(0, 10), time: local.slice(11, 16) }
 }
 
-function defaultForm(products: Product[]): FormState {
+function defaultForm(): FormState {
   const start = new Date(Date.now() + 24 * 60 * 60_000)
   start.setMinutes(0, 0, 0)
   const end = new Date(start.getTime() + 24 * 60 * 60_000)
-  const product = products[0]
   const startFields = dateTimeInputValue(start.toISOString())
   const endFields = dateTimeInputValue(end.toISOString())
   return {
-    items: product ? [{ productId: product.productId, quantity: 1 }] : [],
-    title: product?.productName ?? '',
+    selectedProductId: null, // Bắt buộc chọn đúng 1 sản phẩm khi tạo mới, không auto-select ngầm
+    title: '',
     startingPrice: '',
     increment: '',
     startDate: startFields.date,
     startClock: startFields.time,
     endDate: endFields.date,
     endClock: endFields.time,
-    reserve: '', buyNow: '', extended: true, description: product?.description ?? '',
+    reserve: '',
+    buyNow: '',
+    extended: true,
+    description: '',
   }
 }
 
-function auctionForm(products: Product[], auction: SellerAuction): FormState {
-  const base = defaultForm(products)
+function auctionForm(products: InventoryItem[], auction: SellerAuction): FormState {
+  const base = defaultForm()
   const dateStart = dateTimeInputValue(auction.start_time)
   const dateEnd = dateTimeInputValue(auction.end_time)
-  const requestedItems = auction.items?.length
-    ? auction.items.map((item) => ({ productId: item.product_id, quantity: item.quantity }))
-    : [{ productId: auction.product_id, quantity: auction.lot_count }]
-  const items = requestedItems.map((item) => ({
-    ...item,
-    productId: products.some((productItem) => productItem.productId === item.productId) ? item.productId : products[0]?.productId ?? item.productId,
-  }))
-  const product = products.find((item) => item.productId === items[0]?.productId) ?? products[0]
+  const productId = auction.product_id
+  const product = products.find((p) => p.productId === productId)
+
   return {
     ...base,
-    items,
+    selectedProductId: productId,
     title: auction.title,
-    startingPrice: String(auction.starting_price ?? auction.estimate_low),
-    increment: String(auction.bid_increment ?? Math.round((auction.starting_price ?? auction.estimate_low) * 0.05)),
+    startingPrice: String(auction.starting_price ?? auction.estimate_low ?? ''),
+    increment: String(
+      auction.bid_increment ??
+        (auction.starting_price ? Math.max(1, Math.round(auction.starting_price * 0.05)) : ''),
+    ),
     startDate: dateStart.date,
     startClock: dateStart.time,
     endDate: dateEnd.date,
@@ -95,12 +110,15 @@ export function SellerAuctionEditorPage() {
   const { auctionId } = useParams()
   const navigate = useNavigate()
   const editing = Boolean(auctionId)
-  const [products, setProducts] = useState<Product[]>([])
+
+  const [products, setProducts] = useState<InventoryItem[]>([])
   const [form, setForm] = useState<FormState | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [activeImageIndex, setActiveImageIndex] = useState(0)
+  const [imagesCache, setImagesCache] = useState<Record<string, string[]>>({})
 
   useEffect(() => {
     let alive = true
@@ -111,76 +129,191 @@ export function SellerAuctionEditorPage() {
       .then(([inventory, auctions]) => {
         if (!alive) return
         const rawItems = (inventory?.items ?? []) as unknown as Array<Record<string, unknown>>
-        const items: Product[] = rawItems.map((item) => ({
-          productId: String(item.productId ?? item.product_id ?? ''),
-          productName: String(item.productName ?? item.product_name ?? ''),
-          categoryId: String(item.categoryId ?? item.category_name ?? ''),
-          discountId: (item.discountId as string | null) ?? null,
-          description: String(item.description ?? ''),
-          price: typeof item.price === 'number' ? item.price : 0,
-          currency: String(item.currency ?? 'VND'),
-          status: (item.status as ProductStatus) ?? 'ACTIVE',
-          imageUrl: (item.imageUrl as string | null) ?? (item.primary_image_url as string | null) ?? null,
-          stockQuantity: typeof item.stockQuantity === 'number' ? item.stockQuantity : 1,
-          createdAt: String(item.createdAt ?? item.created_at ?? ''),
-        })).filter((item) => item.status === 'ACTIVE')
+        const items: InventoryItem[] = rawItems
+          .map((item) => {
+            const rawImg = (item.imageUrl as string | null) ?? (item.primary_image_url as string | null) ?? null
+            const rawUrls = Array.isArray(item.image_urls)
+              ? (item.image_urls as string[])
+              : Array.isArray(item.imageUrls)
+                ? (item.imageUrls as string[])
+                : rawImg
+                  ? [rawImg]
+                  : []
+
+            return {
+              productId: String(item.productId ?? item.product_id ?? ''),
+              productName: String(item.productName ?? item.product_name ?? ''),
+              categoryId: String(item.categoryId ?? item.category_name ?? ''),
+              categoryName: String(item.category_name ?? item.categoryName ?? item.categoryId ?? ''),
+              description: String(item.description ?? ''),
+              price: typeof item.price === 'number' ? item.price : 0,
+              currency: String(item.currency ?? 'VND'),
+              status: String(item.status ?? 'ACTIVE'),
+              imageUrl: rawImg,
+              imageUrls: rawUrls,
+              stockQuantity: typeof item.stockQuantity === 'number' ? item.stockQuantity : 1,
+              hasActiveAuction: Boolean(item.has_active_auction ?? item.hasActiveAuction ?? false),
+            }
+          })
+          .filter((item) => item.status === 'ACTIVE')
+
         setProducts(items)
+
         const auction = auctions?.data.find((item) => item.auction_id === auctionId)
         if (editing && (!auction || (auction.status !== 'DRAFT' && auction.status !== 'SCHEDULED'))) {
           setError('This auction can no longer be edited.')
           return
         }
-        setForm(auction ? auctionForm(items, auction) : defaultForm(items))
+
+        setForm(auction ? auctionForm(items, auction) : defaultForm())
+
+        // Nếu đang edit và auction có sẵn image_urls, lưu vào cache ảnh
+        if (auction?.product_id && auction.image_urls && auction.image_urls.length > 0) {
+          setImagesCache((prev) => ({ ...prev, [auction.product_id]: auction.image_urls! }))
+        }
       })
       .catch((cause) => alive && setError(getErrorMessage(cause)))
       .finally(() => alive && setLoading(false))
-    return () => { alive = false }
+
+    return () => {
+      alive = false
+    }
   }, [auctionId, editing])
 
-  const selectedProducts = form?.items.map((item) => ({
-    ...item,
-    product: products.find((product) => product.productId === item.productId),
-  })).filter((item) => item.product)
-  const selectedProduct = selectedProducts?.[0]?.product
+  // Lấy sản phẩm đang được chọn (DUY NHẤT 1 SẢN PHẨM)
+  const selectedProduct = useMemo(
+    () => products.find((p) => p.productId === form?.selectedProductId) ?? null,
+    [products, form?.selectedProductId],
+  )
+
+  // Danh sách ảnh của sản phẩm được chọn (gồm ảnh chính và các ảnh phụ)
+  const currentProductImages = useMemo(() => {
+    if (!selectedProduct) return []
+    const cached = imagesCache[selectedProduct.productId]
+    if (cached && cached.length > 0) return cached
+    if (selectedProduct.imageUrls && selectedProduct.imageUrls.length > 0) return selectedProduct.imageUrls
+    if (selectedProduct.imageUrl) return [selectedProduct.imageUrl]
+    return []
+  }, [selectedProduct, imagesCache])
+
+  // Nếu sản phẩm được chọn chưa có trong cache, thử nạp chi tiết từ API để lấy đủ ảnh phụ
+  useEffect(() => {
+    if (!selectedProduct || imagesCache[selectedProduct.productId]) return
+
+    let alive = true
+    fetch(`/api/v1/product/${encodeURIComponent(selectedProduct.productId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!alive || !data?.images || !Array.isArray(data.images)) return
+        const urls = data.images.map((img: { url: string }) => img.url).filter(Boolean)
+        if (urls.length > 0) {
+          setImagesCache((prev) => ({ ...prev, [selectedProduct.productId]: urls }))
+        }
+      })
+      .catch(() => {
+        // Fallback dùng ảnh sẵn có
+      })
+
+    return () => {
+      alive = false
+    }
+  }, [selectedProduct, imagesCache])
+
   const visibleProducts = useMemo(() => {
-    const matchingProducts = products.filter((product) => `${product.productName} ${product.productId} ${product.categoryId}`.toLowerCase().includes(search.toLowerCase()))
-    const selectedIds = new Set(form?.items.map((item) => item.productId) ?? [])
-    return matchingProducts.sort((first, second) => Number(selectedIds.has(second.productId)) - Number(selectedIds.has(first.productId)))
-  }, [form?.items, products, search])
-  const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((current) => current ? { ...current, [key]: value } : current)
+    const q = search.trim().toLowerCase()
+    const matching = products.filter((p) =>
+      `${p.productName} ${p.productId} ${p.categoryName} ${p.categoryId}`.toLowerCase().includes(q),
+    )
+    return matching.sort((a, b) => {
+      const aSel = a.productId === form?.selectedProductId ? 1 : 0
+      const bSel = b.productId === form?.selectedProductId ? 1 : 0
+      return bSel - aSel
+    })
+  }, [form?.selectedProductId, products, search])
+
+  const setField = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+    setForm((current) => (current ? { ...current, [key]: value } : current))
+
+  // Hành vi chọn DUY NHẤT 1 sản phẩm: click sản phẩm mới thì thay thế ngay sản phẩm cũ
+  function handleSelectProduct(product: InventoryItem) {
+    if (product.hasActiveAuction) return // Không cho phép chọn sản phẩm đang trong phiên đấu giá khác
+
+    setForm((current) => {
+      if (!current) return current
+      const isNew = current.selectedProductId !== product.productId
+      return {
+        ...current,
+        selectedProductId: product.productId,
+        // Tự động điền tiêu đề nếu chưa nhập hoặc đang mang tên sản phẩm cũ
+        title:
+          isNew && (!current.title || products.some((p) => p.productName === current.title))
+            ? product.productName
+            : current.title,
+        // Tự động điền mô tả nếu chưa có
+        description:
+          isNew && (!current.description || products.some((p) => p.description === current.description))
+            ? product.description
+            : current.description,
+        // Tự động điền giá khởi điểm nếu chưa nhập
+        startingPrice:
+          isNew && !current.startingPrice && product.price > 0 ? String(product.price) : current.startingPrice,
+        // Tự động gợi ý bước giá nếu chưa nhập
+        increment:
+          isNew && !current.increment && product.price > 0
+            ? String(Math.max(10_000, Math.round(product.price * 0.05)))
+            : current.increment,
+      }
+    })
+    setActiveImageIndex(0) // Đặt lại ảnh xem trước về ảnh chính (vị trí đầu)
+  }
 
   async function submit(status: 'DRAFT' | 'SCHEDULED') {
     if (!form) return
-    if (!form.items.length || !selectedProduct) {
-      setError('Select at least one inventory item before saving this auction.')
+    if (!form.selectedProductId || !selectedProduct) {
+      setError('Please select exactly 1 product from your inventory before proceeding.')
       return
     }
+
     const start = new Date(`${form.startDate}T${form.startClock}`)
     const end = new Date(`${form.endDate}T${form.endClock}`)
-    if (!form.items.length || !form.title.trim() || amount(form.startingPrice) <= 0 || amount(form.increment) <= 0 || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+
+    if (
+      !form.title.trim() ||
+      amount(form.startingPrice) <= 0 ||
+      amount(form.increment) <= 0 ||
+      Number.isNaN(start.getTime()) ||
+      Number.isNaN(end.getTime()) ||
+      end <= start
+    ) {
       setError('Please enter a title, positive starting price and bid increment, and an end time after the start time.')
       return
     }
+
     if (status === 'SCHEDULED' && start <= new Date()) {
       setError('Choose a future start date and time before publishing.')
       return
     }
+
     if (form.buyNow && amount(form.buyNow) <= amount(form.startingPrice)) {
       setError('Buy now price must be higher than the starting price.')
       return
     }
+
     setSaving(true)
     setError(null)
+
     const payload: SellerAuctionUpsertPayload = {
-      items: form.items.map((item) => ({ product_id: item.productId, quantity: item.quantity })),
-      product_id: form.items[0].productId,
+      // Chỉ gắn duy nhất 1 sản phẩm
+      items: [{ product_id: selectedProduct.productId, quantity: 1 }],
+      product_id: selectedProduct.productId,
       title: form.title.trim(),
-      category: selectedProduct.categoryId,
+      category: selectedProduct.categoryName || selectedProduct.categoryId,
       brand: selectedProduct.productName.split(' ').slice(0, 2).join(' '),
-      location: 'Geneva, Switzerland',
-      lot_count: form.items.reduce((total, item) => total + item.quantity, 0),
+      location: 'Consigned to Nexus',
+      lot_count: 1,
       format: 'TIMED',
-      image_url: selectedProduct.imageUrl ?? null,
+      image_url: currentProductImages[0] ?? selectedProduct.imageUrl ?? null,
+      image_urls: currentProductImages,
       starting_price: amount(form.startingPrice),
       bid_increment: amount(form.increment),
       start_time: start.toISOString(),
@@ -190,6 +323,7 @@ export function SellerAuctionEditorPage() {
       extended_bidding: form.extended,
       description: form.description,
     }
+
     try {
       const auction = editing
         ? await sellerAuctionService.updateAuction(auctionId!, payload, status)
@@ -205,107 +339,462 @@ export function SellerAuctionEditorPage() {
   return (
     <div className="min-h-screen bg-neutral-950 text-stone-200">
       <Navbar />
+
       <main className="mx-auto w-full max-w-[1280px] px-4 py-7 sm:px-8 lg:px-16">
-        <Link to="/seller/auctions" className="inline-flex items-center gap-2 text-xs text-stone-400 transition hover:text-[#F2CA50]"><Icon name="arrow_back" /> Back to My Auctions</Link>
+        <Link
+          to="/seller/auctions"
+          className="inline-flex items-center gap-2 text-xs text-stone-400 transition hover:text-[#F2CA50]"
+        >
+          <Icon name="arrow_back" /> Back to My Auctions
+        </Link>
+
         <header className="mb-8 mt-5">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F2CA50]">Consignment mandate · {editing ? 'Auction setup' : 'Draft setup'}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F2CA50]">
+            Seller Console · {editing ? 'Edit Auction' : 'Create Auction'}
+          </p>
           <h1 className="mt-2 font-display text-4xl text-stone-100">{editing ? 'Edit Auction' : 'Create Auction'}</h1>
-          <p className="mt-2 text-sm text-stone-400">Select an item from your inventory, set auction terms, and preview the listing.</p>
+          <p className="mt-2 text-sm text-stone-400">
+            Select an item from your inventory, configure auction terms, and preview your listing before saving.
+          </p>
         </header>
-        {error && <div className="mb-5"><Alert>{error}</Alert></div>}
-        {loading ? <div className="animate-pulse rounded-xl bg-[#1C1B1B] p-10 text-sm text-stone-500">Loading inventory…</div> : !form ? <div className="rounded-xl border border-zinc-800 bg-[#1C1B1B] p-6 text-sm text-stone-400">Unable to open this auction setup.</div> : (
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+
+        {error && (
+          <div className="mb-5">
+            <Alert>{error}</Alert>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="animate-pulse rounded-xl bg-[#1C1B1B] p-10 text-sm text-stone-500">Loading inventory…</div>
+        ) : !form ? (
+          <div className="rounded-xl border border-zinc-800 bg-[#1C1B1B] p-6 text-sm text-stone-400">
+            Unable to open auction editor.
+          </div>
+        ) : (
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+            {/* Cột trái: Form nhập liệu 3 bước */}
             <div className="space-y-6">
+              {/* Bước 1: Chọn ĐÚNG 1 sản phẩm từ kho */}
               <section className={sectionClass}>
-                <SectionHeading step="1" title="Select Item from Inventory" subtitle="Choose an item already added to your seller inventory." />
-                <label className="mt-5 flex items-center gap-2 rounded-md border border-zinc-800 bg-neutral-950 px-3.5 py-3 text-stone-500"><Icon name="search" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by item name or reference…" className="min-w-0 flex-1 bg-transparent text-sm text-stone-100 outline-none" /></label>
-                <div className="mt-3 max-h-[390px] space-y-2 overflow-y-auto">
+                <SectionHeading
+                  step="1"
+                  title="Select 1 Item from Inventory"
+                  subtitle="Choose the specific product from your inventory to put up for auction."
+                />
+
+                <label className="mt-5 flex items-center gap-2 rounded-md border border-zinc-800 bg-neutral-950 px-3.5 py-3 text-stone-500">
+                  <Icon name="search" />
+                  <input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search by product name or ID…"
+                    className="min-w-0 flex-1 bg-transparent text-sm text-stone-100 outline-none"
+                  />
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch('')}
+                      className="text-stone-500 hover:text-stone-300"
+                      title="Clear search"
+                    >
+                      <Icon name="close" className="text-sm" />
+                    </button>
+                  )}
+                </label>
+
+                <div className="mt-4 max-h-[380px] space-y-2.5 overflow-y-auto pr-1">
                   {visibleProducts.map((product) => {
-                    const selectedItem = form.items.find((item) => item.productId === product.productId)
-                    const selected = Boolean(selectedItem)
-                    const maxQuantity = Math.max(1, product.stockQuantity ?? 10)
-                    return <div key={product.productId} className={`rounded-lg border transition ${selected ? 'border-[#F2CA50] bg-[#F2CA50]/5' : 'border-zinc-800 hover:border-zinc-600'}`}>
-                      <button type="button" onClick={() => setForm((current) => {
-                        if (!current) return current
-                        const hasItem = current.items.some((item) => item.productId === product.productId)
-                        return { ...current, items: hasItem ? current.items.filter((item) => item.productId !== product.productId) : [...current.items, { productId: product.productId, quantity: 1 }] }
-                      })} aria-pressed={selected} className="flex w-full items-center gap-4 p-3 text-left">
-                        <div className="relative size-16 shrink-0 overflow-hidden rounded-md bg-neutral-950"><ProductImage src={product.imageUrl} alt={product.productName} /></div>
-                        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-stone-100">{product.productName}</span><span className="mt-1 block text-xs text-stone-500">{product.productId} · {product.categoryId}</span><span className="mt-1 block text-xs text-[#F2CA50]">{product.price > 0 ? `Inventory value ${formatVnd(product.price)} · ` : ''}{maxQuantity} available</span></span>
-                        <Icon name={selected ? 'check_circle' : 'radio_button_unchecked'} className={selected ? 'text-xl text-[#F2CA50]' : 'text-xl text-stone-600'} />
-                      </button>
-                      {selectedItem && <div className="flex items-center justify-between border-t border-white/10 px-3 py-2.5 text-xs"><span className="text-stone-400">Quantity for this item</span><div className="flex items-center gap-3"><button type="button" aria-label={`Decrease ${product.productName} quantity`} disabled={selectedItem.quantity <= 1} onClick={() => setForm((current) => current ? { ...current, items: current.items.map((item) => item.productId === product.productId ? { ...item, quantity: Math.max(1, item.quantity - 1) } : item) } : current)} className="grid size-7 place-items-center rounded border border-zinc-700 text-stone-200 disabled:opacity-40">−</button><span className="min-w-5 text-center tabular-nums text-stone-100">{selectedItem.quantity}</span><button type="button" aria-label={`Increase ${product.productName} quantity`} disabled={selectedItem.quantity >= maxQuantity} onClick={() => setForm((current) => current ? { ...current, items: current.items.map((item) => item.productId === product.productId ? { ...item, quantity: Math.min(maxQuantity, item.quantity + 1) } : item) } : current)} className="grid size-7 place-items-center rounded border border-zinc-700 text-stone-200 disabled:opacity-40">+</button></div></div>}
-                    </div>
+                    const isSelected = form.selectedProductId === product.productId
+                    const isDisabled = product.hasActiveAuction
+
+                    return (
+                      <div
+                        key={product.productId}
+                        className={`rounded-lg border transition ${
+                          isSelected
+                            ? 'border-[#F2CA50] bg-[#F2CA50]/5 shadow-[0_0_15px_-3px_rgba(242,202,80,0.15)]'
+                            : isDisabled
+                              ? 'border-zinc-800/40 bg-neutral-900/40 opacity-60'
+                              : 'border-zinc-800 hover:border-zinc-600 bg-neutral-950/60'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          disabled={isDisabled}
+                          onClick={() => handleSelectProduct(product)}
+                          aria-pressed={isSelected}
+                          className="flex w-full items-center gap-4 p-3.5 text-left transition disabled:cursor-not-allowed"
+                        >
+                          {/* Thumbnail ảnh chính */}
+                          <div className="relative size-16 shrink-0 overflow-hidden rounded-md bg-neutral-900 border border-zinc-800">
+                            <ProductImage src={product.imageUrl} alt={product.productName} />
+                            {product.imageUrls.length > 1 && (
+                              <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.5 text-[8px] font-semibold text-[#F2CA50]">
+                                📷 {product.imageUrls.length}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Thông tin sản phẩm */}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium text-stone-100">
+                              {product.productName}
+                            </span>
+                            <span className="mt-1 block text-xs text-stone-400">
+                              {product.productId} · {product.categoryName || product.categoryId}
+                            </span>
+                            <span className="mt-1 flex items-center gap-2 text-xs">
+                              {product.price > 0 && (
+                                <span className="text-[#F2CA50] font-medium">{formatVnd(product.price)}</span>
+                              )}
+                              {isDisabled && (
+                                <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-300 font-medium">
+                                  In active auction
+                                </span>
+                              )}
+                            </span>
+                          </span>
+
+                          {/* Icon chọn duy nhất (Radio) */}
+                          <Icon
+                            name={isSelected ? 'radio_button_checked' : 'radio_button_unchecked'}
+                            className={`text-2xl transition ${
+                              isSelected ? 'text-[#F2CA50]' : isDisabled ? 'text-zinc-700' : 'text-stone-600'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                    )
                   })}
-                  {!visibleProducts.length && <p className="py-8 text-center text-sm text-stone-500">No eligible inventory items found.</p>}
+
+                  {!visibleProducts.length && (
+                    <p className="py-8 text-center text-sm text-stone-500">No matching inventory items found.</p>
+                  )}
                 </div>
               </section>
 
+              {/* Bước 2: Auction Details */}
               <section className={sectionClass}>
                 <SectionHeading step="2" title="Auction Details" subtitle="Set the opening bid and auction timeframe." />
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                  <Field label="Auction title" className="sm:col-span-2"><input value={form.title} onChange={(event) => setField('title', event.target.value)} className={inputClass} /></Field>
-                  <Field label="Starting price (VND)"><input inputMode="numeric" value={form.startingPrice} onChange={(event) => setField('startingPrice', event.target.value)} className={inputClass} /></Field>
-                  <Field label="Bid increment (VND)"><input inputMode="numeric" value={form.increment} onChange={(event) => setField('increment', event.target.value)} className={inputClass} /></Field>
-                  <div className="grid gap-3 sm:grid-cols-2"><Field label="Start date"><input type="date" value={form.startDate} onChange={(event) => setField('startDate', event.target.value)} className={inputClass} /></Field><Field label="Start time"><input type="time" value={form.startClock} onChange={(event) => setField('startClock', event.target.value)} className={inputClass} /></Field></div>
-                  <div className="grid gap-3 sm:grid-cols-2"><Field label="End date"><input type="date" value={form.endDate} onChange={(event) => setField('endDate', event.target.value)} className={inputClass} /></Field><Field label="End time"><input type="time" value={form.endClock} onChange={(event) => setField('endClock', event.target.value)} className={inputClass} /></Field></div>
-                  <p className="sm:col-span-2 text-xs text-stone-500">Use the calendar to choose a date or type a date/time directly. Times use your local timezone; the end must follow the start.</p>
+                  <Field label="Auction title" className="sm:col-span-2">
+                    <input
+                      value={form.title}
+                      onChange={(event) => setField('title', event.target.value)}
+                      placeholder="e.g., Patek Philippe Grand Complications 5270P"
+                      className={inputClass}
+                    />
+                  </Field>
+                  <Field label="Starting price (VND)">
+                    <input
+                      inputMode="numeric"
+                      value={form.startingPrice}
+                      onChange={(event) => setField('startingPrice', event.target.value)}
+                      placeholder="e.g., 500,000,000"
+                      className={inputClass}
+                    />
+                  </Field>
+                  <Field label="Bid increment (VND)">
+                    <input
+                      inputMode="numeric"
+                      value={form.increment}
+                      onChange={(event) => setField('increment', event.target.value)}
+                      placeholder="e.g., 10,000,000"
+                      className={inputClass}
+                    />
+                  </Field>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label="Start date">
+                      <input
+                        type="date"
+                        value={form.startDate}
+                        onChange={(event) => setField('startDate', event.target.value)}
+                        className={inputClass}
+                      />
+                    </Field>
+                    <Field label="Start time">
+                      <input
+                        type="time"
+                        value={form.startClock}
+                        onChange={(event) => setField('startClock', event.target.value)}
+                        className={inputClass}
+                      />
+                    </Field>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label="End date">
+                      <input
+                        type="date"
+                        value={form.endDate}
+                        onChange={(event) => setField('endDate', event.target.value)}
+                        className={inputClass}
+                      />
+                    </Field>
+                    <Field label="End time">
+                      <input
+                        type="time"
+                        value={form.endClock}
+                        onChange={(event) => setField('endClock', event.target.value)}
+                        className={inputClass}
+                      />
+                    </Field>
+                  </div>
+                  <p className="sm:col-span-2 text-xs text-stone-500">
+                    Dates and times use your local timezone. The end time must follow the start time.
+                  </p>
                 </div>
               </section>
 
+              {/* Bước 3: Optional Settings */}
               <section className={sectionClass}>
-                <SectionHeading step="3" title="Optional Settings" subtitle="Configure reserve, buy-now, and bidding preferences." />
+                <SectionHeading
+                  step="3"
+                  title="Optional Settings"
+                  subtitle="Configure reserve, buy-now, and bidding preferences."
+                />
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                  <Field label="Reserve price (VND)"><input inputMode="numeric" value={form.reserve} onChange={(event) => setField('reserve', event.target.value)} placeholder="Optional" className={inputClass} /></Field>
-                  <Field label="Buy now price (VND)"><input inputMode="numeric" value={form.buyNow} onChange={(event) => setField('buyNow', event.target.value)} placeholder="Optional" className={inputClass} /></Field>
+                  <Field label="Reserve price (VND)">
+                    <input
+                      inputMode="numeric"
+                      value={form.reserve}
+                      onChange={(event) => setField('reserve', event.target.value)}
+                      placeholder="Leave blank if no reserve"
+                      className={inputClass}
+                    />
+                  </Field>
+                  <Field label="Buy now price (VND)">
+                    <input
+                      inputMode="numeric"
+                      value={form.buyNow}
+                      onChange={(event) => setField('buyNow', event.target.value)}
+                      placeholder="Leave blank if auction only"
+                      className={inputClass}
+                    />
+                  </Field>
                 </div>
                 <div className="mt-4 divide-y divide-white/10">
-                  <Toggle label="Extended bidding" description="Extend the auction when bids arrive near closing." checked={form.extended} onChange={(value) => setField('extended', value)} />
+                  <Toggle
+                    label="Extended bidding"
+                    description="Automatically extend the auction closing time when bids arrive in the final minutes."
+                    checked={form.extended}
+                    onChange={(value) => setField('extended', value)}
+                  />
                 </div>
-                <Field label="Seller notes" className="mt-4"><textarea rows={3} value={form.description} onChange={(event) => setField('description', event.target.value)} className={`${inputClass} resize-y`} /></Field>
+                <Field label="Seller notes / Item description" className="mt-4">
+                  <textarea
+                    rows={3}
+                    value={form.description}
+                    onChange={(event) => setField('description', event.target.value)}
+                    placeholder="Enter additional description, provenance, or condition notes..."
+                    className={`${inputClass} resize-y`}
+                  />
+                </Field>
               </section>
-              <div className="flex flex-wrap justify-end gap-3">
-                <Link to="/seller/auctions" className="rounded-md border border-zinc-700 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-stone-300 transition hover:border-stone-500">Cancel</Link>
-                <button type="button" disabled={saving} onClick={() => void submit('DRAFT')} className="rounded-md border border-zinc-700 bg-[#1C1B1B] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-stone-200 transition hover:border-[#F2CA50] disabled:opacity-50">Save Draft</button>
-                <button type="button" disabled={saving || !selectedProduct} onClick={() => void submit('SCHEDULED')} className="rounded-md bg-[#F2CA50] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-950 transition hover:bg-amber-200 disabled:opacity-50">{saving ? 'Saving…' : 'Publish & Schedule Auction'}</button>
+
+              {/* Hàng nút hành động */}
+              <div className="flex flex-wrap justify-end gap-3 pt-2">
+                <Link
+                  to="/seller/auctions"
+                  className="rounded-md border border-zinc-700 px-6 py-3 text-xs font-semibold uppercase tracking-wider text-stone-300 transition hover:border-stone-500 hover:text-stone-100"
+                >
+                  Cancel
+                </Link>
+                <button
+                  type="button"
+                  disabled={saving || !selectedProduct}
+                  onClick={() => void submit('DRAFT')}
+                  className="rounded-md border border-zinc-700 bg-[#1C1B1B] px-6 py-3 text-xs font-semibold uppercase tracking-wider text-stone-200 transition hover:border-[#F2CA50] hover:text-[#F2CA50] disabled:opacity-40"
+                >
+                  {saving ? 'Saving…' : 'Save Draft'}
+                </button>
+                <button
+                  type="button"
+                  disabled={saving || !selectedProduct}
+                  onClick={() => void submit('SCHEDULED')}
+                  className="rounded-md bg-[#F2CA50] px-6 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-950 transition hover:bg-amber-200 disabled:opacity-40"
+                >
+                  {saving ? 'Saving…' : 'Publish & Schedule Auction'}
+                </button>
               </div>
             </div>
 
+            {/* Cột phải: Xem trước (Saleroom Preview) hiển thị cả ảnh chính và ảnh phụ */}
             <aside className="space-y-4 xl:sticky xl:top-24">
               <section className="overflow-hidden rounded-xl border border-zinc-800 bg-[#1C1B1B]">
-                <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 text-[10px] font-semibold uppercase tracking-wider"><span className="inline-flex items-center gap-2 text-stone-300"><Icon name="visibility" className="text-[#F2CA50]" /> Saleroom preview</span><span className="text-[#F2CA50]">Draft preview</span></div>
+                <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 text-[10px] font-semibold uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-2 text-stone-300">
+                    <Icon name="visibility" className="text-[#F2CA50]" /> Saleroom Preview
+                  </span>
+                  <span className="text-[#F2CA50]">{editing ? 'Edit Mode' : 'Live Preview'}</span>
+                </div>
+
                 <div className="p-4">
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-neutral-950"><ProductImage src={selectedProduct?.imageUrl} alt={selectedProduct?.productName} /><span className="absolute left-3 top-3 rounded bg-black/70 px-2 py-1 text-[9px] uppercase text-[#F2CA50]">Upcoming lot #01</span></div>
-                  <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F2CA50]">{selectedProduct?.categoryId ?? 'Inventory item'}</p>
-                  <h2 className="mt-2 font-display text-2xl leading-tight text-stone-100">{form.title || 'Auction title'}</h2>
-                  <p className="mt-2 line-clamp-3 text-xs leading-5 text-stone-400">{form.description || selectedProduct?.description || 'Item description preview.'}</p>
-                  <div className="mt-5 grid grid-cols-2 gap-2"><PreviewValue label="Starting price" value={form.startingPrice ? formatVnd(amount(form.startingPrice)) : '—'} /><PreviewValue label="Bid increment" value={form.increment ? formatVnd(amount(form.increment)) : '—'} /></div>
-                  <p className="mt-3 text-xs text-stone-500">{selectedProducts?.length ?? 0} items · {form.items.reduce((sum, item) => sum + item.quantity, 0)} lots</p>
-                  <div className="mt-3 rounded-md bg-neutral-950 p-3 text-xs text-stone-400"><Icon name="schedule" className="mr-2 text-[#F2CA50]" />{form.startDate} at {form.startClock}<br /><span className="ml-7">to {form.endDate} at {form.endClock}</span></div>
+                  {selectedProduct ? (
+                    <div>
+                      {/* Khung ảnh chính lớn */}
+                      <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-neutral-950 border border-zinc-800">
+                        <ProductImage
+                          src={currentProductImages[activeImageIndex] ?? selectedProduct.imageUrl}
+                          alt={selectedProduct.productName}
+                        />
+                        <span className="absolute left-3 top-3 rounded bg-black/75 px-2 py-1 text-[9px] font-semibold uppercase text-[#F2CA50] backdrop-blur-xs">
+                          {activeImageIndex === 0 ? 'Primary Photo' : `Angle ${activeImageIndex + 1} of ${currentProductImages.length}`}
+                        </span>
+                      </div>
+
+                      {/* Khay hiển thị ảnh phụ (chỉ hiển thị khi có ảnh phụ) */}
+                      {currentProductImages.length > 1 && (
+                        <div className="mt-3">
+                          <div className="flex items-center justify-between text-[11px] text-stone-400 mb-1.5">
+                            <span>All Product Photos ({currentProductImages.length})</span>
+                            <span className="text-[10px] text-stone-500">Click photo to view angle</span>
+                          </div>
+                          <div className="flex gap-2 overflow-x-auto pb-1">
+                            {currentProductImages.map((imgUrl, idx) => (
+                              <button
+                                type="button"
+                                key={idx}
+                                onClick={() => setActiveImageIndex(idx)}
+                                className={`relative size-14 shrink-0 overflow-hidden rounded-md border-2 transition ${
+                                  idx === activeImageIndex
+                                    ? 'border-[#F2CA50] shadow-sm'
+                                    : 'border-zinc-800 opacity-60 hover:opacity-100 hover:border-zinc-600'
+                                }`}
+                              >
+                                <ProductImage src={imgUrl} alt={`Photo angle ${idx + 1}`} />
+                                {idx === 0 && (
+                                  <span className="absolute bottom-0 inset-x-0 bg-neutral-950/80 py-0.5 text-[8px] font-bold text-center text-[#F2CA50] uppercase">
+                                    Main
+                                  </span>
+                                )}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Chi tiết phiên */}
+                      <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F2CA50]">
+                        {selectedProduct.categoryName || selectedProduct.categoryId}
+                      </p>
+                      <h2 className="mt-1 font-display text-2xl leading-tight text-stone-100">
+                        {form.title || selectedProduct.productName}
+                      </h2>
+                      <p className="mt-2 line-clamp-3 text-xs leading-5 text-stone-400">
+                        {form.description || selectedProduct.description || 'No item description provided.'}
+                      </p>
+
+                      <div className="mt-4 grid grid-cols-2 gap-2">
+                        <PreviewValue
+                          label="Starting bid"
+                          value={form.startingPrice ? formatVnd(amount(form.startingPrice)) : '—'}
+                        />
+                        <PreviewValue
+                          label="Bid increment"
+                          value={form.increment ? formatVnd(amount(form.increment)) : '—'}
+                        />
+                      </div>
+
+                      {form.buyNow && amount(form.buyNow) > 0 && (
+                        <div className="mt-2 rounded-md bg-neutral-950 p-2.5 text-xs text-stone-300">
+                          <span className="text-stone-500 text-[10px] uppercase block">Buy now price</span>
+                          <span className="font-semibold text-[#F2CA50]">{formatVnd(amount(form.buyNow))}</span>
+                        </div>
+                      )}
+
+                      <div className="mt-3 rounded-md bg-neutral-950 p-3 text-xs text-stone-400">
+                        <div className="flex items-start gap-2">
+                          <Icon name="schedule" className="mt-0.5 text-[#F2CA50]" />
+                          <div>
+                            <div>
+                              Opens: <span className="text-stone-200">{form.startDate} at {form.startClock}</span>
+                            </div>
+                            <div className="mt-1">
+                              Closes: <span className="text-stone-200">{form.endDate} at {form.endClock}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    /* Trạng thái chưa chọn sản phẩm nào */
+                    <div className="flex flex-col items-center justify-center py-12 text-center text-stone-500">
+                      <div className="grid size-14 place-items-center rounded-full bg-neutral-900 border border-zinc-800 text-[#F2CA50]/70 mb-3">
+                        <Icon name="inventory_2" className="text-2xl" />
+                      </div>
+                      <p className="text-sm font-medium text-stone-300">No Item Selected</p>
+                      <p className="mt-1 max-w-[240px] text-xs text-stone-500">
+                        Select 1 product from your inventory on the left to preview images and auction details.
+                      </p>
+                    </div>
+                  )}
                 </div>
               </section>
-              <section className="rounded-xl border border-zinc-800 bg-[#1C1B1B] p-4"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#F2CA50]">Setup checklist</p><ul className="mt-3 space-y-2 text-xs text-stone-400"><li><Icon name="check_circle" className="mr-2 text-[#F2CA50]" />Inventory item selected</li><li><Icon name="check_circle" className="mr-2 text-[#F2CA50]" />Starting bid and increment set</li><li><Icon name="check_circle" className="mr-2 text-[#F2CA50]" />Auction schedule configured</li></ul></section>
             </aside>
           </div>
         )}
       </main>
+
       <Footer />
     </div>
   )
 }
 
 function SectionHeading({ step, title, subtitle }: { step: string; title: string; subtitle: string }) {
-  return <div className="flex items-start gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#F2CA50] text-xs font-bold text-neutral-950">{step}</span><div><h2 className="font-display text-xl text-stone-100">{title}</h2><p className="mt-1 text-xs text-stone-500">{subtitle}</p></div></div>
+  return (
+    <div className="flex items-start gap-3">
+      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#F2CA50] text-xs font-bold text-neutral-950">
+        {step}
+      </span>
+      <div>
+        <h2 className="font-display text-xl text-stone-100">{title}</h2>
+        <p className="mt-1 text-xs text-stone-500">{subtitle}</p>
+      </div>
+    </div>
+  )
 }
 
 function Field({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
-  return <label className={`block min-w-0 ${className}`}><span className="mb-2 block text-[10px] font-semibold uppercase tracking-wider text-stone-400">{label}</span>{children}</label>
+  return (
+    <label className={`block min-w-0 ${className}`}>
+      <span className="mb-2 block text-[10px] font-semibold uppercase tracking-wider text-stone-400">{label}</span>
+      {children}
+    </label>
+  )
 }
 
-function Toggle({ label, description, checked, onChange }: { label: string; description: string; checked: boolean; onChange: (value: boolean) => void }) {
-  return <label className="flex cursor-pointer items-center justify-between gap-4 py-4"><span><span className="block text-sm font-medium text-stone-200">{label}</span><span className="mt-1 block text-xs leading-5 text-stone-500">{description}</span></span><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="size-4 accent-[#F2CA50]" /></label>
+function Toggle({
+  label,
+  description,
+  checked,
+  onChange,
+}: {
+  label: string
+  description: string
+  checked: boolean
+  onChange: (value: boolean) => void
+}) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-4 py-4">
+      <span>
+        <span className="block text-sm font-medium text-stone-200">{label}</span>
+        <span className="mt-1 block text-xs leading-5 text-stone-500">{description}</span>
+      </span>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="size-4 accent-[#F2CA50]"
+      />
+    </label>
+  )
 }
 
 function PreviewValue({ label, value }: { label: string; value: string }) {
-  return <div className="min-w-0 rounded-md bg-neutral-950 p-3"><p className="text-[9px] uppercase tracking-wider text-stone-500">{label}</p><p className="mt-1 truncate text-xs font-semibold text-[#F2CA50]">{value}</p></div>
+  return (
+    <div className="min-w-0 rounded-md bg-neutral-950 p-3">
+      <p className="text-[9px] uppercase tracking-wider text-stone-500">{label}</p>
+      <p className="mt-1 truncate text-xs font-semibold text-[#F2CA50]">{value}</p>
+    </div>
+  )
 }

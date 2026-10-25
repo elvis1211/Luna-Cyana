@@ -148,7 +148,7 @@ function buildAuction(payload: SellerAuctionUpsertPayload, auctionId: string, st
     lot_count: payload.lot_count,
     format: payload.format,
     image_url: payload.image_url ?? MOCK_PRODUCT_IMAGE,
-    image_urls: payload.image_url ? [payload.image_url] : [MOCK_PRODUCT_IMAGE],
+    image_urls: payload.image_urls && payload.image_urls.length > 0 ? payload.image_urls : (payload.image_url ? [payload.image_url] : [MOCK_PRODUCT_IMAGE]),
     status,
     start_time: payload.start_time,
     end_time: payload.end_time,
