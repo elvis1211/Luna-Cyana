@@ -126,10 +126,10 @@ function LiveLotCard({
 }) {
   const countdown = useCountdown(timerSeconds)
   return (
-    <div className="flex h-[480px] min-h-[480px] min-w-0 w-full flex-col justify-between gap-8 overflow-hidden rounded-xs bg-[#1D1D1D] p-6 shadow-xl">
+    <div className="flex h-[560px] min-h-[560px] min-w-0 w-full flex-col justify-between gap-8 overflow-hidden rounded-xs bg-[#1D1D1D] p-6 shadow-xl">
       <div className="flex min-w-0 flex-1 items-start gap-5">
         {/* Image */}
-        <div className="relative h-[300px] w-[38%] min-w-32 shrink-0 overflow-hidden rounded-xs bg-[#292929]">
+        <div className="relative h-[340px] w-[38%] min-w-32 shrink-0 overflow-hidden rounded-xs bg-[#292929]">
           <img src={imageSrc} alt={title} onError={(event) => { event.currentTarget.style.display = 'none' }} className="h-full w-full object-cover" />
           {/* Live badge */}
           <div className="absolute left-2 top-2 flex items-center gap-1.5 rounded-xs bg-[#111111]/90 px-2 py-1 backdrop-blur-[6px]">
@@ -180,13 +180,13 @@ function LiveLotCard({
       </div>
 
       {/* Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#292929] pt-4">
+      <div className="flex h-[72px] shrink-0 flex-nowrap items-center justify-between gap-3 border-t border-[#292929] pt-4">
         <div className="flex min-w-0 items-center gap-2">
           <Icon name="arrow_forward" className="text-sm text-[#A6A29C]" />
-          <span className="break-words text-xs leading-4 tracking-tight text-[#A6A29C]">Next Minimum: {nextMin}</span>
+          <span className="whitespace-nowrap text-xs leading-4 tracking-tight text-[#A6A29C]">Next Minimum: {nextMin}</span>
         </div>
         <div className="flex min-w-0 flex-1 items-center justify-end">
-          <Link to={`/seller/auction/${encodeURIComponent(auctionId)}`} className="flex max-w-full items-center justify-center gap-1.5 rounded-xs bg-[#292929] px-4 py-2 text-center text-xs font-semibold uppercase leading-4 tracking-wide text-[#F5F1E8] transition hover:bg-[#333333]">
+          <Link to={`/seller/auction/${encodeURIComponent(auctionId)}`} className="flex h-14 max-w-full shrink-0 items-center justify-center gap-1.5 rounded-xs bg-[#292929] px-4 py-2 text-center text-xs font-semibold uppercase leading-4 tracking-wide text-[#F5F1E8] transition hover:bg-[#333333]">
             MANAGE AUCTION &amp; VIEW BID LOG
             <Icon name="chevron_right" className="text-sm" />
           </Link>
