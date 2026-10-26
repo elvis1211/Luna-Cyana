@@ -94,9 +94,9 @@ function auctionForm(products: InventoryItem[], auction: SellerAuction): FormSta
     startClock: dateStart.time,
     endDate: dateEnd.date,
     endClock: dateEnd.time,
-    reserve: auction.reserve_price ? String(auction.reserve_price) : '',
-    buyNow: auction.buy_now_price ? String(auction.buy_now_price) : '',
-    extended: auction.extended_bidding ?? true,
+    reserve: auction.reserve_price != null && Number(auction.reserve_price) > 0 ? String(auction.reserve_price) : '',
+    buyNow: auction.buy_now_price != null && Number(auction.buy_now_price) > 0 ? String(auction.buy_now_price) : '',
+    extended: auction.extended_bidding !== undefined ? Boolean(auction.extended_bidding) : true,
     description: auction.description ?? product?.description ?? '',
   }
 }
@@ -124,9 +124,9 @@ export function SellerAuctionEditorPage() {
     let alive = true
     Promise.all([
       productService.myProducts({ size: 100 }).catch(() => productService.list()),
-      auctionId ? sellerAuctionService.myAuctions({ search: auctionId, page: 1, size: 1 }) : Promise.resolve(null),
+      auctionId ? sellerAuctionService.getAuctionDetail(auctionId) : Promise.resolve(null),
     ])
-      .then(([inventory, auctions]) => {
+      .then(([inventory, auction]) => {
         if (!alive) return
         const rawItems = (inventory?.items ?? []) as unknown as Array<Record<string, unknown>>
         const items: InventoryItem[] = rawItems
@@ -157,15 +157,33 @@ export function SellerAuctionEditorPage() {
           })
           .filter((item) => item.status === 'ACTIVE')
 
-        setProducts(items)
-
-        const auction = auctions?.data.find((item) => item.auction_id === auctionId)
         if (editing && (!auction || (auction.status !== 'DRAFT' && auction.status !== 'SCHEDULED'))) {
           setError('This auction can no longer be edited.')
           return
         }
 
-        setForm(auction ? auctionForm(items, auction) : defaultForm())
+        // Đảm bảo sản phẩm của auction luôn có trong danh sách lựa chọn khi edit
+        let finalItems = items
+        if (auction && !items.some((p) => p.productId === auction.product_id)) {
+          const fallbackProduct: InventoryItem = {
+            productId: auction.product_id,
+            productName: auction.title,
+            categoryId: auction.category ?? '',
+            categoryName: auction.category ?? '',
+            description: auction.description ?? '',
+            price: auction.starting_price ?? 0,
+            currency: 'VND',
+            status: 'ACTIVE',
+            imageUrl: auction.image_url ?? null,
+            imageUrls: auction.image_urls ?? (auction.image_url ? [auction.image_url] : []),
+            stockQuantity: 1,
+            hasActiveAuction: false,
+          }
+          finalItems = [fallbackProduct, ...items]
+        }
+
+        setProducts(finalItems)
+        setForm(auction ? auctionForm(finalItems, auction) : defaultForm())
 
         // Nếu đang edit và auction có sẵn image_urls, lưu vào cache ảnh
         if (auction?.product_id && auction.image_urls && auction.image_urls.length > 0) {
@@ -233,6 +251,51 @@ export function SellerAuctionEditorPage() {
 
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((current) => (current ? { ...current, [key]: value } : current))
+
+  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), [])
+
+  function handleStartDateChange(newStartDate: string) {
+    setForm((current) => {
+      if (!current) return current
+      let updatedEndDate = current.endDate
+      if (newStartDate > current.endDate) {
+        updatedEndDate = newStartDate
+      }
+      return {
+        ...current,
+        startDate: newStartDate,
+        endDate: updatedEndDate,
+      }
+    })
+  }
+
+  function applyDuration(days: number) {
+    if (!form) return
+    const startDt = new Date(`${form.startDate}T${form.startClock}`)
+    const baseTime = Number.isNaN(startDt.getTime()) ? new Date() : startDt
+    const endDt = new Date(baseTime.getTime() + days * 24 * 60 * 60_000)
+    const endVals = dateTimeInputValue(endDt.toISOString())
+    setForm((current) => (current ? { ...current, endDate: endVals.date, endClock: endVals.time } : current))
+  }
+
+  const durationInfo = useMemo(() => {
+    if (!form?.startDate || !form?.startClock || !form?.endDate || !form?.endClock) return null
+    const s = new Date(`${form.startDate}T${form.startClock}`).getTime()
+    const e = new Date(`${form.endDate}T${form.endClock}`).getTime()
+    if (Number.isNaN(s) || Number.isNaN(e)) return null
+    if (e <= s) return { valid: false, text: 'End time must be after start time' }
+    const totalMinutes = Math.round((e - s) / 60_000)
+    const totalHours = Math.floor(totalMinutes / 60)
+    const mins = totalMinutes % 60
+    const days = Math.floor(totalHours / 24)
+    const hours = totalHours % 24
+
+    let text = ''
+    if (days > 0) text += `${days}d `
+    if (hours > 0 || days === 0) text += `${hours}h `
+    if (mins > 0 && days === 0) text += `${mins}m`
+    return { valid: true, text: `Duration: ${text.trim()}` }
+  }, [form?.startDate, form?.startClock, form?.endDate, form?.endClock])
 
   // Hành vi chọn DUY NHẤT 1 sản phẩm: click sản phẩm mới thì thay thế ngay sản phẩm cũ
   function handleSelectProduct(product: InventoryItem) {
@@ -507,8 +570,9 @@ export function SellerAuctionEditorPage() {
                     <Field label="Start date">
                       <input
                         type="date"
+                        min={todayStr}
                         value={form.startDate}
-                        onChange={(event) => setField('startDate', event.target.value)}
+                        onChange={(event) => handleStartDateChange(event.target.value)}
                         className={inputClass}
                       />
                     </Field>
@@ -525,6 +589,7 @@ export function SellerAuctionEditorPage() {
                     <Field label="End date">
                       <input
                         type="date"
+                        min={form.startDate || todayStr}
                         value={form.endDate}
                         onChange={(event) => setField('endDate', event.target.value)}
                         className={inputClass}
@@ -539,6 +604,41 @@ export function SellerAuctionEditorPage() {
                       />
                     </Field>
                   </div>
+
+                  {/* Thanh chọn nhanh thời lượng & hiển thị tổng thời gian đấu giá */}
+                  <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                    <div className="flex items-center gap-1.5 text-stone-400">
+                      <span className="text-[11px] text-stone-500">Quick Duration:</span>
+                      {[
+                        { label: '+1 Day', days: 1 },
+                        { label: '+3 Days', days: 3 },
+                        { label: '+7 Days', days: 7 },
+                        { label: '+14 Days', days: 14 },
+                      ].map((preset) => (
+                        <button
+                          key={preset.days}
+                          type="button"
+                          onClick={() => applyDuration(preset.days)}
+                          className="rounded border border-zinc-700 bg-neutral-900 px-2 py-1 text-[10px] font-medium text-stone-300 transition hover:border-[#F2CA50] hover:text-[#F2CA50]"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                    {durationInfo && (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium ${
+                          durationInfo.valid
+                            ? 'bg-[#F2CA50]/10 text-[#F2CA50]'
+                            : 'bg-rose-500/10 text-rose-400'
+                        }`}
+                      >
+                        <Icon name={durationInfo.valid ? 'schedule' : 'error'} className="text-xs" />
+                        {durationInfo.text}
+                      </span>
+                    )}
+                  </div>
+
                   <p className="sm:col-span-2 text-xs text-stone-500">
                     Dates and times use your local timezone. The end time must follow the start time.
                   </p>

@@ -249,3 +249,11 @@ export async function mySummary(): Promise<SellerAuctionSummary> {
     next_open_time: nextOpen,
   }
 }
+
+export async function getAuctionDetail(auctionId: string): Promise<SellerAuction> {
+  await mockDelay()
+  const found = mockAuctions().find((a) => a.auction_id === auctionId)
+  if (!found) throw new Error('Auction not found')
+  return found
+}
+
