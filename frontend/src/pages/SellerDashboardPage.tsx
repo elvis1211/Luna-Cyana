@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../state/authStore'
 import { Navbar } from '../components/layout/Navbar'
@@ -126,7 +126,7 @@ function LiveLotCard({
 }) {
   const countdown = useCountdown(timerSeconds)
   return (
-    <div className="flex h-full min-h-[480px] min-w-0 w-full flex-col justify-between gap-8 overflow-hidden rounded-xs bg-[#1D1D1D] p-6 shadow-xl">
+    <div className="flex h-[480px] min-h-[480px] min-w-0 w-full flex-col justify-between gap-8 overflow-hidden rounded-xs bg-[#1D1D1D] p-6 shadow-xl">
       <div className="flex min-w-0 flex-1 items-start gap-5">
         {/* Image */}
         <div className="relative h-[300px] w-[38%] min-w-32 shrink-0 overflow-hidden rounded-xs bg-[#292929]">
@@ -287,12 +287,17 @@ export function SellerDashboardPage() {
   const [summary, setSummary] = useState<SellerAuctionSummary | null>(null)
   const [cataloguedHoldings, setCataloguedHoldings] = useState(0)
   const [featuredAuctions, setFeaturedAuctions] = useState<SellerAuction[]>([])
+  const [activeAuctionStart, setActiveAuctionStart] = useState(0)
+  const [activeAuctionDirection, setActiveAuctionDirection] = useState<-1 | 1 | null>(null)
+  const activeAuctionTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [upcomingAuctions, setUpcomingAuctions] = useState<SellerAuction[]>([])
   const [upcomingSort, setUpcomingSort] = useState<'SOONEST' | 'LATEST'>('SOONEST')
   const [upcomingPage, setUpcomingPage] = useState(1)
   const [recentSales, setRecentSales] = useState<SellerAuction[]>([])
   const [salesValueLast30Days, setSalesValueLast30Days] = useState(0)
   const [productsSoldLast30Days, setProductsSoldLast30Days] = useState(0)
+  const [salesSort, setSalesSort] = useState<'DATE_DESC' | 'DATE_ASC' | 'PRICE_DESC' | 'PRICE_ASC'>('DATE_DESC')
+  const [salesPage, setSalesPage] = useState(1)
   useEffect(() => {
     let active = true
     Promise.all([
@@ -316,16 +321,14 @@ export function SellerDashboardPage() {
         })
         setSalesValueLast30Days(soldLast30Days.reduce((total, auction) => total + (auction.hammer_price ?? 0), 0))
         setProductsSoldLast30Days(soldLast30Days.reduce((total, auction) => total + Math.max(auction.lot_count, 1), 0))
-        setRecentSales(soldAuctions
-          .sort((a, b) => new Date(b.end_time).getTime() - new Date(a.end_time).getTime())
-          .slice(0, 4))
+        setRecentSales(soldAuctions)
         const live = auctions.data.filter((auction) => auction.status === 'ACTIVE')
         const maxBids = Math.max(1, ...live.map((auction) => auction.bid_count))
         const maxValue = Math.max(1, ...live.map((auction) => auction.current_bid ?? auction.estimate_high ?? 0))
         setFeaturedAuctions(live
           .sort((a, b) => Math.max(b.bid_count / maxBids, (b.current_bid ?? b.estimate_high ?? 0) / maxValue)
             - Math.max(a.bid_count / maxBids, (a.current_bid ?? a.estimate_high ?? 0) / maxValue))
-          .slice(0, 2))
+          .slice(0, 5))
       })
       .catch(() => undefined)
     return () => { active = false }
@@ -340,6 +343,36 @@ export function SellerDashboardPage() {
   const upcomingPageSize = 5
   const upcomingPageCount = Math.ceil(sortedUpcomingAuctions.length / upcomingPageSize)
   const visibleUpcomingAuctions = sortedUpcomingAuctions.slice((upcomingPage - 1) * upcomingPageSize, upcomingPage * upcomingPageSize)
+  const sortedRecentSales = [...recentSales].sort((a, b) => {
+    if (salesSort === 'PRICE_DESC') return (b.hammer_price ?? 0) - (a.hammer_price ?? 0)
+    if (salesSort === 'PRICE_ASC') return (a.hammer_price ?? 0) - (b.hammer_price ?? 0)
+    const difference = new Date(a.end_time).getTime() - new Date(b.end_time).getTime()
+    return salesSort === 'DATE_DESC' ? -difference : difference
+  })
+  const salesPageSize = 5
+  const salesPageCount = Math.ceil(sortedRecentSales.length / salesPageSize)
+  const visibleRecentSales = sortedRecentSales.slice((salesPage - 1) * salesPageSize, salesPage * salesPageSize)
+  const activeAuctionTrackItems = featuredAuctions.length > 1
+    ? [-1, 0, 1, 2].map((offset) => featuredAuctions[(activeAuctionStart + offset + featuredAuctions.length) % featuredAuctions.length])
+    : featuredAuctions
+  const moveActiveAuctionWindow = (direction: -1 | 1) => {
+    if (featuredAuctions.length <= 1 || activeAuctionDirection !== null) return
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reducedMotion) {
+      setActiveAuctionStart((start) => (start + direction + featuredAuctions.length) % featuredAuctions.length)
+      return
+    }
+    setActiveAuctionDirection(direction)
+    activeAuctionTimer.current = setTimeout(() => {
+      setActiveAuctionStart((start) => (start + direction + featuredAuctions.length) % featuredAuctions.length)
+      setActiveAuctionDirection(null)
+      activeAuctionTimer.current = null
+    }, 620)
+  }
+
+  useEffect(() => () => {
+    if (activeAuctionTimer.current !== null) clearTimeout(activeAuctionTimer.current)
+  }, [])
 
   return (
     <div className="min-h-screen bg-[#111111]">
@@ -459,33 +492,70 @@ export function SellerDashboardPage() {
           </div>
 
           {/* Lot cards */}
-          <div className="grid gap-10 lg:grid-cols-2">
-            {featuredAuctions.map((auction) => {
-              const amount = (value: number | null | undefined) => value == null
-                ? '-'
-                : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value)
-              const currentBid = auction.current_bid ?? auction.starting_price ?? 0
-              const nextMin = currentBid + (auction.bid_increment ?? 0)
-              const latestBid = auction.bid_history?.at(-1)
-              return <LiveLotCard
-                key={auction.auction_id}
-                auctionId={auction.auction_id}
-                lotLabel={`${auction.category} | ${auction.location}`}
-                title={auction.title}
-                desc={auction.description ?? ''}
-                bids={auction.bid_count}
-                currentBid={amount(auction.current_bid)}
-                estimate={`Est. ${amount(auction.estimate_low)} - ${amount(auction.estimate_high)}`}
-                reserve={amount(auction.reserve_price)}
-                reserveMet={auction.reserve_price != null && currentBid >= auction.reserve_price}
-                lastBidder={latestBid?.bidder_label ?? `${auction.bidder_count} bidders`}
-                lastBidNote={latestBid ? 'placed the latest bid' : ''}
-                imageSrc={auction.image_url ?? 'https://placehold.co/212x348/1c1917/44403c'}
-                timerSeconds={Math.max(0, Math.floor((new Date(auction.end_time).getTime() - Date.now()) / 1000))}
-                nextMin={amount(nextMin)}
-              />
-            })}
-            {featuredAuctions.length === 0 && <p className="text-sm text-[#A6A29C]">No active auctions right now.</p>}
+          <div className="flex items-center gap-3">
+            {featuredAuctions.length > 1 && (
+              <button
+                type="button"
+                onClick={() => moveActiveAuctionWindow(-1)}
+                disabled={activeAuctionDirection !== null}
+                aria-label="Previous active auctions"
+                className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-[#292929] text-[#F5F1E8] transition hover:bg-[#333333] disabled:cursor-wait disabled:opacity-60"
+              >
+                <Icon name="arrow_back" className="text-xl" />
+              </button>
+            )}
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <div
+                className={`flex ${featuredAuctions.length > 1 ? 'w-[200%]' : 'w-full'} ${activeAuctionDirection === null ? '' : 'transition-transform duration-[600ms] motion-reduce:transition-none'}`}
+                style={{
+                  transform: featuredAuctions.length <= 1
+                    ? 'translateX(0)'
+                    : activeAuctionDirection === 1 ? 'translateX(-50%)' : activeAuctionDirection === -1 ? 'translateX(0)' : 'translateX(-25%)',
+                  transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                }}
+              >
+                {activeAuctionTrackItems.map((auction, index) => {
+                  const amount = (value: number | null | undefined) => value == null
+                    ? '-'
+                    : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value)
+                  const currentBid = auction.current_bid ?? auction.starting_price ?? 0
+                  const nextMin = currentBid + (auction.bid_increment ?? 0)
+                  const latestBid = auction.bid_history?.at(-1)
+                  return (
+                    <div key={`${auction.auction_id}-${index}`} className={featuredAuctions.length > 1 ? 'w-1/4 shrink-0 px-2 lg:px-5' : 'w-full'}>
+                      <LiveLotCard
+                        auctionId={auction.auction_id}
+                        lotLabel={`${auction.category} | ${auction.location}`}
+                        title={auction.title}
+                        desc={auction.description ?? ''}
+                        bids={auction.bid_count}
+                        currentBid={amount(auction.current_bid)}
+                        estimate={`Est. ${amount(auction.estimate_low)} - ${amount(auction.estimate_high)}`}
+                        reserve={amount(auction.reserve_price)}
+                        reserveMet={auction.reserve_price != null && currentBid >= auction.reserve_price}
+                        lastBidder={latestBid?.bidder_label ?? `${auction.bidder_count} bidders`}
+                        lastBidNote={latestBid ? 'placed the latest bid' : ''}
+                        imageSrc={auction.image_url ?? 'https://placehold.co/212x348/1c1917/44403c'}
+                        timerSeconds={Math.max(0, Math.floor((new Date(auction.end_time).getTime() - Date.now()) / 1000))}
+                        nextMin={amount(nextMin)}
+                      />
+                    </div>
+                  )
+                })}
+                {featuredAuctions.length === 0 && <p className="w-full shrink-0 text-sm text-[#A6A29C]">No active auctions right now.</p>}
+              </div>
+            </div>
+            {featuredAuctions.length > 1 && (
+              <button
+                type="button"
+                onClick={() => moveActiveAuctionWindow(1)}
+                disabled={activeAuctionDirection !== null}
+                aria-label="Next active auctions"
+                className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-[#292929] text-[#F5F1E8] transition hover:bg-[#333333] disabled:cursor-wait disabled:opacity-60"
+              >
+                <Icon name="arrow_forward" className="text-xl" />
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -577,6 +647,25 @@ export function SellerDashboardPage() {
                 The latest items sold in your auctions.
               </p>
             </div>
+            <label className="flex items-center gap-1.5 rounded-xs bg-[#292929] px-3 py-2 transition hover:bg-[#333333]">
+              <Icon name="filter_list" className="text-sm text-[#F5F1E8]" />
+              <span className="sr-only">Sort sold items</span>
+              <select
+                value={salesSort}
+                onChange={(event) => {
+                  setSalesSort(event.target.value as typeof salesSort)
+                  setSalesPage(1)
+                }}
+                className="cursor-pointer appearance-none bg-transparent text-xs font-semibold uppercase leading-4 tracking-wide text-[#F5F1E8] outline-none"
+                aria-label="Sort sold items"
+                style={{ colorScheme: 'dark' }}
+              >
+                <option className="bg-[#292929] text-[#F5F1E8]" value="DATE_DESC">DATE: NEWEST</option>
+                <option className="bg-[#292929] text-[#F5F1E8]" value="DATE_ASC">DATE: OLDEST</option>
+                <option className="bg-[#292929] text-[#F5F1E8]" value="PRICE_DESC">PRICE: HIGH TO LOW</option>
+                <option className="bg-[#292929] text-[#F5F1E8]" value="PRICE_ASC">PRICE: LOW TO HIGH</option>
+              </select>
+            </label>
           </div>
 
           <div className="overflow-hidden rounded-xs bg-[#1D1D1D] shadow-sm divide-y divide-[#292929]/50">
@@ -585,9 +674,43 @@ export function SellerDashboardPage() {
                 <span key={heading} className="text-xs font-semibold uppercase leading-4 tracking-wider text-[#A6A29C]">{heading}</span>
               ))}
             </div>
-            {recentSales.map((auction) => <SettlementRow key={auction.auction_id} auction={auction} />)}
+            {visibleRecentSales.map((auction) => <SettlementRow key={auction.auction_id} auction={auction} />)}
             {recentSales.length === 0 && <p className="p-6 text-sm text-[#A6A29C]">No recently sold items.</p>}
           </div>
+          {salesPageCount > 1 && (
+            <div className="flex items-center justify-end gap-4">
+              <button
+                type="button"
+                onClick={() => setSalesPage((page) => Math.max(1, page - 1))}
+                disabled={salesPage === 1}
+                className="rounded-xs bg-[#292929] px-4 py-2 text-sm text-[#F5F1E8] transition hover:bg-[#333333] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <div className="flex items-center gap-2" aria-label="Recently sold items pages">
+                {Array.from({ length: salesPageCount }, (_, index) => index + 1).map((page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    onClick={() => setSalesPage(page)}
+                    aria-label={`Go to page ${page}`}
+                    aria-current={salesPage === page ? 'page' : undefined}
+                    className={`size-10 rounded-xs text-sm font-semibold transition ${salesPage === page ? 'bg-[#FFD43B] text-[#111111]' : 'bg-[#292929] text-[#F5F1E8] hover:bg-[#333333]'}`}
+                  >
+                    {page}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setSalesPage((page) => Math.min(salesPageCount, page + 1))}
+                disabled={salesPage === salesPageCount}
+                className="rounded-xs bg-[#292929] px-4 py-2 text-sm text-[#F5F1E8] transition hover:bg-[#333333] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
