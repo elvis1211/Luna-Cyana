@@ -252,50 +252,48 @@ export function SellerAuctionEditorPage() {
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((current) => (current ? { ...current, [key]: value } : current))
 
-  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), [])
+  // Ngày hiện tại theo giờ local
+  const todayStr = useMemo(() => {
+    const now = new Date()
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
+    return local.toISOString().slice(0, 10)
+  }, [])
 
-  function handleStartDateChange(newStartDate: string) {
+  // Giờ hiện tại theo giờ local (HH:mm)
+  const currentClockStr = useMemo(() => {
+    const now = new Date()
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
+    return local.toISOString().slice(11, 16)
+  }, [])
+
+  const isStartTimePast = useMemo(() => {
+    if (!form?.startDate || !form?.startClock) return false
+    if (form.startDate < todayStr) return true
+    if (form.startDate === todayStr && form.startClock < currentClockStr) return true
+    return false
+  }, [form?.startDate, form?.startClock, todayStr, currentClockStr])
+
+  const isEndTimeInvalid = useMemo(() => {
+    if (!form?.startDate || !form?.startClock || !form?.endDate || !form?.endClock) return false
+    if (form.endDate < form.startDate) return true
+    if (form.endDate === form.startDate && form.endClock <= form.startClock) return true
+    return false
+  }, [form?.startDate, form?.startClock, form?.endDate, form?.endClock])
+
+  function handleStartDateChange(newDate: string) {
     setForm((current) => {
       if (!current) return current
-      let updatedEndDate = current.endDate
-      if (newStartDate > current.endDate) {
-        updatedEndDate = newStartDate
+      let updatedEnd = current.endDate
+      if (newDate && (!current.endDate || current.endDate < newDate)) {
+        updatedEnd = newDate
       }
       return {
         ...current,
-        startDate: newStartDate,
-        endDate: updatedEndDate,
+        startDate: newDate,
+        endDate: updatedEnd,
       }
     })
   }
-
-  function applyDuration(days: number) {
-    if (!form) return
-    const startDt = new Date(`${form.startDate}T${form.startClock}`)
-    const baseTime = Number.isNaN(startDt.getTime()) ? new Date() : startDt
-    const endDt = new Date(baseTime.getTime() + days * 24 * 60 * 60_000)
-    const endVals = dateTimeInputValue(endDt.toISOString())
-    setForm((current) => (current ? { ...current, endDate: endVals.date, endClock: endVals.time } : current))
-  }
-
-  const durationInfo = useMemo(() => {
-    if (!form?.startDate || !form?.startClock || !form?.endDate || !form?.endClock) return null
-    const s = new Date(`${form.startDate}T${form.startClock}`).getTime()
-    const e = new Date(`${form.endDate}T${form.endClock}`).getTime()
-    if (Number.isNaN(s) || Number.isNaN(e)) return null
-    if (e <= s) return { valid: false, text: 'End time must be after start time' }
-    const totalMinutes = Math.round((e - s) / 60_000)
-    const totalHours = Math.floor(totalMinutes / 60)
-    const mins = totalMinutes % 60
-    const days = Math.floor(totalHours / 24)
-    const hours = totalHours % 24
-
-    let text = ''
-    if (days > 0) text += `${days}d `
-    if (hours > 0 || days === 0) text += `${hours}h `
-    if (mins > 0 && days === 0) text += `${mins}m`
-    return { valid: true, text: `Duration: ${text.trim()}` }
-  }, [form?.startDate, form?.startClock, form?.endDate, form?.endClock])
 
   // Hành vi chọn DUY NHẤT 1 sản phẩm: click sản phẩm mới thì thay thế ngay sản phẩm cũ
   function handleSelectProduct(product: InventoryItem) {
@@ -568,80 +566,82 @@ export function SellerAuctionEditorPage() {
                   </Field>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="Start date">
-                      <input
-                        type="date"
-                        min={todayStr}
-                        value={form.startDate}
-                        onChange={(event) => handleStartDateChange(event.target.value)}
-                        className={inputClass}
-                      />
+                      <div className="relative flex items-center">
+                        <input
+                          type="date"
+                          min={todayStr}
+                          value={form.startDate}
+                          onChange={(event) => handleStartDateChange(event.target.value)}
+                          className={`${inputClass} [color-scheme:dark] pr-10 cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer`}
+                        />
+                        <span className="pointer-events-none absolute right-3 flex items-center text-[#F2CA50]">
+                          <Icon name="calendar_month" className="text-xl" />
+                        </span>
+                      </div>
                     </Field>
                     <Field label="Start time">
-                      <input
-                        type="time"
-                        value={form.startClock}
-                        onChange={(event) => setField('startClock', event.target.value)}
-                        className={inputClass}
-                      />
+                      <div className="relative flex items-center">
+                        <input
+                          type="time"
+                          value={form.startClock}
+                          onChange={(event) => setField('startClock', event.target.value)}
+                          className={`${inputClass} [color-scheme:dark] pr-10 cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer`}
+                        />
+                        <span className="pointer-events-none absolute right-3 flex items-center text-[#F2CA50]">
+                          <Icon name="schedule" className="text-xl" />
+                        </span>
+                      </div>
                     </Field>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="End date">
-                      <input
-                        type="date"
-                        min={form.startDate || todayStr}
-                        value={form.endDate}
-                        onChange={(event) => setField('endDate', event.target.value)}
-                        className={inputClass}
-                      />
+                      <div className="relative flex items-center">
+                        <input
+                          type="date"
+                          min={form.startDate || todayStr}
+                          value={form.endDate}
+                          onChange={(event) => setField('endDate', event.target.value)}
+                          className={`${inputClass} [color-scheme:dark] pr-10 cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer`}
+                        />
+                        <span className="pointer-events-none absolute right-3 flex items-center text-[#F2CA50]">
+                          <Icon name="calendar_month" className="text-xl" />
+                        </span>
+                      </div>
                     </Field>
                     <Field label="End time">
-                      <input
-                        type="time"
-                        value={form.endClock}
-                        onChange={(event) => setField('endClock', event.target.value)}
-                        className={inputClass}
-                      />
+                      <div className="relative flex items-center">
+                        <input
+                          type="time"
+                          value={form.endClock}
+                          onChange={(event) => setField('endClock', event.target.value)}
+                          className={`${inputClass} [color-scheme:dark] pr-10 cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer`}
+                        />
+                        <span className="pointer-events-none absolute right-3 flex items-center text-[#F2CA50]">
+                          <Icon name="schedule" className="text-xl" />
+                        </span>
+                      </div>
                     </Field>
                   </div>
-
-                  {/* Thanh chọn nhanh thời lượng & hiển thị tổng thời gian đấu giá */}
-                  <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-                    <div className="flex items-center gap-1.5 text-stone-400">
-                      <span className="text-[11px] text-stone-500">Quick Duration:</span>
-                      {[
-                        { label: '+1 Day', days: 1 },
-                        { label: '+3 Days', days: 3 },
-                        { label: '+7 Days', days: 7 },
-                        { label: '+14 Days', days: 14 },
-                      ].map((preset) => (
-                        <button
-                          key={preset.days}
-                          type="button"
-                          onClick={() => applyDuration(preset.days)}
-                          className="rounded border border-zinc-700 bg-neutral-900 px-2 py-1 text-[10px] font-medium text-stone-300 transition hover:border-[#F2CA50] hover:text-[#F2CA50]"
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
-                    {durationInfo && (
-                      <span
-                        className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium ${
-                          durationInfo.valid
-                            ? 'bg-[#F2CA50]/10 text-[#F2CA50]'
-                            : 'bg-rose-500/10 text-rose-400'
-                        }`}
-                      >
-                        <Icon name={durationInfo.valid ? 'schedule' : 'error'} className="text-xs" />
-                        {durationInfo.text}
-                      </span>
+                  <div className="sm:col-span-2 space-y-1">
+                    {isStartTimePast && (
+                      <p className="flex items-center gap-1.5 text-xs text-amber-400">
+                        <Icon name="warning" className="text-sm" />
+                        Start time is set in the past. Please select a future time before publishing.
+                      </p>
+                    )}
+                    {isEndTimeInvalid && (
+                      <p className="flex items-center gap-1.5 text-xs text-rose-400">
+                        <Icon name="error" className="text-sm" />
+                        End time must follow the start time.
+                      </p>
+                    )}
+                    {!isStartTimePast && !isEndTimeInvalid && (
+                      <p className="flex items-center gap-1.5 text-xs text-stone-400">
+                        <Icon name="event_available" className="text-sm text-[#F2CA50]" />
+                        Click on the date field to open the calendar. Past dates are disabled automatically.
+                      </p>
                     )}
                   </div>
-
-                  <p className="sm:col-span-2 text-xs text-stone-500">
-                    Dates and times use your local timezone. The end time must follow the start time.
-                  </p>
                 </div>
               </section>
 
