@@ -12,6 +12,7 @@ import { VerifyOtpPage } from './pages/VerifyOtpPage'
 import { SellerDashboardPage } from './pages/SellerDashboardPage'
 import { MyInventoryPage } from './pages/MyInventoryPage'
 import { AddInventoryItemPage } from './pages/AddInventoryItemPage'
+import { InventoryItemDetailPage } from './pages/InventoryItemDetailPage'
 import { RoleGuard, RoleHomeRoute } from './components/layout/RoleHomeRoutes'
 import { BidHistoryPage } from './pages/BidHistoryPage'
 import { MyAuctionsPage } from './pages/MyAuctionsPage'
@@ -67,6 +68,10 @@ export const router = createBrowserRouter([
   {
     path: '/seller/inventory/new',
     element: <RoleGuard role="SELLER"><AddInventoryItemPage /></RoleGuard>,
+  },
+  {
+    path: '/seller/inventory/:productId',
+    element: <RoleGuard role="SELLER"><InventoryItemDetailPage /></RoleGuard>,
   },
   {
     path: '/seller/auctions',

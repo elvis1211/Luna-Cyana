@@ -4,6 +4,7 @@ import com.nexus.backend.common.config.StorageProperties;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.inventory.repository.InventoryRepository;
 import com.nexus.backend.product.dto.response.ProductImageResponse;
+import com.nexus.backend.product.dto.response.ProductImagesResponse;
 import com.nexus.backend.product.dto.response.UploadProductImagesResponse;
 import com.nexus.backend.product.entity.Product;
 import com.nexus.backend.product.entity.ProductImage;
@@ -32,13 +33,13 @@ public class ProductImageServiceImpl implements ProductImageService {
 
     private static final Logger log = LoggerFactory.getLogger(ProductImageServiceImpl.class);
 
-    /** Tối đa số ảnh trong một lần upload (API_LIST_FULL.md — ProductImage #1). */
-    static final int MAX_FILES = 10;
+    /** Tối đa số ảnh của MỘT sản phẩm (yêu cầu: chỉ cho upload tối đa 5 ảnh). Khớp MAX_PHOTOS ở frontend. */
+    static final int MAX_FILES = 5;
     /**
-     * Dung lượng tối đa mỗi ảnh. Khớp MAX_PHOTO_MB = 25 ở frontend (API doc đang ghi 10 MB — cần thống nhất).
+     * Dung lượng tối đa mỗi ảnh = 2 MB (yêu cầu). Khớp MAX_PHOTO_MB ở frontend.
      * Giới hạn tầng container nằm ở spring.servlet.multipart.max-file-size (application.yml), phải >= số này.
      */
-    static final long MAX_FILE_BYTES = 25L * 1024 * 1024;
+    static final long MAX_FILE_BYTES = 2L * 1024 * 1024;
     /** HTTP 413. Dùng valueOf(int) vì tên hằng PAYLOAD_TOO_LARGE / CONTENT_TOO_LARGE khác nhau giữa các bản Spring. */
     private static final HttpStatus TOO_LARGE = HttpStatus.valueOf(413);
 
@@ -71,8 +72,11 @@ public class ProductImageServiceImpl implements ProductImageService {
         if (uploads.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "No file");
         }
-        if (uploads.size() > MAX_FILES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Too many files (max " + MAX_FILES + ")");
+        // Giới hạn tính trên TỔNG số ảnh của sản phẩm (ảnh đã có + ảnh mới), không chỉ trong một lần upload.
+        long existing = productImageRepository.countByProductProductId(productId);
+        if (existing + uploads.size() > MAX_FILES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Too many files (max " + MAX_FILES + " photos per product, already has " + existing + ")");
         }
 
         // Bước 1: kiểm tra TẤT CẢ file trước khi ghi bất cứ thứ gì (tất cả-hoặc-không).
@@ -126,6 +130,28 @@ public class ProductImageServiceImpl implements ProductImageService {
                         img.getDisplayOrder()))
                 .toList();
         return new UploadProductImagesResponse("Images uploaded", data);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductImagesResponse listImages(Long userId, Long productId) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
+        // Chủ sản phẩm xem được mọi trạng thái; người khác chỉ thấy sản phẩm ACTIVE (giống GET /product/{id}).
+        boolean owner = inventoryRepository.existsByUserUserIdAndProductProductId(userId, productId);
+        if (!owner && !"ACTIVE".equalsIgnoreCase(product.getStatus())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Product not found");
+        }
+        // findByProductIds: ảnh chính đứng trước, sau đó theo display_order -> ảnh đầu tiên luôn là ảnh chính.
+        List<ProductImageResponse> data = productImageRepository.findByProductIds(List.of(productId)).stream()
+                .map(img -> new ProductImageResponse(
+                        String.valueOf(img.getImageId()),
+                        String.valueOf(productId),
+                        img.getImageUrl(),
+                        Boolean.TRUE.equals(img.getIsPrimary()),
+                        img.getDisplayOrder()))
+                .toList();
+        return new ProductImagesResponse(String.valueOf(productId), data);
     }
 
     /** Kiểm tra dung lượng + định dạng thật của file; trả về định dạng đã nhận diện. */

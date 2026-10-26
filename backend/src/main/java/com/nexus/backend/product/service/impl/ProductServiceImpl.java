@@ -2,6 +2,8 @@ package com.nexus.backend.product.service.impl;
 
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.util.PublicId;
+import com.nexus.backend.inventory.entity.Inventory;
+import com.nexus.backend.inventory.repository.InventoryRepository;
 import com.nexus.backend.product.dto.response.ProductDetailResponse;
 import com.nexus.backend.product.entity.Product;
 import com.nexus.backend.product.repository.ProductImageRepository;
@@ -19,25 +21,42 @@ public class ProductServiceImpl implements ProductService {
 
     private static final String PRODUCT_ACTIVE = "ACTIVE";
     private static final String CURRENCY = "VND";
+    /** Phiên đấu giá còn "sống" -> hasActiveAuction = true (giống SellerInventoryServiceImpl). */
+    private static final List<String> LIVE_AUCTION_STATUSES = List.of("SCHEDULED", "ACTIVE");
 
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
+    private final InventoryRepository inventoryRepository;
 
     public ProductServiceImpl(ProductRepository productRepository,
-                              ProductImageRepository productImageRepository) {
+                              ProductImageRepository productImageRepository,
+                              InventoryRepository inventoryRepository) {
         this.productRepository = productRepository;
         this.productImageRepository = productImageRepository;
+        this.inventoryRepository = inventoryRepository;
+    }
+
+    /** Hàm cũ (trang lot của người mua) — giữ nguyên hành vi, không có thông tin người xem. */
+    @Override
+    public ProductDetailResponse getProductDetail(String productId) {
+        return getProductDetail(null, productId);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public ProductDetailResponse getProductDetail(String productId) {
+    public ProductDetailResponse getProductDetail(Long userId, String productId) {
         Long id = PublicId.parse(PublicId.PRODUCT, productId);
         if (id == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid productId");
         }
+        // Chủ sản phẩm = seller có dòng tồn kho cho sản phẩm này (bảng product không có cột owner).
+        List<Inventory> mine = userId == null
+                ? List.of()
+                : inventoryRepository.findByUserUserIdAndProductProductId(userId, id);
+        boolean owner = !mine.isEmpty();
+
         Product p = productRepository.findById(id)
-                .filter(x -> PRODUCT_ACTIVE.equals(x.getStatus()) || productRepository.hasPublicAuction(id))
+                .filter(x -> owner || PRODUCT_ACTIVE.equals(x.getStatus()) || productRepository.hasPublicAuction(id))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product does not exist or is no longer on sale"));
 
         AtomicInteger n = new AtomicInteger();
@@ -46,6 +65,16 @@ public class ProductServiceImpl implements ProductService {
                         img.getImageUrl(),
                         String.format(Locale.ROOT, "Archive view %02d", n.incrementAndGet()))) // DB chưa có cột caption
                 .toList();
+
+        Integer totalQuantity = null;
+        Boolean hasActiveAuction = null;
+        if (owner) {
+            totalQuantity = mine.stream()
+                    .mapToInt(i -> i.getTotalQuantity() == null ? 0 : i.getTotalQuantity())
+                    .sum();
+            hasActiveAuction = !productRepository.findProductIdsWithAuctionStatus(List.of(id), LIVE_AUCTION_STATUSES)
+                    .isEmpty();
+        }
 
         return new ProductDetailResponse(
                 PublicId.format(PublicId.PRODUCT, p.getProductId()),
@@ -60,7 +89,9 @@ public class ProductServiceImpl implements ProductService {
                 p.getCreatedAt().toInstant(),
                 blankToNull(p.getProductBranch()),
                 blankToNull(p.getProductCondition()),
-                images);
+                images,
+                totalQuantity,
+                hasActiveAuction);
     }
 
     private static String blankToNull(String s) {
