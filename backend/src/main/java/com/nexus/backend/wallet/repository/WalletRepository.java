@@ -10,6 +10,9 @@ import org.springframework.data.repository.query.Param;
 
 public interface WalletRepository extends JpaRepository<Wallet, Long> {
 
+    /** Đọc ví của user (không khoá) — chỉ để hiển thị số dư. */
+    Optional<Wallet> findByUser_UserId(Long userId);
+
     /** Khoá ví của user (SELECT ... FOR UPDATE) trước khi cộng/trừ số dư. Chỉ gọi trong @Transactional. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select w from Wallet w where w.user.userId = :userId")

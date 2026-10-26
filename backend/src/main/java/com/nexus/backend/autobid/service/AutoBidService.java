@@ -1,6 +1,7 @@
 package com.nexus.backend.autobid.service;
 
 import com.nexus.backend.autobid.dto.request.AutoBidRequest;
+import com.nexus.backend.autobid.dto.response.AutoBidDetailResponse;
 import com.nexus.backend.autobid.dto.response.AutoBidResponse;
 
 public interface AutoBidService {
@@ -15,4 +16,10 @@ public interface AutoBidService {
      * @param auctionPublicId "AUC-001" hoặc "1"
      */
     UpsertResult upsert(Long userId, String auctionPublicId, AutoBidRequest request);
+
+    /** Auto-bid của user trên auction; 404 nếu chưa từng bật. */
+    AutoBidDetailResponse get(Long userId, String auctionPublicId);
+
+    /** Tắt auto-bid (DEACTIVATED); các bid đã đặt vẫn giữ hiệu lực. 404 nếu chưa từng bật. */
+    void deactivate(Long userId, String auctionPublicId);
 }

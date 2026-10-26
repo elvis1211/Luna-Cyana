@@ -20,6 +20,7 @@ import { SellerAuctionDetailPage } from './pages/SellerAuctionDetailPage'
 import { SellerAuctionEditorPage } from './pages/SellerAuctionEditorPage'
 import { BuyerProfilePage } from './pages/BuyerProfilePage'
 import { LiveAuctionsPage } from './pages/LiveAuctionsPage'
+import { AuctionLotPage } from './pages/AuctionLotPage'
 
 export const router = createBrowserRouter([
   { path: '/', element: <RoleHomeRoute /> },
@@ -56,7 +57,10 @@ export const router = createBrowserRouter([
   { path: '/buyer/products', element: <ComingSoonPage /> },
   { path: '/buyer/payment', element: <PaymentPage /> },
   { path: '/buyer/cart', element: <CartPage /> },
-  { path: '/auction/:auctionId', element: <ComingSoonPage /> },
+  {
+    path: '/auction/:auctionId',
+    element: <RoleGuard role="BUYER"><AuctionLotPage /></RoleGuard>,
+  },
   {
     path: '/seller/dashboard',
     element: <RoleGuard role="SELLER"><SellerDashboardPage /></RoleGuard>,

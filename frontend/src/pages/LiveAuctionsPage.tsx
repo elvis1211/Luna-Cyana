@@ -10,13 +10,12 @@ import { LiveAuctionCard, LiveAuctionCardSkeleton } from '../components/live-auc
 import { FilterSelect } from '../components/live-auction/FilterSelect'
 import { EmptyState } from '../components/live-auction/EmptyState'
 import { LotArchiveModal } from '../components/live-auction/LotArchiveModal'
-import { ConfirmBidModal } from '../components/live-auction/ConfirmBidModal'
+import { DepositModal } from '../components/lot/DepositModal'
 import { liveAuctionService } from '../services/liveAuctionService'
 import { getErrorMessage } from '../services/apiError'
 import { useNow } from '../hooks/useNow'
 import '../styles/nexusTheme.css'
 import { CONDITIONS, PAGE_SIZES, PRICE_RANGES, SORTS, TABS, shortUsd, type PriceRangeKey } from '../utils/liveAuction'
-import type { PlaceBidResponse } from '../types/bid'
 import type {
   AuctionSort,
   AuctionTab,
@@ -193,37 +192,15 @@ export function LiveAuctionsPage() {
     else navigate('/login', { state: { from: target } })
   }
 
-  // Lot đang chạy -> mở modal Confirm Your Bid (khách thì sang Login)
+  // Bấm đấu giá -> popup đặt cọc (khách thì sang Login). Đặt cọc xong -> vào phòng đấu giá.
   const openBid = (item: LiveAuctionItem) => {
-    if (item.status !== 'ACTIVE') return goAuction(item.auction_id)
     if (user) setBidding(item)
-    else navigate('/login', { state: { from: '/buyer/auctions' } })
+    else goAuction(item.auction_id)
   }
-
-  // POST /bids/place-bid thành công -> cập nhật giá, số bid, giờ kết thúc (anti-sniping) trên thẻ
-  const onBidPlaced = (res: PlaceBidResponse) => {
-    setListState((s) =>
-      s.res
-        ? {
-            ...s,
-            res: {
-              ...s.res,
-              items: s.res.items.map((it) =>
-                it.auction_id === res.auction_id
-                  ? {
-                      ...it,
-                      current_price: res.current_price,
-                      bid_count: it.bid_count + 1,
-                      end_time: res.auction_end_time,
-                      extended_minutes: it.extended_minutes + (res.extended ? 5 : 0),
-                    }
-                  : it,
-              ),
-            },
-          }
-        : s,
-    )
-  }
+  const closeBid = useCallback(() => setBidding(null), [])
+  const enterRoom = useCallback(() => {
+    if (bidding) navigate(`/auction/${bidding.auction_id}`)
+  }, [bidding, navigate])
 
   // POST /watchlist/ · DELETE /watchlist/{auction_id} — cập nhật lạc quan, lỗi thì hoàn tác
   const toggleWatch = useCallback(
@@ -529,7 +506,7 @@ export function LiveAuctionsPage() {
       {archive && <div className="nx-font"><LotArchiveModal item={archive} onClose={() => setArchive(null)} /></div>}
       {bidding && (
         <div className="nx-font">
-          <ConfirmBidModal item={bidding} onClose={() => setBidding(null)} onPlaced={onBidPlaced} />
+          <DepositModal lot={bidding} onClose={closeBid} onDeposited={enterRoom} />
         </div>
       )}
 
