@@ -434,17 +434,12 @@ export function SellerDashboardPage() {
             />
             <div className="flex h-full min-h-40 flex-col gap-1 rounded-xs bg-[#1D1D1D] px-6 pt-6 pb-6 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wide text-[#A6A29C]">CATALOGED HOLDINGS</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-[#A6A29C]">SELLER INVENTORY</span>
                 <span className="size-3.5 rounded-sm bg-[#FFD43B]" />
               </div>
-              <div className="text-3xl font-medium leading-9 font-display text-[#F5F1E8]">{cataloguedHoldings} Lots</div>
-              <div className="flex items-center gap-1.5 pt-1 pb-1">
-                <span className="text-xs font-medium text-[#FFD43B]">{summary?.draft ?? 0} Draft</span>
-                <span className="text-xs text-[#A6A29C]">•</span>
-                <span className="text-xs text-[#A6A29C]">{summary?.upcoming ?? 0} Upcoming</span>
-              </div>
+              <div className="text-3xl font-medium leading-9 font-display text-[#F5F1E8]">{cataloguedHoldings} Products</div>
               <div className="relative mt-auto h-1 w-full overflow-hidden rounded-xl bg-[#292929]">
-                <div className="absolute left-0 top-0 h-1 rounded-xl bg-[#FFD43B]" style={{ width: cataloguedHoldings ? `${Math.min(100, (summary?.upcoming ?? 0) / cataloguedHoldings * 100)}%` : '0%' }} />
+                <div className="absolute left-0 top-0 h-1 w-full rounded-xl bg-[#FFD43B]" />
               </div>
             </div>
             <StatCard
