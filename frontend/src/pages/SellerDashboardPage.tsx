@@ -8,6 +8,20 @@ import { sellerAuctionService } from '../services/sellerAuctionService'
 import { productService } from '../services/productService'
 import type { SellerAuction, SellerAuctionSummary } from '../types/sellerAuction'
 
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
+
+async function loadAllEndedAuctions(): Promise<SellerAuction[]> {
+  const firstPage = await sellerAuctionService.myAuctions({ tab: 'ENDED', page: 1, size: 100 })
+  if (firstPage.pagination.total_pages <= 1) return firstPage.data
+
+  const remainingPages = await Promise.all(
+    Array.from({ length: firstPage.pagination.total_pages - 1 }, (_, index) =>
+      sellerAuctionService.myAuctions({ tab: 'ENDED', page: index + 2, size: 100 }),
+    ),
+  )
+  return [...firstPage.data, ...remainingPages.flatMap((page) => page.data)]
+}
+
 // ── Countdown timer hook ─────────────────────────────────────────────────────
 function useCountdown(targetSeconds: number) {
   const [left, setLeft] = useState(targetSeconds)
@@ -264,6 +278,8 @@ export function SellerDashboardPage() {
   const [featuredAuctions, setFeaturedAuctions] = useState<SellerAuction[]>([])
   const [upcomingAuctions, setUpcomingAuctions] = useState<SellerAuction[]>([])
   const [recentSales, setRecentSales] = useState<SellerAuction[]>([])
+  const [salesValueLast30Days, setSalesValueLast30Days] = useState(0)
+  const [productsSoldLast30Days, setProductsSoldLast30Days] = useState(0)
   useEffect(() => {
     let active = true
     Promise.all([
@@ -271,15 +287,23 @@ export function SellerDashboardPage() {
       productService.myProducts({ page: 1, size: 1 }),
       sellerAuctionService.myAuctions({ tab: 'LIVE', page: 1, size: 100 }),
       sellerAuctionService.myAuctions({ tab: 'UPCOMING', page: 1, size: 100 }),
-      sellerAuctionService.myAuctions({ tab: 'ENDED', page: 1, size: 100 }),
+      loadAllEndedAuctions(),
     ])
       .then(([auctionSummary, products, auctions, upcoming, ended]) => {
         if (!active) return
         setSummary(auctionSummary)
         setCataloguedHoldings(products.total)
         setUpcomingAuctions(upcoming.data)
-        setRecentSales(ended.data
-          .filter((auction) => auction.hammer_price != null)
+        const soldAuctions = ended.filter((auction) => auction.hammer_price != null)
+        const now = Date.now()
+        const cutoff = now - THIRTY_DAYS_MS
+        const soldLast30Days = soldAuctions.filter((auction) => {
+          const endedAt = new Date(auction.end_time).getTime()
+          return Number.isFinite(endedAt) && endedAt >= cutoff && endedAt <= now
+        })
+        setSalesValueLast30Days(soldLast30Days.reduce((total, auction) => total + (auction.hammer_price ?? 0), 0))
+        setProductsSoldLast30Days(soldLast30Days.reduce((total, auction) => total + Math.max(auction.lot_count, 1), 0))
+        setRecentSales(soldAuctions
           .sort((a, b) => new Date(b.end_time).getTime() - new Date(a.end_time).getTime())
           .slice(0, 4))
         const live = auctions.data.filter((auction) => auction.status === 'ACTIVE')
@@ -295,9 +319,7 @@ export function SellerDashboardPage() {
   }, [])
 
   const displayName = user!.user_name
-  const highestBid = summary?.highest_live_bid == null
-    ? '$0'
-    : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(summary.highest_live_bid)
+  const sellerEarnings = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(salesValueLast30Days)
 
   return (
     <div className="min-h-screen bg-[#111111]">
@@ -373,15 +395,15 @@ export function SellerDashboardPage() {
               </div>
             </div>
             <StatCard
-              label="HIGHEST LIVE BID"
-              value={highestBid}
-              barWidth={summary?.highest_live_bid ? '65%' : '0%'}
+              label="SELLER EARNINGS · LAST 30 DAYS"
+              value={sellerEarnings}
+              barWidth={salesValueLast30Days ? '65%' : '0%'}
               accent
             />
             <StatCard
-              label="COMPLETED AUCTIONS TO DATE"
-              value={`${summary?.ended ?? 0} Lots Completed`}
-              barWidth={summary?.total ? `${Math.round((summary.ended / summary.total) * 100)}%` : '0%'}
+              label="PRODUCTS SOLD · LAST 30 DAYS"
+              value={`${productsSoldLast30Days} Products Sold`}
+              barWidth={productsSoldLast30Days ? '65%' : '0%'}
               accent={false}
             />
           </div>
