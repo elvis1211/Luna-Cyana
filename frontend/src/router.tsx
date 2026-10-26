@@ -1,4 +1,5 @@
 import { PaymentPage } from './pages/PaymentPage'
+import { BuyerWalletPage } from './pages/BuyerWalletPage'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { GuestOnly } from './components/layout/GuestOnly'
 import { CartPage } from './pages/CartPage'
@@ -53,8 +54,9 @@ export const router = createBrowserRouter([
   },
   { path: '/cart', element: <Navigate to="/buyer/cart" replace /> },
   { path: '/buyer/products', element: <ComingSoonPage /> },
-  { path: '/buyer/payment', element: <PaymentPage /> },
-  { path: '/buyer/cart', element: <CartPage /> },
+  { path: '/buyer/payment', element: <RoleGuard role="BUYER"><PaymentPage /></RoleGuard> },
+  { path: '/buyer/cart', element: <RoleGuard role="BUYER"><CartPage /></RoleGuard> },
+  { path: '/buyer/wallet', element: <RoleGuard role="BUYER"><BuyerWalletPage /></RoleGuard> },
   { path: '/auction/:auctionId', element: <ComingSoonPage /> },
   {
     path: '/seller/dashboard',

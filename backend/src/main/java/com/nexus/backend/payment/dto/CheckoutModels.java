@@ -15,13 +15,17 @@ public final class CheckoutModels {
         @NotBlank @Size(max=150) String name,
         @NotBlank @Pattern(regexp="^[+\\d][\\d\\s().-]{7,19}$") String phone,
         @NotBlank @Size(max=255) String street,
-        @NotBlank @Size(max=100) String city) {
-        public Address normalized() { return new Address(name.trim(), phone.trim(), street.trim(), city.trim()); }
+        @NotBlank @Size(max=100) String city,
+        @Size(max=100) String district, @Size(max=100) String ward) {
+        public Address normalized() { return new Address(name.trim(), phone.trim(), street.trim(), city.trim(),
+            district==null?"":district.trim(),ward==null?"":ward.trim()); }
     }
     public record PaymentRequest(@NotNull @Valid Address address, @NotBlank String shippingId,
         @NotBlank String method, @NotNull @DecimalMin("0") @Digits(integer=16, fraction=2) BigDecimal expectedTotal,
         @NotNull @AssertTrue(message="Review and accept the payment details first") Boolean accepted) {}
-    public record Shipping(String id, String name, String days, BigDecimal fee) {}
+    public record Shipping(String id, String name, String days, BigDecimal fee, boolean enabled) {
+        public Shipping(String id,String name,String days,BigDecimal fee) { this(id,name,days,fee,true); }
+    }
     public record Method(String id, boolean enabled, String description) {}
     public record Options(BigDecimal walletBalance, List<Shipping> shippingOptions, List<Method> methods, Address address) {}
     public record Delivery(Address address, String shippingId) {}
@@ -29,5 +33,12 @@ public final class CheckoutModels {
                           String paymentId, BigDecimal depositApplied) {}
     public record Session(UUID id, List<Map<String,Object>> items, BigDecimal subtotal, BigDecimal discount,
         String voucher, BigDecimal tax, BigDecimal depositCredit, OffsetDateTime createdAt,
-        OffsetDateTime expiresAt, String status, String orderId, Delivery delivery, Receipt receipt) {}
+        OffsetDateTime expiresAt, String status, String orderId, Delivery delivery, Receipt receipt,
+        String paymentUrl, BigDecimal pendingTotal) {
+        public Session(UUID id, List<Map<String,Object>> items, BigDecimal subtotal, BigDecimal discount,
+            String voucher, BigDecimal tax, BigDecimal depositCredit, OffsetDateTime createdAt,
+            OffsetDateTime expiresAt, String status, String orderId, Delivery delivery, Receipt receipt) {
+            this(id,items,subtotal,discount,voucher,tax,depositCredit,createdAt,expiresAt,status,orderId,delivery,receipt,null,null);
+        }
+    }
 }

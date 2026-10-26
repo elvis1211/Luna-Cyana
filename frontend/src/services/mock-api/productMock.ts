@@ -16,6 +16,19 @@ import { MOCK_CATEGORIES } from './categoryMock'
 import { MOCK_PRODUCT_IMAGE } from './mockAssets'
 import { mockDelay } from './mockUtils'
 
+export async function getProduct(productId: string): Promise<import('../../types/product').ProductDetail> {
+  await mockDelay()
+  const product = mockProducts().find(item => item.productId === productId)
+  if (!product) throw new ApiError(404, 'Product not found')
+  return { ...product, categoryName: '', images: product.imageUrl ? [{ url: product.imageUrl, caption: 'Primary view' }] : [] }
+}
+export const detail = getProduct
+export async function getProductImages(productId: string): Promise<import('../../types/product').ProductImagesResponse> {
+  const product = await getProduct(productId)
+  return { data: (product.images ?? []).map((image, index) => ({ image_id: String(index + 1), product_id: productId,
+    image_url: image.url, is_primary: index === 0, display_order: index })) }
+}
+
 function mockProducts(): Product[] {
   const base = { categoryId: 'CAT-001', discountId: null, currency: 'VND', status: 'ACTIVE' as const, imageUrl: MOCK_PRODUCT_IMAGE }
   const createdAt = '2026-10-01T00:00:00Z'

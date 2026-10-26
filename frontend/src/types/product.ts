@@ -22,6 +22,16 @@ export interface ProductListResponse {
   items: Product[]
 }
 
+export interface ProductDetail extends Product {
+  categoryName: string
+  brand?: string
+  quantityLabel?: string
+  conditionNote?: string
+  images?: { url: string; caption: string }[]
+  attributes?: { label: string; value: string }[]
+}
+export interface ProductImagesResponse { data: ProductImage[] }
+
 export interface ProductListParams {
   keyword?: string
   categoryId?: string
