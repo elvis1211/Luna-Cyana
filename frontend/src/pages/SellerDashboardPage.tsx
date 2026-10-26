@@ -22,6 +22,18 @@ async function loadAllEndedAuctions(): Promise<SellerAuction[]> {
   return [...firstPage.data, ...remainingPages.flatMap((page) => page.data)]
 }
 
+async function loadAllUpcomingAuctions(): Promise<SellerAuction[]> {
+  const firstPage = await sellerAuctionService.myAuctions({ tab: 'UPCOMING', page: 1, size: 100 })
+  if (firstPage.pagination.total_pages <= 1) return firstPage.data
+
+  const remainingPages = await Promise.all(
+    Array.from({ length: firstPage.pagination.total_pages - 1 }, (_, index) =>
+      sellerAuctionService.myAuctions({ tab: 'UPCOMING', page: index + 2, size: 100 }),
+    ),
+  )
+  return [...firstPage.data, ...remainingPages.flatMap((page) => page.data)]
+}
+
 // ── Countdown timer hook ─────────────────────────────────────────────────────
 function useCountdown(targetSeconds: number) {
   const [left, setLeft] = useState(targetSeconds)
@@ -208,7 +220,6 @@ function ConsignmentRow({ auction }: { auction: SellerAuction }) {
             <span className="text-xs leading-5 tracking-tight text-[#A6A29C]">#{auction.auction_id}</span>
           </div>
           <p className="break-words font-display text-lg font-normal leading-6 tracking-tight text-[#F5F1E8]">{auction.title}</p>
-          {auction.description && <p className="line-clamp-2 break-words text-xs leading-4 text-[#A6A29C]">{auction.description}</p>}
         </div>
       </div>
 
@@ -277,6 +288,8 @@ export function SellerDashboardPage() {
   const [cataloguedHoldings, setCataloguedHoldings] = useState(0)
   const [featuredAuctions, setFeaturedAuctions] = useState<SellerAuction[]>([])
   const [upcomingAuctions, setUpcomingAuctions] = useState<SellerAuction[]>([])
+  const [upcomingSort, setUpcomingSort] = useState<'SOONEST' | 'LATEST'>('SOONEST')
+  const [upcomingPage, setUpcomingPage] = useState(1)
   const [recentSales, setRecentSales] = useState<SellerAuction[]>([])
   const [salesValueLast30Days, setSalesValueLast30Days] = useState(0)
   const [productsSoldLast30Days, setProductsSoldLast30Days] = useState(0)
@@ -286,14 +299,14 @@ export function SellerDashboardPage() {
       sellerAuctionService.mySummary(),
       productService.myProducts({ page: 1, size: 1 }),
       sellerAuctionService.myAuctions({ tab: 'LIVE', page: 1, size: 100 }),
-      sellerAuctionService.myAuctions({ tab: 'UPCOMING', page: 1, size: 100 }),
+      loadAllUpcomingAuctions(),
       loadAllEndedAuctions(),
     ])
       .then(([auctionSummary, products, auctions, upcoming, ended]) => {
         if (!active) return
         setSummary(auctionSummary)
         setCataloguedHoldings(products.total)
-        setUpcomingAuctions(upcoming.data)
+        setUpcomingAuctions(upcoming.filter((auction) => auction.status === 'SCHEDULED'))
         const soldAuctions = ended.filter((auction) => auction.hammer_price != null)
         const now = Date.now()
         const cutoff = now - THIRTY_DAYS_MS
@@ -320,6 +333,13 @@ export function SellerDashboardPage() {
 
   const displayName = user!.user_name
   const sellerEarnings = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(salesValueLast30Days)
+  const sortedUpcomingAuctions = [...upcomingAuctions].sort((a, b) => {
+    const difference = new Date(a.start_time).getTime() - new Date(b.start_time).getTime()
+    return upcomingSort === 'SOONEST' ? difference : -difference
+  })
+  const upcomingPageSize = 5
+  const upcomingPageCount = Math.ceil(sortedUpcomingAuctions.length / upcomingPageSize)
+  const visibleUpcomingAuctions = sortedUpcomingAuctions.slice((upcomingPage - 1) * upcomingPageSize, upcomingPage * upcomingPageSize)
 
   return (
     <div className="min-h-screen bg-[#111111]">
@@ -485,18 +505,60 @@ export function SellerDashboardPage() {
                 Pending publication schedules, specialist appraisals, and print monograph inclusion.
               </p>
             </div>
-            <button className="flex items-center gap-1.5 rounded-xs bg-[#292929] px-4 py-2 transition hover:bg-[#333333]">
+            <button
+              type="button"
+              onClick={() => {
+                setUpcomingSort((sort) => sort === 'SOONEST' ? 'LATEST' : 'SOONEST')
+                setUpcomingPage(1)
+              }}
+              className="flex items-center gap-1.5 rounded-xs bg-[#292929] px-4 py-2 transition hover:bg-[#333333]"
+              aria-label={`Sort by ${upcomingSort === 'SOONEST' ? 'latest' : 'soonest'} start time`}
+            >
               <Icon name="filter_list" className="text-sm text-[#F5F1E8]" />
               <span className="text-xs font-semibold uppercase leading-4 tracking-wide text-[#F5F1E8]">
-                FILTER STATUS
+                {upcomingSort === 'SOONEST' ? 'STARTING SOONEST' : 'STARTING LATEST'}
               </span>
             </button>
           </div>
 
           <div className="flex flex-col gap-4">
-            {upcomingAuctions.map((auction) => <ConsignmentRow key={auction.auction_id} auction={auction} />)}
+            {visibleUpcomingAuctions.map((auction) => <ConsignmentRow key={auction.auction_id} auction={auction} />)}
             {upcomingAuctions.length === 0 && <p className="rounded-xs bg-[#1D1D1D] p-6 text-sm text-[#A6A29C]">No upcoming auctions.</p>}
           </div>
+          {upcomingPageCount > 1 && (
+            <div className="flex items-center justify-end gap-4">
+              <button
+                type="button"
+                onClick={() => setUpcomingPage((page) => Math.max(1, page - 1))}
+                disabled={upcomingPage === 1}
+                className="rounded-xs bg-[#292929] px-4 py-2 text-sm text-[#F5F1E8] transition hover:bg-[#333333] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <div className="flex items-center gap-2" aria-label="Upcoming auctions pages">
+                {Array.from({ length: upcomingPageCount }, (_, index) => index + 1).map((page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    onClick={() => setUpcomingPage(page)}
+                    aria-label={`Go to page ${page}`}
+                    aria-current={upcomingPage === page ? 'page' : undefined}
+                    className={`size-10 rounded-xs text-sm font-semibold transition ${upcomingPage === page ? 'bg-[#FFD43B] text-[#111111]' : 'bg-[#292929] text-[#F5F1E8] hover:bg-[#333333]'}`}
+                  >
+                    {page}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setUpcomingPage((page) => Math.min(upcomingPageCount, page + 1))}
+                disabled={upcomingPage === upcomingPageCount}
+                className="rounded-xs bg-[#292929] px-4 py-2 text-sm text-[#F5F1E8] transition hover:bg-[#333333] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
