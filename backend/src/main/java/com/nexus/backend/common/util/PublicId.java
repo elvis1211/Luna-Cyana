@@ -12,6 +12,7 @@ public final class PublicId {
     public static final String PRODUCT = "PRD";
     public static final String BID = "BID";
     public static final String AUTO_BID = "AB";
+    public static final String DEPOSIT = "DEP";
     public static final String CATEGORY = "CAT";
     public static final String USER = "USR";
 
