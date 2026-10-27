@@ -29,16 +29,16 @@ public class CheckoutService {
     private final List<Shipping> shipping;
     private final long timeout;
     private final VnpayGateway vnpay;
-    private final GhtkService ghtk;
+    private final GhnService ghn;
+    private final GhtkService legacyGhtk;
     private final VoucherService vouchers;
     public CheckoutService(CheckoutRepository repository, CartRepository carts, CartService cartService, ObjectMapper json,
         @Value("${app.payment.checkout-timeout-minutes:15}") long timeout,
-        @Value("${app.payment.shipping.ghn-fee:30000}") BigDecimal ghn,
-        @Value("${app.payment.shipping.ghtk-fee:45000}") BigDecimal legacyGhtkFee, VnpayGateway vnpay, GhtkService ghtk, VoucherService vouchers) {
+        VnpayGateway vnpay, GhnService ghn, GhtkService legacyGhtk, VoucherService vouchers) {
         this.repository=repository; this.carts=carts; this.cartService=cartService; this.json=json; this.timeout=timeout;
-        this.vnpay=vnpay; this.ghtk=ghtk; this.vouchers=vouchers;
-        if (timeout<1 || ghn.signum()<0) throw new IllegalArgumentException("Invalid checkout configuration");
-        shipping=List.of(new Shipping("ghn","GHN Standard","3–5 business days",ghn),new Shipping("ghtk","GHTK","Get a delivery quote for your address",null,ghtk.enabled()));
+        this.vnpay=vnpay; this.ghn=ghn; this.legacyGhtk=legacyGhtk; this.vouchers=vouchers;
+        if (timeout<1) throw new IllegalArgumentException("Invalid checkout configuration");
+        shipping=List.of(new Shipping("ghn","GHN","Get a delivery quote for your address",null,ghn.enabled()));
     }
     private void buyer(long user) {
         if (!carts.lockBuyer(user)) throw ApiException.unauthorized("User no longer exists");
@@ -132,11 +132,11 @@ public class CheckoutService {
         buyer(user);
         var session=saved(user,id).session();
         if (!"ready".equals(session.status()) || !session.expiresAt().isAfter(now())) throw conflict("Start a new checkout before requesting shipping");
-        return ghtk.quote(session,address.normalized());
+        return ghn.quote(session,address.normalized());
     }
     public List<Map<String,Object>> shipment(long user, UUID id) {
         buyer(user); var session=saved(user,id).session();
-        return session.orderId()==null?List.of():ghtk.status(CartService.parseId("ORD",session.orderId()));
+        return session.orderId()==null?List.of():"ghtk".equals(session.delivery().shippingId())?legacyGhtk.status(CartService.parseId("ORD",session.orderId())):ghn.status(CartService.parseId("ORD",session.orderId()));
     }
     public Session pay(long user, UUID id, PaymentRequest request, String ip) {
         buyer(user); // Serializes retries, new checkouts and cart selection for this buyer.
@@ -155,8 +155,8 @@ public class CheckoutService {
         if (!"wallet".equals(request.method()) && !external)
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"This payment provider is not configured. Please choose Nexus wallet");
         if (external && !vnpay.enabled()) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"VNPay is not configured");
-        Shipping delivery="ghtk".equals(request.shippingId())?ghtk.validatedQuote(session,address):shipping.stream().filter(s -> s.id().equals(request.shippingId())).findFirst()
-            .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST,"Invalid delivery service"));
+        if (!"ghn".equals(request.shippingId())) throw new ApiException(HttpStatus.BAD_REQUEST,"Choose GHN and request a fresh delivery quote");
+        Shipping delivery=ghn.validatedQuote(session,address);
         var items=lockedSelection(user);
         if (items.size()!=session.items().size() || session.items().stream().anyMatch(old -> items.stream().noneMatch(item ->
             cartItem(old)==cartItem(item) && auction(old)==auction(item) && amount(old).compareTo(amount(item))==0)))
@@ -197,7 +197,7 @@ public class CheckoutService {
             new Receipt(total,delivery.fee(),"wallet",now(),PublicId.format("PAY",payment),credit));
         repository.complete(paid,hash);
         vouchers.finish(id,true);
-        if ("ghtk".equals(delivery.id())) ghtk.queue(order,id);
+        ghn.queue(order,id);
         return paid;
     }
     public Map<String,String> ipn(Map<String,String> fields) {
@@ -247,7 +247,8 @@ public class CheckoutService {
             session.createdAt(),session.expiresAt(),success?"paid":"failed",session.orderId(),session.delivery(),
             success?new Receipt(attempt.amount(),fee,"vnpay",now(),PublicId.format("PAY",attempt.payment()),session.depositCredit()):null);
         repository.complete(result,stored.requestHash());
-        if (success && "ghtk".equals(session.delivery().shippingId())) ghtk.queue(attempt.order(),session.id());
+        if (success && "ghn".equals(session.delivery().shippingId())) ghn.queue(attempt.order(),session.id());
+        if (success && "ghtk".equals(session.delivery().shippingId())) legacyGhtk.queue(attempt.order(),session.id());
         return acknowledgement("00","Confirm success");
     }
     private static Map<String,String> acknowledgement(String code,String message) { return Map.of("RspCode",code,"Message",message); }

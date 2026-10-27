@@ -23,7 +23,7 @@ export async function getSession(): Promise<CheckoutSession | null> {
   if (session) sessionStorage.setItem(SESSION_KEY, session.id)
   return session
 }
-export const getGhtkQuote = (id: string, address: DeliveryAddress) =>
+export const getGhnQuote = (id: string, address: DeliveryAddress) =>
   request<ShippingOption>('POST', `/payments/checkouts/${encodeURIComponent(id)}/shipping-quote`, address)
 export const getCheckoutStatus = (id: string) => request<CheckoutSession>('GET', `/payments/checkouts/${encodeURIComponent(id)}`)
 export const getShipment = (id: string) => request<{ status: string; tracking_number: string | null; last_error: string | null }[]>('GET', `/payments/checkouts/${encodeURIComponent(id)}/shipment`)

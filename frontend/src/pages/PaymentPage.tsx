@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom'
 import { Navbar } from '../components/layout/Navbar'
 import { Icon } from '../components/common/Icon'
 import { PaymentMethodOption } from '../components/payment/PaymentMethodOption'
+import { GhnAddressFields } from '../components/payment/GhnAddressFields'
 import { PaymentLot } from '../components/payment/PaymentLot'
 import { paymentMoney as money } from '../utils/paymentFormat'
 import { useCountdown } from '../hooks/useCountdown'
 import { getErrorMessage } from '../services/apiError'
 import { isValidAddress, saveDeliveryAddress } from '../services/savedAddressService'
-import { getPaymentOptions, getSession, submitPayment, getGhtkQuote, getCheckoutStatus, getShipment, applyPaymentVoucher, removePaymentVoucher } from '../services/paymentService'
+import { getPaymentOptions, getSession, submitPayment, getGhnQuote, getCheckoutStatus, getShipment, applyPaymentVoucher, removePaymentVoucher } from '../services/paymentService'
 import type { CheckoutSession, DeliveryAddress, PaymentMethod, PaymentOptions } from '../types/payment'
 
 const panel = 'rounded-2xl border border-white/10 bg-[#202020] p-5 sm:p-6'
@@ -65,11 +66,11 @@ export function PaymentPage() {
     return () => { active = false; clearInterval(interval); window.removeEventListener('focus', refresh) }
   }, [session?.id, session?.status])
   useEffect(() => {
-    if (session?.status !== 'paid' || session.delivery?.shippingId !== 'ghtk') return
+    if (session?.status !== 'paid' || session.delivery?.shippingId !== 'ghn') return
     let active = true
     const refresh = () => { void getShipment(session.id).then(rows => {
       if (!active || !rows[0]) return
-      setShipment(rows[0].tracking_number ? `GHTK tracking: ${rows[0].tracking_number}` : rows[0].last_error ?? 'Preparing your GHTK shipment…')
+      setShipment(rows[0].tracking_number ? `GHN tracking: ${rows[0].tracking_number}` : rows[0].last_error ?? 'Preparing your GHN shipment…')
     }).catch(e => { if (active) setShipment(getErrorMessage(e)) }) }
     refresh(); const interval = setInterval(refresh, 15000)
     return () => { active = false; clearInterval(interval) }
@@ -80,7 +81,7 @@ export function PaymentPage() {
   const shippingOptions = options?.shippingOptions.filter(option => option.enabled !== false) ?? []
   const shipping = shippingOptions.find(option => option.id === shippingId) ?? { id: '', name: '', days: '', fee: 0 }
   const total = session ? session.subtotal - session.discount + session.tax + (shipping.fee ?? 0) - session.depositCredit : 0
-  const quoteValid = shippingId !== 'ghtk' || (shipping.fee !== null && quoteAddress === JSON.stringify(address))
+  const quoteValid = shippingId !== 'ghn' || (shipping.fee !== null && quoteAddress === JSON.stringify(address))
   const addressValid = isValidAddress(address)
   const insufficient = method === 'wallet' && total > (options?.walletBalance ?? 0)
   const methodEnabled = options?.methods.some(option => option.id === method && option.enabled) ?? false
@@ -100,8 +101,8 @@ export function PaymentPage() {
     lock.current = true; setBusy(true); setError(''); setAccepted(false)
     const requestedAddress = JSON.stringify(address)
     try {
-      const quote = await getGhtkQuote(session.id, address)
-      setOptions(current => current ? { ...current, shippingOptions: current.shippingOptions.map(option => option.id === 'ghtk' ? quote : option) } : current)
+      const quote = await getGhnQuote(session.id, address)
+      setOptions(current => current ? { ...current, shippingOptions: current.shippingOptions.map(option => option.id === 'ghn' ? quote : option) } : current)
       setQuoteAddress(requestedAddress)
     } catch (e) { setQuoteAddress(''); setError(getErrorMessage(e)) }
     finally { lock.current = false; setBusy(false) }
@@ -163,12 +164,12 @@ export function PaymentPage() {
             <div className="min-w-0 space-y-6">
               <section className={panel}><SectionTitle number="A" title="Selected products" subtitle={`${session.items.length} selected lots · Prices carried over from your cart`} /><div className="space-y-3">{session.items.map(item => <PaymentLot key={item.cart_product_id} item={item} />)}</div><Link to="/buyer/cart" className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-[#E5C365]"><Icon name="arrow_back" className="text-base" />Review selection in cart</Link></section>
               <section className={panel}><SectionTitle number="1" title="Delivery address" subtitle="One delivery address for all selected lots." /><div className="rounded-xl border border-[#997B28]/60 bg-[#D4AF37]/5 p-4"><div className="flex items-start justify-between gap-3"><div className="flex gap-3"><Icon name="location_on" className="text-[#E5C365]" /><div><p className="text-sm font-semibold">{address.name || 'Recipient name'}</p><p className="mt-2 text-sm leading-relaxed text-stone-400">{address.street}<br />{[address.ward, address.district, address.city].filter(Boolean).join(', ')}<br />{address.phone}</p></div></div><button className="text-xs font-semibold text-[#E5C365] underline underline-offset-4" aria-expanded={addressOpen} onClick={() => setAddressOpen(!addressOpen)}>{addressOpen ? 'Done' : 'Edit address'}</button></div><p className="mt-4 text-[10px] uppercase tracking-wider text-[#E5C365]">Please review your delivery address before confirming</p></div>
-                {addressOpen && <div className="mt-5 grid gap-4 sm:grid-cols-2">{([{ key: 'name', label: 'Recipient name', auto: 'name' }, { key: 'phone', label: 'Phone number', auto: 'tel' }, { key: 'street', label: 'Street address', auto: 'street-address' }, { key: 'city', label: 'City / province', auto: 'address-level1' }, { key: 'district', label: 'District', auto: 'address-level2' }, { key: 'ward', label: 'Ward', auto: 'address-level3' }] as const).map(field => <label key={field.key} className="text-xs text-stone-300">{field.label}<input className={inputStyle} type={field.key === 'phone' ? 'tel' : 'text'} autoComplete={field.auto} value={address[field.key] ?? ''} onChange={e => { setAddress({ ...address, [field.key]: e.target.value }); setAccepted(false); setAddressMessage('') }} required /></label>)}</div>}
+                {addressOpen && <div className="mt-5 grid gap-4 sm:grid-cols-2">{([{ key: 'name', label: 'Recipient name', auto: 'name' }, { key: 'phone', label: 'Phone number', auto: 'tel' }, { key: 'street', label: 'Street address', auto: 'street-address' }] as const).map(field => <label key={field.key} className="text-xs text-stone-300">{field.label}<input className={inputStyle} type={field.key === 'phone' ? 'tel' : 'text'} autoComplete={field.auto} value={address[field.key] ?? ''} onChange={e => { setAddress({ ...address, [field.key]: e.target.value }); setAccepted(false); setAddressMessage('') }} required /></label>)}<GhnAddressFields address={address} onChange={next => { setAddress(next); setAccepted(false); setAddressMessage('') }} /></div>}
                 <button type="button" disabled={!addressValid || busy} onClick={() => void saveAddress()} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#D4AF37]/50 px-4 py-3 text-xs font-semibold text-[#E5C365] hover:bg-[#D4AF37]/10 disabled:opacity-40"><Icon name="save" className="text-base" />Save address for next checkout</button>
                 {addressMessage && <p role="status" className="mt-3 text-xs text-[#E5C365]">{addressMessage}</p>}
                 {!addressValid && <p className="mt-3 text-xs text-red-300">Enter a recipient, valid phone number and complete address.</p>}
               </section>
-              <section className={panel}><SectionTitle number="2" title="Delivery service" subtitle="The displayed delivery fee is included in your total." /><fieldset className="space-y-3"><legend className="sr-only">Choose delivery service</legend>{shippingOptions.map(option => <label key={option.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 ${option.id === shippingId ? 'border-[#997B28] bg-[#D4AF37]/5' : 'border-white/10 hover:border-white/25'}`}><input type="radio" name="shipping" value={option.id} checked={option.id === shippingId} onChange={() => { setShippingId(option.id); setAccepted(false) }} className="accent-[#D4AF37]" /><span className="flex-1"><span className="block text-sm font-semibold">{option.name}</span><span className="mt-1 block text-xs text-stone-400">{option.days}</span></span><strong className="text-sm text-[#E5C365]">{option.fee === null ? 'Get quote' : money(option.fee)}</strong></label>)}</fieldset>{shippingId === 'ghtk' && <div className="mt-4"><button className={primary} disabled={busy || !addressValid || !address.district?.trim() || !address.ward?.trim() || expired} onClick={() => void quoteDelivery()}>Get GHTK delivery fee</button><p className="mt-2 text-xs text-stone-400">Enter district and ward, then request a quote. Refresh after changing your address or after 5 minutes.</p></div>}</section>
+              <section className={panel}><SectionTitle number="2" title="Delivery service" subtitle="The displayed delivery fee is included in your total." /><fieldset className="space-y-3"><legend className="sr-only">Choose delivery service</legend>{shippingOptions.map(option => <label key={option.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 ${option.id === shippingId ? 'border-[#997B28] bg-[#D4AF37]/5' : 'border-white/10 hover:border-white/25'}`}><input type="radio" name="shipping" value={option.id} checked={option.id === shippingId} onChange={() => { setShippingId(option.id); setAccepted(false) }} className="accent-[#D4AF37]" /><span className="flex-1"><span className="block text-sm font-semibold">{option.name}</span><span className="mt-1 block text-xs text-stone-400">{option.days}</span></span><strong className="text-sm text-[#E5C365]">{option.fee === null ? 'Get quote' : money(option.fee)}</strong></label>)}</fieldset>{!shippingOptions.length && <p role="status" className="mt-3 text-sm text-amber-200">GHN delivery is not configured yet. Please contact support before paying.</p>}{shippingId === 'ghn' && shippingOptions.length > 0 && <div className="mt-4"><button className={primary} disabled={busy || !addressValid || !address.district?.trim() || !address.ward?.trim() || expired} onClick={() => void quoteDelivery()}>Get GHN delivery fee</button><p className="mt-2 text-xs text-stone-400">Enter district and ward, then request a quote. Refresh after changing your address or after 5 minutes.</p></div>}</section>
               <section className={panel}><SectionTitle number="3" title="Payment method" /><fieldset className="space-y-3"><legend className="sr-only">Choose payment method</legend>{([{ id: 'card', icon: 'credit_card', name: 'Visa card', description: 'Pay with your Visa card.' }, { id: 'paypal', icon: 'payments', name: 'PayPal', description: 'Pay with your PayPal account.' }, { id: 'wallet', icon: 'account_balance_wallet', name: 'Nexus wallet', description: `Available balance: ${money(options?.walletBalance ?? 0)}` }, { id: 'vnpay', icon: 'qr_code_2', name: 'VNPay', description: 'Continue to VNPay to complete your payment.' }] as const).map(option => <PaymentMethodOption key={option.id} {...option} group="method" enabled={options?.methods.some(m => m.id === option.id && m.enabled) ?? false} selected={method === option.id} busy={busy} onSelect={() => { setMethod(option.id); setAccepted(false) }} />)}</fieldset><Link className="mt-4 inline-block text-xs text-[#E5C365] underline" to="/buyer/wallet">My wallet / Top up</Link>{insufficient && <p className="mt-3 text-xs text-red-300">Insufficient wallet balance. <Link className="underline" to="/buyer/wallet">Top up your wallet</Link> before paying.</p>}</section>
 
             </div>

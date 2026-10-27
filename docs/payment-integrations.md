@@ -1,74 +1,62 @@
-# VNPay and GHTK checkout
+# VNPay and GHN checkout
 
-## Local setup
+## Setup
 
-Keep PostgreSQL `Nexus` on port 5432. Start the backend normally; Flyway applies V8 after V7.
-No test products, users, balances or API keys are inserted by V8.
+Keep PostgreSQL `Nexus` on port 5432. Flyway V10 adds parcel dimensions and the GHN dispatch queue.
+It preserves V8/V9, historical GHTK records and existing payments. No credentials or demo data are seeded.
 
-Copy the variable names from `backend/.env.integrations.example` into the IDE's backend run configuration,
-or set them in PowerShell before `./mvnw.cmd spring-boot:run`. Spring Boot does **not** automatically read `.env` files.
-Keep real keys in local environment variables, never in tracked files or the frontend.
+Set the variables in `backend/.env.integrations.example` in the terminal/IDE that starts Spring Boot.
+Spring Boot does not automatically read `.env` files. Keep tokens and sandbox fixtures outside Git.
 
-VNPay needs a merchant sandbox TmnCode and HashSecret issued by VNPay. Register the public HTTPS IPN URL:
-`https://<backend-host>/api/v1/payments/vnpay/ipn`.
-VNPay cannot call a localhost IPN; use a reachable test backend or HTTPS tunnel.
-Return URL goes to the frontend `/buyer/payment` and must match the merchant configuration.
-The return page only reads authenticated backend status; query-string response codes cannot mark an order paid.
-Use a consistent frontend hostname before/after the redirect to retain the login cookie.
+VNPay needs merchant TmnCode/HashSecret, a registered public HTTPS IPN URL
+`https://<backend-host>/api/v1/payments/vnpay/ipn`, and frontend return URLs for payment and wallet.
+Redirect parameters never mark a transaction paid. Use the same frontend hostname before and after payment.
 
-GHTK needs a shop API token and real pickup contact/address. Obtain the token in the shop's API configuration.
-The default GHTK base URL is the **live service**, not a simulated sandbox. Use the test environment supplied
-by GHTK for your account before creating test shipments. A paid GHTK checkout will automatically submit a shipment.
+GHN defaults to **staging** at `https://dev-online-gateway.ghn.vn`. Use its staging token and Shop ID.
+Set all GHN pickup fields and the corresponding Nexus warehouse ID. Production uses separate credentials;
+paid orders automatically queue shipping, so do not switch to production for a demo.
 
-## Shipping data
+## Parcel and address data
 
-Set each product's real packed weight, in grams, in `catalog.product.shipping_weight_grams`.
-Do not use invented default weights. The pickup warehouse ID must match the inventory used by checkout.
-This version supports one configured pickup warehouse per checkout; split lots from different warehouses
-into separate checkouts or configure a future per-warehouse pickup integration.
-The buyer enters province, district, ward and detailed address using the existing payment address panel.
+Each selected product needs packed `shipping_weight_grams`, `shipping_length_cm`, `shipping_width_cm`,
+`shipping_height_cm` in `catalog.product`. No default measurements are invented by the application.
+All selected lots must use the configured warehouse. One item uses service type 2 below 20kg;
+multiple individually packed items, or >=20kg, use type 5 with each item's measurements.
+Orders over 50kg or GHN's 5,000,000 VND declared-value limit are blocked for manual shipping arrangements.
 
-Choose GHTK, then **Get GHTK delivery fee**. The backend obtains transport/insurance charges from GHTK;
-the quote is bound to the checkout, exact address, inventory and weight and is valid for five minutes.
-Refresh after an address change or quote expiry. Missing configuration/weight or unavailable delivery blocks GHTK
-checkout with an explanation. GHN retains the existing configured fee; this change does not integrate GHN APIs.
+Checkout offers GHN address dropdowns backed by authenticated `/api/v1/payments/ghn/locations/{level}`
+(`provinces`, `districts?parent=<province-id>`, `wards?parent=<district-id>`).
+The current checkout retains the three-level district-based address model supported by GHN.
+The server independently resolves province/district/ward names, rejecting missing or ambiguous matches.
 
-## Payment and recovery
+## Quotes and dispatch
 
-- Wallet payment remains atomic and creates the order immediately.
-- VNPay creates a `PAYMENT_PENDING` order, reserves the one available unit, and returns a signed payment URL.
-  Repeating the same payment request returns the same URL/order. A different payload is rejected.
-- A valid IPN must match merchant, HMAC-SHA512 signature, reference and exact VND amount multiplied by 100.
-  Only confirmed transaction success marks the order paid. The wallet's available balance is not debited by VNPay;
-  held auction deposit is applied exactly once.
-- A verified failure releases stock and settlement reservations. Start a new checkout from the cart to retry.
-- Pending transactions are queried using signed VNPay QueryDr responses after two minutes and then every five minutes.
-  Unknown, missing, reversed or suspicious transactions remain pending for reconciliation; a timeout alone never
-  treats an already-debited transaction as failed. Support must reconcile long-running unknown payments in the merchant portal.
-  Automated refunds are outside this integration.
-- Successful GHTK orders create `logistics.shipment` and a durable `logistics.ghtk_dispatch` job in the same DB transaction.
-  The worker sends COD=0, shop-paid shipping, once payment commits. An ambiguous response is looked up using the same
-  partner order reference; it is not blindly posted again. Unresolved/rejected shipments need merchant review.
-  The payment screen shows the tracking reference or pending dispatch message. Delivery-event webhooks are not implemented.
+New checkouts use GHN only; the former fixed GHN fee is removed. The existing authenticated
+`POST /api/v1/payments/checkouts/{id}/shipping-quote` obtains GHN's total shipping fee, including insurance.
+Quotes last five minutes and bind address, inventory, parcel measurements, shop and environment.
+Payment revalidates these fields. Changing them or using an old GHTK quote requires a fresh quote.
 
-## API endpoints
+Wallet and verified VNPay success queue GHN dispatch after the order is paid. No request ships an unpaid order.
+COD is zero; shipping is charged to the shop because the buyer already paid it at checkout.
+The durable queue uses a UUID-based client order code. After an ambiguous result/crash it looks up that code,
+never blindly resubmitting the create request. Unknown dispatches need merchant review; no automatic refund
+or delivery-status webhook is implemented. Old GHTK orders retain their legacy reconciliation path.
 
-- `POST /api/v1/payments/checkouts/{id}/shipping-quote` — authenticated buyer, address body.
-- `POST /api/v1/payments/checkouts/{id}/pay` — existing request; `method=wallet|vnpay`.
-- `GET /api/v1/payments/checkouts/{id}` — owner-only status and receipt.
-- `GET /api/v1/payments/checkouts/{id}/shipment` — owner-only dispatch status/tracking.
-- `GET /api/v1/payments/vnpay/ipn` — public, signature verified; duplicate parameters rejected.
+## Wallet and totals
+
+Voucher discounts apply to merchandise. VAT is 10% of merchandise after the voucher, rounded to whole VND;
+shipping is excluded from VAT. Held auction deposits are deducted after VAT and shipping.
+VNPay top-ups credit the wallet only on a verified successful response, exactly once per top-up.
+Visa and PayPal remain disabled with a Coming soon label.
 
 ## Verification
 
-Build frontend with `npm.cmd run build`; run backend tests with `./mvnw.cmd test`.
-Before enabling real credentials, test invalid signatures/amounts, duplicate notifications, successful and failed payments,
-quote/address changes, stock reservations and ambiguous GHTK responses. Provider sandbox end-to-end verification
-still requires issued credentials, pickup data and a public IPN URL.
+`npm.cmd run build` and `npm.cmd run lint` in frontend; `./mvnw.cmd test` in backend.
+External staging checks require valid credentials, complete pickup data and measured or explicit test parcels.
 
 Official references:
 - https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html
-- https://sandbox.vnpayment.vn/apis/docs/truy-van-hoan-tien/querydr%26refund.html
-- https://api.ghtk.vn/docs/submit-order/calculate-shipping-fee/
-- https://api.ghtk.vn/docs/submit-order/submit-order-express/
-- https://api.ghtk.vn/docs/submit-order/tracking-status/
+- https://developer.ghn.vn/vi/docs/order/calculate-fee
+- https://developer.ghn.vn/vi/docs/order/create
+- https://developer.ghn.vn/vi/docs/order/info-by-client-code
+- https://developer.ghn.vn/vi/docs/master-data/get-province
