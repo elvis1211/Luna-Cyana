@@ -126,7 +126,7 @@ function mockBids(): MyBid[] {
     end_time: new Date(now + s.endIn).toISOString(),
     hammer_price: s.hammer ?? null,
     deposit: { required_amount: Math.round(s.start * 0.05), status: s.deposit },
-    auto_bid: s.autoMax ? { is_active: true, max_bid_amount: s.autoMax } : null,
+    auto_bid: s.autoMax ? { is_active: true, max_bid_amount: s.autoMax, bid_increment: s.inc } : null,
   }))
 }
 

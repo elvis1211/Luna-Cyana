@@ -207,7 +207,7 @@ public class BidServiceImpl implements BidService {
             AutoBid ab = autoBids.get(a.getAuctionId());
             MyBidResponse.AutoBidInfo autoBid = ab == null
                     ? null
-                    : new MyBidResponse.AutoBidInfo(live && ab.isActive(), ab.getMaxBidAmount());
+                    : new MyBidResponse.AutoBidInfo(live && ab.isActive(), ab.getMaxBidAmount(), ab.getBidIncrement());
 
             return new MyBidResponse(
                     PublicId.format(PublicId.BID, r.bid().getBidId()),
