@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../state/authStore'
 import { Navbar } from '../components/layout/Navbar'
@@ -69,7 +69,7 @@ function StatCard({
       </div>
       <div className={`text-3xl font-medium leading-9 font-display ${accent ? 'text-[#FFD43B]' : 'text-[#F5F1E8]'}`}>
         {value}
-        {accent && <span className="ml-1 text-[10px] font-normal leading-5 tracking-tight text-[#A6A29C]">USD</span>}
+        {accent && <span className="ml-1 text-xs font-normal leading-5 tracking-tight text-[#A6A29C]">USD</span>}
       </div>
       {sub && (
         <div className="flex items-center gap-1.5 pt-1 pb-1">
@@ -126,48 +126,48 @@ function LiveLotCard({
 }) {
   const countdown = useCountdown(timerSeconds)
   return (
-    <div className="flex h-[560px] min-h-[560px] min-w-0 w-full flex-col justify-between gap-8 overflow-hidden rounded-xs bg-[#1D1D1D] p-6 shadow-xl">
-      <div className="flex min-w-0 flex-1 items-start gap-5">
+    <div className="flex h-full min-w-0 w-full flex-col gap-5 rounded-xs bg-[#1D1D1D] p-4 shadow-xl sm:p-5">
+      <div className="flex min-w-0 flex-col items-stretch gap-4 lg:flex-row lg:flex-1">
         {/* Image */}
-        <div className="relative h-[340px] w-[38%] min-w-32 shrink-0 overflow-hidden rounded-xs bg-[#292929]">
+        <div className="relative aspect-[16/9] w-full shrink-0 self-start overflow-hidden rounded-xs bg-[#292929] lg:aspect-[3/4] lg:w-[36%] lg:min-w-28 lg:max-w-56">
           <img src={imageSrc} alt={title} onError={(event) => { event.currentTarget.style.display = 'none' }} className="h-full w-full object-cover" />
           {/* Live badge */}
           <div className="absolute left-2 top-2 flex items-center gap-1.5 rounded-xs bg-[#111111]/90 px-2 py-1 backdrop-blur-[6px]">
             <span className="size-2 animate-pulse rounded-full bg-red-300" />
-            <span className="text-[10px] font-semibold uppercase leading-5 tracking-wide text-[#FFD43B]">LIVE ROSTRUM</span>
+            <span className="text-xs font-semibold uppercase leading-4 tracking-wide text-[#FFD43B]">LIVE ROSTRUM</span>
           </div>
           {/* Timer */}
           <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-xs bg-[#111111]/90 px-2 py-1.5 backdrop-blur-[6px]">
-            <span className="text-[10px] font-normal uppercase leading-5 tracking-tight text-[#A6A29C]">TIME LEFT</span>
-            <span className="text-xs font-semibold leading-4 tracking-tight text-[#FFD43B]">{countdown}</span>
+            <span className="text-xs font-normal uppercase leading-4 tracking-tight text-[#A6A29C]">TIME LEFT</span>
+            <span className="min-w-0 text-right text-xs font-semibold leading-4 tracking-tight text-[#FFD43B]">{countdown}</span>
           </div>
         </div>
 
         {/* Details */}
-        <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch">
+        <div className="flex min-w-0 flex-1 flex-col self-stretch">
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <span className="min-w-0 break-words text-xs font-semibold uppercase leading-4 tracking-wide text-[#A6A29C]">{lotLabel}</span>
               <span className="shrink-0 text-xs font-normal leading-4 tracking-tight text-[#FFD43B]">{bids} Bids</span>
             </div>
-            <h3 className="break-words font-display text-xl font-medium leading-7 tracking-tight text-[#F5F1E8] line-clamp-3">{title}</h3>
-            <p className="break-words text-xs leading-4 tracking-tight text-[#A6A29C] line-clamp-3">{desc}</p>
+            <h3 className="break-words font-display text-lg font-medium leading-6 tracking-tight text-[#F5F1E8] line-clamp-3 sm:text-xl sm:leading-7">{title}</h3>
+            <p className="break-words text-[13px] leading-5 tracking-tight text-[#A6A29C] line-clamp-3">{desc}</p>
           </div>
 
           {/* Bid block */}
-          <div className="mt-5 flex min-w-0 flex-col gap-2 rounded-xs bg-[#1D1D1D] px-3 pt-3 pb-4">
+          <div className="mt-5 flex min-w-0 flex-col gap-2 rounded-xs bg-[#1D1D1D] px-3 pt-3 pb-4 lg:mt-auto">
             <div className="flex items-start justify-between">
               <span className="text-xs font-semibold uppercase leading-4 tracking-wider text-[#A6A29C]">
                 CURRENT LEADING<br />BID
               </span>
               {reserveMet && (
-                <span className="max-w-[55%] break-words text-right text-[10px] font-normal uppercase leading-5 tracking-tight text-[#FFD43B]">
+                <span className="max-w-[55%] break-words text-right text-xs font-normal uppercase leading-5 tracking-tight text-[#FFD43B]">
                   RESERVE MET<br />({reserve})
                 </span>
               )}
             </div>
             <div className="flex min-w-0 flex-col items-start gap-1">
-              <span className="max-w-full break-all text-2xl font-medium leading-8 text-[#FFD43B]">{currentBid}</span>
+              <span className="max-w-full break-words text-xl font-medium leading-7 text-[#FFD43B] sm:text-2xl sm:leading-8">{currentBid}</span>
               <span className="break-words text-xs leading-4 tracking-tight text-[#A6A29C]">{estimate}</span>
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0 pt-2">
@@ -180,15 +180,15 @@ function LiveLotCard({
       </div>
 
       {/* Footer */}
-      <div className="flex h-[72px] shrink-0 flex-nowrap items-center justify-between gap-3 border-t border-[#292929] pt-4">
+      <div className="mt-auto grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-[#292929] pt-4">
         <div className="flex min-w-0 items-center gap-2">
           <Icon name="arrow_forward" className="text-sm text-[#A6A29C]" />
-          <span className="whitespace-nowrap text-xs leading-4 tracking-tight text-[#A6A29C]">Next Minimum: {nextMin}</span>
+          <span className="break-words text-xs leading-4 tracking-tight text-[#A6A29C]">Next Minimum: {nextMin}</span>
         </div>
         <div className="flex min-w-0 flex-1 items-center justify-end">
-          <Link to={`/seller/auction/${encodeURIComponent(auctionId)}`} className="flex h-14 max-w-full shrink-0 items-center justify-center gap-1.5 rounded-xs bg-[#292929] px-4 py-2 text-center text-xs font-semibold uppercase leading-4 tracking-wide text-[#F5F1E8] transition hover:bg-[#333333]">
-            MANAGE AUCTION &amp; VIEW BID LOG
-            <Icon name="chevron_right" className="text-sm" />
+          <Link to={`/seller/auction/${encodeURIComponent(auctionId)}`} className="flex min-h-12 max-w-full min-w-0 items-center justify-center gap-1.5 rounded-xs bg-[#292929] px-3 py-2 text-center text-xs font-semibold uppercase leading-4 tracking-wide text-[#F5F1E8] transition hover:bg-[#333333] sm:px-4">
+            VIEW BID LOG
+            <Icon name="chevron_right" className="shrink-0 text-sm" />
           </Link>
         </div>
       </div>
@@ -216,7 +216,7 @@ function ConsignmentRow({ auction }: { auction: SellerAuction }) {
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2">
-            <span className="text-[10px] font-semibold uppercase leading-5 tracking-tight text-[#FFD43B]">{auction.category}</span>
+            <span className="break-words text-xs font-semibold uppercase leading-5 tracking-tight text-[#FFD43B]">{auction.category}</span>
             <span className="text-xs leading-5 tracking-tight text-[#A6A29C]">#{auction.auction_id}</span>
           </div>
           <p className="break-words font-display text-lg font-normal leading-6 tracking-tight text-[#F5F1E8]">{auction.title}</p>
@@ -289,6 +289,8 @@ export function SellerDashboardPage() {
   const [featuredAuctions, setFeaturedAuctions] = useState<SellerAuction[]>([])
   const [activeAuctionStart, setActiveAuctionStart] = useState(0)
   const [activeAuctionDirection, setActiveAuctionDirection] = useState<-1 | 1 | null>(null)
+  const activeAuctionFrom = useRef(0)
+  const activeAuctionTarget = useRef<number | null>(null)
   const activeAuctionTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [upcomingAuctions, setUpcomingAuctions] = useState<SellerAuction[]>([])
   const [upcomingSort, setUpcomingSort] = useState<'SOONEST' | 'LATEST'>('SOONEST')
@@ -353,18 +355,24 @@ export function SellerDashboardPage() {
   const salesPageCount = Math.ceil(sortedRecentSales.length / salesPageSize)
   const visibleRecentSales = sortedRecentSales.slice((salesPage - 1) * salesPageSize, salesPage * salesPageSize)
   const activeAuctionTrackItems = featuredAuctions.length > 1
-    ? [-1, 0, 1, 2].map((offset) => featuredAuctions[(activeAuctionStart + offset + featuredAuctions.length) % featuredAuctions.length])
+    ? [...featuredAuctions, ...featuredAuctions, ...featuredAuctions]
     : featuredAuctions
-  const moveActiveAuctionWindow = (direction: -1 | 1) => {
-    if (featuredAuctions.length <= 1 || activeAuctionDirection !== null) return
+  const moveActiveAuctionTo = (targetIndex: number) => {
+    if (featuredAuctions.length <= 1 || activeAuctionDirection !== null || targetIndex === activeAuctionStart) return
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reducedMotion) {
-      setActiveAuctionStart((start) => (start + direction + featuredAuctions.length) % featuredAuctions.length)
+      setActiveAuctionStart(targetIndex)
       return
     }
+    const forwardSteps = (targetIndex - activeAuctionStart + featuredAuctions.length) % featuredAuctions.length
+    const backwardSteps = (activeAuctionStart - targetIndex + featuredAuctions.length) % featuredAuctions.length
+    const direction: -1 | 1 = forwardSteps <= backwardSteps ? 1 : -1
+    activeAuctionFrom.current = activeAuctionStart
+    activeAuctionTarget.current = targetIndex
     setActiveAuctionDirection(direction)
     activeAuctionTimer.current = setTimeout(() => {
-      setActiveAuctionStart((start) => (start + direction + featuredAuctions.length) % featuredAuctions.length)
+      setActiveAuctionStart(targetIndex)
+      activeAuctionTarget.current = null
       setActiveAuctionDirection(null)
       activeAuctionTimer.current = null
     }, 620)
@@ -374,19 +382,31 @@ export function SellerDashboardPage() {
     if (activeAuctionTimer.current !== null) clearTimeout(activeAuctionTimer.current)
   }, [])
 
+  const auctionCount = featuredAuctions.length
+  const trackTarget = activeAuctionDirection === null ? activeAuctionStart : activeAuctionTarget.current ?? activeAuctionStart
+  let activeAuctionTrackPosition = auctionCount + trackTarget
+  if (activeAuctionDirection === 1 && trackTarget < activeAuctionFrom.current) activeAuctionTrackPosition += auctionCount
+  if (activeAuctionDirection === -1 && trackTarget > activeAuctionFrom.current) activeAuctionTrackPosition -= auctionCount
+  const activeAuctionTrackStyle = {
+    '--auction-mobile-width': `${auctionCount * 300}%`,
+    '--auction-desktop-width': `${auctionCount * 150}%`,
+    '--auction-offset': auctionCount > 1 ? `${-(activeAuctionTrackPosition / (auctionCount * 3)) * 100}%` : '0%',
+    transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  } as CSSProperties
+
   return (
     <div className="min-h-screen bg-[#111111]">
       <Navbar />
 
       {/* ── Hero ──────────────────────────────────────────────────────── */}
       <div className="h-11 bg-[#111111]" />
-      <section className="bg-[#111111] py-10 overflow-hidden">
-        <div className="mx-auto w-full max-w-[1280px] px-16 flex flex-col gap-16">
+      <section className="bg-[#111111] py-10">
+        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10 px-4 sm:px-8 lg:gap-16 lg:px-12 xl:px-16">
           {/* Greeting row */}
-          <div className="flex items-end justify-between">
+          <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end">
             {/* Left: identity + greeting */}
-            <div className="flex max-w-[768px] flex-col gap-2">
-              <div className="flex items-center gap-4 pb-1">
+            <div className="flex w-full max-w-[768px] min-w-0 flex-col gap-2">
+              <div className="flex min-w-0 items-center gap-4 pb-1">
                 {/* Avatar with status dot */}
                 <div className="relative">
                   <img
@@ -397,8 +417,8 @@ export function SellerDashboardPage() {
                   <span className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full bg-[#FFD43B] shadow-[0px_0px_0px_2px_rgba(19,19,19,1)]" />
                 </div>
                 {/* Name + matricule + firm */}
-                <div className="flex flex-col">
-                  <div className="flex items-center gap-1">
+                <div className="min-w-0 flex flex-col">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-1">
                     <span className="font-display text-xl font-medium leading-8 tracking-tight text-[#F5F1E8]">
                       {displayName}
                     </span>
@@ -406,8 +426,8 @@ export function SellerDashboardPage() {
                       • Matricule #AV-8803
                     </span>
                   </div>
-                  <span className="text-xs font-semibold uppercase leading-4 tracking-wide text-[#FFD43B]">
-                    CABINET PRIVÉ GENEVA • ACCOUNT REP: LAURENT DE MONTMIRAIL
+                  <span className="break-words text-xs font-semibold leading-4 tracking-wide text-[#FFD43B]">
+                    Cabinet Privé Geneva • Account Rep: Laurent de Montmirail
                   </span>
                 </div>
               </div>
@@ -415,10 +435,8 @@ export function SellerDashboardPage() {
               <h1 className="font-display text-4xl font-normal leading-[48px] text-[#F5F1E8]">
                 Welcome, Mr. {displayName.split(' ').at(-1) ?? displayName}.
               </h1>
-              <p className="text-sm font-normal leading-5 tracking-tight text-[#A6A29C]">
-                Live rooms in Geneva, London, and New York report active institutional interest. {summary?.live ?? 0} auctions are currently on
-                <br />
-                the rostrum.
+              <p className="mt-2 w-full max-w-[750px] text-sm font-normal leading-[1.6] text-[#A6A29C]">
+                Live auctions across Geneva, London, and New York, attracting international collectors.
               </p>
             </div>
 
@@ -459,11 +477,11 @@ export function SellerDashboardPage() {
       </section>
 
       {/* ── Live Auctions ──────────────────────────────────────────────── */}
-      <section id="active-auctions" className="bg-[#111111] py-16">
-        <div className="mx-auto w-full max-w-[1280px] px-16 flex flex-col gap-10">
+      <section id="active-auctions" className="bg-[#111111] py-12 sm:py-16">
+        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 sm:px-8 lg:px-12 xl:px-16">
           {/* Section header */}
-          <div className="flex items-end justify-between">
-            <div className="flex flex-col gap-1">
+          <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
+            <div className="flex min-w-0 flex-col gap-1">
               <div className="flex items-center gap-1">
                 <span className="size-2 animate-pulse rounded-full bg-[#FFD43B]" />
                 <span className="text-xs font-semibold uppercase leading-4 tracking-wide text-[#FFD43B]">
@@ -471,11 +489,11 @@ export function SellerDashboardPage() {
                 </span>
               </div>
               <h2 className="font-display text-4xl font-normal leading-[48px] text-[#F5F1E8]">Your Active Auctions</h2>
-              <p className="text-sm font-normal leading-5 tracking-tight text-[#A6A29C]">
+              <p className="max-w-[68ch] text-[13px] font-normal leading-5 tracking-tight text-[#A6A29C]">
                 Live bids being entered in real time across Canton and transatlantic tele-bidding hubs.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold uppercase leading-4 tracking-wide text-[#A6A29C]">
                 SYNC FREQUENCY:
               </span>
@@ -487,27 +505,12 @@ export function SellerDashboardPage() {
           </div>
 
           {/* Lot cards */}
-          <div className="flex items-center gap-3">
-            {featuredAuctions.length > 1 && (
-              <button
-                type="button"
-                onClick={() => moveActiveAuctionWindow(-1)}
-                disabled={activeAuctionDirection !== null}
-                aria-label="Previous active auctions"
-                className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-[#292929] text-[#F5F1E8] transition hover:bg-[#333333] disabled:cursor-wait disabled:opacity-60"
-              >
-                <Icon name="arrow_back" className="text-xl" />
-              </button>
-            )}
+          <div className="flex min-w-0 items-stretch">
             <div className="min-w-0 flex-1 overflow-hidden">
               <div
-                className={`flex ${featuredAuctions.length > 1 ? 'w-[200%]' : 'w-full'} ${activeAuctionDirection === null ? '' : 'transition-transform duration-[600ms] motion-reduce:transition-none'}`}
-                style={{
-                  transform: featuredAuctions.length <= 1
-                    ? 'translateX(0)'
-                    : activeAuctionDirection === 1 ? 'translateX(-50%)' : activeAuctionDirection === -1 ? 'translateX(0)' : 'translateX(-25%)',
-                  transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-                }}
+                data-active-direction={featuredAuctions.length <= 1 ? 'single' : activeAuctionDirection === 1 ? 'next' : activeAuctionDirection === -1 ? 'previous' : 'center'}
+                className={`seller-auction-track flex items-stretch ${activeAuctionDirection === null ? '' : 'transition-transform duration-[600ms] motion-reduce:transition-none'}`}
+                style={activeAuctionTrackStyle}
               >
                 {activeAuctionTrackItems.map((auction, index) => {
                   const amount = (value: number | null | undefined) => value == null
@@ -517,7 +520,11 @@ export function SellerDashboardPage() {
                   const nextMin = currentBid + (auction.bid_increment ?? 0)
                   const latestBid = auction.bid_history?.at(-1)
                   return (
-                    <div key={`${auction.auction_id}-${index}`} className={featuredAuctions.length > 1 ? 'w-1/4 shrink-0 px-2 lg:px-5' : 'w-full'}>
+                    <div
+                      key={`${auction.auction_id}-${index}`}
+                      className={`box-border flex shrink-0 ${featuredAuctions.length > 1 ? 'px-2' : ''}`}
+                      style={{ width: featuredAuctions.length > 1 ? `${100 / (featuredAuctions.length * 3)}%` : '100%' }}
+                    >
                       <LiveLotCard
                         auctionId={auction.auction_id}
                         lotLabel={`${auction.category} | ${auction.location}`}
@@ -540,33 +547,56 @@ export function SellerDashboardPage() {
                 {featuredAuctions.length === 0 && <p className="w-full shrink-0 text-sm text-[#A6A29C]">No active auctions right now.</p>}
               </div>
             </div>
-            {featuredAuctions.length > 1 && (
-              <button
-                type="button"
-                onClick={() => moveActiveAuctionWindow(1)}
-                disabled={activeAuctionDirection !== null}
-                aria-label="Next active auctions"
-                className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-[#292929] text-[#F5F1E8] transition hover:bg-[#333333] disabled:cursor-wait disabled:opacity-60"
-              >
-                <Icon name="arrow_forward" className="text-xl" />
-              </button>
-            )}
           </div>
+          {featuredAuctions.length > 0 && (
+            <div className="flex justify-center gap-3" aria-label="Choose active auction">
+              <div className="flex gap-3 lg:hidden">
+                {featuredAuctions.map((auction, index) => (
+                  <button
+                    key={`mobile-${auction.auction_id}`}
+                    type="button"
+                    aria-label={`Show ${auction.title}`}
+                    aria-pressed={index === activeAuctionStart}
+                    disabled={activeAuctionDirection !== null}
+                    onClick={() => moveActiveAuctionTo(index)}
+                    className={`size-2.5 rounded-full border border-[#FFD43B] transition-colors duration-200 motion-reduce:transition-none ${index === activeAuctionStart ? 'bg-[#FFD43B]' : 'bg-[#111111]'}`}
+                  />
+                ))}
+              </div>
+              <div className="hidden gap-3 lg:flex">
+                {featuredAuctions.map((auction, index) => {
+                  const nextVisibleAuction = (activeAuctionStart + 1) % featuredAuctions.length
+                  const isVisible = index === activeAuctionStart || (featuredAuctions.length > 1 && index === nextVisibleAuction)
+                  return (
+                    <button
+                      key={`desktop-${auction.auction_id}`}
+                      type="button"
+                      aria-label={`Show ${auction.title}`}
+                      aria-pressed={isVisible}
+                      disabled={activeAuctionDirection !== null}
+                      onClick={() => moveActiveAuctionTo(index)}
+                      className={`size-2.5 rounded-full border border-[#FFD43B] transition-colors duration-200 motion-reduce:transition-none ${isVisible ? 'bg-[#FFD43B]' : 'bg-[#111111]'}`}
+                    />
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
       {/* ── Upcoming Consignments ──────────────────────────────────────── */}
       <section id="consignments" className="bg-[#111111] py-16">
-        <div className="mx-auto w-full max-w-[1280px] px-16 flex flex-col gap-10">
-          <div className="flex items-end justify-between">
-            <div className="flex flex-col gap-0.5 pt-1.5">
+        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-8 px-4 sm:px-8 lg:gap-10 lg:px-12 xl:px-16">
+          <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
+            <div className="flex min-w-0 flex-col gap-0.5 pt-1.5">
               <span className="text-xs font-semibold uppercase leading-4 tracking-wide text-[#A6A29C]">
                 SCHEDULED CATALOGUES
               </span>
-              <h2 className="font-display text-4xl font-normal leading-[48px] text-[#F5F1E8]">
+              <h2 className="font-display text-3xl font-normal leading-tight text-[#F5F1E8] sm:text-4xl sm:leading-[48px]">
                 Upcoming Consignments &amp; Cataloged Sales
               </h2>
-              <p className="pt-0.5 text-sm font-normal leading-5 tracking-tight text-[#A6A29C]">
+              <p className="max-w-[68ch] pt-0.5 text-[13px] font-normal leading-5 tracking-tight text-[#A6A29C]">
                 Pending publication schedules, specialist appraisals, and print monograph inclusion.
               </p>
             </div>
@@ -629,9 +659,9 @@ export function SellerDashboardPage() {
 
       {/* ── Settlement Receipts ─────────────────────────────────────────── */}
       <section id="settlements" className="bg-[#111111] pb-16">
-        <div className="mx-auto w-full max-w-[1280px] px-16 flex flex-col gap-10">
-          <div className="flex items-end justify-between">
-            <div className="flex flex-col gap-0.5 pt-1.5">
+        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-8 px-4 sm:px-8 lg:gap-10 lg:px-12 xl:px-16">
+          <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
+            <div className="flex min-w-0 flex-col gap-0.5 pt-1.5">
               <span className="text-xs font-semibold uppercase leading-4 tracking-wide text-[#A6A29C]">
                 FINANCIAL DISCRETION &amp; BANKING
               </span>
