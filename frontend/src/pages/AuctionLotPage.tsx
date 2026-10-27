@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Alert } from '../components/common/Alert'
 import { Icon } from '../components/common/Icon'
 import { Footer } from '../components/layout/Footer'
@@ -35,10 +35,11 @@ export function AuctionLotPage() {
 
 /**
  * Phòng đấu giá của một sản phẩm. Chưa đặt cọc (phiên còn mở) -> hiện popup đặt cọc trước;
- * hủy popup -> quay về danh sách đấu giá.
+ * hủy popup -> quay lại trang trước đó (Home / History...), mở thẳng link thì về danh sách đấu giá.
  */
 function AuctionRoom({ auctionId }: { auctionId: string }) {
   const navigate = useNavigate()
+  const location = useLocation()
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -114,11 +115,18 @@ function AuctionRoom({ auctionId }: { auctionId: string }) {
     return () => clearInterval(id)
   }, [isActive, refresh])
 
-  const leaveRoom = useCallback(() => navigate('/buyer/auctions'), [navigate])
-  const onDeposited = useCallback(() => {
-    setShowDeposit(false)
-    void refresh()
-  }, [refresh])
+  // Có trang trước trong app -> quay lại đúng trang đó; mở thẳng link (key === 'default') -> về danh sách đấu giá
+  const leaveRoom = useCallback(() => {
+    if (location.key !== 'default') navigate(-1)
+    else navigate('/buyer/auctions', { replace: true })
+  }, [navigate, location.key])
+  const onDeposited = useCallback(() => void refresh(), [refresh])
+
+  const needsDeposit =
+    !!auction &&
+    (auction.status === 'ACTIVE' || auction.status === 'SCHEDULED') &&
+    live.deposit !== null &&
+    !live.deposit.is_registered
 
   return (
     <div className="nx-theme min-h-screen bg-(--nx-bg)">

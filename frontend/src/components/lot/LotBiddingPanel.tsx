@@ -211,7 +211,11 @@ function BidForm({
   )
 }
 
-/** Công tắc auto bid: bật -> nhập giá tối đa rồi lưu; tắt -> DELETE /auto-bids/{auction_id} */
+/**
+ * Công tắc auto bid. Trạng thái THẬT (đã lưu) nằm ở server: PUT /auto-bids/{auction_id} (bật / sửa), DELETE (tắt).
+ * Bật công tắc chỉ mở form; chưa bấm "Enable Auto-Bid" thì auto bid CHƯA chạy (trang History cũng hiện Inactive).
+ * Đã bật rồi thì sang History chỉ việc sửa số — hai trang dùng chung một bản ghi auto-bid.
+ */
 function AutoBidToggle({
   auctionId,
   autoBid,
@@ -226,17 +230,25 @@ function AutoBidToggle({
   const enabled = autoBid?.status === 'ACTIVE' || autoBid?.status === 'LIMIT_EXCEEDED'
   const limited = autoBid?.status === 'LIMIT_EXCEEDED'
   const minMax = next.next_minimum_bid
+  const minInc = next.bid_increment
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
+  const [incText, setIncText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   const max = parseAmount(text)
-  const tooLow = max === null || max < minMax
+  const inc = parseAmount(incText)
+  const maxLow = max === null || max < minMax
+  const incLow = inc === null || inc < minInc
+  const invalid = maxLow || incLow
 
   const openEditor = () => {
-    const current = autoBid && enabled && autoBid.max_bid_amount >= minMax ? autoBid.max_bid_amount : minMax + 5 * next.bid_increment
+    // Đã bật: điền đúng số đã lưu. Chưa bật: điền sẵn gợi ý để bấm Enable là chạy luôn (giống trang History).
+    const current = autoBid && enabled && autoBid.max_bid_amount >= minMax ? autoBid.max_bid_amount : minMax + 5 * minInc
+    const currentInc = autoBid && enabled && autoBid.bid_increment >= minInc ? autoBid.bid_increment : minInc
     setText(plain.format(current))
+    setIncText(plain.format(currentInc))
     setError('')
     setEditing(true)
   }
@@ -291,36 +303,64 @@ function AutoBidToggle({
           className="flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            if (!tooLow && max !== null)
-              void run(() => autoBidService.upsert(auctionId, { max_bid_amount: max, bid_increment: next.bid_increment }))
+            if (!invalid && max !== null && inc !== null)
+              void run(() => autoBidService.upsert(auctionId, { max_bid_amount: max, bid_increment: inc }))
           }}
         >
-          <label htmlFor="auto-bid-max" className="text-xs text-(--nx-text-muted)">
-            Maximum amount
-          </label>
-          <div className={`flex h-11 items-center gap-2 rounded-lg border bg-[#0e0e0e] px-3 ${max !== null && tooLow ? 'border-(--nx-error)/70' : 'border-white/15 focus-within:border-(--nx-primary)/70'}`}>
-            <span className="text-(--nx-text-subtle)">$</span>
-            <input
-              id="auto-bid-max"
-              inputMode="numeric"
-              autoComplete="off"
-              value={text}
-              onChange={(e) => {
-                const n = parseAmount(e.target.value)
-                setText(n === null ? '' : plain.format(n))
-              }}
-              className="min-w-0 flex-1 bg-transparent text-base text-(--nx-text) tabular-nums outline-none"
-            />
+          {!enabled && <p className="text-xs text-(--nx-secondary)">Not active yet — press Enable Auto-Bid to start.</p>}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <label htmlFor="auto-bid-max" className="text-xs text-(--nx-text-muted)">
+                Maximum amount
+              </label>
+              <div className={`flex h-11 items-center gap-2 rounded-lg border bg-[#0e0e0e] px-3 ${max !== null && maxLow ? 'border-(--nx-error)/70' : 'border-white/15 focus-within:border-(--nx-primary)/70'}`}>
+                <span className="text-(--nx-text-subtle)">$</span>
+                <input
+                  id="auto-bid-max"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={text}
+                  onChange={(e) => {
+                    const n = parseAmount(e.target.value)
+                    setText(n === null ? '' : plain.format(n))
+                  }}
+                  className="min-w-0 flex-1 bg-transparent text-base text-(--nx-text) tabular-nums outline-none"
+                />
+              </div>
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
+              <label htmlFor="auto-bid-inc" className="text-xs text-(--nx-text-muted)">
+                Bid increment
+              </label>
+              <div className={`flex h-11 items-center gap-2 rounded-lg border bg-[#0e0e0e] px-3 ${inc !== null && incLow ? 'border-(--nx-error)/70' : 'border-white/15 focus-within:border-(--nx-primary)/70'}`}>
+                <span className="text-(--nx-text-subtle)">+$</span>
+                <input
+                  id="auto-bid-inc"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={incText}
+                  onChange={(e) => {
+                    const n = parseAmount(e.target.value)
+                    setIncText(n === null ? '' : plain.format(n))
+                  }}
+                  className="min-w-0 flex-1 bg-transparent text-base text-(--nx-text) tabular-nums outline-none"
+                />
+              </div>
+            </div>
           </div>
-          <p className={`text-xs ${max !== null && tooLow ? 'text-(--nx-error)' : 'text-(--nx-text-subtle)'}`}>
-            At least {formatUsd(minMax)}. Raises by {formatUsd(next.bid_increment)} each time you are outbid.
+          <p className={`text-xs ${invalid && (max !== null || inc !== null) ? 'text-(--nx-error)' : 'text-(--nx-text-subtle)'}`}>
+            {max !== null && maxLow
+              ? `Maximum must be at least ${formatUsd(minMax)}.`
+              : inc !== null && incLow
+                ? `Increment must be at least ${formatUsd(minInc)} (the auction's minimum).`
+                : `Raises by ${formatUsd(inc ?? minInc)} each time you are outbid, up to your maximum.`}
           </p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setEditing(false)} disabled={busy} className="h-10 rounded-lg border border-white/20 text-sm text-white transition hover:bg-white/5 disabled:opacity-50">
               Cancel
             </button>
-            <button type="submit" disabled={busy || tooLow} className={`${goldBtn} h-10!`}>
-              {busy ? <Icon name="progress_activity" className="animate-spin text-base!" /> : enabled ? 'Save' : 'Start auto bid'}
+            <button type="submit" disabled={busy || invalid} className={`${goldBtn} h-10!`}>
+              {busy ? <Icon name="progress_activity" className="animate-spin text-base!" /> : enabled ? 'Save Auto-Bid' : 'Enable Auto-Bid'}
             </button>
           </div>
         </form>
@@ -329,6 +369,7 @@ function AutoBidToggle({
           <span className={limited ? 'text-(--nx-error)' : 'text-(--nx-text-muted)'}>
             {limited ? 'Your maximum was exceeded: ' : 'Bidding up to '}
             <b className="tabular-nums text-(--nx-text)">{formatUsd(autoBid.max_bid_amount)}</b>
+            <span className="text-xs text-(--nx-text-subtle)"> · +{formatUsd(autoBid.bid_increment)} each time</span>
           </span>
           <button type="button" onClick={openEditor} className="shrink-0 text-xs text-(--nx-secondary) underline underline-offset-2 hover:text-white">
             {limited ? 'Raise' : 'Change'}
