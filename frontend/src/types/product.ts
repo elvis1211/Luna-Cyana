@@ -22,6 +22,16 @@ export interface ProductListResponse {
   items: Product[]
 }
 
+export interface ProductDetail extends Product {
+  categoryName: string
+  brand?: string
+  quantityLabel?: string
+  conditionNote?: string
+  images?: { url: string; caption: string }[]
+  attributes?: { label: string; value: string }[]
+}
+export interface ProductImagesResponse { data: ProductImage[] }
+
 export interface ProductListParams {
   keyword?: string
   categoryId?: string
@@ -107,8 +117,49 @@ export interface ProductImage {
   display_order: number
 }
 
+/** Body 200 của GET /product/{productId}/images — sắp theo display_order */
+export interface ProductImagesResponse {
+  product_id: string
+  data: ProductImage[]
+}
+
 /** Body 201 của POST /product/{productId}/images */
 export interface UploadProductImagesResponse {
   message: string
   data: ProductImage[]
+}
+
+/**
+ * Body 200 của GET /product/{productId} — chi tiết sản phẩm kèm tên danh mục.
+ * Dùng chung cho trang lot của Buyer (AuctionLotPage) và trang Item Details của Seller.
+ */
+export interface ProductDetail {
+  productId: string
+  categoryId: string
+  discountId: string | null
+  productName: string
+  description: string
+  price: number
+  currency: string
+  categoryName: string
+  status: ProductStatus
+  createdAt: string
+  // ── Trường hiển thị (chưa có trong API_LIST_FULL — tuỳ chọn, BE bổ sung dần) ──
+  /** Thương hiệu / nhà chế tác (backend lưu ở cột product_branch) */
+  brand?: string
+  /** VD "1 Lot (Single Sovereign Asset)" */
+  quantityLabel?: string
+  /** Mô tả tình trạng do seller cung cấp (backend lưu ở cột product_condition) */
+  conditionNote?: string
+  /** Ảnh lưu trữ của lot, ảnh đầu tiên là ảnh chính */
+  images?: { url: string; caption: string }[]
+  /** Thông số nổi bật, VD Caliber / Casemaker */
+  attributes?: { label: string; value: string }[]
+  // ── Chỉ trang Item Details của Seller dùng ──
+  /** Tổng số lượng trong kho (Inventory.totalQuantity) */
+  totalQuantity?: number
+  /** Thời điểm cập nhật gần nhất (ISO) */
+  updatedAt?: string
+  /** true nếu sản phẩm đang nằm trong một phiên đấu giá (đang chạy) */
+  hasActiveAuction?: boolean
 }

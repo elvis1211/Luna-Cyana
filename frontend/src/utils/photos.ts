@@ -6,8 +6,8 @@ export interface Photo {
   previewUrl: string | null
 }
 
-export const MAX_PHOTOS = 10 // khớp API: tối đa 10 ảnh / lần upload
-export const MAX_PHOTO_MB = 25 // khớp dòng chữ trên thiết kế (API doc đang ghi 10 MB — cần thống nhất với BE)
+export const MAX_PHOTOS = 5 // yêu cầu: tối đa 5 ảnh / sản phẩm (khớp ProductImageServiceImpl.MAX_FILES)
+export const MAX_PHOTO_MB = 2 // yêu cầu: tối đa 2 MB / ảnh (khớp ProductImageServiceImpl.MAX_FILE_BYTES)
 export const PHOTO_ACCEPT = '.jpg,.jpeg,.png,.webp,.tif,.tiff'
 
 const ALLOWED_EXT = ['jpg', 'jpeg', 'png', 'webp', 'tif', 'tiff']

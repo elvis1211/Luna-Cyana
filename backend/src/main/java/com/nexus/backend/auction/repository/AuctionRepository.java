@@ -31,6 +31,15 @@ public interface AuctionRepository extends JpaRepository<Auction, Long>, Auction
     @Query("select a.auctionId from Auction a where a.status = 'ACTIVE' and a.endTime <= :now order by a.endTime")
     List<Long> findDueAuctionIds(@Param("now") OffsetDateTime now);
 
+    /**
+     * Mở các phiên SCHEDULED đã tới giờ bắt đầu (start_time <= now) -> ACTIVE. Trả về số phiên vừa mở.
+     * Phiên nào lỡ luôn cả end_time (backend tắt lâu) cũng được mở, rồi AuctionCloseScheduler sẽ chốt ở lần quét kế tiếp.
+     * Chỉ gọi trong @Transactional.
+     */
+    @Modifying
+    @Query("update Auction a set a.status = 'ACTIVE' where a.status = 'SCHEDULED' and a.startTime <= :now")
+    int openDueAuctions(@Param("now") OffsetDateTime now);
+
     /** Nạp nhiều auction kèm product + category trong 1 query (tránh N+1 khi dựng danh sách). */
     @Query("select a from Auction a join fetch a.product p join fetch p.category where a.auctionId in :ids")
     List<Auction> findAllWithProductByIdIn(@Param("ids") Collection<Long> ids);

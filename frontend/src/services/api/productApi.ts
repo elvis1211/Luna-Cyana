@@ -35,9 +35,11 @@ export const uploadProductImages = (productId: string, files: File[]) => {
   return request<UploadProductImagesResponse>('POST', `/product/${encodeURIComponent(productId)}/images`, form)
 }
 
-/** GET /product/{productId} — chi tiết một sản phẩm (kèm tên danh mục) */
-export const getProduct = (productId: string) =>
+/** GET /product/{productId} — chi tiết một sản phẩm (kèm tên danh mục). Trang lot (buyer) và Item Details (seller) dùng chung. */
+export const detail = (productId: string) =>
   request<ProductDetail>('GET', `/product/${encodeURIComponent(productId)}`)
+
+export const getProduct = detail
 
 /** GET /product/{productId}/images — ảnh của sản phẩm, sắp theo display_order */
 export const getProductImages = (productId: string) =>

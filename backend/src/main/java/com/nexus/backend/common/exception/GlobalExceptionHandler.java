@@ -46,7 +46,7 @@ public class GlobalExceptionHandler {
     /** Upload vượt spring.servlet.multipart.max-file-size / max-request-size -> 413 (xảy ra trước khi vào controller). */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<MessageResponse> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
-        return ResponseEntity.status(413).body(new MessageResponse("File too large (max 25 MB)"));
+        return ResponseEntity.status(413).body(new MessageResponse("File too large (max 2 MB per photo)"));
     }
 
     /** Request multipart hỏng / không đọc được -> 400. (MaxUploadSizeExceededException có handler riêng ở trên.) */

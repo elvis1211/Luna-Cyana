@@ -33,6 +33,9 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, Long
             """)
     List<ProductImage> findByProductIds(@Param("productIds") Collection<Long> productIds);
 
+    /** Số ảnh hiện có của sản phẩm (để chặn vượt tối đa 5 ảnh/sản phẩm). */
+    long countByProductProductId(Long productId);
+
     /** Sản phẩm đã có ảnh chính chưa (để quyết định ảnh đầu tiên của lần upload mới có là ảnh chính không). */
     @Query("select count(pi) > 0 from ProductImage pi where pi.product.productId = :productId and pi.isPrimary = true")
     boolean hasPrimaryImage(@Param("productId") Long productId);
