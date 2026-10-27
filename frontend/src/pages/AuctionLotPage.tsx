@@ -122,11 +122,6 @@ function AuctionRoom({ auctionId }: { auctionId: string }) {
   }, [navigate, location.key])
   const onDeposited = useCallback(() => void refresh(), [refresh])
 
-  const needsDeposit =
-    !!auction &&
-    (auction.status === 'ACTIVE' || auction.status === 'SCHEDULED') &&
-    live.deposit !== null &&
-    !live.deposit.is_registered
 
   return (
     <div className="nx-theme min-h-screen bg-(--nx-bg)">

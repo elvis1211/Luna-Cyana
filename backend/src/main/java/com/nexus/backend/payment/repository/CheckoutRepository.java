@@ -67,26 +67,30 @@ public class CheckoutRepository {
         // Immutable order-only address; never overwrite a buyer's profile address or invent district/ward values.
         long addressId = jdbc.queryForObject("""
             insert into identity.user_address(user_id,receiver_name,receiver_phone,province,district,ward,street_detail,address_type,status)
-            values (?,?,?,?,'','',?,'CHECKOUT_SNAPSHOT','ARCHIVED') returning address_id
-            """, Long.class, user,address.name(),address.phone(),address.city(),address.street());
+            values (?,?,?,?,?,?,?,'CHECKOUT_SNAPSHOT','ARCHIVED') returning address_id
+            """, Long.class, user,address.name(),address.phone(),address.city(),address.district(),address.ward(),address.street());
         long order = jdbc.queryForObject("""
             insert into commerce.orders(user_id,address_id,order_status,payment_deadline,shipping_fee,tax,subtotal_amount,total_amount,
-              address_snapshot,shipping_service,deposit_applied)
-            values (?,?,'PAID',?,?,?, ?,?,?::jsonb,?,?) returning order_id
+              address_snapshot,shipping_service,deposit_applied,voucher_code,discount_amount)
+            values (?,?,'PAID',?,?,?, ?,?,?::jsonb,?,?,?,?) returning order_id
             """, Long.class,user,addressId,session.expiresAt(),shipping.fee(),session.tax(),session.subtotal(),total,
-            json.writeValueAsString(address),shipping.id(),session.depositCredit());
+            json.writeValueAsString(address),shipping.id(),session.depositCredit(),session.voucher(),session.discount());
         jdbc.update("insert into commerce.order_status_history(order_id,status) values (?,'PAID')", order);
         return order;
     }
     public void orderItem(long user, long order, long product, long auction, long cartItem, long inventory,
                           BigDecimal price, Map<String,Object> snapshot) {
+        orderItem(user,order,product,auction,cartItem,inventory,price,snapshot,true);
+    }
+    public void orderItem(long user, long order, long product, long auction, long cartItem, long inventory,
+                          BigDecimal price, Map<String,Object> snapshot, boolean removeFromCart) {
         jdbc.update("""
             insert into trading.order_product(order_id,product_id,quantity,unit_price,product_snapshot,inventory_id)
             values (?,?,1,?,?::jsonb,?)
             """, order,product,price,json.writeValueAsString(snapshot),inventory);
         jdbc.update("insert into commerce.auction_settlement(auction_id,product_id,order_id) values (?,?,?)",auction,product,order);
         jdbc.update("update catalog.inventory set reserved_quantity=reserved_quantity+1 where inventory_id=?",inventory);
-        jdbc.update("""
+        if (removeFromCart) jdbc.update("""
             delete from trading.cart_product cp using commerce.cart c
             where cp.cart_id=c.cart_id and c.user_id=? and cp.cart_product_id=?
             """, user,cartItem);
@@ -102,6 +106,43 @@ public class CheckoutRepository {
             values (?,?,'WALLET_SETTLEMENT','00','Wallet settlement completed')
             """,payment,"wallet:"+payment);
         return payment;
+    }
+    public record Attempt(String reference, UUID checkout, long user, long order, long payment, BigDecimal amount, String state) {}
+    public Optional<Attempt> attempt(String reference) {
+        return jdbc.query("select * from commerce.vnpay_attempt where reference=?",(r,n) -> new Attempt(r.getString("reference"),
+            r.getObject("checkout_id",UUID.class),r.getLong("user_id"),r.getLong("order_id"),r.getLong("payment_id"),
+            r.getBigDecimal("amount"),r.getString("state")),reference).stream().findFirst();
+    }
+    public long pendingPayment(long user, UUID checkout, long order, BigDecimal total, String reference) {
+        jdbc.update("update commerce.orders set order_status='PAYMENT_PENDING' where order_id=?",order);
+        jdbc.update("update commerce.order_status_history set status='PAYMENT_PENDING' where order_id=?",order);
+        long method=jdbc.queryForObject("select min(method_id) from commerce.payment_method where provider_code='VNPAY' and status='ACTIVE'",Long.class);
+        long payment=jdbc.queryForObject("insert into commerce.payment(order_id,method_id,amount,currency,status) values (?,?,?,'VND','PENDING') returning payment_id",Long.class,order,method,total);
+        jdbc.update("insert into commerce.vnpay_attempt(reference,checkout_id,user_id,order_id,payment_id,amount) values (?,?,?,?,?,?)",reference,checkout,user,order,payment,total);
+        return payment;
+    }
+    public void finishAttempt(Attempt attempt, boolean success, String transaction, String responseCode) {
+        String state=success?"SUCCESS":"FAILED";
+        jdbc.update("update commerce.vnpay_attempt set state=?,gateway_transaction=? where reference=?",state,success?transaction:null,attempt.reference());
+        jdbc.update("update commerce.payment set status=?,paid_at=case when ? then now() else null end where payment_id=?",state,success,attempt.payment());
+        jdbc.update("update commerce.orders set order_status=? where order_id=?",success?"PAID":"FAILED",attempt.order());
+        jdbc.update("insert into commerce.order_status_history(order_id,status) values (?,?)",attempt.order(),success?"PAID":"FAILED");
+        jdbc.update("insert into commerce.payment_transaction(payment_id,gateway_txn_ref,txn_type,response_code,response_message) values (?,?,'VNPAY_IPN',?,?)",
+            attempt.payment(),transaction,responseCode,state);
+    }
+    public void clearCart(long user, List<Map<String,Object>> items) {
+        for (var item:items) jdbc.update("delete from trading.cart_product cp using commerce.cart c where cp.cart_id=c.cart_id and c.user_id=? and cp.cart_product_id=?",
+            user,com.nexus.backend.cart.service.CartService.parseId("CP",item.get("cart_product_id").toString()));
+    }
+    public void releaseInventory(long order) {
+        jdbc.update("update catalog.inventory i set reserved_quantity=reserved_quantity-op.quantity from trading.order_product op where op.inventory_id=i.inventory_id and op.order_id=?",order);
+        jdbc.update("delete from commerce.auction_settlement where order_id=?",order);
+    }
+    public void consumeExternalDeposit(Wallet wallet, BigDecimal credit, long payment, List<Deposit> deposits) {
+        // VNPay collects the remaining amount; only held deposit is consumed from the wallet.
+        jdbc.update("update commerce.wallet set held_balance=held_balance-? where wallet_id=?",credit,wallet.id());
+        if (credit.signum()>0) jdbc.update("insert into commerce.wallet_transaction(wallet_id,transaction_type,amount,status,payment_id) values (?,'DEPOSIT_APPLIED',?,'SUCCESS',?)",wallet.id(),credit,payment);
+        for (Deposit d:deposits) jdbc.update("update auction.auction_deposit set status='CLEARED' where deposit_id=?",d.id());
     }
     public void debit(Wallet wallet, BigDecimal total, BigDecimal deposit, long payment, List<Deposit> deposits) {
         jdbc.update("update commerce.wallet set balance=balance-?,held_balance=held_balance-? where wallet_id=?",total,deposit,wallet.id());

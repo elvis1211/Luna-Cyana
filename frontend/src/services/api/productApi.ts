@@ -39,7 +39,6 @@ export const uploadProductImages = (productId: string, files: File[]) => {
 export const detail = (productId: string) =>
   request<ProductDetail>('GET', `/product/${encodeURIComponent(productId)}`)
 
-/** Tên khác của `detail` — trang Item Details của seller gọi theo tên này */
 export const getProduct = detail
 
 /** GET /product/{productId}/images — ảnh của sản phẩm, sắp theo display_order */

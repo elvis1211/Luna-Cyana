@@ -127,7 +127,12 @@ function BalanceChip() {
     }
   }, [userId])
   return (
-    <div className="hidden items-center gap-2.5 rounded-full border border-amber-300/20 bg-amber-300/5 py-1.5 pl-2 pr-4 md:flex">
+    <Link
+      to="/buyer/wallet"
+      aria-label="My wallet / Top up"
+      title="My wallet / Top up"
+      className="hidden items-center gap-2.5 rounded-full border border-amber-300/20 bg-amber-300/5 py-1.5 pl-2 pr-4 transition hover:bg-amber-300/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300/60 md:flex"
+    >
       <span className="grid size-7 place-items-center rounded-full bg-amber-300/15 text-amber-300">
         <Icon name="account_balance_wallet" className="text-base" />
       </span>
@@ -140,7 +145,7 @@ function BalanceChip() {
           <span className="text-[10px] font-medium text-stone-400">VND</span>
         </span>
       </div>
-    </div>
+    </Link>
   )
 }
 

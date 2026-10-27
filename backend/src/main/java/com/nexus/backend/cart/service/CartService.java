@@ -118,8 +118,9 @@ public class CartService {
         result.put("items", rows.subList(from, Math.min(from + size, rows.size())));
         result.put("pagination", Map.of("page", page, "size", size, "total_items", rows.size(), "total_pages", totalPages));
         result.put("voucher", null);
+        BigDecimal tax=subtotal.multiply(new BigDecimal("0.10")).setScale(0,java.math.RoundingMode.HALF_UP);
         result.put("summary", Map.of("subtotal", subtotal, "discount_amount", BigDecimal.ZERO,
-                "tax_amount", BigDecimal.ZERO, "shipping_fee", BigDecimal.ZERO, "total_amount", subtotal));
+                "tax_amount", tax, "shipping_fee", BigDecimal.ZERO, "total_amount", subtotal.add(tax)));
         return result;
     }
 
