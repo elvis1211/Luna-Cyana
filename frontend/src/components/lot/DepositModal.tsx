@@ -5,7 +5,7 @@ import { formatUsd } from '../../utils/format'
 import { Alert } from '../common/Alert'
 import { Icon } from '../common/Icon'
 import type { AuctionStatus } from '../../types/auction'
-import type { DepositRequirement } from '../../types/deposit'
+import type { DepositRequirement, RegisterDepositResponse } from '../../types/deposit'
 
 const newKey = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -28,7 +28,8 @@ const hasEnded = (lot: DepositLot) =>
 /**
  * Popup đặt cọc trước khi vào phòng đấu giá.
  * GET /deposits/requirement khi mở (đã đặt cọc rồi -> gọi onDeposited ngay, không hiện popup);
- * xác nhận: POST /deposits/register -> onDeposited. Hủy / Esc / bấm nền -> onClose, không khóa tiền.
+ * xác nhận: POST /deposits/register -> màn "Đặt cọc thành công" -> bấm "Vào phòng đấu giá" mới gọi onDeposited.
+ * Hủy / Esc / bấm nền -> onClose (trước khi cọc: không khóa tiền; sau khi cọc: tiền cọc vẫn được giữ).
  */
 export function DepositModal({
   lot,
@@ -46,6 +47,10 @@ export function DepositModal({
   const [error, setError] = useState('')
   // Giữ nguyên key khi bấm lại sau lỗi mạng -> BE không khóa cọc 2 lần
   const [key] = useState(newKey)
+  /** Kết quả đặt cọc thành công -> hiện màn xác nhận trước khi vào phòng */
+  const [paid, setPaid] = useState<RegisterDepositResponse | null>(null)
+  /** Buyer phải tick xác nhận mới được vào phòng */
+  const [confirmed, setConfirmed] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -76,8 +81,8 @@ export function DepositModal({
     setSubmitting(true)
     setError('')
     try {
-      await depositService.register(lot.auction_id, key)
-      onDeposited()
+      const res = await depositService.register(lot.auction_id, key)
+      setPaid(res)
     } catch (err) {
       if (err instanceof ApiError && err.status === 402) {
         setReq((r) => (r ? { ...r, is_sufficient: false } : r))
@@ -121,7 +126,7 @@ export function DepositModal({
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 id="deposit-title" className="font-display text-2xl text-white">
-              Deposit to join auction
+              {paid ? 'Deposit confirmed' : 'Deposit to join auction'}
             </h2>
             <p className="mt-1 truncate text-sm text-(--nx-text-subtle)" title={lot.product_name}>
               {lot.product_name}
@@ -136,47 +141,84 @@ export function DepositModal({
           </button>
         </div>
 
-        <dl className="mt-5 divide-y divide-white/10 rounded-xl border border-white/10 bg-[#171717]">
-          {row('Starting price', lot.starting_price)}
-          {row('Current highest bid', lot.current_price, 'text-(--nx-secondary)')}
-          {row('Required deposit', req?.required_amount ?? (loadError ? null : undefined), 'text-(--nx-primary)')}
-        </dl>
+        {paid ? (
+          <>
+            {/* ── Xác nhận đã đặt cọc ── */}
+            <div className="mt-5 flex flex-col items-center gap-2 rounded-xl border border-emerald-400/20 bg-emerald-400/5 px-5 py-5 text-center">
+              <Icon name="check_circle" className="text-4xl! text-emerald-400" />
+              <p className="text-sm text-(--nx-text)">Your deposit has been paid. You can now bid in this auction.</p>
+            </div>
 
-        {req && !ended && (
-          <p className="mt-3 text-xs text-(--nx-text-subtle)">
-            Wallet balance available: <b className="text-(--nx-text)">{formatUsd(req.wallet_available_balance)}</b>. The deposit
-            is held until the auction ends and refunded if you do not win.
-          </p>
+            <dl className="mt-4 divide-y divide-white/10 rounded-xl border border-white/10 bg-[#171717]">
+              {row('Deposit held', paid.required_amount, 'text-(--nx-primary)')}
+              {row('Remaining wallet balance', paid.wallet.balance)}
+            </dl>
+
+            <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm leading-5 text-(--nx-text-muted)">
+              <input
+                type="checkbox"
+                checked={confirmed}
+                onChange={(e) => setConfirmed(e.target.checked)}
+                className="mt-0.5 size-4 shrink-0 cursor-pointer accent-(--nx-secondary)"
+              />
+              <span>
+                I confirm my deposit has been paid. It is held until the auction ends and refunded if I do not win.
+              </span>
+            </label>
+
+            <button
+              onClick={onDeposited}
+              disabled={!confirmed}
+              className="mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-(--nx-secondary) text-sm font-semibold text-(--nx-on-primary) transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100"
+            >
+              <Icon name="gavel" className="text-lg!" /> Enter auction room
+            </button>
+          </>
+        ) : (
+          <>
+            <dl className="mt-5 divide-y divide-white/10 rounded-xl border border-white/10 bg-[#171717]">
+              {row('Starting price', lot.starting_price)}
+              {row('Current highest bid', lot.current_price, 'text-(--nx-secondary)')}
+              {row('Required deposit', req?.required_amount ?? (loadError ? null : undefined), 'text-(--nx-primary)')}
+            </dl>
+
+            {req && !ended && (
+              <p className="mt-3 text-xs text-(--nx-text-subtle)">
+                Wallet balance available: <b className="text-(--nx-text)">{formatUsd(req.wallet_available_balance)}</b>. The deposit
+                is held until the auction ends and refunded if you do not win.
+              </p>
+            )}
+
+            <div className="mt-4 flex flex-col gap-3 empty:hidden">
+              {ended && <Alert>This auction has ended. Deposits are no longer accepted.</Alert>}
+              {!ended && insufficient && req && (
+                <Alert>
+                  Insufficient wallet balance. You need {formatUsd(req.required_amount)} but only{' '}
+                  {formatUsd(req.wallet_available_balance)} is available.
+                </Alert>
+              )}
+              {loadError && <Alert>{loadError}</Alert>}
+              {error && <Alert>{error}</Alert>}
+            </div>
+
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                onClick={close}
+                disabled={submitting}
+                className="h-11 rounded-lg border border-white/25 text-sm font-medium text-white transition hover:bg-white/5 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => void submit()}
+                disabled={!canSubmit}
+                className="flex h-11 items-center justify-center gap-2 rounded-lg bg-(--nx-secondary) text-sm font-semibold text-(--nx-on-primary) transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100"
+              >
+                {submitting ? <Icon name="progress_activity" className="animate-spin text-lg!" /> : 'Pay deposit'}
+              </button>
+            </div>
+          </>
         )}
-
-        <div className="mt-4 flex flex-col gap-3 empty:hidden">
-          {ended && <Alert>This auction has ended. Deposits are no longer accepted.</Alert>}
-          {!ended && insufficient && req && (
-            <Alert>
-              Insufficient wallet balance. You need {formatUsd(req.required_amount)} but only{' '}
-              {formatUsd(req.wallet_available_balance)} is available.
-            </Alert>
-          )}
-          {loadError && <Alert>{loadError}</Alert>}
-          {error && <Alert>{error}</Alert>}
-        </div>
-
-        <div className="mt-6 grid grid-cols-2 gap-3">
-          <button
-            onClick={close}
-            disabled={submitting}
-            className="h-11 rounded-lg border border-white/25 text-sm font-medium text-white transition hover:bg-white/5 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={() => void submit()}
-            disabled={!canSubmit}
-            className="flex h-11 items-center justify-center gap-2 rounded-lg bg-(--nx-secondary) text-sm font-semibold text-(--nx-on-primary) transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100"
-          >
-            {submitting ? <Icon name="progress_activity" className="animate-spin text-lg!" /> : 'Pay deposit'}
-          </button>
-        </div>
       </div>
     </div>
   )
