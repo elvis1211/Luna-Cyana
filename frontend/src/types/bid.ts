@@ -18,7 +18,7 @@ export interface MyBid {
   end_time: string
   hammer_price: number | null
   deposit: { required_amount: number; status: DepositStatus }
-  auto_bid: { is_active: boolean; max_bid_amount: number } | null
+  auto_bid: { is_active: boolean; max_bid_amount: number; bid_increment: number } | null
 }
 
 export interface MyBidsParams {

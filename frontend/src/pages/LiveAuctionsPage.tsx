@@ -67,6 +67,8 @@ export function LiveAuctionsPage() {
   const [categories, setCategories] = useState<Category[]>([])
   const [counts, setCounts] = useState<AuctionTabCounts | null>(null)
   const [listState, setListState] = useState<{ key: string; res?: LiveAuctionListResponse; error?: string }>({ key: '' })
+  // Tăng lên để tải lại danh sách + số đếm tab (khi có phiên Upcoming vừa tới giờ mở)
+  const [refreshTick, setRefreshTick] = useState(0)
 
   // Ô tìm kiếm: debounce 350ms
   useEffect(() => {
@@ -113,7 +115,7 @@ export function LiveAuctionsPage() {
     return () => {
       alive = false
     }
-  }, [filtersKey])
+  }, [filtersKey, refreshTick])
 
   // GET /auction/auction_list
   useEffect(() => {
@@ -125,7 +127,7 @@ export function LiveAuctionsPage() {
     return () => {
       alive = false
     }
-  }, [listKey, filtersKey, tab, sort, page, pageSize])
+  }, [listKey, filtersKey, tab, sort, page, pageSize, refreshTick])
 
   // Tự ẩn thông báo
   useEffect(() => {
@@ -140,6 +142,14 @@ export function LiveAuctionsPage() {
   const total = res?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const showEmpty = simulateEmpty || (!loading && !listState.error && items.length === 0)
+
+  // Có thẻ Upcoming đã quá giờ bắt đầu mà server chưa đổi sang ACTIVE (scheduler quét mỗi ~5s) -> tải lại mỗi 3s tới khi đổi
+  const hasOverdueUpcoming = items.some((i) => i.status === 'SCHEDULED' && Date.parse(i.start_time) <= now)
+  useEffect(() => {
+    if (!hasOverdueUpcoming) return
+    const t = setTimeout(() => setRefreshTick((n) => n + 1), 3000)
+    return () => clearTimeout(t)
+  }, [hasOverdueUpcoming, refreshTick])
 
   // ── Hành động ──
   const resetPage = <T,>(set: (v: T) => void) => (v: T) => {

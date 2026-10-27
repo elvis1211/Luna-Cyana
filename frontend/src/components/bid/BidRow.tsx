@@ -159,18 +159,21 @@ const fieldCls =
 
 function AutoBidPanel({ bid, onSaved }: { bid: MyBid; onSaved?: () => void }) {
   const nextMin = bid.current_price + bid.bid_increment
-  const [activeMax, setActiveMax] = useState<number | null>(
-    bid.auto_bid?.is_active ? bid.auto_bid.max_bid_amount : null,
-  )
-  const [max, setMax] = useState(bid.auto_bid ? String(bid.auto_bid.max_bid_amount) : '')
-  const [inc, setInc] = useState(String(bid.bid_increment))
+  const minInc = bid.bid_increment // bước giá tối thiểu của phiên: server từ chối bid_increment nhỏ hơn
+  const saved = bid.auto_bid
+  const [activeMax, setActiveMax] = useState<number | null>(saved?.is_active ? saved.max_bid_amount : null)
+  const [activeInc, setActiveInc] = useState<number | null>(saved?.is_active ? saved.bid_increment : null)
+  // Đã bật (ở phòng đấu giá hoặc ở đây): điền đúng số đã lưu -> chỉ việc sửa. Chưa bật: điền sẵn gợi ý -> bấm Enable là chạy.
+  const [max, setMax] = useState(String(saved && saved.max_bid_amount >= nextMin ? saved.max_bid_amount : nextMin + 5 * minInc))
+  const [inc, setInc] = useState(String(saved && saved.bid_increment >= minInc ? saved.bid_increment : minInc))
   const [saving, setSaving] = useState(false)
   const [note, setNote] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
 
   const submit = async () => {
     const maxN = Number(max)
     const incN = Number(inc)
-    if (!incN) return setNote({ kind: 'error', text: 'Enter a valid bid increment.' })
+    if (!incN || incN < minInc)
+      return setNote({ kind: 'error', text: `Bid increment must be at least ${formatUsd(minInc)} (the auction's minimum).` })
     if (maxN < nextMin) return setNote({ kind: 'error', text: `Max bid must be at least ${formatUsd(nextMin)}.` })
     setSaving(true)
     setNote(null)
@@ -179,6 +182,7 @@ function AutoBidPanel({ bid, onSaved }: { bid: MyBid; onSaved?: () => void }) {
       // Server có thể lưu nhưng báo LIMIT_EXCEEDED (đã có người trần cao hơn) -> không hiển thị "Active"
       const active = res.status === 'ACTIVE'
       setActiveMax(active ? res.max_bid_amount : null)
+      setActiveInc(active ? res.bid_increment : null)
       setNote({ kind: active ? 'ok' : 'error', text: res.message })
       onSaved?.() // báo trang tải lại: server có thể vừa đặt giá thay bạn nên BID_AMOUNT/status/thống kê đã đổi
     } catch (err) {
@@ -202,7 +206,10 @@ function AutoBidPanel({ bid, onSaved }: { bid: MyBid; onSaved?: () => void }) {
           <Icon name="bolt" className="text-sm" /> Auto-Bid / Proxy Protocol
         </span>
         {activeMax ? (
-          <span className="text-emerald-400">Active: {formatUsd(activeMax)}</span>
+          <span className="text-emerald-400">
+            Active: {formatUsd(activeMax)}
+            {activeInc ? ` · +${formatUsd(activeInc)}` : ''}
+          </span>
         ) : (
           <span className="text-stone-500">Inactive</span>
         )}
@@ -236,7 +243,7 @@ function AutoBidPanel({ bid, onSaved }: { bid: MyBid; onSaved?: () => void }) {
         disabled={saving}
         className="rounded-sm bg-zinc-800 py-2.5 text-xs font-semibold text-stone-200 transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {saving ? 'Saving…' : activeMax ? 'Update Auto-Bid' : 'Enable Auto-Bid'}
+        {saving ? 'Saving…' : activeMax ? 'Save Auto-Bid' : 'Enable Auto-Bid'}
       </button>
 
       {note && (
