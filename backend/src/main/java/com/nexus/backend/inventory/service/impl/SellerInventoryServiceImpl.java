@@ -41,7 +41,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     private static final List<String> LIVE_AUCTION_STATUSES = List.of("SCHEDULED", "ACTIVE");
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_KEYWORD_LENGTH = 100;
-    private static final String INITIAL_STATUS = "DRAFT";
+    private static final String INITIAL_STATUS = "ACTIVE";
 
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
