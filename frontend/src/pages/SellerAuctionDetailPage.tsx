@@ -36,15 +36,14 @@ function SellerAuctionDetail({ auctionId }: { auctionId: string }) {
   useEffect(() => {
     let active = true
     Promise.all([
-      sellerAuctionService.myAuctions({ search: auctionId, page: 1, size: 1 }),
+      sellerAuctionService.getAuctionDetail(auctionId),
       auctionService.detail(auctionId).catch(() => null),
     ])
-      .then(([result, auctionDetail]) => {
+      .then(([detail, auctionDetail]) => {
         if (!active) return
-        const sellerAuction = result.data.find((item) => item.auction_id === auctionId)
-        setAuction(sellerAuction && auctionDetail
-          ? { ...sellerAuction, starting_price: auctionDetail.starting_price }
-          : sellerAuction ?? null)
+        setAuction(detail && auctionDetail
+          ? { ...detail, starting_price: auctionDetail.starting_price ?? detail.starting_price }
+          : detail ?? null)
       })
       .catch((cause) => active && setError(getErrorMessage(cause)))
       .finally(() => active && setLoading(false))

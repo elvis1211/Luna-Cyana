@@ -195,7 +195,7 @@ export async function myAuctions(params: SellerAuctionListParams = {}): Promise<
   const { tab = 'ALL', sort = 'UPCOMING_TIME', page = 1, size = 6, search = '' } = params
 
   const filtered = mockAuctions().filter((a) => {
-    const matchesSearch = `${a.title} ${a.auction_id} ${a.category} ${a.location}`.toLowerCase().includes(search.trim().toLowerCase())
+    const matchesSearch = `${a.title} ${a.product_id ?? ''} ${a.auction_id} ${a.category} ${a.brand ?? ''} ${a.location}`.toLowerCase().includes(search.trim().toLowerCase())
     if (!matchesSearch) return false
     switch (tab) {
       case 'LIVE': return a.status === 'ACTIVE'
