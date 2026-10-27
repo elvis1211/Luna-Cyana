@@ -13,6 +13,7 @@ import { VerifyOtpPage } from './pages/VerifyOtpPage'
 import { SellerDashboardPage } from './pages/SellerDashboardPage'
 import { MyInventoryPage } from './pages/MyInventoryPage'
 import { AddInventoryItemPage } from './pages/AddInventoryItemPage'
+import { InventoryItemDetailPage } from './pages/InventoryItemDetailPage'
 import { RoleGuard, RoleHomeRoute } from './components/layout/RoleHomeRoutes'
 import { BidHistoryPage } from './pages/BidHistoryPage'
 import { MyAuctionsPage } from './pages/MyAuctionsPage'
@@ -20,6 +21,7 @@ import { SellerAuctionDetailPage } from './pages/SellerAuctionDetailPage'
 import { SellerAuctionEditorPage } from './pages/SellerAuctionEditorPage'
 import { BuyerProfilePage } from './pages/BuyerProfilePage'
 import { LiveAuctionsPage } from './pages/LiveAuctionsPage'
+import { AuctionLotPage } from './pages/AuctionLotPage'
 
 export const router = createBrowserRouter([
   { path: '/', element: <RoleHomeRoute /> },
@@ -57,7 +59,7 @@ export const router = createBrowserRouter([
   { path: '/buyer/payment', element: <RoleGuard role="BUYER"><PaymentPage /></RoleGuard> },
   { path: '/buyer/cart', element: <RoleGuard role="BUYER"><CartPage /></RoleGuard> },
   { path: '/buyer/wallet', element: <RoleGuard role="BUYER"><BuyerWalletPage /></RoleGuard> },
-  { path: '/auction/:auctionId', element: <ComingSoonPage /> },
+  { path: '/auction/:auctionId', element: <RoleGuard role="BUYER"><AuctionLotPage /></RoleGuard> },
   {
     path: '/seller/dashboard',
     element: <RoleGuard role="SELLER"><SellerDashboardPage /></RoleGuard>,
@@ -69,6 +71,10 @@ export const router = createBrowserRouter([
   {
     path: '/seller/inventory/new',
     element: <RoleGuard role="SELLER"><AddInventoryItemPage /></RoleGuard>,
+  },
+  {
+    path: '/seller/inventory/:productId',
+    element: <RoleGuard role="SELLER"><InventoryItemDetailPage /></RoleGuard>,
   },
   {
     path: '/seller/auctions',

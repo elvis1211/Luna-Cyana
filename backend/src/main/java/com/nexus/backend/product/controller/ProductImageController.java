@@ -1,6 +1,7 @@
 package com.nexus.backend.product.controller;
 
 import com.nexus.backend.common.security.AuthenticatedUser;
+import com.nexus.backend.product.dto.response.ProductImagesResponse;
 import com.nexus.backend.product.dto.response.UploadProductImagesResponse;
 import com.nexus.backend.product.service.ProductImageService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,7 +35,7 @@ public class ProductImageController {
     }
 
     @Operation(summary = "Upload ảnh cho sản phẩm của tôi (multipart/form-data, field `files`)",
-            description = "Tối đa 10 ảnh/lần, mỗi ảnh tối đa 25 MB, định dạng jpg/png/webp/tiff. "
+            description = "Tối đa 5 ảnh/sản phẩm, mỗi ảnh tối đa 2 MB, định dạng jpg/png/webp/tiff. "
                     + "Nếu sản phẩm chưa có ảnh chính thì ảnh đầu tiên tự động là ảnh chính. "
                     + "Tất cả-hoặc-không: một file không hợp lệ thì không ảnh nào được lưu.")
     @PostMapping(value = "/{productId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -43,5 +45,13 @@ public class ProductImageController {
             @RequestPart(value = "files", required = false) List<MultipartFile> files) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(productImageService.uploadImages(principal.userId(), productId, files));
+    }
+
+    @Operation(summary = "Danh sách ảnh của sản phẩm (ảnh chính đứng đầu, sắp theo display_order)")
+    @GetMapping("/{productId}/images")
+    public ProductImagesResponse getImages(
+            @AuthenticationPrincipal AuthenticatedUser principal,
+            @PathVariable Long productId) {
+        return productImageService.listImages(principal.userId(), productId);
     }
 }

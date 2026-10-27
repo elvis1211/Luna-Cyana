@@ -18,17 +18,17 @@ const FORMAT_LABEL: Record<SellerAuctionFormat, string> = {
 const BADGE: Record<SellerAuctionStatus, { label: string; cls: string }> = {
   ACTIVE: { label: 'Live', cls: 'bg-red-500/90 text-white' },
   SCHEDULED: { label: 'Soon', cls: 'border border-sky-400/40 bg-sky-500/20 text-sky-300' },
-  DRAFT: { label: 'Draft', cls: 'border border-stone-500/40 bg-stone-500/20 text-stone-300' },
+  DRAFT: { label: 'Draft', cls: 'border border-amber-300/40 bg-amber-400/10 text-amber-300' },
   ENDED: { label: 'Ended', cls: 'bg-zinc-700/90 text-stone-300' },
-  CANCELLED: { label: 'Cancelled', cls: 'bg-zinc-700/90 text-stone-400' },
+  CANCELLED: { label: 'Cancelled', cls: 'bg-zinc-800/90 text-stone-400 border border-zinc-700/60' },
 }
 
 const SIDE_TAG: Record<SellerAuctionStatus, (a: SellerAuction) => string> = {
   ACTIVE: () => 'Live',
   SCHEDULED: (a) => daysUntilLabel(a.start_time),
-  DRAFT: () => 'Not published',
-  ENDED: () => 'Archived',
-  CANCELLED: () => 'Archived',
+  DRAFT: () => 'Draft in progress',
+  ENDED: (a) => (a.hammer_price ? 'Sold' : 'Unsold'),
+  CANCELLED: () => 'Cancelled',
 }
 
 const btnGhost =
@@ -61,9 +61,12 @@ function EstimateRange({ a }: { a: SellerAuction }) {
 function Thumb({ a }: { a: SellerAuction }) {
   const b = BADGE[a.status]
   const ended = a.status === 'ENDED' || a.status === 'CANCELLED'
+
   return (
     <div
-      className={`relative h-36 w-full overflow-hidden rounded-lg border border-zinc-800/60 bg-linear-to-br from-stone-800 to-stone-950 sm:h-full ${ended ? 'grayscale' : ''}`}
+      className={`relative h-36 w-full overflow-hidden rounded-lg border border-zinc-800/60 bg-gradient-to-br from-stone-800 to-stone-950 sm:h-full ${
+        ended ? 'grayscale' : ''
+      }`}
     >
       <ProductImage src={a.image_url} alt={a.title} />
       <span
@@ -75,7 +78,7 @@ function Thumb({ a }: { a: SellerAuction }) {
             <span className="relative inline-flex size-1.5 rounded-full bg-white" />
           </span>
         )}
-        {b.label}
+        {a.status === 'ENDED' && a.hammer_price ? 'Sold' : b.label}
       </span>
       <span className="absolute inset-x-0 bottom-0 bg-stone-950/70 py-1 text-center text-[9px] font-semibold uppercase tracking-[0.2em] text-stone-300 backdrop-blur-sm">
         {a.category}
@@ -99,34 +102,73 @@ function Metrics({ a }: { a: SellerAuction }) {
           <Metric label="Current bid">
             <span className="text-amber-300">{formatUsd(a.current_bid ?? 0)}</span>
           </Metric>
-          <Metric label="Bids"><span className="text-stone-100">{a.bid_count}</span></Metric>
-          <Metric label="Bidders"><span className="text-stone-100">{a.bidder_count}</span></Metric>
-          <Metric label="Ends in"><EndsIn endTime={a.end_time} /></Metric>
+          <Metric label="Bids">
+            <span className="text-stone-100">{a.bid_count}</span>
+          </Metric>
+          <Metric label="Bidders">
+            <span className="text-stone-100">{a.bidder_count}</span>
+          </Metric>
+          <Metric label="Ends in">
+            <EndsIn endTime={a.end_time} />
+          </Metric>
         </>
       )
     case 'SCHEDULED':
       return (
         <>
-          <Metric label="Estimate"><EstimateRange a={a} /></Metric>
-          <Metric label="Pre-registered"><span className="text-stone-100">{a.pre_registered}</span></Metric>
-          <Metric label="Opens"><span className="text-sky-300">{formatOpenDate(a.start_time)}</span></Metric>
+          <Metric label="Estimate">
+            <EstimateRange a={a} />
+          </Metric>
+          <Metric label="Pre-registered">
+            <span className="text-stone-100">{a.pre_registered}</span>
+          </Metric>
+          <Metric label="Opens">
+            <span className="text-sky-300">{formatOpenDate(a.start_time)}</span>
+          </Metric>
         </>
       )
     case 'DRAFT':
       return (
         <>
-          <Metric label="Estimate"><EstimateRange a={a} /></Metric>
-          <Metric label="Lots"><span className="text-stone-100">{a.lot_count}</span></Metric>
-          <Metric label="Planned opening"><span className="text-stone-300">{formatOpenDate(a.start_time)}</span></Metric>
+          <Metric label="Estimate">
+            <EstimateRange a={a} />
+          </Metric>
+          <Metric label="Status">
+            <span className="text-amber-300 font-medium">Unpublished draft</span>
+          </Metric>
+          <Metric label="Planned opening">
+            <span className="text-stone-300">{formatOpenDate(a.start_time)}</span>
+          </Metric>
+        </>
+      )
+    case 'CANCELLED':
+      return (
+        <>
+          <Metric label="Status">
+            <span className="text-red-400 font-medium">Cancelled</span>
+          </Metric>
+          <Metric label="Recorded bids">
+            <span className="text-stone-400">{a.bid_count}</span>
+          </Metric>
+          <Metric label="Archive">
+            <span className="text-stone-500">Not active</span>
+          </Metric>
         </>
       )
     default:
+      // ENDED
       return (
         <>
-          <Metric label="Hammer price">
-            {a.hammer_price ? <span className="text-stone-300">{formatUsd(a.hammer_price)}</span> : <span className="text-stone-500">—</span>}
+          <Metric label="Hammer result">
+            {a.hammer_price ? (
+              <span className="text-emerald-400 font-semibold">{formatUsd(a.hammer_price)}</span>
+            ) : (
+              <span className="text-stone-400">Unsold (No bid)</span>
+            )}
           </Metric>
-          <Metric label="Bids"><span className="text-stone-300">{a.bid_count}</span></Metric>
+          <Metric label="Total bids">
+            <span className="text-stone-300">{a.bid_count}</span>
+          </Metric>
           <Metric label="Settlement">
             {a.settlement_status === 'COMPLETED' ? (
               <span className="text-emerald-400">✓ Completed</span>
@@ -142,6 +184,48 @@ function Metrics({ a }: { a: SellerAuction }) {
 }
 
 function Actions({ a }: { a: SellerAuction }) {
+  if (a.status === 'DRAFT') {
+    return (
+      <div className="flex w-full flex-col gap-1.5 sm:w-auto">
+        <Link
+          to={`/seller/auction/${encodeURIComponent(a.auction_id)}/edit`}
+          className="inline-flex items-center justify-center gap-1.5 rounded-sm bg-amber-300 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-yellow-950 transition hover:bg-amber-200"
+        >
+          <Icon name="edit" className="text-sm" />
+          Edit Draft
+        </Link>
+        <Link
+          to={`/seller/auction/${encodeURIComponent(a.auction_id)}`}
+          className={`${btnGhost} inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[10px] uppercase tracking-wider`}
+        >
+          <Icon name="visibility" className="text-xs" />
+          Details
+        </Link>
+      </div>
+    )
+  }
+
+  if (a.status === 'SCHEDULED') {
+    return (
+      <div className="flex w-full flex-col gap-1.5 sm:w-auto">
+        <Link
+          to={`/seller/auction/${encodeURIComponent(a.auction_id)}/edit`}
+          className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-amber-300/60 bg-amber-300/10 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-amber-300 transition hover:bg-amber-300 hover:text-yellow-950"
+        >
+          <Icon name="edit_calendar" className="text-sm" />
+          Edit Schedule
+        </Link>
+        <Link
+          to={`/seller/auction/${encodeURIComponent(a.auction_id)}`}
+          className={`${btnGhost} inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[10px] uppercase tracking-wider`}
+        >
+          <Icon name="visibility" className="text-xs" />
+          Details
+        </Link>
+      </div>
+    )
+  }
+
   return (
     <Link
       to={`/seller/auction/${encodeURIComponent(a.auction_id)}`}
@@ -164,15 +248,25 @@ export function SellerAuctionRow({ auction: a }: { auction: SellerAuction }) {
       className={`group relative grid gap-5 overflow-hidden rounded-lg border p-4 pl-5 transition duration-300 sm:grid-cols-[14rem_minmax(0,1fr)_11rem] sm:gap-6 sm:p-6 sm:pl-6 ${
         ended
           ? 'border-zinc-800/40 bg-[#1C1B1B] opacity-75 hover:opacity-100'
-          : 'border-amber-300/25 bg-[#1C1B1B] hover:border-amber-300/50'
+          : a.status === 'DRAFT'
+            ? 'border-amber-300/30 bg-[#1C1B1B] hover:border-amber-300/60'
+            : 'border-amber-300/25 bg-[#1C1B1B] hover:border-amber-300/50'
       }`}
     >
-      <span className={`absolute inset-y-0 left-0 w-1.5 ${live ? 'bg-amber-300' : 'bg-stone-500'}`} />
+      <span
+        className={`absolute inset-y-0 left-0 w-1.5 ${
+          live ? 'bg-amber-300' : a.status === 'DRAFT' ? 'bg-amber-400/60' : 'bg-stone-500'
+        }`}
+      />
       <Thumb a={a} />
 
       <div className="min-w-0">
         <Link
-          to={`/seller/auction/${encodeURIComponent(a.auction_id)}`}
+          to={
+            a.status === 'DRAFT'
+              ? `/seller/auction/${encodeURIComponent(a.auction_id)}/edit`
+              : `/seller/auction/${encodeURIComponent(a.auction_id)}`
+          }
           className={`block font-display text-lg font-medium leading-snug transition sm:text-xl ${
             ended ? 'text-stone-300' : 'text-stone-100 group-hover:text-amber-300'
           }`}
@@ -180,7 +274,7 @@ export function SellerAuctionRow({ auction: a }: { auction: SellerAuction }) {
           {a.title}
         </Link>
         <p className="mt-1 text-xs text-stone-500">
-          #{a.auction_id} · {a.location} · {a.lot_count} lots · {FORMAT_LABEL[a.format]}
+          #{a.auction_id} · {a.category} · {FORMAT_LABEL[a.format]}
         </p>
         <div className="mt-3 flex flex-wrap gap-x-7 gap-y-2">
           <Metrics a={a} />

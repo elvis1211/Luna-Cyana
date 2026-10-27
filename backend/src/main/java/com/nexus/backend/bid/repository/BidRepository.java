@@ -5,6 +5,8 @@ import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -44,6 +46,12 @@ public interface BidRepository extends JpaRepository<Bid, Long> {
             group by b.auction.auctionId
             """)
     List<AuctionTopAmount> findTopAmounts(@Param("auctionIds") Collection<Long> auctionIds);
+
+    /** Bid log của một auction, mới nhất trước. */
+    Page<Bid> findByAuction_AuctionIdAndStatusOrderByBidIdDesc(Long auctionId, String status, Pageable pageable);
+
+    /** Bid cao nhất của một user trên auction. */
+    Optional<Bid> findFirstByAuction_AuctionIdAndUser_UserIdAndStatusOrderByBidAmountDesc(Long auctionId, Long userId, String status);
 
     /** Bid dẫn đầu của auction: giá cao nhất, bằng giá thì ai đặt trước thắng. */
     Optional<Bid> findFirstByAuction_AuctionIdAndStatusOrderByBidAmountDescBidIdAsc(Long auctionId, String status);

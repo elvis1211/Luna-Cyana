@@ -247,7 +247,7 @@ export function MyInventoryPage() {
 
 function InventoryCard({ product, onDelete }: { product: MyProduct; onDelete: (p: MyProduct) => void }) {
   return (
-    <article className="group overflow-hidden rounded-xl border border-zinc-800/60 bg-stone-900 transition hover:border-neutral-600">
+    <article className="group relative overflow-hidden rounded-xl border border-zinc-800/60 bg-stone-900 transition hover:border-neutral-600">
       <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-stone-800 to-stone-950">
         <div className="absolute inset-0 transition-transform duration-300 group-hover:scale-105">
           <ProductImage src={product.primary_image_url} alt={product.product_name} />
@@ -279,7 +279,15 @@ function InventoryCard({ product, onDelete }: { product: MyProduct; onDelete: (p
         <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-amber-300">
           {product.category_name}
         </p>
-        <h3 className="mb-3 line-clamp-2 font-semibold leading-snug text-stone-100">{product.product_name}</h3>
+        <h3 className="mb-3 line-clamp-2 font-semibold leading-snug text-stone-100">
+          {/* Stretched link: cả thẻ bấm được để mở Item Details; nút xoá (z-10) vẫn bấm riêng */}
+          <Link
+            to={`/seller/inventory/${encodeURIComponent(product.product_id)}`}
+            className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-amber-300"
+          >
+            {product.product_name}
+          </Link>
+        </h3>
         <p className="text-sm text-neutral-500">Added {formatAddedDate(product.created_at)}</p>
       </div>
     </article>

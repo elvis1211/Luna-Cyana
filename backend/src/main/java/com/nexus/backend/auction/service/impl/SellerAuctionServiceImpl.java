@@ -189,6 +189,20 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             buyNowPrice = null;
         }
 
+        BigDecimal reservePrice = request.reservePrice();
+        if (reservePrice != null && reservePrice.compareTo(BigDecimal.ZERO) > 0) {
+            if (reservePrice.compareTo(startingPrice) < 0) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Reserve price must be greater than or equal to starting price");
+            }
+        } else {
+            reservePrice = null;
+        }
+
+        Boolean extendedBidding = request.extendedBidding() != null ? request.extendedBidding() : Boolean.TRUE;
+        String description = request.description() != null && !request.description().isBlank()
+                ? request.description().trim()
+                : null;
+
         Auction auction = new Auction();
         auction.setProduct(product);
         auction.setStartPrice(startingPrice);
@@ -196,6 +210,9 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         auction.setStartTime(startTime);
         auction.setEndTime(endTime);
         auction.setSpotPrice(buyNowPrice);
+        auction.setReservePrice(reservePrice);
+        auction.setExtendedBidding(extendedBidding);
+        auction.setDescription(description);
         auction.setStatus(status);
         auction.setCreatedAt(now);
 
@@ -388,6 +405,26 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             } else {
                 auction.setSpotPrice(null);
             }
+        }
+
+        if (request.reservePrice() != null) {
+            if (request.reservePrice().compareTo(BigDecimal.ZERO) > 0) {
+                if (request.reservePrice().compareTo(auction.getStartPrice()) < 0) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "Reserve price must be greater than or equal to starting price");
+                }
+                auction.setReservePrice(request.reservePrice());
+            } else {
+                auction.setReservePrice(null);
+            }
+        }
+
+        if (request.extendedBidding() != null) {
+            auction.setExtendedBidding(request.extendedBidding());
+        }
+
+        if (request.description() != null) {
+            String desc = request.description().trim();
+            auction.setDescription(desc.isEmpty() ? null : desc);
         }
 
         Auction updated = auctionRepository.save(auction);
@@ -590,9 +627,9 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 .startingPrice(a.getStartPrice())
                 .bidIncrement(a.getBidIncrement())
                 .buyNowPrice(a.getSpotPrice())
-                .extendedBidding(true)
-                .reservePrice(a.getStartPrice())
-                .description(p.getDescription())
+                .extendedBidding(a.getExtendedBidding() != null ? a.getExtendedBidding() : true)
+                .reservePrice(a.getReservePrice())
+                .description(a.getDescription() != null && !a.getDescription().isBlank() ? a.getDescription() : p.getDescription())
                 .bidHistory(bidHistory)
                 .preRegistered((int) depositCount)
                 .hammerPrice(a.getHammerPrice())

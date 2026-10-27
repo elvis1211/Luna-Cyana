@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Icon } from '../common/Icon'
-import { MAX_PHOTO_MB, PHOTO_ACCEPT } from '../../utils/photos'
+import { MAX_PHOTO_MB, MAX_PHOTOS, PHOTO_ACCEPT } from '../../utils/photos'
 import type { Photo } from '../../utils/photos'
 
 interface PhotoUploaderProps {
@@ -32,7 +32,8 @@ export function PhotoUploader({ photos, error, disabled, onAdd, onRemove, onSetP
         </span>
       </div>
       <p className="mb-8 max-w-md font-light leading-relaxed text-stone-400">
-        Upload multiple high-resolution photos showcasing front, back, hallmarks, and condition details.
+        Upload up to {MAX_PHOTOS} photos ({MAX_PHOTO_MB}MB each) showcasing front, back, hallmarks, and condition details.
+        The first photo is used as the primary cover.
       </p>
 
       {/* Dropzone */}
@@ -72,7 +73,7 @@ export function PhotoUploader({ photos, error, disabled, onAdd, onRemove, onSetP
           or <span className="text-amber-300 underline underline-offset-4">Browse Files</span>
         </p>
         <p id="photo-formats" className="mt-8 text-[11px] uppercase tracking-[0.15em] text-neutral-500">
-          Supports JPG, PNG, WEBP, TIFF up to {MAX_PHOTO_MB}MB each
+          Supports JPG, PNG, WEBP, TIFF • up to {MAX_PHOTOS} photos, {MAX_PHOTO_MB}MB each
         </p>
         <input
           ref={inputRef}
@@ -98,7 +99,7 @@ export function PhotoUploader({ photos, error, disabled, onAdd, onRemove, onSetP
       {photos.length > 0 && (
         <>
           <h3 className="mb-5 mt-10 text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
-            Uploaded visual proofs ({photos.length})
+            Uploaded visual proofs ({photos.length}/{MAX_PHOTOS})
           </h3>
           <ul className="grid grid-cols-1 gap-5 min-[420px]:grid-cols-2">
             {photos.map((photo, index) => (

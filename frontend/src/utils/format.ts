@@ -14,3 +14,12 @@ export const formatAddedDate = (iso: string) =>
 const usd2 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
 /** "$420,000.00" */
 export const formatUsd2 = (n: number) => usd2.format(n)
+
+/** "October 24, 2026 • 14:32 GMT+7" — theo múi giờ của máy người dùng; "—" nếu ngày không hợp lệ */
+export const formatDateTime = (iso: string) => {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  const date = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZoneName: 'short' })
+  return `${date} • ${time}`
+}

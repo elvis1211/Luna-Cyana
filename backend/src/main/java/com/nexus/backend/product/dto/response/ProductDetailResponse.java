@@ -6,7 +6,11 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
-/** Body của GET /product/{productId} (khớp ProductDetail trong frontend/src/types/product.ts — key camelCase). */
+/**
+ * Body của GET /product/{productId} (khớp ProductDetail trong frontend/src/types/product.ts — key camelCase).
+ * totalQuantity và hasActiveAuction chỉ có khi người xem là CHỦ sản phẩm (dữ liệu tồn kho của seller);
+ * với người khác hai key này không xuất hiện trong JSON.
+ */
 public record ProductDetailResponse(
         @JsonProperty("productId") String productId,
         @JsonProperty("categoryId") String categoryId,
@@ -20,7 +24,18 @@ public record ProductDetailResponse(
         @JsonProperty("createdAt") Instant createdAt,
         @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("brand") String brand,
         @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("conditionNote") String conditionNote,
-        @JsonProperty("images") List<Image> images) {
+        @JsonProperty("images") List<Image> images,
+        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("totalQuantity") Integer totalQuantity,
+        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("hasActiveAuction") Boolean hasActiveAuction) {
+
+    /** Constructor cũ (13 tham số, không có dữ liệu tồn kho) — giữ để code đang dùng bản cũ vẫn compile. */
+    public ProductDetailResponse(String productId, String categoryId, String discountId, String productName,
+                                 String description, BigDecimal price, String currency, String categoryName,
+                                 String status, Instant createdAt, String brand, String conditionNote,
+                                 List<Image> images) {
+        this(productId, categoryId, discountId, productName, description, price, currency, categoryName,
+                status, createdAt, brand, conditionNote, images, null, null);
+    }
 
     /** Ảnh lưu trữ của lot; ảnh đầu tiên là ảnh chính. */
     public record Image(

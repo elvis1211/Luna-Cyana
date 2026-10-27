@@ -28,6 +28,7 @@ public record MyBidResponse(
 
     public record AutoBidInfo(
             @JsonProperty("is_active") boolean active,
-            @JsonProperty("max_bid_amount") BigDecimal maxBidAmount) {
+            @JsonProperty("max_bid_amount") BigDecimal maxBidAmount,
+            @JsonProperty("bid_increment") BigDecimal bidIncrement) {
     }
 }

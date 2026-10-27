@@ -21,3 +21,7 @@ export const createAuction = (payload: SellerAuctionUpsertPayload, status: 'DRAF
 
 export const updateAuction = (auctionId: string, payload: SellerAuctionUpsertPayload, status: 'DRAFT' | 'SCHEDULED') =>
   request<SellerAuction>('PUT', `/auction/update_auction/${encodeURIComponent(auctionId)}`, { ...payload, status })
+
+/** GET /auction/{auctionId}/detail */
+export const getAuctionDetail = (auctionId: string) =>
+  request<SellerAuction>('GET', `/auction/${encodeURIComponent(auctionId)}/detail`)
