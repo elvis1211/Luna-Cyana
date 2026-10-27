@@ -43,6 +43,15 @@ public class Auction {
     @Column(name = "spot_price", precision = 18, scale = 2)
     private BigDecimal spotPrice;
 
+    @Column(name = "reserve_price", precision = 18, scale = 2)
+    private BigDecimal reservePrice;
+
+    @Column(name = "extended_bidding", nullable = false)
+    private Boolean extendedBidding = true;
+
+    @Column(name = "description", columnDefinition = "TEXT")
+    private String description;
+
     @Column(name = "status", nullable = false, length = 30)
     private String status;
 

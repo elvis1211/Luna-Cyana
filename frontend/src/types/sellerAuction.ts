@@ -22,6 +22,7 @@ export interface SellerAuctionUpsertPayload {
   lot_count: number
   format: SellerAuctionFormat
   image_url?: string | null
+  image_urls?: string[]
   starting_price: number
   bid_increment: number
   start_time: string
