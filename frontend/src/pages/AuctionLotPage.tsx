@@ -55,6 +55,8 @@ function AuctionRoom({ auctionId }: { auctionId: string }) {
   const [error, setError] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [loading, setLoading] = useState(true)
+  /** Popup đặt cọc: chỉ bật khi tải trang lần đầu mà chưa cọc; tắt khi buyer bấm vào phòng hoặc rời đi */
+  const [showDeposit, setShowDeposit] = useState(false)
 
   /** next-minimum trả 410 khi phiên chưa mở / đã đóng, auto-bid trả 404 khi chưa bật -> coi là null */
   const fetchLive = useCallback(async () => {
@@ -88,6 +90,11 @@ function AuctionRoom({ auctionId }: { auctionId: string }) {
         setAuction(snap.auction)
         setLive(snap.live)
         setProduct(p)
+        setShowDeposit(
+          (snap.auction.status === 'ACTIVE' || snap.auction.status === 'SCHEDULED') &&
+            snap.live.deposit !== null &&
+            !snap.live.deposit.is_registered,
+        )
       })
       .catch((err: unknown) => {
         if (!alive) return
@@ -108,13 +115,10 @@ function AuctionRoom({ auctionId }: { auctionId: string }) {
   }, [isActive, refresh])
 
   const leaveRoom = useCallback(() => navigate('/buyer/auctions'), [navigate])
-  const onDeposited = useCallback(() => void refresh(), [refresh])
-
-  const needsDeposit =
-    !!auction &&
-    (auction.status === 'ACTIVE' || auction.status === 'SCHEDULED') &&
-    live.deposit !== null &&
-    !live.deposit.is_registered
+  const onDeposited = useCallback(() => {
+    setShowDeposit(false)
+    void refresh()
+  }, [refresh])
 
   return (
     <div className="nx-theme min-h-screen bg-(--nx-bg)">
@@ -151,7 +155,7 @@ function AuctionRoom({ auctionId }: { auctionId: string }) {
               <LotBiddingPanel auction={auction} live={live} onChanged={refresh} />
             </div>
 
-            {needsDeposit && (
+            {showDeposit && (
               <DepositModal
                 lot={{
                   auction_id: auction.auction_id,
