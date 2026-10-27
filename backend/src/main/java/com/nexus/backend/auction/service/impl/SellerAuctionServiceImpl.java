@@ -203,8 +203,13 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 ? request.description().trim()
                 : null;
 
+        String title = request.title() != null && !request.title().isBlank()
+                ? request.title().trim()
+                : product.getProductName();
+
         Auction auction = new Auction();
         auction.setProduct(product);
+        auction.setTitle(title);
         auction.setStartPrice(startingPrice);
         auction.setBidIncrement(bidIncrement);
         auction.setStartTime(startTime);
@@ -359,6 +364,10 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 throw new ApiException(HttpStatus.CONFLICT, "New product already has an active or scheduled auction");
             }
             auction.setProduct(newProduct);
+        }
+
+        if (request.title() != null && !request.title().isBlank()) {
+            auction.setTitle(request.title().trim());
         }
 
         if (request.startingPrice() != null) {
@@ -603,10 +612,14 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             settlementStatus = a.getWinnerId() != null ? "AWAITING_PAYMENT" : null;
         }
 
+        String title = a.getTitle() != null && !a.getTitle().isBlank()
+                ? a.getTitle()
+                : p.getProductName();
+
         return SellerAuctionResponse.builder()
                 .auctionId(String.valueOf(a.getAuctionId()))
                 .productId(String.valueOf(p.getProductId()))
-                .title(p.getProductName())
+                .title(title)
                 .category(c != null ? c.getCategoryName() : "General")
                 .brand(p.getProductBranch() != null ? p.getProductBranch() : "")
                 .location("Geneva, Switzerland")
