@@ -152,6 +152,7 @@ class SellerAuctionServiceTest {
         when(auctionRepository.countActiveOrScheduledByProductId(1L)).thenReturn(0L);
 
         Auction savedAuction = mockAuction(11L, product, "SCHEDULED");
+        savedAuction.setTitle("Rolex Datejust Auction");
         when(auctionRepository.save(any(Auction.class))).thenReturn(savedAuction);
         when(productImageRepository.findByProductIds(anyCollection())).thenReturn(Collections.emptyList());
 
@@ -168,7 +169,7 @@ class SellerAuctionServiceTest {
         assertNotNull(res);
         assertEquals("11", res.getAuctionId());
         assertEquals("SCHEDULED", res.getStatus());
-        assertEquals("Rolex Datejust", res.getTitle());
+        assertEquals("Rolex Datejust Auction", res.getTitle());
     }
 
     @Test

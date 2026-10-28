@@ -260,7 +260,7 @@ export function MyAuctionsPage() {
                 setSearch(event.target.value)
                 setPage(1)
               }}
-              placeholder="Search by title, ID, or category..."
+              placeholder="Search by title, product, category, or ID..."
               className="min-w-0 flex-1 bg-transparent text-sm text-stone-100 outline-none placeholder:text-stone-500"
             />
             {search && (

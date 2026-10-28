@@ -100,10 +100,13 @@ public interface AuctionRepository extends JpaRepository<Auction, Long>, Auction
     String SELLER_AUCTION_FILTER = """
             where exists (select 1 from Inventory i where i.product = a.product and i.user.userId = :userId)
               and (:status = '' or a.status = :status)
-              and (:exactId = 0L or a.auctionId = :exactId
+              and (:pattern = '%' or (
+                   (:exactId > 0L and a.auctionId = :exactId)
                    or lower(p.productName) like :pattern escape '!'
                    or lower(coalesce(p.productBranch, '')) like :pattern escape '!'
-                   or lower(c.categoryName) like :pattern escape '!')
+                   or lower(c.categoryName) like :pattern escape '!'
+                   or lower(coalesce(a.title, '')) like :pattern escape '!'
+              ))
             """;
 
     @Query(value = "select a from Auction a join fetch a.product p join fetch p.category c " + SELLER_AUCTION_FILTER,
