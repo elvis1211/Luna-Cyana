@@ -23,6 +23,10 @@ public class BuyerWalletController {
         @Valid @RequestBody TopupRequest body,jakarta.servlet.http.HttpServletRequest request) {
         return service.create(user.userId(),key,body.amount(),request.getRemoteAddr());
     }
+    @PostMapping("/topups/return")
+    public Topup paymentReturn(@AuthenticationPrincipal AuthenticatedUser user,@RequestBody java.util.Map<String,String> fields) {
+        return service.returnFromGateway(user.userId(),fields);
+    }
     @GetMapping("/topups/{reference}")
     public Topup get(@AuthenticationPrincipal AuthenticatedUser user,@PathVariable String reference) { return service.get(user.userId(),reference); }
 }

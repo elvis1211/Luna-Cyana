@@ -5,8 +5,13 @@
 Keep PostgreSQL `Nexus` on port 5432. Flyway V10 adds parcel dimensions and the GHN dispatch queue.
 It preserves V8/V9, historical GHTK records and existing payments. No credentials or demo data are seeded.
 
-Set the variables in `backend/.env.integrations.example` in the terminal/IDE that starts Spring Boot.
-Spring Boot does not automatically read `.env` files. Keep tokens and sandbox fixtures outside Git.
+Create `backend/src/main/resources/application-local.yml` and fill in the keys listed in
+`backend/.env.integrations.example` as YAML (`VNPAY_TMN_CODE: ...`). The `local` profile loads it automatically
+and Git ignores it, so tokens and sandbox fixtures stay out of the repository. Environment variables still override it.
+Use the hostname you open the frontend with in the return URLs (`http://localhost:1000/...`).
+
+Without a public IPN URL (local development), VNPay payments stay pending until the reconciliation job
+confirms them through QueryDr: first about 2 minutes after the attempt is created, then every 5 minutes.
 
 VNPay needs merchant TmnCode/HashSecret, a registered public HTTPS IPN URL
 `https://<backend-host>/api/v1/payments/vnpay/ipn`, and frontend return URLs for payment and wallet.

@@ -6,7 +6,7 @@ spring:
   application:
     name: backend
   profiles:
-    active: dev
+    active: dev,local   # local = application-local.yml (không commit), thiếu file vẫn chạy bình thường
 
   # ===== Upload file (multipart): mặc định Spring chỉ cho 1 MB/file, 10 MB/request nên phải nâng lên =====
   # max-file-size khớp ProductImageServiceImpl.MAX_FILE_BYTES (2 MB/ảnh).

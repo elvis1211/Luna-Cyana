@@ -18,16 +18,17 @@ export interface BuyerWallet {
   topups: WalletTopup[]
 }
 export const getWallet = () => request<BuyerWallet>('GET', '/wallet')
+export const processTopupReturn = (fields: Record<string, string>) =>
+  request<WalletTopup>('POST', '/wallet/topups/return', fields)
 
 // Keep an uncertain request's amount and key together; a network retry cannot create a second top-up.
 export async function createTopup(amount: number, userId: string): Promise<WalletTopup> {
-  const storageKey = `nexus.wallet.topup.request.${userId}`
+  const storageKey = `nexus.wallet.topup.request.${userId}.${amount}`
   const saved = sessionStorage.getItem(storageKey)
-  const pending: { key: string; amount: number } = saved ? JSON.parse(saved) : { key: crypto.randomUUID(), amount }
-  if (pending.amount !== amount) throw new Error(`A previous ${pending.amount.toLocaleString()} VND request is unresolved. Retry that amount first.`)
-  sessionStorage.setItem(storageKey, JSON.stringify(pending))
+  const key = saved ?? crypto.randomUUID()
+  sessionStorage.setItem(storageKey, key)
   try {
-    const result = await request<WalletTopup>('POST', '/wallet/topups', { amount }, { 'Idempotency-Key': pending.key })
+    const result = await request<WalletTopup>('POST', '/wallet/topups', { amount }, { 'Idempotency-Key': key })
     sessionStorage.removeItem(storageKey)
     return result
   } catch (error) {
