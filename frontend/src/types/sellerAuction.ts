@@ -24,7 +24,6 @@ export interface SellerAuctionUpsertPayload {
   image_url?: string | null
   image_urls?: string[]
   starting_price: number
-  bid_increment: number
   start_time: string
   end_time: string
   buy_now_price?: number | null

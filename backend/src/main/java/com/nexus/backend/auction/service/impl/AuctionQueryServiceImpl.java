@@ -18,6 +18,7 @@ import com.nexus.backend.auction.repository.AuctionRepository.AuctionBidStatView
 import com.nexus.backend.auction.service.AuctionQueryService;
 import com.nexus.backend.auctiondeposit.repository.AuctionDepositRepository;
 import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.util.BidIncrements;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.auction.entity.Auction;
 import com.nexus.backend.inventory.entity.Inventory;
@@ -162,7 +163,7 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
                 owner != null ? PublicId.format(PublicId.USER, owner.getUser().getUserId()) : null,
                 a.getStartPrice(),
                 currentPrice,
-                a.getBidIncrement(),
+                BidIncrements.of(currentPrice),
                 a.getStatus(),
                 a.getStartTime().toInstant(),
                 a.getEndTime().toInstant(),

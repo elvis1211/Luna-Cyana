@@ -10,6 +10,7 @@ import type {
   SellerAuctionUpsertPayload,
   SettlementStatus,
 } from '../../types/sellerAuction'
+import { bidIncrementFor } from '../../utils/bidIncrement'
 import { MOCK_PRODUCT_IMAGE, MOCK_WATCH_GALLERY_IMAGES } from './mockAssets'
 import { mockDelay } from './mockUtils'
 
@@ -122,7 +123,7 @@ function mockAuctions(): SellerAuction[] {
     estimate_low: s.est[0],
     estimate_high: s.est[1],
     starting_price: s.startingPrice ?? s.est[0],
-    bid_increment: Math.max(1, Math.round((s.startingPrice ?? s.est[0]) * 0.05)),
+    bid_increment: bidIncrementFor(s.bid ?? s.startingPrice ?? s.est[0]),
     extended_bidding: true,
     bid_history: mockBidHistory(s, now),
     pre_registered: s.preReg ?? 0,
@@ -159,7 +160,7 @@ function buildAuction(payload: SellerAuctionUpsertPayload, auctionId: string, st
     estimate_low: payload.starting_price,
     estimate_high: payload.reserve_price ?? payload.starting_price,
     starting_price: payload.starting_price,
-    bid_increment: payload.bid_increment,
+    bid_increment: bidIncrementFor(payload.starting_price),
     buy_now_price: payload.buy_now_price ?? null,
     extended_bidding: payload.extended_bidding,
     reserve_price: payload.reserve_price ?? null,

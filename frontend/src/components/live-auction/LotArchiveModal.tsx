@@ -36,7 +36,7 @@ export function LotArchiveModal({ item, onClose }: { item: LiveAuctionItem; onCl
   )
 
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-40 grid grid-cols-[minmax(0,1fr)] place-items-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -46,7 +46,7 @@ export function LotArchiveModal({ item, onClose }: { item: LiveAuctionItem; onCl
       >
         <div className="flex items-start justify-between gap-4 border-b border-white/5 px-5 py-4">
           <div>
-            <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-(--nx-text-subtle)">
+            <div className="text-xs font-medium uppercase tracking-[0.12em] text-(--nx-text-subtle)">
               Lot #{item.lot_number} • Archive
             </div>
             <h2 id="lot-archive-title" className="mt-1 font-display text-xl leading-7 text-(--nx-text)">

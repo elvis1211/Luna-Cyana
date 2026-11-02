@@ -29,7 +29,7 @@ const STATUS_BADGE: Record<ProductStatus, { icon: string; label: string; cls: st
   INACTIVE: { icon: 'pause_circle', label: 'Inactive', cls: 'text-red-300' },
 }
 
-const labelCls = 'text-[11px] font-medium uppercase tracking-[0.16em] text-neutral-500'
+const labelCls = 'text-xs font-medium uppercase tracking-[0.14em] text-neutral-500'
 const cardCls = 'rounded-xl border border-zinc-800/60 bg-stone-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]'
 const boxCls = 'rounded-lg border border-zinc-800/60 bg-stone-950'
 
@@ -94,14 +94,14 @@ export function InventoryItemDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-900">
+ <div className="min-h-screen">
       <Navbar />
 
       <main className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8 lg:px-12">
         {/* ===== Breadcrumb ===== */}
         <nav
           aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] font-medium uppercase tracking-[0.2em]"
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium uppercase tracking-[0.2em]"
         >
           <Link to="/seller/inventory" className="flex items-center gap-2 text-amber-300 transition hover:text-amber-200">
             <Icon name="arrow_back" className="text-sm" /> Back to inventory
@@ -121,7 +121,7 @@ export function InventoryItemDetailPage() {
                 ID: {productId}
               </span>
             </div>
-            <p className="mt-1.5 text-[15px] text-stone-400">
+            <p className="mt-1.5 text-base text-stone-400">
               Review your item information and inventory listing prior to saleroom consignment.
             </p>
           </div>
@@ -210,7 +210,7 @@ function ItemInformation({ detail }: { detail: ProductDetail }) {
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Icon name="assignment" className="text-[18px] text-amber-300" />
-          <h2 className="text-[15px] font-semibold text-stone-100">Item Information</h2>
+          <h2 className="text-base font-semibold text-stone-100">Item Information</h2>
         </div>
         <div className={`flex items-center gap-1.5 ${badge.cls}`}>
           <Icon name={badge.icon} className="text-base" />
@@ -275,15 +275,15 @@ function InventoryMetadata({ detail }: { detail: ProductDetail }) {
 function Spec({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className={`${boxCls} px-4 py-3.5`}>
-      <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-neutral-500">{label}</p>
-      <p className="mt-1.5 break-words text-[15px] font-semibold text-stone-100">{value}</p>
-      {note && <p className="mt-0.5 text-[11px] text-neutral-500">{note}</p>}
+      <p className="text-xs font-medium uppercase tracking-[0.16em] text-neutral-500">{label}</p>
+      <p className="mt-1.5 break-words text-base font-semibold text-stone-100">{value}</p>
+      {note && <p className="mt-0.5 text-xs text-neutral-500">{note}</p>}
     </div>
   )
 }
 
 function TextBox({ children }: { children: ReactNode }) {
-  return <div className={`mt-3 ${boxCls} p-5 text-[15px] leading-7 text-stone-300`}>{children}</div>
+  return <div className={`mt-3 ${boxCls} p-5 text-base leading-7 text-stone-300`}>{children}</div>
 }
 
 function MetaTile({ icon, label, value, note }: { icon: string; label: string; value: string; note?: string }) {
@@ -291,9 +291,9 @@ function MetaTile({ icon, label, value, note }: { icon: string; label: string; v
     <div className={`${boxCls} flex items-start gap-3.5 p-4`}>
       <Icon name={icon} className="mt-0.5 shrink-0 text-[18px] text-amber-300" />
       <div className="min-w-0">
-        <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-neutral-500">{label}</p>
+        <p className="text-xs font-medium uppercase tracking-[0.16em] text-neutral-500">{label}</p>
         <p className="mt-1 break-words text-sm font-semibold text-stone-100">{value}</p>
-        {note && <p className="mt-0.5 text-[11px] font-normal text-neutral-500">{note}</p>}
+        {note && <p className="mt-0.5 text-xs font-normal text-neutral-500">{note}</p>}
       </div>
     </div>
   )

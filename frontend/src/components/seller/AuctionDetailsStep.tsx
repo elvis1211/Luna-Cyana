@@ -1,6 +1,8 @@
+import { bidIncrementFor } from '../../utils/bidIncrement'
+import { formatVnd } from '../../utils/format'
 import { Icon } from '../common/Icon'
 import { Field, SectionHeading } from './EditorFormElements'
-import { inputClass, sectionClass, type FormState } from './editorTypes'
+import { amount, inputClass, sectionClass, type FormState } from './editorTypes'
 
 interface AuctionDetailsStepProps {
   form: FormState
@@ -19,6 +21,7 @@ export function AuctionDetailsStep({
   isStartTimePast,
   isEndTimeInvalid,
 }: AuctionDetailsStepProps) {
+  const startingPrice = amount(form.startingPrice)
   return (
     <section className={sectionClass}>
       <SectionHeading step="2" title="Auction Details" subtitle="Set the opening bid and auction timeframe." />
@@ -40,14 +43,14 @@ export function AuctionDetailsStep({
             className={inputClass}
           />
         </Field>
-        <Field label="Bid increment (VND)">
+        <Field label="Starting bid increment (VND)">
           <input
-            inputMode="numeric"
-            value={form.increment}
-            onChange={(event) => setField('increment', event.target.value)}
-            placeholder="e.g., 10,000,000"
-            className={inputClass}
+            disabled
+            value={startingPrice > 0 ? formatVnd(bidIncrementFor(startingPrice)) : ''}
+            placeholder="Set automatically"
+            className={`${inputClass} cursor-not-allowed opacity-60`}
           />
+          <p className="mt-1.5 text-xs text-stone-400">Automatic: 5% of the current price, rounded. Updates after each bid.</p>
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Start date">
@@ -59,7 +62,7 @@ export function AuctionDetailsStep({
                 onChange={(event) => onStartDateChange(event.target.value)}
                 className={`${inputClass} [color-scheme:dark] pr-10 cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer`}
               />
-              <span className="pointer-events-none absolute right-3 flex items-center text-[#F2CA50]">
+              <span className="pointer-events-none absolute right-3 flex items-center text-[#e8a92e]">
                 <Icon name="calendar_month" className="text-xl" />
               </span>
             </div>
@@ -72,7 +75,7 @@ export function AuctionDetailsStep({
                 onChange={(event) => setField('startClock', event.target.value)}
                 className={`${inputClass} [color-scheme:dark] pr-10 cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer`}
               />
-              <span className="pointer-events-none absolute right-3 flex items-center text-[#F2CA50]">
+              <span className="pointer-events-none absolute right-3 flex items-center text-[#e8a92e]">
                 <Icon name="schedule" className="text-xl" />
               </span>
             </div>
@@ -88,7 +91,7 @@ export function AuctionDetailsStep({
                 onChange={(event) => setField('endDate', event.target.value)}
                 className={`${inputClass} [color-scheme:dark] pr-10 cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer`}
               />
-              <span className="pointer-events-none absolute right-3 flex items-center text-[#F2CA50]">
+              <span className="pointer-events-none absolute right-3 flex items-center text-[#e8a92e]">
                 <Icon name="calendar_month" className="text-xl" />
               </span>
             </div>
@@ -101,7 +104,7 @@ export function AuctionDetailsStep({
                 onChange={(event) => setField('endClock', event.target.value)}
                 className={`${inputClass} [color-scheme:dark] pr-10 cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer`}
               />
-              <span className="pointer-events-none absolute right-3 flex items-center text-[#F2CA50]">
+              <span className="pointer-events-none absolute right-3 flex items-center text-[#e8a92e]">
                 <Icon name="schedule" className="text-xl" />
               </span>
             </div>
@@ -122,7 +125,7 @@ export function AuctionDetailsStep({
           )}
           {!isStartTimePast && !isEndTimeInvalid && (
             <p className="flex items-center gap-1.5 text-xs text-stone-400">
-              <Icon name="event_available" className="text-sm text-[#F2CA50]" />
+              <Icon name="event_available" className="text-sm text-[#e8a92e]" />
               Click on the date field to open the calendar. Past dates are disabled automatically.
             </p>
           )}

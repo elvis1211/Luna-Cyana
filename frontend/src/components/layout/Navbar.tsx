@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../state/authStore'
 import { Logo } from '../common/Logo'
+import { useBalanceHidden, MASKED_AMOUNT } from '../../hooks/useBalanceHidden'
+import { BalanceToggle } from '../common/BalanceToggle'
 import { Icon } from '../common/Icon'
 import { getPaymentOptions } from '../../services/paymentService'
 
@@ -38,12 +40,12 @@ function DesktopLink({ label, to }: NavItem) {
     <Link
       to={to}
       aria-current={active ? 'page' : undefined}
-      className={`relative flex h-full items-center px-4 text-[13px] font-semibold uppercase tracking-[0.14em] transition-colors ${active ? 'text-amber-300' : 'text-stone-400 hover:text-stone-100'
+      className={`relative flex h-full items-center px-4 font-hand text-xl transition-colors ${active ? 'text-amber-300' : 'text-stone-300 hover:text-amber-200'
         }`}
     >
       {label}
       <span
-        className={`absolute inset-x-4 -bottom-px h-0.5 origin-center rounded-full bg-amber-300 transition-transform duration-300 ${active ? 'scale-x-100' : 'scale-x-0'
+        className={`nx-stroke absolute inset-x-3 bottom-3 !h-1 origin-center !bg-amber-300 transition-transform duration-300 ${active ? 'scale-x-100' : 'scale-x-0'
           }`}
       />
     </Link>
@@ -57,7 +59,7 @@ function MobileLink({ label, to, onClick }: NavItem & { onClick: () => void }) {
     <Link
       to={to}
       onClick={onClick}
-      className={`flex items-center justify-between rounded-lg px-4 py-3 text-sm font-semibold uppercase tracking-[0.14em] transition ${active ? 'bg-amber-300/10 text-amber-300' : 'text-stone-300 hover:bg-white/5'
+      className={`flex items-center justify-between px-4 py-3 font-hand text-xl transition ${active ? 'bg-amber-300/10 text-amber-300' : 'text-stone-300 hover:bg-white/5'
         }`}
     >
       {label}
@@ -92,7 +94,7 @@ function IconButton({
     >
       <Icon name={icon} className="text-[22px]" />
       {badge ? (
-        <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-4 text-white ring-2 ring-neutral-900">
+        <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-red-500 px-1 text-xs font-bold leading-4 text-white ring-2 ring-neutral-900">
           {badge}
         </span>
       ) : null}
@@ -126,26 +128,30 @@ function BalanceChip() {
       window.removeEventListener('focus', refresh)
     }
   }, [userId])
+  const { hidden } = useBalanceHidden()
   return (
+    <div className="hidden items-center border border-amber-300/30 bg-stone-950/70 pr-1 transition hover:bg-amber-300/10 md:flex">
     <Link
       to="/buyer/wallet"
       aria-label="My wallet / Top up"
       title="My wallet / Top up"
-      className="hidden items-center gap-2.5 rounded-full border border-amber-300/20 bg-amber-300/5 py-1.5 pl-2 pr-4 transition hover:bg-amber-300/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300/60 md:flex"
+      className="flex items-center gap-2.5 rounded-full py-1.5 pl-2 pr-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300/60"
     >
       <span className="grid size-7 place-items-center rounded-full bg-amber-300/15 text-amber-300">
         <Icon name="account_balance_wallet" className="text-base" />
       </span>
       <div className="flex flex-col leading-none">
-        <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-stone-400">
+        <span className="font-hand text-sm text-stone-300">
           Balance
         </span>
         <span className="mt-1 text-sm font-bold tabular-nums text-amber-300">
-          {wallet?.userId === userId ? wallet?.balance.toLocaleString('en-US') : '—'}{' '}
-          <span className="text-[10px] font-medium text-stone-400">VND</span>
+          {hidden ? MASKED_AMOUNT : wallet?.userId === userId ? wallet?.balance.toLocaleString('en-US') : '—'}{' '}
+          <span className="text-xs font-medium text-stone-400">VND</span>
         </span>
       </div>
     </Link>
+    <BalanceToggle />
+    </div>
   )
 }
 
@@ -196,10 +202,10 @@ function UserMenu({ isSeller }: { isSeller: boolean }) {
       >
         <Avatar name={user.user_name} />
         <div className="hidden flex-col text-left leading-tight lg:flex">
-          <span className="max-w-32 truncate text-[13px] font-semibold text-stone-100">
+          <span className="max-w-32 truncate text-sm font-semibold text-stone-100">
             {user.user_name}
           </span>
-          <span className="text-[11px] font-medium text-stone-400">
+          <span className="text-xs font-medium text-stone-400">
             {isSeller ? 'Seller' : 'Buyer'}
           </span>
         </div>
@@ -263,13 +269,13 @@ function GuestActions() {
     <div className="flex items-center gap-2">
       <Link
         to="/login"
-        className="rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wider text-stone-300 transition hover:text-amber-300"
+        className="px-4 py-2 font-hand text-lg text-stone-200 transition hover:text-amber-300"
       >
         Login
       </Link>
       <Link
         to="/register"
-        className="rounded-full bg-amber-300 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-yellow-950 shadow-lg shadow-amber-300/10 transition hover:bg-amber-200"
+        className="nx-gold rounded-full bg-amber-300 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-yellow-950 shadow-lg shadow-amber-300/10 transition hover:bg-amber-200"
       >
         Register
       </Link>
@@ -296,7 +302,7 @@ function Shell({
   const close = () => setMobileOpen(false)
 
   return (
-    <header className="sticky top-0 z-20 w-full border-b border-white/5 bg-neutral-900/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-20 w-full border-b border-amber-300/15 bg-neutral-950/88 backdrop-blur-md">
       <div className="relative mx-auto flex h-20 max-w-[1280px] items-center gap-4 px-4 sm:px-8 lg:px-16">
         {/* Mobile toggle */}
         <button
@@ -325,7 +331,7 @@ function Shell({
 
       {/* Mobile panel */}
       {mobileOpen && (
-        <nav className="border-t border-white/5 bg-neutral-900/95 px-4 py-3 md:hidden">
+        <nav className="border-t border-white/5 bg-neutral-950/98 px-4 py-3 md:hidden">
           <div className="flex flex-col gap-1">
             {links.map((l) => (
               <MobileLink key={l.label} {...l} onClick={close} />

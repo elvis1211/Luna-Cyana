@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-31T00:00:00.000Z",
+  "title": "Design System: Nexus",
+  "extensions": {
+    "colorMeta": {
+      "gold": { "role": "primary", "displayName": "Auction Gold", "canonical": "#d4af37", "tonalRamp": ["#241a00", "#4d3a00", "#725a0f", "#997b28", "#d4af37", "#e5c365", "#f1d98d", "#faefc9"] },
+      "amber-accent": { "role": "secondary", "displayName": "Amber Spark", "canonical": "#fcd34d", "tonalRamp": ["#422006", "#78350f", "#b45309", "#d97706", "#fbbf24", "#fcd34d", "#fde68a", "#fef3c7"] },
+      "ink-black": { "role": "neutral", "displayName": "Ink Black", "canonical": "#0a0a0a", "tonalRamp": ["#0a0a0a", "#131313", "#171717", "#1f1f1f", "#2a2a2a", "#4d4635", "#99907c", "#e5e2e1"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page titles and hero lot names (font-display class)." },
+      "label": { "displayName": "Label", "purpose": "Uppercase letter-spaced buttons, status, and category text." }
+    },
+    "shadows": [
+      { "name": "primary-action", "value": "0 4px 6px -1px rgba(0,0,0,0.1)", "purpose": "Soft lift under form primary buttons." },
+      { "name": "bid-glow", "value": "0 4px 6px -1px rgba(212,175,55,0.1)", "purpose": "Gold-tinted glow under the live bid button." }
+    ],
+    "motion": [
+      { "name": "nav-underline", "value": "300ms transform, scaleX 0 to 1", "purpose": "Active nav underline growing from center." },
+      { "name": "slide-in", "value": "0.45s ease-out", "purpose": "Featured auction carousel slide entrance." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "cart-split", "value": "1000px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Full-width amber submit button for auth and form flows.",
+      "html": "<button class=\"ds-btn-primary\">CONTINUE</button>",
+      "css": ".ds-btn-primary{display:inline-flex;width:100%;align-items:center;justify-content:center;gap:8px;background:#fcd34d;color:#422006;padding:14px 24px;border:0;border-radius:2px;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;box-shadow:0 4px 6px -1px rgba(0,0,0,.1);transition:background .15s}.ds-btn-primary:hover{background:#fde68a}.ds-btn-primary:focus-visible{outline:2px solid #fcd34d;outline-offset:2px}"
+    },
+    {
+      "name": "Bid Button",
+      "kind": "button",
+      "refersTo": "button-bid",
+      "description": "Gold action on live lot cards.",
+      "html": "<button class=\"ds-btn-bid\">Place bid</button>",
+      "css": ".ds-btn-bid{height:40px;width:100%;background:#d4af37;color:#241a00;border:0;border-radius:6px;font:500 14px 'Plus Jakarta Sans',system-ui,sans-serif;box-shadow:0 4px 6px -1px rgba(212,175,55,.1);transition:background .15s}.ds-btn-bid:hover{background:#e5c365}.ds-btn-bid:focus-visible{outline:2px solid #e5c365;outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Dark well input with uppercase label.",
+      "html": "<label class=\"ds-label\">Email</label><input class=\"ds-input\" placeholder=\"you@example.com\">",
+      "css": ".ds-label{display:block;margin-bottom:4px;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#d6d3d1}.ds-input{width:100%;box-sizing:border-box;background:#1c1917;color:#e7e5e4;border:1px solid rgba(64,64,64,.6);border-radius:2px;padding:14px 16px;font:400 14px 'Plus Jakarta Sans',system-ui,sans-serif}.ds-input::placeholder{color:#737373}.ds-input:focus{outline:none;border-color:#fcd34d}"
+    },
+    {
+      "name": "Lot Card Price Well",
+      "kind": "card",
+      "refersTo": "lot-card",
+      "description": "Inset price and side stat inside a lot card.",
+      "html": "<div class=\"ds-card\"><span class=\"ds-cat\">Timepieces</span><h3>Vintage chronograph</h3><div class=\"ds-well\"><div><small>Highest bid</small><div class=\"ds-price\">12.500.000 ₫</div></div><div><small>Bids</small><b>14</b></div></div></div>",
+      "css": ".ds-card{background:#1f1f1f;color:#e5e2e1;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:16px;font-family:'Plus Jakarta Sans',system-ui,sans-serif}.ds-cat{font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#d4af37}.ds-card h3{margin:8px 0 16px;font-size:18px;font-weight:400}.ds-well{display:flex;justify-content:space-between;gap:12px;background:rgba(10,10,10,.7);border-radius:8px;padding:12px}.ds-well small{display:block;font-size:12px;color:#99907c}.ds-price{font-size:24px;color:#d4af37;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Nav Item",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Uppercase nav link with growing underline.",
+      "html": "<a class=\"ds-nav active\">Live Auctions</a>",
+      "css": ".ds-nav{position:relative;display:inline-flex;padding:16px;font:600 14px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#a8a29e;transition:color .15s}.ds-nav:hover{color:#f5f5f4}.ds-nav.active{color:#fcd34d}.ds-nav::after{content:'';position:absolute;left:16px;right:16px;bottom:-1px;height:2px;border-radius:9999px;background:#fcd34d;transform:scaleX(0);transition:transform .3s}.ds-nav.active::after{transform:scaleX(1)}"
+    },
+    {
+      "name": "Error Alert",
+      "kind": "custom",
+      "refersTo": "alert",
+      "description": "Bordered strip for failed actions.",
+      "html": "<div class=\"ds-alert\" role=\"alert\">Bid must be at least 12.600.000 ₫.</div>",
+      "css": ".ds-alert{border:1px solid rgba(252,165,165,.3);background:rgba(252,165,165,.1);color:#fca5a5;border-radius:2px;padding:12px 16px;font:400 12px 'Plus Jakarta Sans',system-ui,sans-serif}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Evening Saleroom",
+    "overview": "Nexus looks like a saleroom after the lights go down: near-black surfaces, a single warm gold used like a paddle raised in the dark, and quiet, even type that lets prices and countdowns do the talking. Everything is set in one sans-serif family, numerals included, so a bid amount reads as plainly as a heading.",
+    "keyCharacteristics": [
+      "Dark-only. Near-black ground, warm off-white text, gold accent.",
+      "One typeface family (Plus Jakarta Sans) for display, body, label, and numerals.",
+      "Prices and time are the loudest things on any screen; money always shows in VND (₫).",
+      "Square-ish controls (2–8px radius), hairline borders, almost no shadow.",
+      "Uppercase, letter-spaced labels for category, status, and button text."
+    ],
+    "rules": [
+      { "name": "The One Voice Rule", "body": "Gold is the only chromatic accent. It marks the next action or the live number; if three things on a screen are gold, two of them are wrong.", "section": "colors" },
+      { "name": "The Tabular Numerals Rule", "body": "Anything that changes or is compared (prices, countdowns, balances, bid counts) uses tabular-nums so digits don't jitter.", "section": "typography" },
+      { "name": "The One Family Rule", "body": "No serif, no monospace, for numbers or identifiers.", "section": "typography" },
+      { "name": "The Flat-By-Default Rule", "body": "Cards, rows, and panels are flat at rest. Shadow or glow appears only on primary actions.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do show every price in VND with the ₫ sign; never render $ or USD.",
+      "Do use tabular-nums on prices, balances, and countdowns.",
+      "Do keep a single accent: gold for the actionable or live thing.",
+      "Do build depth from tonal steps and hairlines."
+    ],
+    "donts": [
+      "Don't introduce a serif or monospace face.",
+      "Don't add a light theme or white backgrounds.",
+      "Don't add a third gold or a second accent hue.",
+      "Don't use heavy drop shadows or gradients on surfaces."
+    ]
+  }
+}

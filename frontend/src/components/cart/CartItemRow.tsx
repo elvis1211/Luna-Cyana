@@ -17,7 +17,7 @@ export function CartItemRow({ item, busy, onSelect }: {
         <h2>{item.product_name}</h2>
         <p className={cartClass('cart-mono cart-muted')}>PRODUCT_ID: <span>#{item.product_id}</span></p>
         <p className={cartClass('cart-muted')}>{item.warehouse_name} · {item.product_condition}</p>
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] text-stone-400">
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-stone-400">
           <Icon name="schedule" className="text-[15px] text-[var(--cart-secondary)]" />
           <span>{item.deadline?.type === 'ESCROW_DEPOSIT_LOCK' ? 'Escrow Deposit Lock Deadline:' : 'Payment Clearance Deadline:'}</span>
           <strong className={`font-normal ${unavailable ? 'text-stone-400' : 'text-[var(--cart-secondary)]'}`}>

@@ -27,7 +27,7 @@ export function PhotoUploader({ photos, error, disabled, onAdd, onRemove, onSetP
         <h2 className="font-display text-3xl text-stone-100">
           Item Photos <span className="text-amber-300">*</span>
         </h2>
-        <span className="rounded-xs border border-amber-300/30 bg-amber-300/10 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300">
+        <span className="rounded-xs border border-amber-300/30 bg-amber-300/10 px-2.5 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
           Mandatory
         </span>
       </div>
@@ -72,7 +72,7 @@ export function PhotoUploader({ photos, error, disabled, onAdd, onRemove, onSetP
         <p className="font-light text-stone-400">
           or <span className="text-amber-300 underline underline-offset-4">Browse Files</span>
         </p>
-        <p id="photo-formats" className="mt-8 text-[11px] uppercase tracking-[0.15em] text-neutral-500">
+        <p id="photo-formats" className="mt-8 text-xs uppercase tracking-[0.15em] text-neutral-500">
           Supports JPG, PNG, WEBP, TIFF • up to {MAX_PHOTOS} photos, {MAX_PHOTO_MB}MB each
         </p>
         <input
@@ -98,7 +98,7 @@ export function PhotoUploader({ photos, error, disabled, onAdd, onRemove, onSetP
       {/* Ảnh đã chọn */}
       {photos.length > 0 && (
         <>
-          <h3 className="mb-5 mt-10 text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500">
+          <h3 className="mb-5 mt-10 text-xs font-medium uppercase tracking-[0.2em] text-stone-500">
             Uploaded visual proofs ({photos.length}/{MAX_PHOTOS})
           </h3>
           <ul className="grid grid-cols-1 gap-5 min-[420px]:grid-cols-2">
@@ -113,7 +113,7 @@ export function PhotoUploader({ photos, error, disabled, onAdd, onRemove, onSetP
                     </div>
                   )}
                   {index === 0 && (
-                    <span className="absolute left-2 top-2 rounded-xs bg-amber-300 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.15em] text-yellow-950">
+                    <span className="absolute left-2 top-2 rounded-xs bg-amber-300 px-2 py-1 text-xs font-bold uppercase tracking-[0.12em] text-yellow-950">
                       Primary cover
                     </span>
                   )}
@@ -133,13 +133,13 @@ export function PhotoUploader({ photos, error, disabled, onAdd, onRemove, onSetP
                     {photo.file.name}
                   </span>
                   {index === 0 ? (
-                    <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.15em] text-amber-300">Primary</span>
+                    <span className="shrink-0 text-xs font-semibold uppercase tracking-[0.15em] text-amber-300">Primary</span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => onSetPrimary(photo.id)}
                       disabled={disabled}
-                      className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.15em] text-stone-500 transition hover:text-amber-300 disabled:opacity-50"
+                      className="shrink-0 text-xs font-semibold uppercase tracking-[0.15em] text-stone-500 transition hover:text-amber-300 disabled:opacity-50"
                     >
                       Set primary
                     </button>

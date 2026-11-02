@@ -70,7 +70,7 @@ export function ProductSelectorStep({
               key={product.productId}
               className={`rounded-lg border transition ${
                 isSelected
-                  ? 'border-[#F2CA50] bg-[#F2CA50]/5 shadow-[0_0_15px_-3px_rgba(242,202,80,0.15)]'
+                  ? 'border-[#e8a92e] bg-[#e8a92e]/5 shadow-[0_0_15px_-3px_rgba(242,202,80,0.15)]'
                   : isDisabled
                     ? 'border-zinc-800/40 bg-neutral-900/40 opacity-60'
                     : 'border-zinc-800 hover:border-zinc-600 bg-neutral-950/60'
@@ -87,7 +87,7 @@ export function ProductSelectorStep({
                 <div className="relative size-16 shrink-0 overflow-hidden rounded-md bg-neutral-900 border border-zinc-800">
                   <ProductImage src={product.imageUrl} alt={product.productName} />
                   {product.imageUrls.length > 1 && (
-                    <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.5 text-[8px] font-semibold text-[#F2CA50]">
+                    <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.5 text-xs font-semibold text-[#e8a92e]">
                       📷 {product.imageUrls.length}
                     </span>
                   )}
@@ -103,10 +103,10 @@ export function ProductSelectorStep({
                   </span>
                   <span className="mt-1 flex items-center gap-2 text-xs">
                     {product.price > 0 && (
-                      <span className="text-[#F2CA50] font-medium">{formatVnd(product.price)}</span>
+                      <span className="text-[#e8a92e] font-medium">{formatVnd(product.price)}</span>
                     )}
                     {isDisabled && (
-                      <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-300 font-medium">
+                      <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-xs text-amber-300 font-medium">
                         In active auction
                       </span>
                     )}
@@ -117,7 +117,7 @@ export function ProductSelectorStep({
                 <Icon
                   name={isSelected ? 'radio_button_checked' : 'radio_button_unchecked'}
                   className={`text-2xl transition ${
-                    isSelected ? 'text-[#F2CA50]' : isDisabled ? 'text-zinc-700' : 'text-stone-600'
+                    isSelected ? 'text-[#e8a92e]' : isDisabled ? 'text-zinc-700' : 'text-stone-600'
                   }`}
                 />
               </button>

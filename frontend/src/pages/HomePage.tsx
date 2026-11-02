@@ -108,10 +108,10 @@ export function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-900">
+ <div className="min-h-screen">
       <Navbar />
       <div className="relative flex flex-col gap-10 overflow-hidden py-10">
-        <div className="pointer-events-none absolute left-1/2 top-[-160px] h-96 w-[1000px] -translate-x-1/2 rounded-xl bg-linear-to-b from-amber-300/10 via-amber-300/5 to-amber-300/0 blur-3xl" />
+        <div className="hidden" />
 
         {user && (
           <div className="relative mx-auto flex w-full max-w-6xl items-center justify-between rounded-lg border border-white/5 bg-stone-900/60 px-6 py-3.5 backdrop-blur-sm sm:px-8">
@@ -122,7 +122,7 @@ export function HomePage() {
               <div>
                 <span className="text-xs text-stone-400">Signed in as </span>
                 <span className="text-xs font-semibold text-stone-200">{user.user_name}</span>
-                <span className="ml-2 hidden font-mono-code text-[11px] text-amber-300/80 sm:inline">({user.user_mail})</span>
+                <span className="ml-2 hidden font-mono-code text-xs text-amber-300/80 sm:inline">({user.user_mail})</span>
               </div>
             </div>
             <Link
@@ -147,7 +147,7 @@ export function HomePage() {
           <section id="trending" className="relative mx-auto flex w-full max-w-7xl flex-col gap-10 px-6 py-6 lg:px-16">
             <div className="flex flex-col gap-1">
               <Eyebrow>WHAT COLLECTORS ARE WATCHING</Eyebrow>
-              <h2 className="font-display text-4xl font-normal leading-12 text-stone-200">Trending Lots</h2>
+              <h2 className="font-display text-5xl text-stone-100">Trending Lots</h2>
             </div>
             {trending === null ? (
               <p className="py-10 text-center text-sm text-stone-300">Loading trending lots…</p>
@@ -163,10 +163,10 @@ export function HomePage() {
           </section>
         )}
 
-        <section id="results" className="relative mx-auto flex w-full max-w-6xl flex-col gap-10 overflow-hidden rounded-lg bg-stone-950 p-6 shadow-xl sm:p-10">
+        <section id="results" className="nx-plate relative mx-auto flex w-full max-w-6xl flex-col gap-10 p-6 sm:p-10">
           <div className="flex flex-col gap-1">
             <Eyebrow>RECENT HAMMER RESULTS • ARCHIVE</Eyebrow>
-            <h2 className="font-display text-4xl font-normal leading-12 text-stone-200">Recently Realized Sales &amp; Provenance</h2>
+            <h2 className="font-display text-4xl text-stone-100 sm:text-5xl">Recently Realized Sales &amp; Provenance</h2>
           </div>
           {results === null ? (
             <p className="py-10 text-center text-sm text-stone-300">Loading realized sales…</p>
@@ -179,11 +179,11 @@ export function HomePage() {
                   <div className="flex flex-col gap-1">
                     <div className="relative h-44 overflow-hidden rounded-xs bg-linear-to-br from-stone-800 to-stone-950">
                       <ProductImage src={r.image_url} alt={r.product_name} />
-                      <span className="absolute left-2 top-2 rounded-xs border border-amber-300/30 bg-stone-950/90 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-amber-300">
+                      <span className="nx-tag nx-tag-rust absolute left-2 top-2">
                         SOLD • HAMMER REALIZED
                       </span>
                     </div>
-                    <div className="pt-3 text-xs font-semibold uppercase tracking-wider text-amber-300">
+                    <div className="pt-3 font-hand text-base text-amber-300">
                       {r.category_name} • LOT {r.lot_number}
                     </div>
                     <h3 className="line-clamp-2 font-display text-xl font-medium leading-8 text-stone-200">{r.product_name}</h3>

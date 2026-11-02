@@ -424,7 +424,7 @@ export async function getProduct(productId: string): Promise<ProductDetail> {
         : lot.product_name,
       description: copy.description.join('\n\n'),
       price: lot.starting_price,
-      currency: 'USD',
+      currency: 'VND',
       categoryName: lot.category_name,
       status: 'ACTIVE',
       createdAt: new Date(Date.parse(lot.start_time) - 7 * DAY_MS).toISOString(),

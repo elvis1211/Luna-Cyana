@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "frontend-mock",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set VITE_USE_MOCK_API=true&& npm --prefix frontend run dev -- --port 1001"],
+      "port": 1001
+    }
+  ]
+}

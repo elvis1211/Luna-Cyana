@@ -9,6 +9,7 @@ import com.nexus.backend.bid.repository.BidRepository;
 import com.nexus.backend.bid.service.BidService;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.response.PaginationResponse;
+import com.nexus.backend.common.util.BidIncrements;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.auction.entity.Auction;
 import com.nexus.backend.auctiondeposit.entity.AuctionDeposit;
@@ -207,7 +208,7 @@ public class BidServiceImpl implements BidService {
             AutoBid ab = autoBids.get(a.getAuctionId());
             MyBidResponse.AutoBidInfo autoBid = ab == null
                     ? null
-                    : new MyBidResponse.AutoBidInfo(live && ab.isActive(), ab.getMaxBidAmount(), ab.getBidIncrement());
+                    : new MyBidResponse.AutoBidInfo(live && ab.isActive(), ab.getMaxBidAmount(), BidIncrements.of(r.topAmount()));
 
             return new MyBidResponse(
                     PublicId.format(PublicId.BID, r.bid().getBidId()),
@@ -217,7 +218,7 @@ public class BidServiceImpl implements BidService {
                     images.get(product.getProductId()),
                     r.bid().getBidAmount(),
                     r.topAmount(),
-                    a.getBidIncrement(),
+                    BidIncrements.of(r.topAmount()),
                     a.getStartPrice(),
                     status,
                     a.getEndTime().toInstant(),

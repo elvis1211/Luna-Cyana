@@ -5,6 +5,7 @@ import com.nexus.backend.bid.repository.BidRepository;
 import com.nexus.backend.auction.entity.Auction;
 import com.nexus.backend.autobid.entity.AutoBid;
 import com.nexus.backend.bid.entity.Bid;
+import com.nexus.backend.common.util.BidIncrements;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -19,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Quy tắc: mỗi lần chạy, chừng nào còn một auto-bid ACTIVE KHÔNG phải người đang dẫn đầu mà trần (max_bid_amount)
  * còn đủ cho bid tối thiểu kế tiếp, thì auto-bid có trần cao nhất (bằng trần: đăng ký sớm hơn) sẽ đặt giá:
  *
- *     giá mới = min( max_bid_amount , giá hiện tại + max(bid_increment của auto-bid, bước giá của auction) )
+ *     giá mới = giá hiện tại + bước giá theo giá hiện tại
  *     (auction chưa có bid nào: đặt đúng giá khởi điểm)
  *
  * Lặp lại cho tới khi không còn ai đặt tiếp được. Auto-bid không thể theo nổi nữa -> LIMIT_EXCEEDED.
@@ -72,7 +73,7 @@ public class AutoBidEngine {
         int placed = 0;
 
         while (true) {
-            BigDecimal minNext = price == null ? auction.getStartPrice() : price.add(auction.getBidIncrement());
+            BigDecimal minNext = price == null ? auction.getStartPrice() : price.add(BidIncrements.of(price));
 
             // Auto-bid không phải người dẫn đầu mà trần < bid tối thiểu kế tiếp thì không bao giờ theo nổi nữa
             AutoBid challenger = null;
@@ -91,10 +92,7 @@ public class AutoBidEngine {
                 break;
             }
 
-            BigDecimal amount = price == null
-                    ? auction.getStartPrice()
-                    : price.add(challenger.getBidIncrement().max(auction.getBidIncrement()))
-                           .min(challenger.getMaxBidAmount());
+            BigDecimal amount = minNext;
 
             OffsetDateTime bidTime = OffsetDateTime.now();
             Bid bid = new Bid();

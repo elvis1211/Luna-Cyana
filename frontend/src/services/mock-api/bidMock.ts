@@ -93,21 +93,21 @@ export function deactivateMockSeedAutoBid(auctionId: string): boolean {
   return true
 }
 
-export function applyMockAutoBid(auctionId: string, max: number, inc: number): void {
+export function applyMockAutoBid(auctionId: string, max: number): number {
   const s = state.find((x) => x.auction === auctionId)
   if (!s) throw new ApiError(404, 'Auction not found')
   if (s.status !== 'LEADING' && s.status !== 'OUTBID')
     throw new ApiError(410, 'Auction has not started or has already ended')
-  if (inc < s.inc) throw new ApiError(400, "bid_increment must be at least the auction's minimum increment")
   if (max < s.current + s.inc) throw new ApiError(400, 'max_bid_amount is lower than the next minimum bid')
 
   s.autoMax = max
   if (s.status === 'OUTBID') {
-    const amount = Math.min(max, s.current + Math.max(inc, s.inc))
+    const amount = s.current + s.inc
     s.mine = amount
     s.current = amount
     s.status = 'LEADING'
   }
+  return s.inc
 }
 
 function mockBids(): MyBid[] {
@@ -185,7 +185,7 @@ const HISTORY = new Map<string, AuctionBid[]>()
 const MY_LAST_BID_AT = new Map<string, number>()
 const RIVAL_ROUNDS = new Map<string, number>()
 /** auction_id -> auto-bid của bạn trên lot */
-const LOT_AUTO_BIDS = new Map<string, { auto_bid_id: string; max: number; inc: number; status: AutoBidStatus }>()
+const LOT_AUTO_BIDS = new Map<string, { auto_bid_id: string; max: number; status: AutoBidStatus }>()
 const PLACED = new Map<string, PlaceBidResponse>()
 let bidSeq = 200
 
@@ -241,7 +241,7 @@ function recordBid(lot: Lot, amount: number, mine: boolean) {
   return { bid, extended }
 }
 
-/** Engine proxy bidding: bạn đang bị vượt mà còn trần thì tự nâng giá theo bước đã chọn */
+/** Engine proxy bidding: bạn đang bị vượt mà còn trần thì tự nâng giá theo bước giá hiện tại */
 function runLotAutoBid(lot: Lot) {
   const ab = LOT_AUTO_BIDS.get(lot.auction_id)
   if (!ab || ab.status !== 'ACTIVE' || !isLive(lot) || isMockLeader(lot)) return
@@ -250,7 +250,7 @@ function runLotAutoBid(lot: Lot) {
     ab.status = 'LIMIT_EXCEEDED'
     return
   }
-  recordBid(lot, Math.min(ab.max, lot.current_price + Math.max(ab.inc, inc)), true)
+  recordBid(lot, lot.current_price + inc, true)
 }
 
 /** Giả lập bidder khác vượt giá bạn sau RIVAL_DELAY_MS (chạy mỗi lần FE hỏi dữ liệu của lot) */
@@ -351,7 +351,7 @@ export function getMockLotAutoBid(auctionId: string): AutoBidDetail | null | und
     auto_bid_id: ab.auto_bid_id,
     auction_id: auctionId,
     max_bid_amount: ab.max,
-    bid_increment: ab.inc,
+    bid_increment: mockBidIncrement(lot.current_price),
     status: ab.status,
     current_auto_bid_amount: historyOf(lot).find((b) => b.is_mine)?.bid_amount ?? 0,
     limit_exceeded: ab.status === 'LIMIT_EXCEEDED',
@@ -362,21 +362,19 @@ export function getMockLotAutoBid(auctionId: string): AutoBidDetail | null | und
 export function upsertMockLotAutoBid(
   auctionId: string,
   max: number,
-  inc: number,
-): { created: boolean; auto_bid_id: string } | undefined {
+): { created: boolean; auto_bid_id: string; bid_increment: number } | undefined {
   const lot = findMockLot(auctionId)
   if (!lot) return undefined
   if (!isLive(lot)) throw new ApiError(410, 'Auction has ended')
   if (!isMockDepositRegistered(auctionId)) throw new ApiError(409, 'Deposit not registered for this auction')
   const lotInc = mockBidIncrement(lot.current_price)
-  if (inc < lotInc) throw new ApiError(400, "bid_increment must be at least the auction's minimum increment")
   if (max < lot.current_price + lotInc) throw new ApiError(400, 'max_bid_amount is lower than the next minimum bid')
 
   const existing = LOT_AUTO_BIDS.get(auctionId)
   const auto_bid_id = existing?.auto_bid_id ?? `AB-${auctionId.slice(4)}`
-  LOT_AUTO_BIDS.set(auctionId, { auto_bid_id, max, inc, status: 'ACTIVE' })
+  LOT_AUTO_BIDS.set(auctionId, { auto_bid_id, max, status: 'ACTIVE' })
   runLotAutoBid(lot) // đang không dẫn đầu -> đặt ngay một bid thay bạn
-  return { created: !existing, auto_bid_id }
+  return { created: !existing, auto_bid_id, bid_increment: mockBidIncrement(lot.current_price) }
 }
 
 /** DELETE /auto-bids/{auction_id} cho lot — false nếu chưa bật, undefined nếu không phải lot */

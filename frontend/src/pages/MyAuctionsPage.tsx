@@ -94,7 +94,7 @@ export function MyAuctionsPage() {
   const dash = '–'
 
   return (
-    <div className="min-h-screen bg-neutral-900 text-stone-200">
+ <div className="min-h-screen text-stone-200">
       <Navbar />
 
       <main className="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-8 lg:px-16">
@@ -110,7 +110,7 @@ export function MyAuctionsPage() {
           <div className="flex gap-3">
             <Link
               to="/seller/auction/create"
-              className="flex items-center gap-2 rounded-xs bg-amber-300 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-yellow-950 shadow-md transition hover:bg-amber-200"
+              className="nx-gold flex items-center gap-2 rounded-xs bg-amber-300 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-yellow-950 shadow-md transition hover:bg-amber-200"
             >
               <Icon name="add" className="text-sm" />
               Create Auction
@@ -127,7 +127,7 @@ export function MyAuctionsPage() {
             className={`relative overflow-hidden rounded-xl border p-6 text-left transition duration-200 ${
               tab === 'ALL'
                 ? 'border-amber-300/80 bg-amber-400/5 ring-1 ring-amber-300/30'
-                : 'border-zinc-800/60 bg-[#1C1B1B] hover:border-zinc-700'
+                : 'border-zinc-800/60 bg-[#111a2e] hover:border-zinc-700'
             }`}
           >
             <div className="relative flex items-start justify-between">
@@ -139,7 +139,7 @@ export function MyAuctionsPage() {
                 className={`grid size-11 place-items-center rounded-xl border ${
                   tab === 'ALL'
                     ? 'border-amber-300/60 bg-amber-300/10 text-amber-300'
-                    : 'border-zinc-800/60 bg-white/5 text-[#F2CA50]'
+                    : 'border-zinc-800/60 bg-white/5 text-[#e8a92e]'
                 }`}
               >
                 <Icon name="bar_chart" className="text-xl" />
@@ -160,7 +160,7 @@ export function MyAuctionsPage() {
             className={`relative overflow-hidden rounded-xl border p-6 text-left transition duration-200 ${
               tab === 'LIVE'
                 ? 'border-red-500/80 bg-red-500/5 ring-1 ring-red-500/30'
-                : 'border-zinc-800/60 bg-[#1C1B1B] hover:border-zinc-700'
+                : 'border-zinc-800/60 bg-[#111a2e] hover:border-zinc-700'
             }`}
           >
             <div className="relative flex items-start justify-between">
@@ -179,7 +179,7 @@ export function MyAuctionsPage() {
                 className={`grid size-11 place-items-center rounded-xl border ${
                   tab === 'LIVE'
                     ? 'border-red-500/60 bg-red-500/10 text-red-400'
-                    : 'border-zinc-800/60 bg-white/5 text-[#F2CA50]'
+                    : 'border-zinc-800/60 bg-white/5 text-[#e8a92e]'
                 }`}
               >
                 <Icon name="schedule" className="text-xl" />
@@ -194,7 +194,7 @@ export function MyAuctionsPage() {
             className={`relative overflow-hidden rounded-xl border p-6 text-left transition duration-200 ${
               tab === 'UPCOMING'
                 ? 'border-sky-400/80 bg-sky-500/5 ring-1 ring-sky-400/30'
-                : 'border-zinc-800/60 bg-[#1C1B1B] hover:border-zinc-700'
+                : 'border-zinc-800/60 bg-[#111a2e] hover:border-zinc-700'
             }`}
           >
             <div className="relative flex items-start justify-between">
@@ -212,7 +212,7 @@ export function MyAuctionsPage() {
                 className={`grid size-11 place-items-center rounded-xl border ${
                   tab === 'UPCOMING'
                     ? 'border-sky-400/60 bg-sky-500/10 text-sky-300'
-                    : 'border-zinc-800/60 bg-white/5 text-[#F2CA50]'
+                    : 'border-zinc-800/60 bg-white/5 text-[#e8a92e]'
                 }`}
               >
                 <Icon name="calendar_month" className="text-xl" />
@@ -227,7 +227,7 @@ export function MyAuctionsPage() {
             className={`relative overflow-hidden rounded-xl border p-6 text-left transition duration-200 ${
               tab === 'DRAFT'
                 ? 'border-amber-300/80 bg-amber-400/5 ring-1 ring-amber-300/30'
-                : 'border-zinc-800/60 bg-[#1C1B1B] hover:border-zinc-700'
+                : 'border-zinc-800/60 bg-[#111a2e] hover:border-zinc-700'
             }`}
           >
             <div className="relative flex items-start justify-between">
@@ -240,7 +240,7 @@ export function MyAuctionsPage() {
                 className={`grid size-11 place-items-center rounded-xl border ${
                   tab === 'DRAFT'
                     ? 'border-amber-300/60 bg-amber-300/10 text-amber-300'
-                    : 'border-zinc-800/60 bg-white/5 text-[#F2CA50]'
+                    : 'border-zinc-800/60 bg-white/5 text-[#e8a92e]'
                 }`}
               >
                 <Icon name="edit_note" className="text-xl" />
@@ -292,7 +292,7 @@ export function MyAuctionsPage() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => changeTab(t.key)}
-                  className={`shrink-0 rounded-md px-3.5 py-2.5 text-[11px] font-semibold uppercase tracking-wide transition ${
+                  className={`shrink-0 rounded-md px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wide transition ${
                     active
                       ? 'bg-amber-300 text-yellow-950 shadow-sm'
                       : 'border border-zinc-800/60 text-stone-400 hover:border-zinc-600 hover:text-stone-100'
@@ -359,7 +359,7 @@ export function MyAuctionsPage() {
                   </p>
                   <Link
                     to="/seller/auction/create"
-                    className="mt-3 inline-flex items-center gap-2 rounded-xs bg-amber-300 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-yellow-950 transition hover:bg-amber-200"
+                    className="nx-gold mt-3 inline-flex items-center gap-2 rounded-xs bg-amber-300 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-yellow-950 transition hover:bg-amber-200"
                   >
                     <Icon name="add" className="text-sm" />
                     Create Draft Auction
@@ -386,7 +386,7 @@ export function MyAuctionsPage() {
                   </p>
                   <Link
                     to="/seller/auction/create"
-                    className="mt-3 inline-flex items-center gap-2 rounded-xs bg-amber-300 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-yellow-950 transition hover:bg-amber-200"
+                    className="nx-gold mt-3 inline-flex items-center gap-2 rounded-xs bg-amber-300 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-yellow-950 transition hover:bg-amber-200"
                   >
                     <Icon name="add" className="text-sm" />
                     Schedule an Auction

@@ -11,6 +11,7 @@ import com.nexus.backend.autobid.service.AutoBidEngine;
 import com.nexus.backend.autobid.service.AutoBidService;
 import com.nexus.backend.bid.repository.BidRepository;
 import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.util.BidIncrements;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.auction.entity.Auction;
 import com.nexus.backend.auctiondeposit.entity.AuctionDeposit;
@@ -76,19 +77,12 @@ public class AutoBidServiceImpl implements AutoBidService {
         }
 
         BigDecimal max = request.maxBidAmount().setScale(2, RoundingMode.HALF_UP);
-        BigDecimal increment = request.bidIncrement().setScale(2, RoundingMode.HALF_UP);
 
-        if (increment.compareTo(auction.getBidIncrement()) < 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "bid_increment must be at least the auction's minimum increment");
-        }
-        BigDecimal topAmount = bidRepository
-                .findFirstByAuction_AuctionIdAndStatusOrderByBidAmountDescBidIdAsc(auctionId, BID_VALID)
-                .map(Bid::getBidAmount)
-                .orElse(null);
+        BigDecimal topAmount = topAmount(auctionId);
+        BigDecimal increment = BidIncrements.of(topAmount == null ? auction.getStartPrice() : topAmount);
         BigDecimal nextMinimum = topAmount == null
                 ? auction.getStartPrice()
-                : topAmount.add(auction.getBidIncrement());
+                : topAmount.add(increment);
         if (max.compareTo(nextMinimum) < 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "max_bid_amount is lower than the next minimum bid");
         }
@@ -102,7 +96,7 @@ public class AutoBidServiceImpl implements AutoBidService {
             autoBid.setCreatedAt(now);
         }
         autoBid.setMaxBidAmount(max);
-        autoBid.setBidIncrement(increment);
+        autoBid.setBidIncrement(increment); // cột NOT NULL; khi đấu giá bước giá được tính theo giá hiện tại
         autoBid.setStatus(AutoBid.ACTIVE);     // sửa lại một auto-bid LIMIT_EXCEEDED/DEACTIVATED thì bật lại
         autoBid.setUpdatedAt(now);
         autoBid = autoBidRepository.save(autoBid);
@@ -123,7 +117,7 @@ public class AutoBidServiceImpl implements AutoBidService {
                         PublicId.format(PublicId.AUTO_BID, autoBid.getAutoBidId()),
                         PublicId.format(PublicId.AUCTION, auctionId),
                         autoBid.getMaxBidAmount(),
-                        autoBid.getBidIncrement(),
+                        currentIncrement(auction),
                         autoBid.getStatus()),
                 created);
     }
@@ -141,7 +135,7 @@ public class AutoBidServiceImpl implements AutoBidService {
                 PublicId.format(PublicId.AUTO_BID, autoBid.getAutoBidId()),
                 PublicId.format(PublicId.AUCTION, auctionId),
                 autoBid.getMaxBidAmount(),
-                autoBid.getBidIncrement(),
+                currentIncrement(autoBid.getAuction()),
                 autoBid.getStatus(),
                 myTop,
                 AutoBid.LIMIT_EXCEEDED.equals(autoBid.getStatus()));
@@ -155,6 +149,18 @@ public class AutoBidServiceImpl implements AutoBidService {
             autoBid.setStatus(AutoBid.DEACTIVATED);
             autoBid.setUpdatedAt(OffsetDateTime.now());
         }
+    }
+
+    private BigDecimal topAmount(Long auctionId) {
+        return bidRepository
+                .findFirstByAuction_AuctionIdAndStatusOrderByBidAmountDescBidIdAsc(auctionId, BID_VALID)
+                .map(Bid::getBidAmount)
+                .orElse(null);
+    }
+
+    private BigDecimal currentIncrement(Auction auction) {
+        BigDecimal topAmount = topAmount(auction.getAuctionId());
+        return BidIncrements.of(topAmount == null ? auction.getStartPrice() : topAmount);
     }
 
     private AutoBid findMine(Long userId, String auctionPublicId) {

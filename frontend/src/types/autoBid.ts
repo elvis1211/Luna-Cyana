@@ -1,7 +1,6 @@
 /** Body của PUT /auto-bids/{auction_id} */
 export interface AutoBidPayload {
   max_bid_amount: number
-  bid_increment: number
 }
 
 export type AutoBidStatus = 'ACTIVE' | 'LIMIT_EXCEEDED' | 'DEACTIVATED' | 'ENDED'

@@ -12,11 +12,5 @@ public record AutoBidRequest(
         @NotNull(message = "Invalid data")
         @Positive(message = "Invalid data")
         @DecimalMax(value = "9999999999999999.99", message = "Invalid data")   // vừa khít NUMERIC(18,2)
-        BigDecimal maxBidAmount,
-
-        @JsonProperty("bid_increment")
-        @NotNull(message = "Invalid data")
-        @Positive(message = "Invalid data")
-        @DecimalMax(value = "9999999999999999.99", message = "Invalid data")
-        BigDecimal bidIncrement) {
+        BigDecimal maxBidAmount) {
 }
