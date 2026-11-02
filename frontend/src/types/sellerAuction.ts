@@ -1,6 +1,6 @@
 import type { Pagination } from './common'
 
-export type SellerAuctionStatus = 'DRAFT' | 'SCHEDULED' | 'ACTIVE' | 'ENDED' | 'CANCELLED'
+export type SellerAuctionStatus = 'DRAFT' | 'PENDING_REVIEW' | 'REJECTED' | 'SCHEDULED' | 'ACTIVE' | 'ENDED' | 'CANCELLED'
 export type SellerAuctionFormat = 'LIVE_STREAMING' | 'TIMED' | 'EVENING_SALE'
 export type SettlementStatus = 'COMPLETED' | 'AWAITING_PAYMENT'
 
@@ -38,7 +38,7 @@ export interface SellerAuctionItem {
 }
 
 /** Status filters shown on the seller auction list. */
-export type SellerAuctionTab = 'ALL' | 'LIVE' | 'UPCOMING' | 'DRAFT' | 'ENDED' | 'CANCELLED'
+export type SellerAuctionTab = 'ALL' | 'LIVE' | 'UPCOMING' | 'PENDING_REVIEW' | 'REJECTED' | 'DRAFT' | 'ENDED' | 'CANCELLED'
 export type SellerAuctionSort = 'UPCOMING_TIME' | 'ADDED_TIME'
 
 /** Một dòng của GET /auction/my_auction_list */
@@ -76,6 +76,8 @@ export interface SellerAuction {
   /** Giá búa (chỉ có khi ENDED) */
   hammer_price: number | null
   settlement_status: SettlementStatus | null
+  /** Lý do Staff từ chối (chỉ có khi REJECTED) */
+  reject_reason?: string | null
 }
 
 export interface SellerAuctionListParams {
@@ -99,6 +101,8 @@ export interface SellerAuctionSummary {
   ended: number
   cancelled?: number
   draft: number
+  pending_review?: number
+  rejected?: number
   new_this_month: number
   highest_live_bid: number | null
   next_open_time: string | null

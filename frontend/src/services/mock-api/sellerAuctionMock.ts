@@ -150,7 +150,7 @@ function buildAuction(payload: SellerAuctionUpsertPayload, auctionId: string, st
     format: payload.format,
     image_url: payload.image_url ?? MOCK_PRODUCT_IMAGE,
     image_urls: payload.image_urls && payload.image_urls.length > 0 ? payload.image_urls : (payload.image_url ? [payload.image_url] : [MOCK_PRODUCT_IMAGE]),
-    status,
+    status: status === 'SCHEDULED' ? 'PENDING_REVIEW' : status,
     start_time: payload.start_time,
     end_time: payload.end_time,
     created_at: now,
@@ -189,7 +189,7 @@ export async function updateAuction(auctionId: string, payload: SellerAuctionUps
 }
 
 const time = (iso: string) => new Date(iso).getTime()
-const statusOrder: Record<SellerAuctionStatus, number> = { ACTIVE: 0, SCHEDULED: 1, DRAFT: 2, ENDED: 3, CANCELLED: 4 }
+const statusOrder: Record<SellerAuctionStatus, number> = { ACTIVE: 0, SCHEDULED: 1, PENDING_REVIEW: 2, REJECTED: 3, DRAFT: 4, ENDED: 5, CANCELLED: 6 }
 
 export async function myAuctions(params: SellerAuctionListParams = {}): Promise<SellerAuctionListResponse> {
   await mockDelay()
@@ -201,6 +201,8 @@ export async function myAuctions(params: SellerAuctionListParams = {}): Promise<
     switch (tab) {
       case 'LIVE': return a.status === 'ACTIVE'
       case 'UPCOMING': return a.status === 'SCHEDULED'
+      case 'PENDING_REVIEW': return a.status === 'PENDING_REVIEW'
+      case 'REJECTED': return a.status === 'REJECTED'
       case 'DRAFT': return a.status === 'DRAFT'
       case 'ENDED': return a.status === 'ENDED'
       case 'CANCELLED': return a.status === 'CANCELLED'
@@ -245,6 +247,8 @@ export async function mySummary(): Promise<SellerAuctionSummary> {
     ended: all.filter((a) => a.status === 'ENDED').length,
     cancelled: all.filter((a) => a.status === 'CANCELLED').length,
     draft: all.filter((a) => a.status === 'DRAFT').length,
+    pending_review: all.filter((a) => a.status === 'PENDING_REVIEW').length,
+    rejected: all.filter((a) => a.status === 'REJECTED').length,
     new_this_month: all.filter((a) => time(a.created_at) >= monthAgo).length,
     highest_live_bid: live.length ? Math.max(...live.map((a) => a.current_bid ?? 0)) : null,
     next_open_time: nextOpen,

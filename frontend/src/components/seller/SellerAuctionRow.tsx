@@ -19,6 +19,8 @@ const BADGE: Record<SellerAuctionStatus, { label: string; cls: string }> = {
   ACTIVE: { label: 'Live', cls: 'bg-red-500/90 text-white' },
   SCHEDULED: { label: 'Soon', cls: 'border border-sky-400/40 bg-sky-500/20 text-sky-300' },
   DRAFT: { label: 'Draft', cls: 'border border-amber-300/40 bg-amber-400/10 text-amber-300' },
+  PENDING_REVIEW: { label: 'In Review', cls: 'border border-amber-300/40 bg-amber-400/10 text-amber-300' },
+  REJECTED: { label: 'Rejected', cls: 'border border-red-400/40 bg-red-500/10 text-red-300' },
   ENDED: { label: 'Ended', cls: 'bg-zinc-700/90 text-stone-300' },
   CANCELLED: { label: 'Cancelled', cls: 'bg-zinc-800/90 text-stone-400 border border-zinc-700/60' },
 }
@@ -27,6 +29,8 @@ const SIDE_TAG: Record<SellerAuctionStatus, (a: SellerAuction) => string> = {
   ACTIVE: () => 'Live',
   SCHEDULED: (a) => daysUntilLabel(a.start_time),
   DRAFT: () => 'Draft in progress',
+  PENDING_REVIEW: () => 'Waiting for staff review',
+  REJECTED: () => 'Rejected by staff',
   ENDED: (a) => (a.hammer_price ? 'Sold' : 'Unsold'),
   CANCELLED: () => 'Cancelled',
 }
@@ -141,6 +145,23 @@ function Metrics({ a }: { a: SellerAuction }) {
           </Metric>
         </>
       )
+    case 'PENDING_REVIEW':
+    case 'REJECTED':
+      return (
+        <>
+          <Metric label="Estimate">
+            <EstimateRange a={a} />
+          </Metric>
+          <Metric label="Status">
+            {a.status === 'REJECTED'
+              ? <span className="text-red-300 font-medium">Rejected by staff</span>
+              : <span className="text-amber-300 font-medium">Waiting for staff</span>}
+          </Metric>
+          <Metric label="Planned opening">
+            <span className="text-stone-300">{formatOpenDate(a.start_time)}</span>
+          </Metric>
+        </>
+      )
     case 'CANCELLED':
       return (
         <>
@@ -184,7 +205,7 @@ function Metrics({ a }: { a: SellerAuction }) {
 }
 
 function Actions({ a }: { a: SellerAuction }) {
-  if (a.status === 'DRAFT') {
+  if (a.status === 'DRAFT' || a.status === 'PENDING_REVIEW' || a.status === 'REJECTED') {
     return (
       <div className="flex w-full flex-col gap-1.5 sm:w-auto">
         <Link
@@ -192,7 +213,7 @@ function Actions({ a }: { a: SellerAuction }) {
           className="nx-gold inline-flex items-center justify-center gap-1.5 rounded-sm bg-amber-300 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-yellow-950 transition hover:bg-amber-200"
         >
           <Icon name="edit" className="text-sm" />
-          Edit Draft
+          {a.status === 'DRAFT' ? 'Edit Draft' : 'Edit'}
         </Link>
         <Link
           to={`/seller/auction/${encodeURIComponent(a.auction_id)}`}

@@ -12,10 +12,15 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -25,6 +30,7 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
@@ -57,6 +63,29 @@ public class SecurityConfig {
             "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**" // Swagger UI (springdoc)
     };
 
+    /**
+     * Endpoint mà bảng Privileges List trong SRS không cấp cho Support Staff (hoặc không có privilege tương ứng, vd: wallet).
+     * Chỉ chặn tài khoản CHỈ có role STAFF, role khác không bị ảnh hưởng (xem notStaffOnly).
+     */
+    private static final String[] STAFF_BLOCKED_ENDPOINTS = {
+            "/api/v1/carts/**",                                  // CART.*
+            "/api/v1/payments/options",                          // CHECKOUT.START
+            "/api/v1/payments/address",
+            "/api/v1/payments/checkouts",
+            "/api/v1/payments/checkouts/*",
+            "/api/v1/payments/checkouts/*/voucher",
+            "/api/v1/payments/checkouts/*/pay",
+            "/api/v1/payments/ghn/**",                           // tra địa chỉ cho checkout, không có privilege riêng
+            "/api/v1/bids/place-bid",                            // AUCTION.BID
+            "/api/v1/auto-bids/**",
+            "/api/v1/deposits/**",                               // cọc để đặt giá, không có privilege riêng
+            "/api/v1/wallet/**",                                 // không có privilege trong SRS
+            "/api/v1/watchlist/**",                              // không có privilege trong SRS
+            "/api/v1/auction/create_auction", "/api/v1/auction/auction_create",        // AUCTION.CREATE
+            "/api/v1/auction/update_auction/*", "/api/v1/auction/auction_update/*",    // AUCTION.UPDATE
+            "/api/v1/auction/cancel_auction/*", "/api/v1/auction/auction_cancel/*"     // AUCTION.CANCEL
+    };
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService) throws Exception {
         http
@@ -76,6 +105,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/product/create_product").hasRole("SELLER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/product/*/images").hasRole("SELLER")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/product/*").hasRole("SELLER")
+                        // Kiểm duyệt đấu giá: theo quyền AUCTION.* trong SRS (STAFF và ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/staff/auctions/*/approve").hasAuthority("AUCTION.APPROVE")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/staff/auctions/*/reject").hasAuthority("AUCTION.REJECT")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/staff/auctions", "/api/v1/staff/auctions/**").hasAuthority("AUCTION.REVIEW")
+                        // Staff console: STAFF và ADMIN; khu vực admin: chỉ ADMIN
+                        .requestMatchers("/api/v1/staff/**").hasAnyRole("STAFF", "ADMIN")
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/user/create").hasAuthority("USER.CREATE")
+                        .requestMatchers(STAFF_BLOCKED_ENDPOINTS).access(notStaffOnly())
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, e) ->
@@ -104,6 +142,24 @@ public class SecurityConfig {
         // Mặc định đã kiểm tra hạn dùng (exp/nbf); thêm kiểm tra issuer
         decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(props.jwt().issuer()));
         return decoder;
+    }
+
+    /** Yêu cầu đăng nhập; từ chối tài khoản có STAFF mà không có role nào khác (STAFF + BUYER vẫn qua nhờ BUYER). */
+    private static AuthorizationManager<RequestAuthorizationContext> notStaffOnly() {
+        return (authentication, context) -> {
+            Authentication auth = authentication.get();
+            if (auth == null || auth instanceof AnonymousAuthenticationToken || !auth.isAuthenticated()) {
+                return new AuthorizationDecision(false); // chưa đăng nhập => 401
+            }
+            boolean staff = false;
+            boolean otherRole = false;
+            for (GrantedAuthority authority : auth.getAuthorities()) {
+                String name = authority.getAuthority();
+                staff |= "ROLE_STAFF".equals(name);
+                otherRole |= name != null && name.startsWith("ROLE_") && !"ROLE_STAFF".equals(name);
+            }
+            return new AuthorizationDecision(!staff || otherRole);
+        };
     }
 
     private static SecretKey secretKey(AuthProperties props) {

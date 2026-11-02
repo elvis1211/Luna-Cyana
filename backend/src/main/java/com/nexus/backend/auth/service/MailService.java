@@ -2,6 +2,9 @@ package com.nexus.backend.auth.service;
 
 import com.nexus.backend.auth.entity.OtpPurpose;
 import jakarta.mail.internet.MimeMessage;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -65,6 +68,30 @@ public class MailService {
         } catch (Exception ex) {
             // Không ném lỗi ra ngoài: đang chạy ở luồng async, và không được làm hỏng luồng đăng ký/quên mật khẩu
             log.error("Không gửi được email OTP ({}) tới {}: {}", purpose, to, ex.getMessage(), ex);
+        }
+    }
+
+    /** Báo seller phiên đã được duyệt và sẽ mở lúc startTime (hiển thị theo UTC). Lỗi gửi chỉ ghi log. */
+    @Async
+    public void sendAuctionApproved(String to, String sellerName, String auctionTitle, OffsetDateTime startTime) {
+        String subject = "[" + fromName + "] Your auction has been approved";
+        String greeting = sellerName == null || sellerName.isBlank() ? "Hello," : "Hello " + sellerName + ",";
+        String body = greeting + "\n\n"
+                + "Your auction \"" + auctionTitle + "\" has been approved and is now scheduled.\n"
+                + "It will open for bidding at "
+                + startTime.withOffsetSameInstant(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) + " UTC.\n\n"
+                + "— " + fromName;
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+            helper.setFrom(from, fromName);
+            helper.setTo(to);
+            helper.setSubject(subject);
+            helper.setText(body, false);
+            mailSender.send(message);
+        } catch (Exception ex) {
+            // Không ném lỗi ra ngoài: đang chạy ở luồng async và không được ảnh hưởng việc duyệt đã lưu
+            log.error("Không gửi được email duyệt phiên tới {}: {}", to, ex.getMessage(), ex);
         }
     }
 }

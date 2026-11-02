@@ -6,6 +6,12 @@
       "runtimeExecutable": "cmd",
       "runtimeArgs": ["/c", "set VITE_USE_MOCK_API=true&& npm --prefix frontend run dev -- --port 1001"],
       "port": 1001
+    },
+    {
+      "name": "backend",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "cd backend&& mvn spring-boot:run"],
+      "port": 5000
     }
   ]
 }

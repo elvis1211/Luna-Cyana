@@ -23,6 +23,8 @@ public record SellerAuctionSummaryResponse(
         // Các trường bổ sung hỗ trợ endpoint /auction_tabs
         @JsonProperty("live_now") long liveNow,
         @JsonProperty("ending_soon") long endingSoon,
-        @JsonProperty("most_popular") long mostPopular
+        @JsonProperty("most_popular") long mostPopular,
+        @JsonProperty("pending_review") long pendingReview,
+        @JsonProperty("rejected") long rejected
 ) {
 }

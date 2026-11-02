@@ -22,7 +22,7 @@ public class ProductServiceImpl implements ProductService {
     private static final String PRODUCT_ACTIVE = "ACTIVE";
     private static final String CURRENCY = "VND";
     /** Phiên đấu giá còn "sống" -> hasActiveAuction = true (giống SellerInventoryServiceImpl). */
-    private static final List<String> LIVE_AUCTION_STATUSES = List.of("SCHEDULED", "ACTIVE");
+    private static final List<String> LIVE_AUCTION_STATUSES = List.of("PENDING_REVIEW", "SCHEDULED", "ACTIVE");
 
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;

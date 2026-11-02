@@ -141,7 +141,7 @@ public class DepositServiceImpl implements DepositService {
             throw new ApiException(HttpStatus.NOT_FOUND, "Auction not found");
         }
         return auctionRepository.findById(auctionId)
-                .filter(a -> !"DRAFT".equals(a.getStatus())) // bản nháp của seller không mở cho người mua
+                .filter(a -> !a.isHiddenFromBuyers()) // phiên chưa được duyệt không mở cho người mua
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
     }
 

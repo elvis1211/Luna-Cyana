@@ -49,7 +49,9 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_KEYWORD_LENGTH = 100;
     private static final Set<String> ALLOWED_CREATE_STATUSES = Set.of("DRAFT", "SCHEDULED");
-    private static final Set<String> VALID_AUCTION_STATUSES = Set.of("DRAFT", "SCHEDULED", "ACTIVE", "ENDED", "CANCELLED");
+    private static final Set<String> VALID_AUCTION_STATUSES = Set.of("DRAFT", "PENDING_REVIEW", "REJECTED", "SCHEDULED", "ACTIVE", "ENDED", "CANCELLED");
+    /** Seller xuất bản thì phiên chờ Staff duyệt; chỉ Staff mới chuyển được sang SCHEDULED. */
+    private static final String PENDING_REVIEW = "PENDING_REVIEW";
 
     private final AuctionRepository auctionRepository;
     private final ProductRepository productRepository;
@@ -214,7 +216,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         auction.setReservePrice(reservePrice);
         auction.setExtendedBidding(extendedBidding);
         auction.setDescription(description);
-        auction.setStatus(status);
+        auction.setStatus("SCHEDULED".equals(status) ? PENDING_REVIEW : status);
         auction.setCreatedAt(now);
 
         Auction saved = auctionRepository.save(auction);
@@ -238,6 +240,8 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         long draft = 0;
         long ended = 0;
         long cancelled = 0;
+        long pendingReview = 0;
+        long rejected = 0;
         long total = 0;
 
         for (StatusCountView sc : statusCounts) {
@@ -254,6 +258,10 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 ended = count;
             } else if ("CANCELLED".equalsIgnoreCase(st)) {
                 cancelled = count;
+            } else if (PENDING_REVIEW.equalsIgnoreCase(st)) {
+                pendingReview = count;
+            } else if ("REJECTED".equalsIgnoreCase(st)) {
+                rejected = count;
             }
         }
 
@@ -275,7 +283,9 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 nextOpenTime,
                 live,       // live_now
                 0,          // ending_soon (tính linh hoạt nếu cần)
-                live        // most_popular
+                live,       // most_popular
+                pendingReview,
+                rejected
         );
     }
 
@@ -338,9 +348,9 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             throw new ApiException(HttpStatus.FORBIDDEN, "Not the auction owner or insufficient permissions");
         }
 
-        // Chỉ cho phép sửa khi DRAFT hoặc (SCHEDULED và chưa bắt đầu)
+        // Chỉ cho phép sửa khi DRAFT, đang chờ duyệt, bị từ chối hoặc (SCHEDULED và chưa bắt đầu)
         String currentStatus = auction.getStatus();
-        if (!"DRAFT".equals(currentStatus) && !"SCHEDULED".equals(currentStatus)) {
+        if (!Set.of("DRAFT", PENDING_REVIEW, "REJECTED", "SCHEDULED").contains(currentStatus)) {
             throw new ApiException(HttpStatus.CONFLICT, "Auction has started/ended and cannot be updated (current status: " + currentStatus + ")");
         }
         OffsetDateTime now = OffsetDateTime.now();
@@ -392,7 +402,18 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             if ("SCHEDULED".equals(newStatus) && auction.getStartTime().isBefore(now)) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Start time must be in the future for scheduled auctions");
             }
-            auction.setStatus(newStatus);
+            if ("SCHEDULED".equals(newStatus)
+                    && auctionRepository.countActiveOrScheduledByProductIdExcluding(auction.getProduct().getProductId(), auctionId) > 0) {
+                throw new ApiException(HttpStatus.CONFLICT, "Product already has an active or scheduled auction");
+            }
+            auction.setStatus("SCHEDULED".equals(newStatus) ? PENDING_REVIEW : newStatus);
+        } else if ("SCHEDULED".equals(currentStatus)) {
+            auction.setStatus(PENDING_REVIEW); // đã duyệt mà sửa nội dung thì phải duyệt lại
+        }
+        if (!"REJECTED".equals(auction.getStatus())) {
+            auction.setRejectReason(null);
+            auction.setReviewedBy(null);
+            auction.setReviewedAt(null);
         }
 
         if (request.buyNowPrice() != null) {
@@ -508,6 +529,8 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 case "LIVE" -> "ACTIVE";
                 case "UPCOMING" -> "SCHEDULED";
                 case "DRAFT" -> "DRAFT";
+                case "PENDING_REVIEW" -> PENDING_REVIEW;
+                case "REJECTED" -> "REJECTED";
                 case "ENDED" -> "ENDED";
                 case "CANCELLED" -> "CANCELLED";
                 case "ALL" -> "";
@@ -638,6 +661,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 .hammerPrice(a.getHammerPrice())
                 .settlementStatus(settlementStatus)
                 .winnerId(a.getWinnerId())
+                .rejectReason(a.getRejectReason())
                 .build();
     }
 }

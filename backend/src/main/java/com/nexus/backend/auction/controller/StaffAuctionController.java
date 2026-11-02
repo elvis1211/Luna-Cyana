@@ -1,0 +1,78 @@
+package com.nexus.backend.auction.controller;
+
+import com.nexus.backend.auction.dto.request.RejectAuctionRequest;
+import com.nexus.backend.auction.dto.response.AuctionReviewListResponse;
+import com.nexus.backend.auction.dto.response.AuctionReviewResponse;
+import com.nexus.backend.auction.dto.response.AuctionReviewSummaryResponse;
+import com.nexus.backend.auction.service.StaffAuctionService;
+import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.security.AuthenticatedUser;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Endpoint: /api/v1/staff/auctions — quyền AUCTION.REVIEW/APPROVE/REJECT khai báo ở SecurityConfig. */
+@RestController
+@RequestMapping("/api/v1/staff/auctions")
+@Tag(name = "Staff Auction", description = "Kiểm duyệt phiên đấu giá do seller gửi")
+public class StaffAuctionController {
+
+    private final StaffAuctionService staffAuctionService;
+
+    public StaffAuctionController(StaffAuctionService staffAuctionService) {
+        this.staffAuctionService = staffAuctionService;
+    }
+
+    @Operation(summary = "Danh sách phiên theo trạng thái kiểm duyệt", description = "status: PENDING_REVIEW (mặc định) hoặc REJECTED. page bắt đầu từ 1.")
+    @GetMapping
+    public AuctionReviewListResponse list(
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return staffAuctionService.list(status, page, size);
+    }
+
+    @Operation(summary = "Số liệu dashboard: đang chờ duyệt, đã duyệt và đã từ chối trong hôm nay")
+    @GetMapping("/summary")
+    public AuctionReviewSummaryResponse summary() {
+        return staffAuctionService.summary();
+    }
+
+    @Operation(summary = "Chi tiết một phiên (mọi trạng thái) cho màn hình duyệt")
+    @GetMapping("/{auctionId}")
+    public AuctionReviewResponse detail(@PathVariable String auctionId) {
+        return staffAuctionService.get(parseAuctionId(auctionId));
+    }
+
+    @Operation(summary = "Duyệt phiên: PENDING_REVIEW -> SCHEDULED")
+    @PostMapping("/{auctionId}/approve")
+    public AuctionReviewResponse approve(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String auctionId) {
+        return staffAuctionService.approve(user.userId(), parseAuctionId(auctionId));
+    }
+
+    @Operation(summary = "Từ chối phiên kèm lý do: PENDING_REVIEW -> REJECTED")
+    @PostMapping("/{auctionId}/reject")
+    public AuctionReviewResponse reject(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable String auctionId,
+            @Valid @RequestBody RejectAuctionRequest body) {
+        return staffAuctionService.reject(user.userId(), parseAuctionId(auctionId), body.reason());
+    }
+
+    private Long parseAuctionId(String rawId) {
+        try {
+            return Long.parseLong(rawId.replaceAll("(?i)^AUC-?", "").trim());
+        } catch (NumberFormatException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid auctionId format");
+        }
+    }
+}

@@ -153,7 +153,11 @@ class SellerAuctionServiceTest {
 
         Auction savedAuction = mockAuction(11L, product, "SCHEDULED");
         savedAuction.setTitle("Rolex Datejust Auction");
-        when(auctionRepository.save(any(Auction.class))).thenReturn(savedAuction);
+        // Seller xuất bản thì phiên phải chờ Staff duyệt, không được vào thẳng SCHEDULED
+        when(auctionRepository.save(any(Auction.class))).thenAnswer(call -> {
+            savedAuction.setStatus(call.<Auction>getArgument(0).getStatus());
+            return savedAuction;
+        });
         when(productImageRepository.findByProductIds(anyCollection())).thenReturn(Collections.emptyList());
 
         OffsetDateTime start = OffsetDateTime.now().plusDays(1);
@@ -168,7 +172,7 @@ class SellerAuctionServiceTest {
 
         assertNotNull(res);
         assertEquals("11", res.getAuctionId());
-        assertEquals("SCHEDULED", res.getStatus());
+        assertEquals("PENDING_REVIEW", res.getStatus());
         assertEquals("Rolex Datejust Auction", res.getTitle());
     }
 
@@ -298,7 +302,7 @@ class SellerAuctionServiceTest {
 
         SellerAuctionResponse res = sellerAuctionService.updateAuction(SELLER_ID, 10L, updateReq);
         assertNotNull(res);
-        assertEquals("SCHEDULED", res.getStatus());
+        assertEquals("PENDING_REVIEW", res.getStatus());
         assertEquals(BigDecimal.valueOf(1200000), auction.getStartPrice());
     }
 

@@ -6,6 +6,8 @@ import { useBalanceHidden, MASKED_AMOUNT } from '../../hooks/useBalanceHidden'
 import { BalanceToggle } from '../common/BalanceToggle'
 import { Icon } from '../common/Icon'
 import { getPaymentOptions } from '../../services/paymentService'
+import { getPrimaryRole, isConsoleRole } from '../../utils/roles'
+import type { AppRole } from '../../utils/roles'
 
 // ─── Types & link config ─────────────────────────────────────────────────────
 
@@ -23,6 +25,18 @@ const SELLER_LINKS: NavItem[] = [
   { label: 'Auctions', to: '/seller/auctions' },
   { label: 'History', to: '#settlements' },
 ]
+
+const STAFF_LINKS: NavItem[] = [
+  { label: 'Dashboard', to: '/staff/home' },
+  { label: 'Auction Review', to: '/staff/auctions' },
+]
+
+const ADMIN_LINKS: NavItem[] = [
+  { label: 'Dashboard', to: '/admin/dashboard' },
+  { label: 'Create Staff', to: '/admin/staff/new' },
+]
+
+const ROLE_LABEL: Record<AppRole, string> = { ADMIN: 'Admin', STAFF: 'Staff', SELLER: 'Seller', BUYER: 'Buyer' }
 
 function useIsActive(to: string) {
   const location = useLocation()
@@ -169,7 +183,7 @@ function Avatar({ name }: { name: string }) {
 
 // ─── User dropdown ───────────────────────────────────────────────────────────
 
-function UserMenu({ isSeller }: { isSeller: boolean }) {
+function UserMenu({ role }: { role: AppRole }) {
   const { user, logout } = useAuth()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -206,7 +220,7 @@ function UserMenu({ isSeller }: { isSeller: boolean }) {
             {user.user_name}
           </span>
           <span className="text-xs font-medium text-stone-400">
-            {isSeller ? 'Seller' : 'Buyer'}
+            {ROLE_LABEL[role]}
           </span>
         </div>
         <Icon
@@ -229,16 +243,18 @@ function UserMenu({ isSeller }: { isSeller: boolean }) {
           </div>
 
           <div className="p-1.5">
-            <Link
-              to="/buyer/profile"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-stone-300 transition hover:bg-white/5 hover:text-amber-300"
-            >
-              <Icon name="person" className="text-lg" />
-              Profile
-            </Link>
-            {isSeller && (
+            {!isConsoleRole(role) && (
+              <Link
+                to="/buyer/profile"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-stone-300 transition hover:bg-white/5 hover:text-amber-300"
+              >
+                <Icon name="person" className="text-lg" />
+                Profile
+              </Link>
+            )}
+            {role === 'SELLER' && (
               <Link
                 to="/seller/dashboard"
                 role="menuitem"
@@ -359,7 +375,7 @@ function BuyerNavbar() {
           <IconButton id="buyer-cart-btn" label="Shopping cart" icon="shopping_cart" onClick={() => navigate('/buyer/cart')} />
           <IconButton id="buyer-notif-btn" label="Notifications" icon="notifications" badge={2} />
           <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
-          <UserMenu isSeller={false} />
+          <UserMenu role="BUYER" />
         </>
       }
     />
@@ -378,9 +394,22 @@ function SellerNavbar() {
         <>
           <IconButton id="seller-notif-btn" label="Notifications" icon="notifications" dot />
           <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
-          <UserMenu isSeller />
+          <UserMenu role="SELLER" />
         </>
       }
+    />
+  )
+}
+
+/** Console Staff/Admin: không có ví, giỏ hàng hay link Buyer/Seller. */
+function ConsoleNavbar({ role }: { role: AppRole }) {
+  return (
+    <Shell
+      links={role === 'ADMIN' ? ADMIN_LINKS : STAFF_LINKS}
+      sellerHeader
+      loggedIn
+      guestActions={null}
+      actions={<UserMenu role={role} />}
     />
   )
 }
@@ -391,6 +420,7 @@ export function Navbar() {
   const { user, loading } = useAuth()
   if (loading) return null
 
-  const isSeller = user?.roles?.some((r) => r.toUpperCase() === 'SELLER')
-  return isSeller ? <SellerNavbar /> : <BuyerNavbar />
+  const role = getPrimaryRole(user?.roles)
+  if (isConsoleRole(role)) return <ConsoleNavbar role={role} />
+  return role === 'SELLER' ? <SellerNavbar /> : <BuyerNavbar />
 }

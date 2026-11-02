@@ -23,7 +23,7 @@ public class WatchlistServiceImpl implements WatchlistService {
     public AddResult add(Long userId, String auctionId) {
         Long id = parse(auctionId);
         boolean visible = auctionRepository.findById(id)
-                .filter(a -> !"DRAFT".equals(a.getStatus())) // bản nháp của seller không hiển thị cho người mua
+                .filter(a -> !a.isHiddenFromBuyers()) // phiên chưa được duyệt không mở cho người mua
                 .isPresent();
         if (!visible) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Auction not found");

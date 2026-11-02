@@ -114,4 +114,7 @@ public class SellerAuctionResponse {
 
     @JsonProperty("winner_id")
     private Long winnerId;
+
+    @JsonProperty("reject_reason")
+    private String rejectReason;
 }

@@ -1,6 +1,7 @@
 package com.nexus.backend.auth.repository;
 
 import com.nexus.backend.user.entity.User;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,6 +15,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByUserMailIgnoreCase(String userMail);
 
     boolean existsByUserNameIgnoreCase(String userName);
+
+    boolean existsByPhoneNumberIn(Collection<String> phoneNumbers);
 
     /** Tên các role của user (vd: BUYER, SELLER). */
     @Query("""

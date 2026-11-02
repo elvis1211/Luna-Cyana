@@ -1,10 +1,11 @@
 // =============================================================================
 // MOCK API — Auth (dùng khi VITE_USE_MOCK_API=true), mô phỏng response theo API_LIST
-//   Tài khoản demo đã verify: a@gmail.com / Abc@1234
+//   Tài khoản demo đã verify (mật khẩu Abc@1234): a@gmail.com, seller@gmail.com, staff@gmail.com, admin@gmail.com
 //   OTP luôn là 123456 — resend cách nhau tối thiểu 60s (429 nếu gọi sớm)
 // =============================================================================
 import type { LoginPayload, RegisterPayload, ResetPasswordPayload, User } from '../../types/auth'
 import type { MessageResponse } from '../../types/common'
+import type { CreateStaffPayload } from '../../types/user'
 import { ApiError } from '../apiError'
 import { mockDelay } from './mockUtils'
 
@@ -15,6 +16,7 @@ interface MockAccount {
   user: User & { full_name?: string }
   password: string
   verified: boolean
+  phone_number?: string
 }
 
 const mockAccounts: MockAccount[] = [
@@ -38,6 +40,30 @@ const mockAccounts: MockAccount[] = [
       full_name: 'Demo Seller',
       roles: ['SELLER'],
       permissions: ['PRODUCT_CREATE', 'AUCTION_CREATE'],
+    },
+    password: 'Abc@1234',
+    verified: true,
+  },
+  {
+    user: {
+      user_id: 3,
+      user_name: 'staff_demo',
+      user_mail: 'staff@gmail.com',
+      full_name: 'Demo Staff',
+      roles: ['STAFF'],
+      permissions: ['AUCTION.LIST', 'AUCTION.APPROVE'],
+    },
+    password: 'Abc@1234',
+    verified: true,
+  },
+  {
+    user: {
+      user_id: 4,
+      user_name: 'admin_demo',
+      user_mail: 'admin@gmail.com',
+      full_name: 'Demo Admin',
+      roles: ['ADMIN'],
+      permissions: ['USER.CREATE'],
     },
     password: 'Abc@1234',
     verified: true,
@@ -82,6 +108,40 @@ export async function register(payload: RegisterPayload): Promise<MessageRespons
   })
   mockOtpSentAt.set(String(payload.user_mail).toLowerCase(), Date.now())
   return { message: 'Registration successful. Please verify your OTP' }
+}
+
+/** Dùng cho userMock: Admin tạo Staff, đăng nhập được ngay. Tài khoản chỉ tồn tại tới khi tải lại trang. */
+export function addMockStaffAccount(payload: CreateStaffPayload): number {
+  const session = findAccount(mockSession())
+  if (!session) throw new ApiError(401, 'Not authenticated')
+  if (!session.user.roles.includes('ADMIN')) throw new ApiError(403, 'Access denied')
+
+  const mail = payload.user_mail.toLowerCase()
+  // 0901234567 và +84901234567 là cùng một số
+  const phone = (value?: string) => value?.replace(/^\+84/, '0')
+  if (findAccount(mail)) throw new ApiError(409, 'Email already exists')
+  if (mockAccounts.some((a) => a.user.user_name.toLowerCase() === payload.user_name.toLowerCase())) {
+    throw new ApiError(409, 'Username already exists')
+  }
+  if (mockAccounts.some((a) => phone(a.phone_number) === phone(payload.phone_number))) {
+    throw new ApiError(409, 'Phone number already exists')
+  }
+
+  const user_id = mockAccounts.length + 1
+  mockAccounts.push({
+    user: {
+      user_id,
+      user_name: payload.user_name,
+      user_mail: mail,
+      full_name: payload.full_name,
+      roles: ['STAFF'],
+      permissions: ['AUCTION.LIST', 'AUCTION.APPROVE'],
+    },
+    password: payload.password,
+    verified: true,
+    phone_number: payload.phone_number,
+  })
+  return user_id
 }
 
 export async function verifyOtp(user_mail: string, otp: string): Promise<MessageResponse> {

@@ -25,6 +25,8 @@ const TABS: { key: SellerAuctionTab; label: string; count: (s: SellerAuctionSumm
   { key: 'ALL', label: 'All', count: (s) => s.total },
   { key: 'LIVE', label: 'Live', count: (s) => s.live },
   { key: 'UPCOMING', label: 'Upcoming', count: (s) => s.upcoming },
+  { key: 'PENDING_REVIEW', label: 'In Review', count: (s) => s.pending_review ?? 0 },
+  { key: 'REJECTED', label: 'Rejected', count: (s) => s.rejected ?? 0 },
   { key: 'DRAFT', label: 'Draft', count: (s) => s.draft },
   { key: 'ENDED', label: 'Ended', count: (s) => s.ended },
   { key: 'CANCELLED', label: 'Cancelled', count: (s) => s.cancelled ?? 0 },
