@@ -1,6 +1,7 @@
 package com.nexus.backend.auction.controller;
 
 import com.nexus.backend.auction.dto.request.RejectAuctionRequest;
+import com.nexus.backend.auction.dto.response.AuctionReviewDetailResponse;
 import com.nexus.backend.auction.dto.response.AuctionReviewListResponse;
 import com.nexus.backend.auction.dto.response.AuctionReviewResponse;
 import com.nexus.backend.auction.dto.response.AuctionReviewSummaryResponse;
@@ -47,9 +48,9 @@ public class StaffAuctionController {
         return staffAuctionService.summary();
     }
 
-    @Operation(summary = "Chi tiết một phiên (mọi trạng thái) cho màn hình duyệt")
+    @Operation(summary = "Chi tiết một phiên (mọi trạng thái) cho màn hình duyệt, kèm bước giá, tiền cọc và tóm tắt seller; chỉ đọc, không tính lượt xem")
     @GetMapping("/{auctionId}")
-    public AuctionReviewResponse detail(@PathVariable String auctionId) {
+    public AuctionReviewDetailResponse detail(@PathVariable String auctionId) {
         return staffAuctionService.get(parseAuctionId(auctionId));
     }
 

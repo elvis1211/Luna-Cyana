@@ -7,6 +7,7 @@ import com.nexus.backend.auctiondeposit.dto.response.RegisterDepositResponse;
 import com.nexus.backend.auctiondeposit.entity.AuctionDeposit;
 import com.nexus.backend.auctiondeposit.repository.AuctionDepositRepository;
 import com.nexus.backend.auctiondeposit.service.DepositService;
+import com.nexus.backend.common.util.DepositAmounts;
 import com.nexus.backend.auth.repository.UserRepository;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.util.PublicId;
@@ -15,7 +16,6 @@ import com.nexus.backend.wallet.entity.WalletTransaction;
 import com.nexus.backend.wallet.repository.WalletRepository;
 import com.nexus.backend.wallet.repository.WalletTransactionRepository;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
@@ -25,9 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class DepositServiceImpl implements DepositService {
 
-    /** Cọc = 10% giá khởi điểm (làm tròn tới triệu), tối thiểu 5.000.000 — cùng quy tắc với seed data. */
-    private static final BigDecimal DEPOSIT_RATE = new BigDecimal("0.10");
-    private static final BigDecimal MIN_DEPOSIT = new BigDecimal("5000000");
+    /** Cọc tính bằng DepositAmounts (10% giá khởi điểm, làm tròn tới triệu, tối thiểu 5.000.000) để Staff và người mua dùng chung. */
     private static final String DEFAULT_CURRENCY = "VND";
 
     private static final String DEPOSIT_LOCKED = "LOCKED";
@@ -146,8 +144,7 @@ public class DepositServiceImpl implements DepositService {
     }
 
     private static BigDecimal requiredAmount(Auction auction) {
-        BigDecimal byRate = auction.getStartPrice().multiply(DEPOSIT_RATE).setScale(-6, RoundingMode.HALF_UP);
-        return byRate.max(MIN_DEPOSIT).setScale(2, RoundingMode.HALF_UP);
+        return DepositAmounts.of(auction.getStartPrice());
     }
 
     private static RegisterDepositResponse toResponse(String message, AuctionDeposit deposit, Wallet wallet) {

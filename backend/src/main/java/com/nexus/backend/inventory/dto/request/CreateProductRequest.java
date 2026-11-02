@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 /**
  * Body của POST /api/v1/product/create_product — thêm sản phẩm mới vào inventory của seller đang đăng nhập.
  * Field JSON camelCase theo API_LIST_FULL.md (mục Product #1).
- * warehouseId, sku, imageUrl, productCondition, productBranch, description là tuỳ chọn.
+ * warehouseId, sku, imageUrl, productCondition, productBranch là tuỳ chọn.
  */
 public record CreateProductRequest(
         /** Id danh mục đúng như GET /category/category_list trả về ("CAT-001"), hoặc số thuần ("1"). */
@@ -31,7 +31,7 @@ public record CreateProductRequest(
         @Size(max = 100, message = "productBranch must be at most 100 characters")
         String productBranch,
 
-        @Size(max = 10000, message = "description must be at most 10000 characters")
+        /** Độ dài kiểm tra ở service, sau khi đã bỏ khoảng trắng hai đầu. */
         String description,
 
         @NotNull(message = "price is required")

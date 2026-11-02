@@ -6,18 +6,26 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.nexus.backend.auction.dto.response.AuctionReviewDetailResponse;
+import com.nexus.backend.auction.dto.response.AuctionReviewDetailResponse.SellerSummary;
 import com.nexus.backend.auction.dto.response.AuctionReviewResponse;
 import com.nexus.backend.auction.entity.Auction;
 import com.nexus.backend.auction.event.AuctionApprovedEvent;
 import com.nexus.backend.auction.repository.AuctionRepository;
 import com.nexus.backend.auction.service.StaffAuctionService;
+import com.nexus.backend.auth.repository.UserRatingRepository;
 import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.util.BidIncrements;
+import com.nexus.backend.common.util.DepositAmounts;
+import com.nexus.backend.user.entity.UserRating;
 import com.nexus.backend.product.entity.Product;
 import com.nexus.backend.product.repository.ProductImageRepository;
 import java.math.BigDecimal;
@@ -51,6 +59,8 @@ class StaffAuctionServiceTest {
     private AuctionRepository auctionRepository;
     @Mock
     private ProductImageRepository productImageRepository;
+    @Mock
+    private UserRatingRepository userRatingRepository;
     @Mock
     private ApplicationEventPublisher eventPublisher;
     @InjectMocks
@@ -150,7 +160,7 @@ class StaffAuctionServiceTest {
     void detail() {
         auction.setStatus("SCHEDULED");
         when(auctionRepository.findById(AUCTION_ID)).thenReturn(Optional.of(auction));
-        AuctionReviewResponse res = service.get(AUCTION_ID);
+        AuctionReviewDetailResponse res = service.get(AUCTION_ID);
         assertEquals("SCHEDULED", res.status());
         assertEquals(String.valueOf(AUCTION_ID), res.auctionId());
         when(auctionRepository.findById(99L)).thenReturn(Optional.empty());
@@ -227,5 +237,113 @@ class StaffAuctionServiceTest {
     void invalidListStatus() {
         ApiException ex = assertThrows(ApiException.class, () -> service.list("ACTIVE", 1, 10));
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+    }
+
+    private AuctionRepository.ProductSellerContactView sellerContact(long id, String name) {
+        AuctionRepository.ProductSellerContactView c = mock(AuctionRepository.ProductSellerContactView.class);
+        when(c.getSellerId()).thenReturn(id);
+        when(c.getSellerName()).thenReturn(name);
+        return c;
+    }
+
+    private AuctionRepository.StatusCountView count(String status, long n) {
+        AuctionRepository.StatusCountView v = mock(AuctionRepository.StatusCountView.class);
+        when(v.getStatus()).thenReturn(status);
+        when(v.getCount()).thenReturn(n);
+        return v;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1000000", "30000000", "54000000", "123456789"})
+    @DisplayName("Chi tiết: bước giá và tiền cọc khớp BidIncrements/DepositAmounts theo giá khởi điểm")
+    void detailBidIncrementAndDeposit(String price) {
+        auction.setStartPrice(new BigDecimal(price));
+        when(auctionRepository.findById(AUCTION_ID)).thenReturn(Optional.of(auction));
+        AuctionReviewDetailResponse res = service.get(AUCTION_ID);
+        assertEquals(BidIncrements.of(new BigDecimal(price)), res.bidIncrement());
+        assertEquals(DepositAmounts.of(new BigDecimal(price)), res.requiredDeposit());
+    }
+
+    @Test
+    @DisplayName("Chi tiết: cọc tối thiểu 5 triệu và làm tròn tới triệu")
+    void depositRules() {
+        assertEquals(0, new BigDecimal("5000000").compareTo(DepositAmounts.of(new BigDecimal("10000000"))));
+        assertEquals(0, new BigDecimal("12000000").compareTo(DepositAmounts.of(new BigDecimal("120000000"))));
+        assertEquals(0, new BigDecimal("13000000").compareTo(DepositAmounts.of(new BigDecimal("125000000"))));
+    }
+
+    @Test
+    @DisplayName("Chi tiết: seller có đánh giá, đếm tổng và số phiên CANCELLED qua nhiều trạng thái")
+    void detailSeller() {
+        when(auctionRepository.findById(AUCTION_ID)).thenReturn(Optional.of(auction));
+        var contacts = List.of(sellerContact(5L, "An"), sellerContact(7L, "Binh"));
+        when(auctionRepository.findSellerContacts(PRODUCT_ID)).thenReturn(contacts);
+        var counts = List.of(count("PENDING_REVIEW", 1), count("ENDED", 4), count("CANCELLED", 2), count("ACTIVE", 1));
+        when(auctionRepository.countAuctionsByStatusForSeller(5L)).thenReturn(counts);
+        UserRating rating = new UserRating();
+        rating.setAvgScore(new BigDecimal("4.50"));
+        rating.setReviewCount(12);
+        when(userRatingRepository.findById(5L)).thenReturn(Optional.of(rating));
+
+        SellerSummary seller = service.get(AUCTION_ID).seller();
+        assertNotNull(seller);
+        assertEquals("An", seller.name());
+        assertEquals(0, new BigDecimal("4.50").compareTo(seller.ratingScore()));
+        assertEquals(12, seller.ratingCount());
+        assertEquals(8, seller.totalAuctions());
+        assertEquals(2, seller.cancelledAuctions());
+    }
+
+    @Test
+    @DisplayName("Chi tiết: seller chưa có dòng rating thì score null, count 0, không lỗi")
+    void detailSellerWithoutRating() {
+        when(auctionRepository.findById(AUCTION_ID)).thenReturn(Optional.of(auction));
+        var contacts = List.of(sellerContact(5L, "An"));
+        when(auctionRepository.findSellerContacts(PRODUCT_ID)).thenReturn(contacts);
+        var counts = List.of(count("PENDING_REVIEW", 1));
+        when(auctionRepository.countAuctionsByStatusForSeller(5L)).thenReturn(counts);
+        when(userRatingRepository.findById(5L)).thenReturn(Optional.empty());
+
+        SellerSummary seller = service.get(AUCTION_ID).seller();
+        assertNull(seller.ratingScore());
+        assertEquals(0, seller.ratingCount());
+        assertEquals(1, seller.totalAuctions());
+        assertEquals(0, seller.cancelledAuctions());
+    }
+
+    @Test
+    @DisplayName("Chi tiết: sản phẩm không xác định được seller thì seller null, không lỗi")
+    void detailWithoutSeller() {
+        when(auctionRepository.findById(AUCTION_ID)).thenReturn(Optional.of(auction));
+        when(auctionRepository.findSellerContacts(PRODUCT_ID)).thenReturn(List.of());
+        AuctionReviewDetailResponse res = service.get(AUCTION_ID);
+        assertNull(res.seller());
+        assertEquals("PENDING_REVIEW", res.status());
+        verify(auctionRepository, never()).countAuctionsByStatusForSeller(anyLong());
+    }
+
+    @Test
+    @DisplayName("Chi tiết chỉ đọc: không đổi trạng thái/trường duyệt, không ghi, không ghi lượt xem")
+    void detailIsReadOnly() throws NoSuchMethodException {
+        when(auctionRepository.findById(AUCTION_ID)).thenReturn(Optional.of(auction));
+        var contacts = List.of(sellerContact(5L, "An"));
+        when(auctionRepository.findSellerContacts(PRODUCT_ID)).thenReturn(contacts);
+        service.get(AUCTION_ID);
+        service.get(AUCTION_ID);
+
+        assertEquals("PENDING_REVIEW", auction.getStatus());
+        assertNull(auction.getReviewedBy());
+        assertNull(auction.getReviewedAt());
+        assertNull(auction.getRejectReason());
+        verify(auctionRepository, never()).save(any());
+        verify(auctionRepository, never()).findByIdForUpdate(anyLong());
+        verify(auctionRepository, never()).recordViewIfNew(anyLong(), anyLong(), anyInt());
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
+
+        org.springframework.transaction.annotation.Transactional tx =
+                StaffAuctionService.class.getMethod("get", Long.class)
+                        .getAnnotation(org.springframework.transaction.annotation.Transactional.class);
+        assertNotNull(tx);
+        assertTrue(tx.readOnly());
     }
 }

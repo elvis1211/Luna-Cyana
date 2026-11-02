@@ -151,10 +151,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             throw new ApiException(HttpStatus.CONFLICT, "Product already has an active or scheduled auction");
         }
 
-        BigDecimal startingPrice = request.startingPrice();
-        if (startingPrice == null || startingPrice.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Starting price must be greater than 0");
-        }
+        BigDecimal startingPrice = startingPriceOf(product);
 
         OffsetDateTime startTime = request.startTime();
         OffsetDateTime endTime = request.endTime();
@@ -201,13 +198,8 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 ? request.description().trim()
                 : null;
 
-        String title = request.title() != null && !request.title().isBlank()
-                ? request.title().trim()
-                : product.getProductName();
-
         Auction auction = new Auction();
         auction.setProduct(product);
-        auction.setTitle(title);
         auction.setStartPrice(startingPrice);
         auction.setBidIncrement(BidIncrements.of(startingPrice)); // cột NOT NULL; khi đấu giá bước giá được tính theo giá hiện tại
         auction.setStartTime(startTime);
@@ -372,17 +364,10 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             auction.setProduct(newProduct);
         }
 
-        if (request.title() != null && !request.title().isBlank()) {
-            auction.setTitle(request.title().trim());
-        }
-
-        if (request.startingPrice() != null) {
-            if (request.startingPrice().compareTo(BigDecimal.ZERO) <= 0) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "Starting price must be greater than 0");
-            }
-            auction.setStartPrice(request.startingPrice());
-            auction.setBidIncrement(BidIncrements.of(request.startingPrice()));
-        }
+        // Giá khởi điểm luôn theo giá seller nhập ở inventory, cả khi đổi sản phẩm hoặc đã sửa giá sản phẩm
+        BigDecimal startingPrice = startingPriceOf(auction.getProduct());
+        auction.setStartPrice(startingPrice);
+        auction.setBidIncrement(BidIncrements.of(startingPrice));
 
         if (request.startTime() != null) {
             auction.setStartTime(request.startTime());
@@ -438,6 +423,14 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             }
         }
 
+        // Giá sản phẩm có thể đã đổi nên kiểm tra lại cả giá mua ngay và giá sàn đang lưu
+        if (auction.getSpotPrice() != null && auction.getSpotPrice().compareTo(startingPrice) <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Buy now price must be higher than starting price");
+        }
+        if (auction.getReservePrice() != null && auction.getReservePrice().compareTo(startingPrice) < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Reserve price must be greater than or equal to starting price");
+        }
+
         if (request.extendedBidding() != null) {
             auction.setExtendedBidding(request.extendedBidding());
         }
@@ -485,6 +478,15 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
     }
 
     // ------------------------------------------------- Helper methods
+
+    /** Giá khởi điểm = giá seller nhập khi thêm sản phẩm vào inventory. */
+    private static BigDecimal startingPriceOf(Product product) {
+        BigDecimal price = product.getPrice();
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Product price must be greater than 0");
+        }
+        return price;
+    }
 
     private void verifySellerRole() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -625,14 +627,10 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             settlementStatus = a.getWinnerId() != null ? "AWAITING_PAYMENT" : null;
         }
 
-        String title = a.getTitle() != null && !a.getTitle().isBlank()
-                ? a.getTitle()
-                : p.getProductName();
-
         return SellerAuctionResponse.builder()
                 .auctionId(String.valueOf(a.getAuctionId()))
                 .productId(String.valueOf(p.getProductId()))
-                .title(title)
+                .productName(p.getProductName())
                 .category(c != null ? c.getCategoryName() : "General")
                 .brand(p.getProductBranch() != null ? p.getProductBranch() : "")
                 .location("Geneva, Switzerland")

@@ -10,6 +10,7 @@ import com.nexus.backend.product.entity.Product;
 import com.nexus.backend.product.entity.ProductImage;
 import com.nexus.backend.inventory.entity.Warehouse;
 import com.nexus.backend.inventory.dto.request.CreateProductRequest;
+import com.nexus.backend.inventory.dto.request.UpdateProductRequest;
 import com.nexus.backend.inventory.dto.response.CreateProductResponse;
 import com.nexus.backend.inventory.dto.response.DeleteProductResponse;
 import com.nexus.backend.inventory.dto.response.MyProductResponse;
@@ -42,6 +43,8 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_KEYWORD_LENGTH = 100;
     private static final String INITIAL_STATUS = "ACTIVE";
+    private static final int DESCRIPTION_MIN = 25;
+    private static final int DESCRIPTION_MAX = 250;
 
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
@@ -104,6 +107,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
                         String.valueOf(p.getProductId()),
                         p.getProductName(),
                         p.getCategory().getCategoryName(),
+                        p.getPrice(),
                         primaryImages.get(p.getProductId()),
                         p.getStatus(),
                         liveAuctionProducts.contains(p.getProductId()),
@@ -117,6 +121,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     @Override
     @Transactional
     public CreateProductResponse addProduct(Long userId, CreateProductRequest request) {
+        String description = validDescription(request.description());
         Long categoryId = PublicId.parse(PublicId.CATEGORY, request.categoryId());
         if (categoryId == null || categoryId < 1) {
             throw badRequest("Invalid categoryId");
@@ -133,7 +138,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         product.setProductName(request.productName().trim());
         product.setProductCondition(blankToNull(request.productCondition()));
         product.setProductBranch(blankToNull(request.productBranch()));
-        product.setDescription(blankToNull(request.description()));
+        product.setDescription(description);
         product.setPrice(request.price());
         product.setStatus(INITIAL_STATUS);
         product.setCreatedAt(OffsetDateTime.now());
@@ -175,6 +180,70 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
                 imageUrl);
     }
 
+    // ------------------------------------------------------------------ Sửa sản phẩm
+
+    @Override
+    @Transactional
+    public CreateProductResponse updateProduct(Long userId, String productId, UpdateProductRequest request) {
+        Long id = PublicId.parse(PublicId.PRODUCT, productId);
+        if (id == null || id < 1) {
+            throw badRequest("Invalid productId");
+        }
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
+        List<Inventory> mine = inventoryRepository.findByUserUserIdAndProductProductId(userId, id);
+        if (mine.isEmpty()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "You do not own this product");
+        }
+        // Giá sản phẩm là giá khởi điểm của phiên nên không cho đổi khi phiên còn hiệu lực
+        if (!productRepository.findProductIdsWithAuctionStatus(List.of(id), LIVE_AUCTION_STATUSES).isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "Product is in an active auction and cannot be edited");
+        }
+        String description = validDescription(request.description());
+
+        Long categoryId = PublicId.parse(PublicId.CATEGORY, request.categoryId());
+        if (categoryId == null || categoryId < 1) {
+            throw badRequest("Invalid categoryId");
+        }
+        Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Category not found"));
+        // Giữ nguyên danh mục cũ thì được, kể cả khi danh mục đó đã ngừng hoạt động
+        if (!categoryId.equals(product.getCategory().getCategoryId()) && !"ACTIVE".equalsIgnoreCase(category.getStatus())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Category is inactive");
+        }
+
+        // Sản phẩm có thể nằm ở nhiều kho: phần chênh lệch ghi vào dòng tồn kho đầu tiên
+        Inventory first = mine.get(0);
+        int otherQuantity = mine.stream().skip(1).mapToInt(i -> i.getTotalQuantity() == null ? 0 : i.getTotalQuantity()).sum();
+        int firstQuantity = request.totalQuantity() - otherQuantity;
+        int reserved = first.getReservedQuantity() == null ? 0 : first.getReservedQuantity();
+        if (firstQuantity < reserved) {
+            throw new ApiException(HttpStatus.CONFLICT, "Quantity cannot be lower than reserved inventory");
+        }
+
+        product.setCategory(category);
+        product.setProductName(request.productName().trim());
+        product.setProductCondition(blankToNull(request.productCondition()));
+        product.setProductBranch(blankToNull(request.productBranch()));
+        product.setDescription(description);
+        product.setPrice(request.price());
+        first.setTotalQuantity(firstQuantity);
+
+        return new CreateProductResponse(
+                String.valueOf(product.getProductId()),
+                PublicId.format(PublicId.CATEGORY, category.getCategoryId()),
+                product.getProductName(),
+                product.getDescription(),
+                product.getPrice(),
+                product.getStatus(),
+                product.getCreatedAt(),
+                String.valueOf(first.getInventoryId()),
+                first.getWarehouse().getWarehouseId(),
+                first.getSku(),
+                request.totalQuantity(),
+                null);
+    }
+
     // ------------------------------------------------------------------ Act-04
 
     @Override
@@ -213,6 +282,15 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /** Mô tả bắt buộc, dài 25-250 ký tự sau khi bỏ khoảng trắng hai đầu. */
+    private static String validDescription(String description) {
+        String trimmed = description == null ? "" : description.trim();
+        if (trimmed.length() < DESCRIPTION_MIN || trimmed.length() > DESCRIPTION_MAX) {
+            throw badRequest("Description must be " + DESCRIPTION_MIN + " to " + DESCRIPTION_MAX + " characters");
+        }
+        return trimmed;
+    }
 
     private Warehouse resolveWarehouse(Long warehouseId) {
         if (warehouseId != null) {

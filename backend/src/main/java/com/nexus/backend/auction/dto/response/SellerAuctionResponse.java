@@ -28,8 +28,8 @@ public class SellerAuctionResponse {
     @JsonProperty("product_id")
     private String productId;
 
-    @JsonProperty("title")
-    private String title;
+    @JsonProperty("product_name")
+    private String productName;
 
     @JsonProperty("category")
     private String category;

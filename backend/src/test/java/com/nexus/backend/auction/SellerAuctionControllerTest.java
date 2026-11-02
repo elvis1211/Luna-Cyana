@@ -44,7 +44,7 @@ class SellerAuctionControllerTest {
         SellerAuctionResponse auction = SellerAuctionResponse.builder()
                 .auctionId("1")
                 .productId("10")
-                .title("Rolex Submariner")
+                .productName("Rolex Submariner")
                 .status("ACTIVE")
                 .build();
         PaginationResponse pagination = PaginationResponse.of(1, 10, 1);
@@ -57,7 +57,7 @@ class SellerAuctionControllerTest {
 
         assertNotNull(res);
         assertEquals(1, res.data().size());
-        assertEquals("Rolex Submariner", res.data().get(0).getTitle());
+        assertEquals("Rolex Submariner", res.data().get(0).getProductName());
     }
 
     @Test
@@ -81,8 +81,7 @@ class SellerAuctionControllerTest {
     @DisplayName("Act-03: Controller createAuction trả về 201 Created và auction đã tạo")
     void testCreateAuction() {
         CreateAuctionRequest request = new CreateAuctionRequest(
-                "10", "New Auction", null, null, null, 1, null, "TIMED", null,
-                BigDecimal.valueOf(1000000),
+                "10", null, null, null, 1, null, "TIMED", null,
                 OffsetDateTime.now().plusDays(1), OffsetDateTime.now().plusDays(2),
                 null, null, true, null, "SCHEDULED"
         );
@@ -107,7 +106,7 @@ class SellerAuctionControllerTest {
         SellerAuctionResponse detail = SellerAuctionResponse.builder()
                 .auctionId("5")
                 .productId("10")
-                .title("Rolex Daytona")
+                .productName("Rolex Daytona")
                 .status("ACTIVE")
                 .build();
 
@@ -117,15 +116,15 @@ class SellerAuctionControllerTest {
 
         assertNotNull(res);
         assertEquals("5", res.getAuctionId());
-        assertEquals("Rolex Daytona", res.getTitle());
+        assertEquals("Rolex Daytona", res.getProductName());
     }
 
     @Test
     @DisplayName("Controller updateAuction gọi service update với auctionId đã parse")
     void testUpdateAuction() {
         UpdateAuctionRequest req = new UpdateAuctionRequest(
-                null, null, null, null, null, 1, null, null, null,
-                BigDecimal.valueOf(1200000), null, null, null, null, null, null, null
+                null, null, null, null, 1, null, null, null,
+                null, null, null, null, null, null, null
         );
         SellerAuctionResponse updated = SellerAuctionResponse.builder()
                 .auctionId("5")

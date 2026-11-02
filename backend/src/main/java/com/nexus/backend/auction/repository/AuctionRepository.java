@@ -105,7 +105,6 @@ public interface AuctionRepository extends JpaRepository<Auction, Long>, Auction
                    or lower(p.productName) like :pattern escape '!'
                    or lower(coalesce(p.productBranch, '')) like :pattern escape '!'
                    or lower(c.categoryName) like :pattern escape '!'
-                   or lower(coalesce(a.title, '')) like :pattern escape '!'
               ))
             """;
 

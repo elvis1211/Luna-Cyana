@@ -14,9 +14,6 @@ public record UpdateAuctionRequest(
         @JsonAlias({"productId", "product_id"})
         String productId,
 
-        @JsonProperty("title")
-        String title,
-
         @JsonProperty("category")
         String category,
 
@@ -39,10 +36,6 @@ public record UpdateAuctionRequest(
         @JsonProperty("image_url")
         @JsonAlias({"imageUrl", "image_url"})
         String imageUrl,
-
-        @JsonProperty("starting_price")
-        @JsonAlias({"startingPrice", "starting_price", "start_price", "startPrice"})
-        BigDecimal startingPrice,
 
         @JsonProperty("start_time")
         @JsonAlias({"startTime", "start_time"})

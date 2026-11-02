@@ -28,9 +28,6 @@ public class Auction {
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
 
-    @Column(name = "title", length = 255)
-    private String title;
-
     @Column(name = "start_time", nullable = false)
     private OffsetDateTime startTime;
 
