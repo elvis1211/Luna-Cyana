@@ -16,6 +16,21 @@ const usd2 = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND'
 export const formatUsd2 = (n: number) => usd2.format(n)
 
 /** "October 24, 2026 • 14:32 GMT+7" — theo múi giờ của máy người dùng; "—" nếu ngày không hợp lệ */
+/** Giờ gửi duyệt luôn theo giờ Việt Nam (GMT+7), không phụ thuộc múi giờ trình duyệt. */
+const reviewTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+export const formatReviewTime = (iso: string) => {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '—' : `${reviewTime.format(d)} (GMT+7)`
+}
+
 export const formatDateTime = (iso: string) => {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'

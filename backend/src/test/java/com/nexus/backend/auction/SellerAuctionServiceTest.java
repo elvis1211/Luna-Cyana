@@ -25,6 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -317,5 +318,130 @@ class SellerAuctionServiceTest {
         SellerAuctionResponse res = sellerAuctionService.cancelAuction(SELLER_ID, 10L, "Seller requested");
         assertNotNull(res);
         assertEquals("CANCELLED", res.getStatus());
+    }
+
+    // ------------------------------------------------- submitted_at (hàng chờ duyệt)
+
+    private ArgumentCaptor<Auction> stubCreate() {
+        Product product = mockProduct(1L, "Rolex Datejust");
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(auctionRepository.countInventoryByProductAndUser(1L, SELLER_ID)).thenReturn(1L);
+        when(auctionRepository.countActiveOrScheduledByProductId(1L)).thenReturn(0L);
+        ArgumentCaptor<Auction> saved = ArgumentCaptor.forClass(Auction.class);
+        when(auctionRepository.save(saved.capture())).thenAnswer(call -> call.getArgument(0));
+        when(productImageRepository.findByProductIds(anyCollection())).thenReturn(Collections.emptyList());
+        return saved;
+    }
+
+    private void createWithStatus(String status) {
+        OffsetDateTime start = OffsetDateTime.now().plusDays(1);
+        sellerAuctionService.createAuction(SELLER_ID, new CreateAuctionRequest(
+                "1", "Watches", "Rolex", "Geneva", 1, null, "TIMED", null,
+                start, start.plusDays(1),
+                BigDecimal.valueOf(3000000), BigDecimal.valueOf(2000000), true, "Notes", status));
+    }
+
+    @Test
+    @DisplayName("submitted_at: tạo mới kèm gửi duyệt thì ghi thời điểm gửi")
+    void createSubmittedSetsSubmittedAt() {
+        ArgumentCaptor<Auction> saved = stubCreate();
+        OffsetDateTime before = OffsetDateTime.now();
+        createWithStatus("SCHEDULED");
+        Auction a = saved.getValue();
+        assertEquals("PENDING_REVIEW", a.getStatus());
+        assertNotNull(a.getSubmittedAt());
+        assertFalse(a.getSubmittedAt().isBefore(before));
+        assertEquals(a.getCreatedAt(), a.getSubmittedAt());
+    }
+
+    @Test
+    @DisplayName("submitted_at: lưu nháp thì chưa có thời điểm gửi")
+    void createDraftHasNoSubmittedAt() {
+        ArgumentCaptor<Auction> saved = stubCreate();
+        createWithStatus("DRAFT");
+        assertEquals("DRAFT", saved.getValue().getStatus());
+        assertNull(saved.getValue().getSubmittedAt());
+    }
+
+    private Auction stubUpdate(String status, OffsetDateTime submittedAt) {
+        Product product = mockProduct(1L, "Rolex Submariner");
+        Auction auction = mockAuction(10L, product, status);
+        auction.setSubmittedAt(submittedAt);
+        when(auctionRepository.findById(10L)).thenReturn(Optional.of(auction));
+        when(auctionRepository.countInventoryByProductAndUser(1L, SELLER_ID)).thenReturn(1L);
+        when(auctionRepository.save(any(Auction.class))).thenAnswer(call -> call.getArgument(0));
+        when(productImageRepository.findByProductIds(anyCollection())).thenReturn(Collections.emptyList());
+        return auction;
+    }
+
+    private void updateWithStatus(Auction auction, String status) {
+        sellerAuctionService.updateAuction(SELLER_ID, 10L, new UpdateAuctionRequest(
+                null, null, null, null, 1, null, null, null,
+                auction.getStartTime(), auction.getEndTime(),
+                null, null, true, "Updated notes", status));
+    }
+
+    @Test
+    @DisplayName("submitted_at: nháp -> gửi duyệt thì ghi thời điểm gửi")
+    void updateDraftToSubmitSetsSubmittedAt() {
+        Auction auction = stubUpdate("DRAFT", null);
+        updateWithStatus(auction, "SCHEDULED");
+        assertEquals("PENDING_REVIEW", auction.getStatus());
+        assertNotNull(auction.getSubmittedAt());
+    }
+
+    @Test
+    @DisplayName("submitted_at: gửi lại sau khi bị từ chối thì tính lại từ lần gửi mới nhất")
+    void resubmitAfterRejectionRefreshesSubmittedAt() {
+        OffsetDateTime old = OffsetDateTime.now().minusDays(5);
+        Auction auction = stubUpdate("REJECTED", old);
+        updateWithStatus(auction, "SCHEDULED");
+        assertEquals("PENDING_REVIEW", auction.getStatus());
+        assertTrue(auction.getSubmittedAt().isAfter(old));
+    }
+
+    @Test
+    @DisplayName("submitted_at: sửa phiên đã duyệt (SCHEDULED) thì phải duyệt lại và tính lại lần gửi")
+    void editApprovedAuctionRefreshesSubmittedAt() {
+        OffsetDateTime old = OffsetDateTime.now().minusDays(5);
+        Auction auction = stubUpdate("SCHEDULED", old);
+        updateWithStatus(auction, null);
+        assertEquals("PENDING_REVIEW", auction.getStatus());
+        assertTrue(auction.getSubmittedAt().isAfter(old));
+    }
+
+    @Test
+    @DisplayName("submitted_at: sửa phiên đang chờ duyệt (kể cả bấm gửi lại) giữ nguyên vị trí trong hàng chờ")
+    void editingPendingAuctionKeepsSubmittedAt() {
+        OffsetDateTime old = OffsetDateTime.now().minusDays(5);
+        Auction auction = stubUpdate("PENDING_REVIEW", old);
+        updateWithStatus(auction, null);
+        assertEquals(old, auction.getSubmittedAt());
+        updateWithStatus(auction, "SCHEDULED");
+        assertEquals("PENDING_REVIEW", auction.getStatus());
+        assertEquals(old, auction.getSubmittedAt());
+    }
+
+    @Test
+    @DisplayName("submitted_at: lưu nháp không ghi; đưa phiên chờ duyệt về nháp thì rời hàng chờ")
+    void draftSaveNeverSetsSubmittedAt() {
+        Auction draft = stubUpdate("DRAFT", null);
+        updateWithStatus(draft, "DRAFT");
+        assertNull(draft.getSubmittedAt());
+
+        Auction pending = stubUpdate("PENDING_REVIEW", OffsetDateTime.now().minusDays(1));
+        updateWithStatus(pending, "DRAFT");
+        assertEquals("DRAFT", pending.getStatus());
+        assertNull(pending.getSubmittedAt());
+    }
+
+    @Test
+    @DisplayName("submitted_at: sửa phiên bị từ chối mà chưa gửi lại thì không đổi")
+    void editingRejectedWithoutResubmitKeepsSubmittedAt() {
+        OffsetDateTime old = OffsetDateTime.now().minusDays(5);
+        Auction auction = stubUpdate("REJECTED", old);
+        updateWithStatus(auction, null);
+        assertEquals("REJECTED", auction.getStatus());
+        assertEquals(old, auction.getSubmittedAt());
     }
 }

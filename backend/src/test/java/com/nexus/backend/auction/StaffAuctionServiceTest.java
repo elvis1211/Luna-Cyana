@@ -6,8 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -29,9 +31,12 @@ import com.nexus.backend.user.entity.UserRating;
 import com.nexus.backend.product.entity.Product;
 import com.nexus.backend.product.repository.ProductImageRepository;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.TimeZone;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,6 +50,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 
 @ExtendWith(MockitoExtension.class)
@@ -235,7 +244,7 @@ class StaffAuctionServiceTest {
     @Test
     @DisplayName("Lọc sai trạng thái: 400")
     void invalidListStatus() {
-        ApiException ex = assertThrows(ApiException.class, () -> service.list("ACTIVE", 1, 10));
+        ApiException ex = assertThrows(ApiException.class, () -> service.list("ACTIVE", null, null, null, null, null, 1, 10));
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
     }
 
@@ -345,5 +354,203 @@ class StaffAuctionServiceTest {
                         .getAnnotation(org.springframework.transaction.annotation.Transactional.class);
         assertNotNull(tx);
         assertTrue(tx.readOnly());
+    }
+
+    // ------------------------------------------------- Hàng chờ duyệt: tìm kiếm, lọc, sắp xếp
+
+    private static final String NONE = null;
+
+    /** Các tham số service đã chuyển cho repository khi gọi list(). */
+    private record Query(String status, String pattern, long exactId, long categoryId, String sellerPattern,
+                         boolean useFrom, OffsetDateTime from, boolean useTo, OffsetDateTime toExclusive, Pageable pageable) {
+    }
+
+    private Query listQuery(String status, String keyword, String categoryId, String seller, String from, String to) {
+        clearInvocations(auctionRepository); // một test gọi nhiều lần
+        when(auctionRepository.findForReview(any(), any(), anyLong(), anyLong(), any(), anyBoolean(), any(), anyBoolean(), any(), any()))
+                .thenReturn(new PageImpl<>(List.of(auction)));
+        service.list(status, keyword, categoryId, seller, from, to, 1, 10);
+        ArgumentCaptor<String> st = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> pattern = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Long> exact = ArgumentCaptor.forClass(Long.class);
+        ArgumentCaptor<Long> cat = ArgumentCaptor.forClass(Long.class);
+        ArgumentCaptor<String> sellerPattern = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Boolean> useFrom = ArgumentCaptor.forClass(Boolean.class);
+        ArgumentCaptor<OffsetDateTime> fromTime = ArgumentCaptor.forClass(OffsetDateTime.class);
+        ArgumentCaptor<Boolean> useTo = ArgumentCaptor.forClass(Boolean.class);
+        ArgumentCaptor<OffsetDateTime> toTime = ArgumentCaptor.forClass(OffsetDateTime.class);
+        ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
+        verify(auctionRepository).findForReview(st.capture(), pattern.capture(), exact.capture(), cat.capture(), sellerPattern.capture(),
+                useFrom.capture(), fromTime.capture(), useTo.capture(), toTime.capture(), page.capture());
+        return new Query(st.getValue(), pattern.getValue(), exact.getValue(), cat.getValue(), sellerPattern.getValue(),
+                useFrom.getValue(), fromTime.getValue(), useTo.getValue(), toTime.getValue(), page.getValue());
+    }
+
+    private ApiException listError(String keyword, String categoryId, String seller, String from, String to) {
+        clearInvocations(auctionRepository);
+        ApiException ex = assertThrows(ApiException.class, () -> service.list(null, keyword, categoryId, seller, from, to, 1, 10));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+        verify(auctionRepository, never()).findForReview(any(), any(), anyLong(), anyLong(), any(), anyBoolean(), any(), anyBoolean(), any(), any());
+        return ex;
+    }
+
+    @Test
+    @DisplayName("Không truyền bộ lọc (hoặc toàn khoảng trắng): giá trị 'không lọc'")
+    void noFiltersUsesNeutralValues() {
+        Query q = listQuery(null, "  ", "", " ", "", "  ");
+        assertEquals("PENDING_REVIEW", q.status());
+        assertEquals("%", q.pattern());
+        assertEquals(0L, q.exactId());
+        assertEquals(-1L, q.categoryId());
+        assertEquals("%", q.sellerPattern());
+        assertEquals(false, q.useFrom());
+        assertEquals(false, q.useTo());
+    }
+
+    @Test
+    @DisplayName("Từ khoá: ID chính xác 123 / AUC-123 / auc-007 hoặc một phần tên; chữ thì không phải ID")
+    void keywordMatchesIdOrName() {
+        assertEquals(123L, listQuery(null, "123", NONE, NONE, NONE, NONE).exactId());
+        assertEquals(123L, listQuery(null, "AUC-123", NONE, NONE, NONE, NONE).exactId());
+        assertEquals(7L, listQuery(null, " auc-007 ", NONE, NONE, NONE, NONE).exactId());
+        Query name = listQuery(null, "RoLex", NONE, NONE, NONE, NONE);
+        assertEquals(0L, name.exactId());
+        assertEquals("%rolex%", name.pattern());
+        // "AUC-123" vừa là ID vừa là một phần tên: repository dùng OR nên sản phẩm tên chứa "auc-123" vẫn khớp
+        assertEquals("%auc-123%", listQuery(null, "AUC-123", NONE, NONE, NONE, NONE).pattern());
+    }
+
+    @Test
+    @DisplayName("Từ khoá: escape ký tự đại diện LIKE (% _ !) như SellerAuctionServiceImpl.likePattern")
+    void keywordEscapesLikeWildcards() {
+        assertEquals("%50!%!_off!!%", listQuery(null, "50%_off!", NONE, NONE, NONE, NONE).pattern());
+        assertEquals("%!%%", listQuery(null, "%", NONE, NONE, NONE, NONE).pattern());
+    }
+
+    @Test
+    @DisplayName("Danh mục: nhận CAT-002 / cat-2 / 2, sai định dạng: 400")
+    void categoryParsing() {
+        assertEquals(2L, listQuery(null, NONE, "CAT-002", NONE, NONE, NONE).categoryId());
+        assertEquals(2L, listQuery(null, NONE, " cat-2 ", NONE, NONE, NONE).categoryId());
+        assertEquals(2L, listQuery(null, NONE, "2", NONE, NONE, NONE).categoryId());
+        for (String bad : new String[] {"abc", "CAT-", "CAT-1x", "-1", "PRD-001"}) {
+            assertEquals("Invalid categoryId format", listError(NONE, bad, NONE, NONE, NONE).getMessage());
+        }
+    }
+
+    @Test
+    @DisplayName("Seller: khớp một phần tên, không phân biệt hoa thường, escape LIKE")
+    void sellerPattern() {
+        assertEquals("%nguyen a%", listQuery(null, NONE, NONE, " Nguyen A ", NONE, NONE).sellerPattern());
+        assertEquals("%a!_b%", listQuery(null, NONE, NONE, "a_b", NONE, NONE).sellerPattern());
+    }
+
+    @Test
+    @DisplayName("Ngày gửi duyệt theo giờ Việt Nam, gồm cả hai đầu: [00:00 ngày từ, 00:00 ngày sau ngày đến)")
+    void submittedRangeUsesVietnamDays() {
+        Query q = listQuery(null, NONE, NONE, NONE, "2026-03-10", "2026-03-12");
+        assertTrue(q.useFrom());
+        assertTrue(q.useTo());
+        assertEquals(OffsetDateTime.parse("2026-03-09T17:00:00Z").toInstant(), q.from().toInstant());
+        assertEquals(OffsetDateTime.parse("2026-03-12T17:00:00Z").toInstant(), q.toExclusive().toInstant());
+        assertEquals("+07:00", q.from().getOffset().getId());
+    }
+
+    @Test
+    @DisplayName("Chỉ có một đầu ngày: chỉ bật đầu đó; cùng một ngày hợp lệ")
+    void submittedRangeOpenEndedAndSameDay() {
+        Query fromOnly = listQuery(null, NONE, NONE, NONE, "2026-03-10", NONE);
+        assertTrue(fromOnly.useFrom());
+        assertEquals(false, fromOnly.useTo());
+        Query toOnly = listQuery(null, NONE, NONE, NONE, NONE, "2026-03-10");
+        assertEquals(false, toOnly.useFrom());
+        assertTrue(toOnly.useTo());
+        Query same = listQuery(null, NONE, NONE, NONE, "2026-03-10", "2026-03-10");
+        assertEquals(OffsetDateTime.parse("2026-03-09T17:00:00Z").toInstant(), same.from().toInstant());
+        assertEquals(OffsetDateTime.parse("2026-03-10T17:00:00Z").toInstant(), same.toExclusive().toInstant());
+    }
+
+    @Test
+    @DisplayName("Ngày sai định dạng / không tồn tại / khoảng ngược: 400 với thông báo rõ")
+    void invalidDatesAreRejected() {
+        for (String bad : new String[] {"10/03/2026", "2026-3-1", "2026-02-30", "2026-13-01", "abc", "2026-03-10T00:00:00Z"}) {
+            assertEquals("Invalid submittedFrom (expected yyyy-MM-dd)", listError(NONE, NONE, NONE, bad, NONE).getMessage());
+            assertEquals("Invalid submittedTo (expected yyyy-MM-dd)", listError(NONE, NONE, NONE, NONE, bad).getMessage());
+        }
+        assertEquals("submittedFrom must not be after submittedTo", listError(NONE, NONE, NONE, "2026-03-11", "2026-03-10").getMessage());
+    }
+
+    @Test
+    @DisplayName("Từ khoá/seller quá 100 ký tự: 400")
+    void tooLongKeywordIsRejected() {
+        String longText = "a".repeat(101);
+        listError(longText, NONE, NONE, NONE, NONE);
+        listError(NONE, NONE, longText, NONE, NONE);
+        assertEquals("%" + "a".repeat(100) + "%", listQuery(null, "a".repeat(100), NONE, NONE, NONE, NONE).pattern());
+    }
+
+    @Test
+    @DisplayName("Sắp xếp: chờ duyệt = submittedAt tăng dần rồi auctionId; đã từ chối = reviewedAt giảm dần rồi auctionId")
+    void sortOrderPerStatus() {
+        Pageable pending = listQuery("PENDING_REVIEW", NONE, NONE, NONE, NONE, NONE).pageable();
+        assertEquals(Sort.by(Sort.Direction.ASC, "submittedAt", "auctionId"), pending.getSort());
+        Pageable rejected = listQuery("rejected", NONE, NONE, NONE, NONE, NONE).pageable();
+        assertEquals(Sort.by(Sort.Direction.DESC, "reviewedAt", "auctionId"), rejected.getSort());
+    }
+
+    @Test
+    @DisplayName("Bộ lọc áp dụng cho cả REJECTED và kết hợp với nhau")
+    void filtersApplyToRejectedAndCombine() {
+        Query q = listQuery("REJECTED", "rolex", "CAT-003", "an", "2026-03-01", "2026-03-31");
+        assertEquals("REJECTED", q.status());
+        assertEquals("%rolex%", q.pattern());
+        assertEquals(3L, q.categoryId());
+        assertEquals("%an%", q.sellerPattern());
+        assertTrue(q.useFrom() && q.useTo());
+    }
+
+    @Test
+    @DisplayName("Danh sách và chi tiết có submitted_at; phân trang lấy từ trang kết quả")
+    void responsesIncludeSubmittedAt() {
+        OffsetDateTime submitted = OffsetDateTime.parse("2026-03-09T17:00:00Z");
+        auction.setSubmittedAt(submitted);
+        when(auctionRepository.findForReview(any(), any(), anyLong(), anyLong(), any(), anyBoolean(), any(), anyBoolean(), any(), any()))
+                .thenReturn(new PageImpl<>(List.of(auction), PageRequest.of(0, 10), 25));
+        var res = service.list(null, null, null, null, null, null, 1, 10);
+        assertEquals(submitted, res.data().get(0).submittedAt());
+        assertEquals(25L, res.pagination().totalItems());
+        assertEquals(3, res.pagination().totalPages());
+
+        when(auctionRepository.findById(AUCTION_ID)).thenReturn(Optional.of(auction));
+        assertEquals(submitted, service.get(AUCTION_ID).submittedAt());
+    }
+
+    @Test
+    @DisplayName("Danh sách rỗng: data rỗng, total_items 0, total_pages 1")
+    void emptyResult() {
+        when(auctionRepository.findForReview(any(), any(), anyLong(), anyLong(), any(), anyBoolean(), any(), anyBoolean(), any(), any()))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
+        var res = service.list(null, "khongco", null, null, null, null, 1, 10);
+        assertTrue(res.data().isEmpty());
+        assertEquals(0L, res.pagination().totalItems());
+        assertEquals(1, res.pagination().totalPages());
+    }
+
+    @Test
+    @DisplayName("Số liệu 'hôm nay' tính từ 00:00 giờ Việt Nam, không phụ thuộc múi giờ máy chủ")
+    void summaryUsesVietnamMidnight() {
+        TimeZone original = TimeZone.getDefault();
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"));
+            service.summary();
+        } finally {
+            TimeZone.setDefault(original);
+        }
+        ArgumentCaptor<OffsetDateTime> since = ArgumentCaptor.forClass(OffsetDateTime.class);
+        verify(auctionRepository).countApprovedSince(since.capture());
+        verify(auctionRepository).countRejectedSince(since.getValue());
+        ZoneId vn = ZoneId.of("Asia/Ho_Chi_Minh");
+        assertEquals(LocalDate.now(vn).atStartOfDay(vn).toInstant(), since.getValue().toInstant());
+        assertEquals("+07:00", since.getValue().getOffset().getId());
     }
 }

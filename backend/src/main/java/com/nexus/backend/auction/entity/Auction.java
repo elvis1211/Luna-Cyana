@@ -58,6 +58,10 @@ public class Auction {
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 
+    /** Lần gần nhất seller gửi phiên cho Staff duyệt (tạo mới hoặc gửi lại); null khi chưa từng gửi. Hàng chờ duyệt xếp theo cột này. */
+    @Column(name = "submitted_at")
+    private OffsetDateTime submittedAt;
+
     /** Người thắng (user_id) — chỉ có sau khi phiên được chốt và có ít nhất 1 bid hợp lệ. */
     @Column(name = "winner_id")
     private Long winnerId;

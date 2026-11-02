@@ -15,7 +15,6 @@ export interface SellerAuctionBidRecord {
 export interface SellerAuctionUpsertPayload {
   items: { product_id: string; quantity: number }[]
   product_id: string
-  title: string
   category: string
   brand?: string | null
   location: string
@@ -23,7 +22,6 @@ export interface SellerAuctionUpsertPayload {
   format: SellerAuctionFormat
   image_url?: string | null
   image_urls?: string[]
-  starting_price: number
   start_time: string
   end_time: string
   buy_now_price?: number | null
@@ -45,7 +43,7 @@ export type SellerAuctionSort = 'UPCOMING_TIME' | 'ADDED_TIME'
 export interface SellerAuction {
   auction_id: string
   product_id: string
-  title: string
+  product_name: string
   category: string
   brand?: string | null
   location: string

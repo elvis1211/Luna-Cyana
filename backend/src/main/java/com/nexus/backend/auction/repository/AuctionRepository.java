@@ -228,10 +228,42 @@ public interface AuctionRepository extends JpaRepository<Auction, Long>, Auction
 
     // ----------------------------------------------------------------- Staff kiểm duyệt
 
-    /** Danh sách phiên theo trạng thái kiểm duyệt (kèm product + category). */
-    @Query(value = "select a from Auction a join fetch a.product p join fetch p.category where a.status = :status",
-            countQuery = "select count(a) from Auction a where a.status = :status")
-    Page<Auction> findForReview(@Param("status") String status, Pageable pageable);
+    /**
+     * Điều kiện lọc danh sách kiểm duyệt; mọi tham số đều có giá trị "không lọc" để tránh tham số null (Postgres không suy ra được kiểu):
+     * - :pattern đã lower-case và escape bằng '!' (xem StaffAuctionService.likePattern); "%" = không lọc từ khoá.
+     * - :exactId = 0L nghĩa là từ khoá không phải ID; :categoryId = -1L nghĩa là không lọc danh mục; :sellerPattern = '%' là không lọc seller.
+     * - :useFrom / :useTo bật khoảng ngày gửi duyệt [:from, :toExclusive).
+     * Seller = chủ kho có user id thấp nhất của sản phẩm (đúng người hiển thị ở danh sách); dùng exists nên không nhân dòng khi sản phẩm có nhiều chủ kho.
+     */
+    String REVIEW_FILTER = """
+            where a.status = :status
+              and (:pattern = '%' or (
+                   (:exactId > 0L and a.auctionId = :exactId)
+                   or lower(p.productName) like :pattern escape '!'
+              ))
+              and (:categoryId = -1L or c.categoryId = :categoryId)
+              and (:sellerPattern = '%' or exists (
+                   select 1 from Inventory i
+                   where i.product = a.product
+                     and lower(i.user.userName) like :sellerPattern escape '!'
+                     and i.user.userId = (select min(i2.user.userId) from Inventory i2 where i2.product = a.product)))
+              and (:useFrom = false or a.submittedAt >= :from)
+              and (:useTo = false or a.submittedAt < :toExclusive)
+            """;
+
+    /** Danh sách phiên theo trạng thái kiểm duyệt cùng bộ lọc (kèm product + category). */
+    @Query(value = "select a from Auction a join fetch a.product p join fetch p.category c " + REVIEW_FILTER,
+            countQuery = "select count(a) from Auction a join a.product p join p.category c " + REVIEW_FILTER)
+    Page<Auction> findForReview(@Param("status") String status,
+                                @Param("pattern") String pattern,
+                                @Param("exactId") long exactId,
+                                @Param("categoryId") long categoryId,
+                                @Param("sellerPattern") String sellerPattern,
+                                @Param("useFrom") boolean useFrom,
+                                @Param("from") OffsetDateTime from,
+                                @Param("useTo") boolean useTo,
+                                @Param("toExclusive") OffsetDateTime toExclusive,
+                                Pageable pageable);
 
     long countByStatus(String status);
 
@@ -247,8 +279,8 @@ public interface AuctionRepository extends JpaRepository<Auction, Long>, Auction
         String getSellerName();
     }
 
-    /** Tên seller của từng sản phẩm (qua catalog.inventory). */
-    @Query("select i.product.productId as productId, i.user.userName as sellerName from Inventory i where i.product.productId in :productIds")
+    /** Tên seller của từng sản phẩm (qua catalog.inventory), chủ kho có user id thấp nhất đứng trước. */
+    @Query("select i.product.productId as productId, i.user.userName as sellerName from Inventory i where i.product.productId in :productIds order by i.user.userId")
     List<ProductSellerView> findSellerNames(@Param("productIds") Collection<Long> productIds);
 
     interface ProductSellerContactView {

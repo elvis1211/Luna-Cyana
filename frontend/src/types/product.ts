@@ -46,6 +46,7 @@ export interface MyProduct {
   product_id: string
   product_name: string
   category_name: string
+  price: number
   primary_image_url: string | null
   status: ProductStatus
   has_active_auction: boolean
@@ -91,6 +92,17 @@ export interface CreateProductRequest {
   sku?: string
   /** Chỉ nhận URL http(s) hoặc đường dẫn bắt đầu bằng "/" — ảnh upload đi qua uploadProductImages */
   imageUrl?: string
+}
+
+/** Body của PUT /product/{productId} (khớp UpdateProductRequest.java của backend) */
+export interface UpdateProductRequest {
+  categoryId: string
+  productName: string
+  productCondition?: string
+  productBranch?: string
+  description: string
+  price: number
+  totalQuantity: number
 }
 
 /** Body 201 của POST /product/create_product */

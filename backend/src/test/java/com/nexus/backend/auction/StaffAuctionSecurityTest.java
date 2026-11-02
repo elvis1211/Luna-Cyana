@@ -1,12 +1,19 @@
 package com.nexus.backend.auction;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.nexus.backend.auction.controller.StaffAuctionController;
 import com.nexus.backend.auction.service.StaffAuctionService;
 import com.nexus.backend.common.config.SecurityConfig;
+import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.security.AuthCookieFactory;
 import com.nexus.backend.common.security.JwtService;
 import jakarta.servlet.http.Cookie;
@@ -18,6 +25,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -100,5 +108,23 @@ class StaffAuctionSecurityTest {
     void rejectNeedsReason() throws Exception {
         mockMvc.perform(post(BASE + "/10/reject").cookie(tokenOf("STAFF", REVIEW_PERMISSIONS))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\" \"}")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Danh sách chuyển nguyên các tham số lọc cho service; lỗi 400 trả {message}")
+    void listForwardsFiltersAndReturnsBadRequestMessage() throws Exception {
+        Cookie token = tokenOf("STAFF", REVIEW_PERMISSIONS);
+        mockMvc.perform(get(BASE).cookie(token)
+                        .param("status", "REJECTED").param("keyword", "rolex").param("categoryId", "CAT-002")
+                        .param("seller", "an").param("submittedFrom", "2026-03-01").param("submittedTo", "2026-03-31")
+                        .param("page", "2").param("size", "5"))
+                .andExpect(status().isOk());
+        verify(staffAuctionService).list("REJECTED", "rolex", "CAT-002", "an", "2026-03-01", "2026-03-31", 2, 5);
+
+        when(staffAuctionService.list(any(), any(), any(), any(), eq("bad"), any(), anyInt(), anyInt()))
+                .thenThrow(new ApiException(HttpStatus.BAD_REQUEST, "Invalid submittedFrom (expected yyyy-MM-dd)"));
+        mockMvc.perform(get(BASE).cookie(token).param("submittedFrom", "bad"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Invalid submittedFrom (expected yyyy-MM-dd)"));
     }
 }

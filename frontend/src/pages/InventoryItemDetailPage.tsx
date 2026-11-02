@@ -136,16 +136,25 @@ export function InventoryItemDetailPage() {
                 <Icon name="delete" className="text-[18px]" />
                 Delete Item
               </button>
-              {/* TODO: bật lại khi có trang sửa (PUT /product/{productId} đã có trong API_LIST_FULL) */}
-              <button
-                type="button"
-                disabled
-                title="Editing items is coming soon"
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-amber-300 px-4 text-sm font-semibold text-yellow-950 transition disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Icon name="edit" className="text-[18px]" />
-                Edit Item
-              </button>
+              {detail.hasActiveAuction ? (
+                <button
+                  type="button"
+                  disabled
+                  title="This item is in an active auction and cannot be edited"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-amber-300 px-4 text-sm font-semibold text-yellow-950 transition disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Icon name="edit" className="text-[18px]" />
+                  Edit Item
+                </button>
+              ) : (
+                <Link
+                  to={`/seller/inventory/${encodeURIComponent(productId)}/edit`}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-amber-300 px-4 text-sm font-semibold text-yellow-950 transition hover:bg-amber-200"
+                >
+                  <Icon name="edit" className="text-[18px]" />
+                  Edit Item
+                </Link>
+              )}
             </div>
           )}
         </header>

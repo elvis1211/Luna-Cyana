@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert } from '../components/common/Alert'
 import { Icon } from '../components/common/Icon'
 import { Footer } from '../components/layout/Footer'
@@ -21,8 +21,9 @@ const NAME_MAX = 255
 const BRAND_MAX = 100
 const CONDITION_MAX = 50 // cột product_condition VARCHAR(50) — nới ở BE/DB thì sửa số này
 const QTY_MAX = 1_000_000
-// Giới hạn mô tả theo thiết kế (backend cho phép tới 10.000)
-const DESCRIPTION_MAX = 2000
+// Khớp validDescription trong SellerInventoryServiceImpl.java
+const DESCRIPTION_MIN = 25
+const DESCRIPTION_MAX = 250
 
 interface FormState {
   name: string
@@ -89,11 +90,14 @@ function savedAgo(savedAt: number, now: number): string {
 }
 
 export function AddInventoryItemPage() {
+  const { productId: editingId } = useParams()
+  const editing = Boolean(editingId)
   const navigate = useNavigate()
   const { user } = useAuth()
   const storageKey = draftKey(user?.user_id)
 
-  const [initialDraft] = useState(() => loadDraft(storageKey))
+  // Bản nháp chỉ dành cho sản phẩm mới, không áp vào form sửa
+  const [initialDraft] = useState(() => (editing ? null : loadDraft(storageKey)))
   const [form, setForm] = useState<FormState>(() => initialDraft?.form ?? EMPTY_FORM)
   const [savedAt, setSavedAt] = useState<number | null>(() => initialDraft?.savedAt ?? null)
   const [photos, setPhotos] = useState<Photo[]>([])
@@ -105,6 +109,12 @@ export function AddInventoryItemPage() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   // Sản phẩm đã tạo nhưng upload ảnh lỗi: bấm Save lần nữa chỉ upload lại ảnh, không tạo trùng.
   const [createdProductId, setCreatedProductId] = useState<string | null>(null)
+  // Chỉ dùng khi sửa: số ảnh đã có, danh mục hiện tại và trạng thái nạp dữ liệu
+  const [existingPhotoCount, setExistingPhotoCount] = useState(0)
+  const [currentCategory, setCurrentCategory] = useState<Category | null>(null)
+  const [loadingItem, setLoadingItem] = useState(editing)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [locked, setLocked] = useState(false)
 
   const now = useNow(30_000)
   const photosRef = useRef<Photo[]>([])
@@ -129,8 +139,41 @@ export function AddInventoryItemPage() {
     }
   }, [categoryReload])
 
+  // Sửa sản phẩm: nạp dữ liệu hiện tại vào form
+  useEffect(() => {
+    if (!editingId) return
+    let alive = true
+    Promise.all([
+      productService.getProduct(editingId),
+      productService.getProductImages(editingId).then((r) => r.data.length).catch(() => 0),
+    ])
+      .then(([detail, photoCount]) => {
+        if (!alive) return
+        const loaded: FormState = {
+          name: detail.productName,
+          categoryId: detail.categoryId,
+          brand: detail.brand ?? '',
+          quantity: String(detail.totalQuantity ?? 1),
+          price: String(detail.price),
+          description: detail.description ?? '',
+          condition: detail.conditionNote ?? '',
+        }
+        lastSnapshot.current = JSON.stringify(loaded)
+        setForm(loaded)
+        setExistingPhotoCount(photoCount)
+        setCurrentCategory({ categoryId: detail.categoryId, categoryName: detail.categoryName } as Category)
+        setLocked(Boolean(detail.hasActiveAuction))
+      })
+      .catch((err) => alive && setLoadError(getErrorMessage(err)))
+      .finally(() => alive && setLoadingItem(false))
+    return () => {
+      alive = false
+    }
+  }, [editingId])
+
   // Tự lưu nháp sau khi ngừng gõ ~0,8 giây
   useEffect(() => {
+    if (editing) return
     const snapshot = JSON.stringify(form)
     if (snapshot === lastSnapshot.current) return
     const id = setTimeout(() => {
@@ -150,7 +193,7 @@ export function AddInventoryItemPage() {
       }
     }, 800)
     return () => clearTimeout(id)
-  }, [form, storageKey])
+  }, [editing, form, storageKey])
 
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((current) => ({ ...current, [key]: value }))
@@ -162,7 +205,7 @@ export function AddInventoryItemPage() {
   const addFiles = (files: File[]) => {
     const notes: string[] = []
     const accepted: Photo[] = []
-    const room = MAX_PHOTOS - photos.length
+    const room = MAX_PHOTOS - existingPhotoCount - photos.length
     for (const file of files) {
       const problem = photoProblem(file)
       if (problem) notes.push(problem)
@@ -198,7 +241,7 @@ export function AddInventoryItemPage() {
     const quantity = Number(form.quantity)
     const price = parsePrice(form.price)
 
-    if (photos.length === 0) found.photos = 'Add at least one photo of the item.'
+    if (photos.length + existingPhotoCount === 0) found.photos = 'Add at least one photo of the item.'
     if (!name) found.name = 'Enter the item name.'
     else if (name.length > NAME_MAX) found.name = `Item name must be at most ${NAME_MAX} characters.`
     if (!form.categoryId) found.categoryId = 'Select a category.'
@@ -207,7 +250,10 @@ export function AddInventoryItemPage() {
       found.quantity = `Enter a whole number from 1 to ${QTY_MAX.toLocaleString('en-US')}.`
     }
     if (!Number.isFinite(price) || price <= 0 || price >= 1e16) found.price = 'Enter a value greater than 0.'
-    if (!form.description.trim()) found.description = 'Describe the item.'
+    const descriptionLength = form.description.trim().length
+    if (descriptionLength < DESCRIPTION_MIN || descriptionLength > DESCRIPTION_MAX) {
+      found.description = `Description must be ${DESCRIPTION_MIN} to ${DESCRIPTION_MAX} characters.`
+    }
     if (!form.condition.trim()) found.condition = 'Describe the item’s condition.'
     else if (form.condition.trim().length > CONDITION_MAX) {
       found.condition = `Must be at most ${CONDITION_MAX} characters.`
@@ -217,7 +263,7 @@ export function AddInventoryItemPage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (saving) return
+    if (saving || locked) return
 
     const found = validate()
     setErrors(found)
@@ -233,9 +279,19 @@ export function AddInventoryItemPage() {
 
     setSaving(true)
     setSubmitError(null)
-    let productId = createdProductId
+    let productId = editingId ?? createdProductId
     try {
-      if (!productId) {
+      if (editingId) {
+        await productService.updateProduct(editingId, {
+          categoryId: form.categoryId,
+          productName: form.name.trim(),
+          productBranch: form.brand.trim() || undefined,
+          productCondition: form.condition.trim(),
+          description: form.description.trim(),
+          price: parsePrice(form.price),
+          totalQuantity: Number(form.quantity),
+        })
+      } else if (!productId) {
         const created = await productService.createProduct({
           categoryId: form.categoryId, // chuỗi như API category_list trả về (vd "CAT-002") — không ép số
           productName: form.name.trim(),
@@ -255,16 +311,20 @@ export function AddInventoryItemPage() {
           /* bỏ qua */
         }
       }
-      await productService.uploadProductImages(
-        productId,
-        photos.map((p) => p.file),
-      )
-      navigate('/seller/inventory')
+      if (photos.length > 0) {
+        await productService.uploadProductImages(
+          productId!,
+          photos.map((p) => p.file),
+        )
+      }
+      navigate(editingId ? `/seller/inventory/${encodeURIComponent(editingId)}` : '/seller/inventory')
     } catch (err) {
       const message = getErrorMessage(err)
       setSubmitError(
         productId
-          ? `The item was created, but its photos could not be uploaded. ${message} Press Save item to retry the upload.`
+          ? editing
+            ? message
+            : `The item was created, but its photos could not be uploaded. ${message} Press Save item to retry the upload.`
           : message,
       )
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -274,7 +334,34 @@ export function AddInventoryItemPage() {
   }
 
   const price = parsePrice(form.price)
-  const categoryItems = categories.status === 'ready' ? categories.items : []
+  const activeCategories = categories.status === 'ready' ? categories.items : []
+  // Danh mục hiện tại có thể đã ngừng hoạt động nên không nằm trong danh sách ACTIVE
+  const categoryItems =
+    currentCategory && !activeCategories.some((c) => c.categoryId === currentCategory.categoryId)
+      ? [currentCategory, ...activeCategories]
+      : activeCategories
+  const backTo = editingId ? `/seller/inventory/${encodeURIComponent(editingId)}` : '/seller/inventory'
+
+  if (loadingItem || loadError) {
+    return (
+      <div className="min-h-screen">
+        <Navbar />
+        <main className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8 lg:px-12">
+          {loadError ? (
+            <>
+              <Alert>Could not load this item. {loadError}</Alert>
+              <Link to="/seller/inventory" className="mt-4 inline-block text-sm font-semibold text-amber-300 underline">
+                Back to inventory
+              </Link>
+            </>
+          ) : (
+            <p className="text-sm text-stone-400">Loading item…</p>
+          )}
+        </main>
+        <Footer />
+      </div>
+    )
+  }
 
   return (
  <div className="min-h-screen">
@@ -296,22 +383,30 @@ export function AddInventoryItemPage() {
                 Inventory
               </Link>
               <span aria-hidden className="text-neutral-600">/</span>
-              <span aria-current="page" className="text-stone-200">Add new item</span>
+              <span aria-current="page" className="text-stone-200">{editing ? 'Edit item' : 'Add new item'}</span>
             </nav>
 
             <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <h1 className="mb-4 font-display text-5xl leading-tight text-stone-100 lg:text-6xl">Add New Item</h1>
-                <p className="text-lg font-light text-stone-400">Add a new item to your custodial inventory catalogue.</p>
+                <h1 className="mb-4 font-display text-5xl leading-tight text-stone-100 lg:text-6xl">{editing ? 'Edit Item' : 'Add New Item'}</h1>
+                <p className="text-lg font-light text-stone-400">
+                  {editing ? 'Update this item in your custodial inventory catalogue.' : 'Add a new item to your custodial inventory catalogue.'}
+                </p>
               </div>
               <div className="flex w-fit items-center gap-3 rounded-lg border border-zinc-800/60 bg-stone-900 px-5 py-3.5">
                 <Icon name="folder_open" className="text-xl text-amber-300" />
                 <span className="text-sm uppercase tracking-widest text-stone-200">
-                  Catalogue ID: <span className="font-medium text-amber-300">Assigned on save</span>
+                  Catalogue ID: <span className="font-medium text-amber-300">{editingId ?? 'Assigned on save'}</span>
                 </span>
               </div>
             </div>
           </header>
+
+          {locked && (
+            <div className="mb-6">
+              <Alert>This item is in an active auction and cannot be edited.</Alert>
+            </div>
+          )}
 
           {submitError && (
             <div className="mb-6">
@@ -321,14 +416,21 @@ export function AddInventoryItemPage() {
 
           {/* ===== Lưới chính ===== */}
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-[45fr_55fr]">
-            <PhotoUploader
-              photos={photos}
-              error={errors.photos ?? photoNote}
-              disabled={saving}
-              onAdd={addFiles}
-              onRemove={removePhoto}
-              onSetPrimary={setPrimaryPhoto}
-            />
+            <div className="flex flex-col gap-3">
+              {editing && (
+                <p className="text-sm text-stone-400">
+                  This item already has {existingPhotoCount} of {MAX_PHOTOS} photos. Photos you add here are added to them; existing photos cannot be removed yet.
+                </p>
+              )}
+              <PhotoUploader
+                photos={photos}
+                error={errors.photos ?? photoNote}
+                disabled={saving || locked || existingPhotoCount >= MAX_PHOTOS}
+                onAdd={addFiles}
+                onRemove={removePhoto}
+                onSetPrimary={setPrimaryPhoto}
+              />
+            </div>
 
             <section className="rounded-xl border border-zinc-800/60 bg-stone-900 p-6 sm:p-8">
               <div className="mb-8 flex items-center justify-between gap-4">
@@ -459,7 +561,7 @@ export function AddInventoryItemPage() {
                   label="Description"
                   required
                   error={errors.description}
-                  aside={`${form.description.length.toLocaleString('en-US')} / ${DESCRIPTION_MAX.toLocaleString('en-US')}`}
+                  aside={`${form.description.length} / ${DESCRIPTION_MAX}`}
                   asideTone="count"
                 >
                   <textarea
@@ -472,7 +574,7 @@ export function AddInventoryItemPage() {
                     aria-invalid={!!errors.description}
                     className={`${fieldCls(!!errors.description)} resize-none py-4 leading-relaxed`}
                   />
-                  <Hint>Historical background, academic literature citations, and provenance chain.</Hint>
+                  <Hint>{DESCRIPTION_MIN} to {DESCRIPTION_MAX} characters. Historical background and provenance chain.</Hint>
                 </FieldShell>
               </div>
 
@@ -523,28 +625,32 @@ export function AddInventoryItemPage() {
 
           {/* ===== Thanh hành động ===== */}
           <div className="mt-12 flex flex-col items-center justify-between gap-6 border-t border-zinc-800/60 pt-8 md:flex-row">
-            <div className="flex flex-wrap items-center gap-3" role="status" aria-live="polite">
-              <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-amber-300" />
-              <span className="font-medium text-stone-100">Vault Autosave Active</span>
-              <span aria-hidden className="mx-1 size-1 rounded-full bg-neutral-600" />
-              <span className="font-light text-stone-400">
-                {savedAt ? `Draft saved ${savedAgo(savedAt, now)}` : 'Your text is saved as you type'}
-              </span>
-            </div>
+            {editing ? (
+              <span />
+            ) : (
+              <div className="flex flex-wrap items-center gap-3" role="status" aria-live="polite">
+                <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-amber-300" />
+                <span className="font-medium text-stone-100">Vault Autosave Active</span>
+                <span aria-hidden className="mx-1 size-1 rounded-full bg-neutral-600" />
+                <span className="font-light text-stone-400">
+                  {savedAt ? `Draft saved ${savedAgo(savedAt, now)}` : 'Your text is saved as you type'}
+                </span>
+              </div>
+            )}
             <div className="flex items-center gap-4">
               <Link
-                to="/seller/inventory"
+                to={backTo}
                 className="rounded-lg border border-zinc-800 bg-stone-900 px-8 py-3.5 text-sm font-medium uppercase tracking-widest text-stone-300 transition hover:border-amber-300/50 hover:text-stone-100"
               >
                 Cancel
               </Link>
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || locked}
                 className="nx-gold flex items-center gap-2.5 rounded-lg bg-amber-300 px-8 py-3.5 text-sm font-semibold uppercase tracking-widest text-yellow-950 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Icon name="save" className="text-lg" />
-                {saving ? 'Saving…' : 'Save item'}
+                {saving ? 'Saving…' : editing ? 'Save changes' : 'Save item'}
               </button>
             </div>
           </div>

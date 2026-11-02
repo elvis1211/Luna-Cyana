@@ -219,7 +219,7 @@ function ConsignmentRow({ auction }: { auction: SellerAuction }) {
             <span className="break-words text-xs font-semibold uppercase leading-5 tracking-tight text-[#e8a92e]">{auction.category}</span>
             <span className="text-xs leading-5 tracking-tight text-[#ab9d84]">#{auction.auction_id}</span>
           </div>
-          <p className="break-words font-display text-lg font-normal leading-6 tracking-tight text-[#f3e7cf]">{auction.title}</p>
+          <p className="break-words font-display text-lg font-normal leading-6 tracking-tight text-[#f3e7cf]">{auction.product_name}</p>
         </div>
       </div>
 
@@ -264,7 +264,7 @@ function SettlementRow({ auction }: { auction: SellerAuction }) {
         </div>
         <div className="min-w-0">
           <span className="text-xs font-semibold uppercase leading-4 tracking-wider text-[#ab9d84]">{auction.auction_id}</span>
-          <p className="line-clamp-2 break-words text-sm font-medium leading-5 text-[#f3e7cf]">{auction.title}</p>
+          <p className="line-clamp-2 break-words text-sm font-medium leading-5 text-[#f3e7cf]">{auction.product_name}</p>
         </div>
       </div>
       <div>
@@ -528,7 +528,7 @@ export function SellerDashboardPage() {
                       <LiveLotCard
                         auctionId={auction.auction_id}
                         lotLabel={`${auction.category} | ${auction.location}`}
-                        title={auction.title}
+                        title={auction.product_name}
                         desc={auction.description ?? ''}
                         bids={auction.bid_count}
                         currentBid={amount(auction.current_bid)}
@@ -555,7 +555,7 @@ export function SellerDashboardPage() {
                   <button
                     key={`mobile-${auction.auction_id}`}
                     type="button"
-                    aria-label={`Show ${auction.title}`}
+                    aria-label={`Show ${auction.product_name}`}
                     aria-pressed={index === activeAuctionStart}
                     disabled={activeAuctionDirection !== null}
                     onClick={() => moveActiveAuctionTo(index)}
@@ -571,7 +571,7 @@ export function SellerDashboardPage() {
                     <button
                       key={`desktop-${auction.auction_id}`}
                       type="button"
-                      aria-label={`Show ${auction.title}`}
+                      aria-label={`Show ${auction.product_name}`}
                       aria-pressed={isVisible}
                       disabled={activeAuctionDirection !== null}
                       onClick={() => moveActiveAuctionTo(index)}

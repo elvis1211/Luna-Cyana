@@ -2,6 +2,7 @@
 import type {
   CreateProductRequest,
   CreateProductResponse,
+  UpdateProductRequest,
   DeleteProductResponse,
   MyProduct,
   MyProductsParams,
@@ -78,6 +79,7 @@ function mockMyProducts(): MyProduct[] {
       product_id: `PRD-${String(8820 - i).padStart(4, '0')}`,
       product_name: round === 0 ? seed.name : `${seed.name} — Lot ${round + 1}`,
       category_name: seed.category,
+      price: 100_000_000 + i * 5_000_000,
       primary_image_url: MOCK_PRODUCT_IMAGE,
       status,
       has_active_auction: status === 'ACTIVE' && i % 5 === 0,
@@ -122,6 +124,44 @@ export async function deleteMyProduct(productId: string): Promise<DeleteProductR
   return { message: 'Product deleted', productId }
 }
 
+/** PUT /product/{productId} — 409 nếu đang trong phiên đấu giá còn hiệu lực */
+export async function updateProduct(productId: string, body: UpdateProductRequest): Promise<CreateProductResponse> {
+  const current = await getProduct(productId)
+  if (current.hasActiveAuction) throw new ApiError(409, 'Product is in an active auction and cannot be edited')
+  const description = body.description.trim()
+  if (description.length < 25 || description.length > 250) throw new ApiError(400, 'Description must be 25 to 250 characters')
+  const category = MOCK_CATEGORIES.find((c) => c.categoryId === body.categoryId || `CAT-${String(c.categoryId).padStart(3, '0')}` === body.categoryId)
+  if (!category) throw new ApiError(404, 'Category not found')
+  const row = myProductStore().find((x) => x.product_id === productId)
+  if (row) Object.assign(row, { product_name: body.productName.trim(), category_name: category.categoryName, price: body.price })
+  createdDetails.set(productId, {
+    ...current,
+    categoryId: body.categoryId,
+    categoryName: category.categoryName,
+    productName: body.productName.trim(),
+    description,
+    price: body.price,
+    brand: body.productBranch?.trim() || undefined,
+    conditionNote: body.productCondition?.trim() || undefined,
+    totalQuantity: body.totalQuantity,
+    updatedAt: new Date().toISOString(),
+  })
+  return {
+    productId,
+    categoryId: body.categoryId,
+    productName: body.productName.trim(),
+    description,
+    price: body.price,
+    status: current.status,
+    createdAt: current.createdAt,
+    inventoryId: `INV-${productId}`,
+    warehouseId: 1,
+    sku: `SKU-${productId}`,
+    totalQuantity: body.totalQuantity,
+    primaryImageUrl: null,
+  }
+}
+
 /** POST /product/create_product — 400 nếu thiếu/sai dữ liệu, 404 nếu categoryId không tồn tại, 409 nếu category INACTIVE */
 export async function createProduct(body: CreateProductRequest): Promise<CreateProductResponse> {
   await mockDelay()
@@ -140,6 +180,7 @@ export async function createProduct(body: CreateProductRequest): Promise<CreateP
     product_id: productId,
     product_name: body.productName.trim(),
     category_name: category.categoryName,
+    price: body.price,
     primary_image_url: body.imageUrl ?? null,
     status: 'DRAFT',
     has_active_auction: false,

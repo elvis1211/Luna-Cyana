@@ -9,6 +9,7 @@ import type {
   ProductDetail,
   ProductImagesResponse,
   ProductListResponse,
+  UpdateProductRequest,
   UploadProductImagesResponse,
 } from '../../types/product'
 import { request, toQuery } from './httpClient'
@@ -29,6 +30,10 @@ export const createProduct = (body: CreateProductRequest) =>
   request<CreateProductResponse>('POST', '/product/create_product', body)
 
 /** POST /product/{productId}/images — multipart/form-data, field `files`; ảnh đầu tiên là ảnh chính */
+/** PUT /product/{productId} — sửa sản phẩm; 409 nếu đang trong phiên đấu giá còn hiệu lực */
+export const updateProduct = (productId: string, body: UpdateProductRequest) =>
+  request<CreateProductResponse>('PUT', `/product/${encodeURIComponent(productId)}`, body)
+
 export const uploadProductImages = (productId: string, files: File[]) => {
   const form = new FormData()
   files.forEach((file) => form.append('files', file))

@@ -72,7 +72,7 @@ function Thumb({ a }: { a: SellerAuction }) {
         ended ? 'grayscale' : ''
       }`}
     >
-      <ProductImage src={a.image_url} alt={a.title} />
+      <ProductImage src={a.image_url} alt={a.product_name} />
       <span
         className={`absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wider shadow-lg ${b.cls}`}
       >
@@ -292,7 +292,7 @@ export function SellerAuctionRow({ auction: a }: { auction: SellerAuction }) {
             ended ? 'text-stone-300' : 'text-stone-100 group-hover:text-amber-300'
           }`}
         >
-          {a.title}
+          {a.product_name}
         </Link>
         <p className="mt-1 text-xs text-stone-500">
           #{a.auction_id} · {a.category} · {FORMAT_LABEL[a.format]}

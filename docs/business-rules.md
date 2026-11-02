@@ -1,6 +1,6 @@
 # Business Rules của Nexus
 
-Cập nhật: 2026-11-01. Phần "Hiện tại" được đọc từ mã nguồn trên nhánh `payment`, gồm cả các thay đổi chưa commit. Chưa có quy tắc nào được kiểm chứng bằng cách chạy ứng dụng.
+Cập nhật: 2026-11-02. Phần "Hiện tại" được đọc từ mã nguồn trên nhánh `staff`, gồm cả các thay đổi chưa commit. Phần kiểm duyệt đấu giá, sửa sản phẩm và phân quyền Staff/Admin đã được chạy thử trên database tạm; các phần còn lại chưa được kiểm chứng bằng cách chạy ứng dụng.
 
 ## Cách đọc
 
@@ -31,7 +31,7 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 | [GAP-ORD-02](#11-đơn-hàng-và-quyết-toán) | Thiếu nghiệp vụ | Người bán không nhận được tiền | Luồng tiền chưa khép kín |
 | [GAP-CLOSE-01](#7-chốt-phiên) | Sai nghiệp vụ | Giá sàn không được áp dụng khi chốt phiên | Lô vẫn bán dưới giá sàn |
 | [GAP-BID-01](#6-đặt-giá-và-đấu-giá-tự-động) | Sai nghiệp vụ | Tắt gia hạn nhưng phiên vẫn gia hạn | Tuỳ chọn của người bán không có tác dụng |
-| [GAP-AUC-04](#4-phiên-đấu-giá) | Bảo mật | Service xem chi tiết phiên không kiểm tra chủ sở hữu | Người bán có thể xem phiên của người khác |
+| [GAP-AUC-04](#4-phiên-đấu-giá) | Bảo mật | API xem chi tiết phiên của người bán không kiểm tra chủ sở hữu | Mọi tài khoản đã đăng nhập xem được phiên của người khác, kể cả phiên chưa duyệt |
 
 ---
 
@@ -44,7 +44,7 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 | BR-AUTH-01 | Email và tên đăng nhập là duy nhất, không phân biệt hoa thường. Email được lưu bằng chữ thường. |
 | BR-AUTH-02 | Tên đăng nhập dài 3–100 ký tự, không có khoảng trắng. Số điện thoại có dạng `0` hoặc `+84` và 9 chữ số. |
 | BR-AUTH-03 | Mật khẩu có ít nhất 8 ký tự, gồm chữ thường, chữ hoa, chữ số, ký tự đặc biệt, và không quá 72 byte. |
-| BR-AUTH-04 | Khi đăng ký, người dùng chọn `BUYER` hoặc `SELLER` (mặc định `BUYER`). Vai trò có hiệu lực ngay, không cần duyệt. |
+| BR-AUTH-04 | Khi đăng ký, người dùng chọn `BUYER` hoặc `SELLER` (mặc định `BUYER`). Vai trò có hiệu lực ngay, không cần duyệt. Không đăng ký công khai được `STAFF` hay `ADMIN`. |
 | BR-AUTH-05 | Phải xác thực OTP qua email mới đăng nhập được. Tài khoản bị khoá không đăng nhập được. |
 | BR-AUTH-06 | OTP có 6 chữ số, hết hạn sau 5 phút và cho nhập tối đa 5 lần. Mã mới làm mã cũ mất hiệu lực. |
 | BR-AUTH-07 | Mỗi tài khoản, theo từng mục đích, chỉ được gửi lại OTP sau 60 giây và tối đa 5 lần trong 24 giờ. |
@@ -95,17 +95,21 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 
 | Mã | Quy tắc |
 | --- | --- |
-| BR-PROD-01 | Chỉ `SELLER` được tạo sản phẩm, xem danh sách của mình, tải ảnh và xoá. |
+| BR-PROD-01 | Chỉ `SELLER` được tạo sản phẩm, xem danh sách của mình, sửa, tải ảnh và xoá. |
 | BR-PROD-02 | Quyền sở hữu sản phẩm được xác định qua bản ghi tồn kho của người bán. |
-| BR-PROD-03 | Tên sản phẩm là bắt buộc, giá phải lớn hơn 0, số lượng không âm. Danh mục phải tồn tại và đang `ACTIVE`. |
+| BR-PROD-03 | Tên sản phẩm là bắt buộc, mô tả dài 25-250 ký tự, giá phải lớn hơn 0, số lượng không âm. Danh mục phải tồn tại và đang `ACTIVE`. |
 | BR-PROD-04 | Sản phẩm mới có trạng thái `ACTIVE`. Không chọn kho thì dùng kho đầu tiên. Không nhập SKU thì tự sinh `SKU-<id>`. |
-| BR-PROD-05 | Mỗi sản phẩm có tối đa 5 ảnh, mỗi ảnh tối đa 2 MB, định dạng JPEG, PNG hoặc WebP. |
+| BR-PROD-05 | Mỗi sản phẩm có tối đa 5 ảnh, mỗi ảnh tối đa 2 MB, định dạng JPEG, PNG, WebP hoặc TIFF. |
 | BR-PROD-06 | Không xoá được sản phẩm đang có tồn kho giữ chỗ, đã từng vào phiên đấu giá, đơn hàng, giỏ hàng hoặc chiến dịch. |
+| BR-PROD-07 | Người bán sửa được sản phẩm của mình, trừ khi sản phẩm đang trong phiên `PENDING_REVIEW`, `SCHEDULED` hoặc `ACTIVE`. Số lượng không được thấp hơn phần đang giữ chỗ. Giữ nguyên danh mục đã ngừng hoạt động thì được, nhưng không chuyển sang danh mục đó. |
 
 | Mã | Điểm thiếu hoặc lệch |
 | --- | --- |
 | GAP-PROD-01 | API_LIST ghi sản phẩm mới là `DRAFT`, mã nguồn lại đặt `ACTIVE`. |
 | GAP-PROD-02 | Có thể tạo sản phẩm với số lượng 0 rồi đem đấu giá. Lỗi chỉ xuất hiện khi người thắng thanh toán. |
+| GAP-PROD-03 | Chưa xoá được ảnh đã tải lên, khi sửa chỉ thêm được ảnh mới. |
+| GAP-PROD-04 | Sản phẩm không có thời gian cập nhật, nên "Last Updated" luôn hiện ngày tạo. |
+| GAP-PROD-05 | Sản phẩm cũ có mô tả dưới 25 ký tự vẫn tồn tại; khi sửa phải viết lại mô tả cho đủ dài. |
 
 ### Tương lai
 
@@ -127,22 +131,38 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 | --- | --- |
 | BR-AUC-01 | Trạng thái gồm `DRAFT`, `PENDING_REVIEW`, `REJECTED`, `SCHEDULED`, `ACTIVE`, `ENDED`, `CANCELLED`. Seller lưu nháp (`DRAFT`) hoặc gửi duyệt (`PENDING_REVIEW`); chỉ Staff/Admin mới duyệt sang `SCHEDULED` hoặc từ chối sang `REJECTED` kèm lý do. Seller sửa phiên đã duyệt thì phải duyệt lại. |
 | BR-AUC-02 | Hệ thống kiểm tra mỗi 5 giây và mở các phiên đã đến giờ. |
-| BR-AUC-03 | Sản phẩm phải thuộc tồn kho của người bán và không có phiên `SCHEDULED` hoặc `ACTIVE` khác. |
-| BR-AUC-04 | Giá khởi điểm phải lớn hơn 0. Người bán không nhập bước giá; hệ thống tự tính theo BR-BID-07. Giờ kết thúc phải sau giờ bắt đầu. Phiên `SCHEDULED` phải bắt đầu trong tương lai. |
-| BR-AUC-05 | Giá mua ngay, nếu có, phải cao hơn giá khởi điểm. Giá sàn, nếu có, phải từ giá khởi điểm trở lên. |
-| BR-AUC-06 | Không nhập tiêu đề thì dùng tên sản phẩm. Gia hạn được bật mặc định. |
-| BR-AUC-07 | Chỉ sửa được phiên `DRAFT`, hoặc phiên `SCHEDULED` chưa đến giờ bắt đầu. |
+| BR-AUC-03 | Sản phẩm phải thuộc tồn kho của người bán và không có phiên `PENDING_REVIEW`, `SCHEDULED` hoặc `ACTIVE` khác. |
+| BR-AUC-04 | Giá khởi điểm lấy từ giá seller nhập ở inventory và được cập nhật lại mỗi lần seller sửa phiên; phải lớn hơn 0. Phiên không có tiêu đề riêng, luôn hiển thị tên sản phẩm. Người bán không nhập bước giá; hệ thống tự tính theo BR-BID-07. Giờ kết thúc phải sau giờ bắt đầu. Khi gửi duyệt, phiên phải bắt đầu trong tương lai. |
+| BR-AUC-05 | Giá mua ngay, nếu có, phải cao hơn giá khởi điểm. Giá sàn, nếu có, phải từ giá khởi điểm trở lên. Mỗi lần sửa phiên, hai giá này được kiểm tra lại theo giá sản phẩm hiện tại. |
+| BR-AUC-06 | Gia hạn được bật mặc định. |
+| BR-AUC-07 | Chỉ sửa được phiên `DRAFT`, `PENDING_REVIEW`, `REJECTED`, hoặc phiên `SCHEDULED` chưa đến giờ bắt đầu. |
 | BR-AUC-08 | Người bán huỷ được phiên chưa kết thúc, trừ phiên `ACTIVE` đã có giá. |
 | BR-AUC-09 | Người mua không thấy phiên `DRAFT`, `PENDING_REVIEW`, `REJECTED`. Danh sách công khai cũng ẩn phiên `CANCELLED`. |
+| BR-REVW-01 | Duyệt và từ chối chỉ áp dụng cho phiên `PENDING_REVIEW`. Quyết định lần hai, hoặc quyết định sau khi Staff khác đã xử lý, trả 409. Hai yêu cầu đồng thời chỉ một yêu cầu thành công nhờ khoá dòng dữ liệu. |
+| BR-REVW-02 | Duyệt: phiên phải chưa đến giờ bắt đầu và sản phẩm không có phiên còn hiệu lực khác. Phiên quá giờ bắt đầu vẫn nằm trong hàng chờ, Staff từ chối để người bán đặt lại giờ. |
+| BR-REVW-03 | Từ chối: bắt buộc có lý do, tối đa 500 ký tự. Người bán thấy lý do, sửa rồi gửi duyệt lại được. |
+| BR-REVW-04 | Hệ thống lưu người quyết định và thời điểm quyết định. Không được tự duyệt phiên của chính mình. |
+| BR-REVW-05 | Duyệt thành công phát sự kiện `AuctionApproved` (trong tiến trình) và gửi email cho người bán sau khi lưu. Email lỗi chỉ ghi log, không ảnh hưởng việc duyệt. |
+| BR-REVW-06 | `submitted_at` được ghi mỗi lần gửi duyệt, kể cả gửi lại sau khi bị từ chối hoặc sau khi sửa phiên đã duyệt. Sửa phiên đang chờ duyệt giữ nguyên vị trí trong hàng; đưa về `DRAFT` thì xoá giá trị này. |
+| BR-REVW-07 | Hàng chờ xếp theo `submitted_at` tăng dần; danh sách đã từ chối xếp theo thời điểm từ chối mới nhất. Tìm theo mã phiên hoặc tên sản phẩm; lọc theo danh mục, tên người bán, khoảng ngày gửi theo giờ Việt Nam. |
+| BR-REVW-08 | Bộ đếm gồm số phiên chờ duyệt, đã duyệt và đã từ chối trong hôm nay theo giờ Việt Nam, không phụ thuộc bộ lọc. |
+| BR-REVW-09 | Trang chi tiết kiểm duyệt hiển thị giá sàn cho Staff, bước giá, tiền cọc, điểm đánh giá, tổng số phiên và số phiên đã huỷ của người bán. Mở trang không đổi trạng thái và không tính lượt xem. |
+| BR-REVW-10 | Danh sách kiểm tra gồm 5 mục: ảnh thật, mô tả đúng, giá hợp lý, không phải hàng cấm, lịch hợp lệ. Danh sách chỉ hỗ trợ trên màn hình, không được lưu và không chặn việc duyệt. |
 
 | Mã | Điểm thiếu hoặc lệch |
 | --- | --- |
 | GAP-AUC-01 | Giá mua ngay chỉ được lưu và hiển thị, chưa có luồng mua ngay. |
-| GAP-AUC-02 | Khi sửa phiên: đổi giờ bắt đầu sang quá khứ mà không gửi kèm `status` thì không bị chặn; tăng giá khởi điểm cũng không kiểm tra lại giá sàn và giá mua ngay. |
+| GAP-AUC-02 | Khi sửa phiên: đổi giờ bắt đầu sang quá khứ mà không gửi kèm `status` thì không bị chặn ở bước sửa, chỉ bị chặn khi duyệt. |
 | GAP-AUC-03 | **Huỷ phiên không hoàn cọc.** Người mua có thể đã cọc từ lúc `SCHEDULED`, hoặc khi phiên `ACTIVE` chưa có giá. |
-| GAP-AUC-04 | `getAuctionDetail` trong service không kiểm tra chủ sở hữu hay vai trò. Cần xác nhận thêm ở lớp controller. |
+| GAP-AUC-04 | `GET /auction/{id}/detail` không kiểm tra chủ sở hữu hay vai trò, nên mọi tài khoản đã đăng nhập biết ID đều xem được, kể cả phiên chưa duyệt. |
 | GAP-AUC-05 | Lý do huỷ được truyền vào nhưng không được lưu. |
 | GAP-AUC-06 | Tạo phiên không kiểm tra sản phẩm có đang `ACTIVE` và còn tồn kho không. |
+| GAP-AUC-07 | Sửa phiên đã duyệt đưa phiên về chờ duyệt và ẩn với người mua, kể cả khi đã có người đặt cọc. Người đã cọc không được thông báo. |
+| GAP-REVW-01 | Từ chối phiên không gửi email hay thông báo; người bán phải tự vào My Auctions để xem. |
+| GAP-REVW-02 | Sự kiện `AuctionApproved` chỉ nằm trong bộ nhớ: máy chủ tắt đúng lúc thì email có thể mất, và chưa có lịch sử sự kiện. Việc gửi email thật chưa được kiểm chứng vì môi trường thử không có SMTP hợp lệ. |
+| GAP-REVW-03 | Chưa có điểm uy tín (trang chi tiết chỉ hiện điểm đánh giá) và chưa có danh sách hàng cấm. |
+| GAP-REVW-04 | API kiểm duyệt cho phép `ADMIN`, nhưng giao diện chuyển Admin ra khỏi `/staff/*` nên Admin chưa dùng được hàng chờ. |
+| GAP-REVW-05 | Staff dùng chung hàng chờ, chưa có cơ chế nhận hay chia việc. Hai người có thể xem trùng một phiên; người quyết định sau nhận 409. |
 
 ### Tương lai
 
@@ -154,6 +174,9 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 | FR-AUC-04 | Đề xuất | Phiên kéo dài từ 1 giờ đến 30 ngày. |
 | FR-AUC-05 | Đề xuất | Tạo phiên yêu cầu sản phẩm `ACTIVE`, còn tồn kho khả dụng, và giữ chỗ tồn kho ngay khi phiên được lên lịch. |
 | FR-AUC-06 | Đã dự kiến | Quản trị viên có thể huỷ phiên vi phạm. Danh sách có lọc theo tab, danh mục, giá, tình trạng và từ khoá. |
+| FR-REVW-01 | Đề xuất | Staff bấm nhận phiên cũ nhất trong hàng chờ. Phiên đã nhận không ai khác quyết định được. |
+| FR-REVW-02 | Đề xuất | Phiên đã nhận mà quá hạn (khởi điểm 2 giờ) thì tự trả về hàng chờ. Admin trả về hoặc giao lại được bất kỳ lúc nào. Khoá tài khoản Staff thì trả về mọi phiên người đó đang giữ. |
+| FR-REVW-03 | Đề xuất | Cảnh báo phiên trong hàng chờ sắp đến giờ bắt đầu. |
 
 ---
 
@@ -171,7 +194,7 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 
 | Mã | Điểm thiếu hoặc lệch |
 | --- | --- |
-| GAP-DEP-01 | Đặt cọc và đặt giá không kiểm tra vai trò `BUYER`, nên tài khoản `SELLER` có thể tham gia phiên của người khác. Nhóm cần chốt đây có phải chủ ý không. |
+| GAP-DEP-01 | Đặt cọc và đặt giá không kiểm tra vai trò `BUYER`, nên tài khoản `SELLER` và `ADMIN` có thể tham gia phiên của người khác (tài khoản chỉ có `STAFF` đã bị chặn). Nhóm cần chốt đây có phải chủ ý không. |
 | GAP-DEP-02 | Ví chỉ được tạo khi người dùng mở trang ví, nên người chưa mở trang này sẽ nhận lỗi không đủ số dư. |
 
 ### Tương lai
@@ -407,7 +430,7 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 | BR-DISC-02 | Trending đếm trong 7 ngày gần nhất. Mức tăng gần đây so sánh 24 giờ qua với 24 giờ trước đó. |
 | BR-DISC-03 | Một người xem cùng một phiên trong 30 phút chỉ tính một lượt. |
 | BR-DISC-04 | "Sắp kết thúc" là phiên còn dưới 1 giờ. |
-| BR-WATCH-01 | Mỗi người theo dõi một phiên một lần. Không theo dõi được phiên `DRAFT`. |
+| BR-WATCH-01 | Mỗi người theo dõi một phiên một lần. Không theo dõi được phiên `DRAFT`, `PENDING_REVIEW` hoặc `REJECTED`. |
 
 ### Tương lai
 
@@ -439,7 +462,22 @@ Chưa xây dựng. Module `review` chưa có controller. Cột `rating` của ng
 
 ### Hiện tại
 
-Chưa có giao diện hay API quản trị. Vai trò `ADMIN` chỉ được nhắc tới trong việc kiểm tra quyền của các API phiên đấu giá dành cho người bán.
+| Mã | Quy tắc |
+| --- | --- |
+| BR-ADM-01 | Vai trò `STAFF` và `ADMIN` cùng các quyền được gán theo bảng trong [SRS](srs-nexus-ecommerce-auction-v1.md), thêm `AUCTION.REVIEW`, `AUCTION.APPROVE`, `AUCTION.REJECT` cho cả hai. |
+| BR-ADM-02 | Tài khoản Staff chỉ do Admin tạo (`POST /user/create`, quyền `USER.CREATE`), đăng nhập được ngay, không cần OTP. Client không chọn được vai trò khác. |
+| BR-ADM-03 | Sau đăng nhập, Staff vào `/staff/home`, Admin vào `/admin/dashboard`. Tài khoản nhiều vai trò ưu tiên theo thứ tự Admin, Staff, Seller, Buyer. Mở khu vực của vai trò khác thì được chuyển về trang của mình. |
+| BR-ADM-04 | `/api/v1/staff/**` dành cho `STAFF` và `ADMIN`; `/api/v1/admin/**` chỉ dành cho `ADMIN`. Vai trò khác nhận 403. |
+| BR-ADM-05 | Tài khoản chỉ có `STAFF` nhận 403 ở giỏ hàng, thanh toán, đặt giá, đấu giá tự động, đặt cọc, ví, theo dõi, và tạo, sửa, huỷ phiên. |
+
+| Mã | Điểm thiếu hoặc lệch |
+| --- | --- |
+| GAP-ADM-01 | Phần lớn mã quyền mới chỉ nằm trong dữ liệu. Backend mới kiểm tra `USER.CREATE` và ba quyền kiểm duyệt; hai mã kiểu cũ và kiểu SRS đang cùng tồn tại, `BUYER` và `SELLER` vẫn dùng mã cũ. |
+| GAP-ADM-02 | `GET /bids/next-minimum`, `/bids/me`, `/bids/me/summary` vẫn trả 200 cho Staff. Nhóm cần chốt có chặn không. |
+| GAP-ADM-03 | API mới ngoài `STAFF_BLOCKED_ENDPOINTS` mặc định mở cho Staff, nên khi thêm API cho người mua phải thêm vào danh sách này. |
+| GAP-ADM-04 | SRS cấp quyền sản phẩm và huỷ phiên cho `ADMIN`, nhưng Admin vẫn nhận 403 ở các API sản phẩm và không huỷ được phiên của người khác. SRS không cấp `AUCTION.BID` cho Admin, nhưng Admin vẫn qua lớp bảo mật của API đặt giá. |
+| GAP-ADM-05 | Staff được cấp quyền xem vận chuyển, nhưng API hiện có gắn với thanh toán của người mua nên vẫn trả 403. |
+| GAP-ADM-06 | Chưa có API xoá người dùng, quản lý vai trò, cấu hình hệ thống và buộc huỷ phiên. Khi làm phải gắn đúng quyền. |
 
 ### Tương lai
 
@@ -486,3 +524,6 @@ Chưa có giao diện hay API quản trị. Vai trò `ADMIN` chỉ được nh�
 4. Tài khoản `SELLER` có được mua và đặt giá không (GAP-DEP-01).
 5. Người bán có cần được duyệt không (FR-AUTH-04).
 6. Có giữ tính năng mua ngay không (FR-AUC-03).
+7. Có chặn Staff ở 3 API xem lượt đặt giá không (GAP-ADM-02).
+8. Admin có cần dùng hàng chờ kiểm duyệt trên giao diện không (GAP-REVW-04).
+9. Cách chia việc cho Staff và thời hạn tự trả phiên về hàng chờ (FR-REVW-01, FR-REVW-02).

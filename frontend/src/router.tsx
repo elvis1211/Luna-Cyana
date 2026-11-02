@@ -21,6 +21,7 @@ import { AdminDashboardPage } from './pages/AdminDashboardPage'
 import { AdminCreateStaffPage } from './pages/AdminCreateStaffPage'
 import { StaffAuctionReviewPage } from './pages/StaffAuctionReviewPage'
 import { StaffAuctionDetailPage } from './pages/StaffAuctionDetailPage'
+import { STAFF_REVIEW_PATH } from './utils/staffPaths'
 import { BidHistoryPage } from './pages/BidHistoryPage'
 import { MyAuctionsPage } from './pages/MyAuctionsPage'
 import { SellerAuctionDetailPage } from './pages/SellerAuctionDetailPage'
@@ -79,6 +80,10 @@ export const router = createBrowserRouter([
     element: <RoleGuard role="SELLER"><AddInventoryItemPage /></RoleGuard>,
   },
   {
+    path: '/seller/inventory/:productId/edit',
+    element: <RoleGuard role="SELLER"><AddInventoryItemPage /></RoleGuard>,
+  },
+  {
     path: '/seller/inventory/:productId',
     element: <RoleGuard role="SELLER"><InventoryItemDetailPage /></RoleGuard>,
   },
@@ -104,7 +109,9 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/staff/home" replace /> },
       { path: 'home', element: <StaffHomePage /> },
-      { path: 'auctions', element: <StaffAuctionReviewPage /> },
+      // Đường dẫn cũ của hàng đợi; 'review' là route tĩnh nên không bị nhầm với :auctionId
+      { path: 'auctions', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },
+      { path: 'auctions/review', element: <StaffAuctionReviewPage /> },
       { path: 'auctions/:auctionId', element: <StaffAuctionDetailPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

@@ -20,6 +20,7 @@ public record AuctionReviewResponse(
         @JsonProperty("start_time") OffsetDateTime startTime,
         @JsonProperty("end_time") OffsetDateTime endTime,
         @JsonProperty("created_at") OffsetDateTime createdAt,
+        @JsonProperty("submitted_at") OffsetDateTime submittedAt,
         @JsonProperty("status") String status,
         @JsonProperty("reject_reason") String rejectReason,
         @JsonProperty("reviewed_at") OffsetDateTime reviewedAt) {

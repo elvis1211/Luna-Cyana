@@ -82,7 +82,7 @@ export function SaleroomPreviewAside({
                 {selectedProduct.categoryName || selectedProduct.categoryId}
               </p>
               <h2 className="mt-1 font-display text-2xl leading-tight text-stone-100">
-                {form.title || selectedProduct.productName}
+                {selectedProduct.productName}
               </h2>
               <p className="mt-2 line-clamp-3 text-xs leading-5 text-stone-400">
                 {form.description || selectedProduct.description || 'No item description provided.'}
@@ -91,11 +91,11 @@ export function SaleroomPreviewAside({
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <PreviewValue
                   label="Starting bid"
-                  value={form.startingPrice ? formatVnd(amount(form.startingPrice)) : '—'}
+                  value={selectedProduct.price > 0 ? formatVnd(selectedProduct.price) : '—'}
                 />
                 <PreviewValue
                   label="Bid increment"
-                  value={amount(form.startingPrice) > 0 ? formatVnd(bidIncrementFor(amount(form.startingPrice))) : '—'}
+                  value={selectedProduct.price > 0 ? formatVnd(bidIncrementFor(selectedProduct.price)) : '—'}
                 />
               </div>
 

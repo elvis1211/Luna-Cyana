@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Icon } from '../common/Icon'
 import { Logo } from '../common/Logo'
 import { useAuth } from '../../state/authStore'
 import { getPrimaryRole } from '../../utils/roles'
+import { STAFF_AUCTIONS_PREFIX, STAFF_REVIEW_PATH } from '../../utils/staffPaths'
 
-interface SidebarItem { label: string; to: string; icon: string }
+interface SidebarItem { label: string; to: string; icon: string; /** Tiền tố đường dẫn cũng tô sáng mục này (vd. trang chi tiết) */ activePrefix?: string }
 
 const STAFF_ITEMS: SidebarItem[] = [
   { label: 'Dashboard', to: '/staff/home', icon: 'dashboard' },
-  { label: 'Auction Review', to: '/staff/auctions', icon: 'gavel' },
+  { label: 'Auction Review', to: STAFF_REVIEW_PATH, icon: 'gavel', activePrefix: STAFF_AUCTIONS_PREFIX },
 ]
 
 const ADMIN_ITEMS: SidebarItem[] = [
@@ -21,6 +22,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useAuth()
   const role = getPrimaryRole(user?.roles)
   const items = role === 'ADMIN' ? ADMIN_ITEMS : STAFF_ITEMS
+  const { pathname } = useLocation()
   return (
     <>
       <nav aria-label="Console" className="flex flex-col gap-1 p-3">
@@ -31,7 +33,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             className={({ isActive }) =>
               `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                isActive ? 'bg-amber-300/10 text-amber-300' : 'text-stone-300 hover:bg-white/5 hover:text-stone-100'
+                isActive || (item.activePrefix && pathname.startsWith(`${item.activePrefix}/`))
+                  ? 'bg-amber-300/10 text-amber-300'
+                  : 'text-stone-300 hover:bg-white/5 hover:text-stone-100'
               }`
             }
           >
