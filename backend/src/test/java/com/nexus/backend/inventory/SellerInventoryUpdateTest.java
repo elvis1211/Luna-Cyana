@@ -1,0 +1,160 @@
+package com.nexus.backend.inventory;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.nexus.backend.auth.repository.UserRepository;
+import com.nexus.backend.category.entity.Category;
+import com.nexus.backend.category.repository.CategoryRepository;
+import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.inventory.dto.request.CreateProductRequest;
+import com.nexus.backend.inventory.dto.request.UpdateProductRequest;
+import com.nexus.backend.inventory.entity.Inventory;
+import com.nexus.backend.inventory.entity.Warehouse;
+import com.nexus.backend.inventory.repository.InventoryRepository;
+import com.nexus.backend.inventory.repository.WarehouseRepository;
+import com.nexus.backend.inventory.service.impl.SellerInventoryServiceImpl;
+import com.nexus.backend.product.entity.Product;
+import com.nexus.backend.product.repository.ProductImageRepository;
+import com.nexus.backend.product.repository.ProductRepository;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.http.HttpStatus;
+
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class SellerInventoryUpdateTest {
+
+    private static final Long SELLER = 5L;
+    private static final Long PRODUCT = 6L;
+    private static final String VALID_DESCRIPTION = "A".repeat(25);
+
+    @Mock private ProductRepository productRepository;
+    @Mock private ProductImageRepository productImageRepository;
+    @Mock private InventoryRepository inventoryRepository;
+    @Mock private WarehouseRepository warehouseRepository;
+    @Mock private CategoryRepository categoryRepository;
+    @Mock private UserRepository userRepository;
+    @InjectMocks private SellerInventoryServiceImpl service;
+
+    private Product product;
+    private Inventory inventory;
+
+    @BeforeEach
+    void setUp() {
+        Category category = new Category();
+        category.setCategoryId(1L);
+        category.setStatus("ACTIVE");
+        product = new Product();
+        product.setProductId(PRODUCT);
+        product.setCategory(category);
+        product.setProductName("Old name");
+        product.setPrice(BigDecimal.ONE);
+        product.setStatus("ACTIVE");
+        product.setCreatedAt(OffsetDateTime.now());
+        Warehouse warehouse = new Warehouse();
+        warehouse.setWarehouseId(1L);
+        inventory = new Inventory();
+        inventory.setInventoryId(1L);
+        inventory.setWarehouse(warehouse);
+        inventory.setProduct(product);
+        inventory.setSku("SKU-6");
+        inventory.setTotalQuantity(3);
+        inventory.setReservedQuantity(2);
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(productRepository.findById(PRODUCT)).thenReturn(Optional.of(product));
+        when(inventoryRepository.findByUserUserIdAndProductProductId(SELLER, PRODUCT)).thenReturn(List.of(inventory));
+        when(productRepository.findProductIdsWithAuctionStatus(anyList(), anyList())).thenReturn(List.of());
+    }
+
+    private static UpdateProductRequest update(String description, int quantity) {
+        return new UpdateProductRequest("1", " New name ", "Good", "Rolex", description, BigDecimal.TEN, quantity);
+    }
+
+    private void assertRefused(HttpStatus expected, UpdateProductRequest request) {
+        ApiException ex = assertThrows(ApiException.class, () -> service.updateProduct(SELLER, String.valueOf(PRODUCT), request));
+        assertEquals(expected, ex.getStatus());
+    }
+
+    @Test
+    @DisplayName("Sửa thành công: lưu đủ các trường")
+    void updatesFields() {
+        service.updateProduct(SELLER, "6", update("  " + VALID_DESCRIPTION + "  ", 5));
+        assertEquals("New name", product.getProductName());
+        assertEquals(VALID_DESCRIPTION, product.getDescription());
+        assertEquals(BigDecimal.TEN, product.getPrice());
+        assertEquals(5, inventory.getTotalQuantity());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {25, 250})
+    @DisplayName("Mô tả đúng 25 hoặc 250 ký tự: hợp lệ")
+    void acceptsBoundaryLengths(int length) {
+        service.updateProduct(SELLER, "6", update("A".repeat(length), 5));
+        assertEquals(length, product.getDescription().length());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 24, 251})
+    @DisplayName("Mô tả ngoài 25-250 ký tự: 400 khi sửa và khi tạo")
+    void rejectsOutOfRangeDescription(int length) {
+        String description = "A".repeat(length);
+        assertRefused(HttpStatus.BAD_REQUEST, update(description, 5));
+        CreateProductRequest create = new CreateProductRequest("1", "Name", null, null, description, BigDecimal.TEN,
+                null, null, 1, null);
+        ApiException ex = assertThrows(ApiException.class, () -> service.addProduct(SELLER, create));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Mô tả chỉ có khoảng trắng: 400")
+    void rejectsPaddedDescription() {
+        assertRefused(HttpStatus.BAD_REQUEST, update(" ".repeat(30), 5));
+    }
+
+    @Test
+    @DisplayName("Không phải chủ sản phẩm: 403")
+    void notOwner() {
+        when(inventoryRepository.findByUserUserIdAndProductProductId(SELLER, PRODUCT)).thenReturn(List.of());
+        assertRefused(HttpStatus.FORBIDDEN, update(VALID_DESCRIPTION, 5));
+    }
+
+    @Test
+    @DisplayName("Không có sản phẩm: 404")
+    void missing() {
+        when(productRepository.findById(PRODUCT)).thenReturn(Optional.empty());
+        assertRefused(HttpStatus.NOT_FOUND, update(VALID_DESCRIPTION, 5));
+    }
+
+    @Test
+    @DisplayName("Sản phẩm đang trong phiên đấu giá: 409")
+    void liveAuction() {
+        when(productRepository.findProductIdsWithAuctionStatus(anyList(), anyList())).thenReturn(List.of(PRODUCT));
+        assertRefused(HttpStatus.CONFLICT, update(VALID_DESCRIPTION, 5));
+    }
+
+    @Test
+    @DisplayName("Số lượng thấp hơn phần đang giữ chỗ: 409")
+    void quantityBelowReserved() {
+        assertRefused(HttpStatus.CONFLICT, update(VALID_DESCRIPTION, 1));
+    }
+}

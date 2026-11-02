@@ -2,7 +2,6 @@ package com.nexus.backend.auction.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.validation.constraints.DecimalMin;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -14,9 +13,6 @@ public record CreateAuctionRequest(
         @JsonProperty("product_id")
         @JsonAlias({"productId", "product_id"})
         String productId,
-
-        @JsonProperty("title")
-        String title,
 
         @JsonProperty("category")
         String category,
@@ -40,11 +36,6 @@ public record CreateAuctionRequest(
         @JsonProperty("image_url")
         @JsonAlias({"imageUrl", "image_url"})
         String imageUrl,
-
-        @JsonProperty("starting_price")
-        @JsonAlias({"startingPrice", "starting_price", "start_price", "startPrice"})
-        @DecimalMin(value = "0.01", message = "Starting price must be greater than 0")
-        BigDecimal startingPrice,
 
         @JsonProperty("start_time")
         @JsonAlias({"startTime", "start_time"})

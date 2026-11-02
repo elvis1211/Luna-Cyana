@@ -120,7 +120,7 @@ class SellerAuctionServiceTest {
         assertNotNull(res);
         assertEquals(1, res.data().size());
         assertEquals("10", res.data().get(0).getAuctionId());
-        assertEquals("Rolex Submariner", res.data().get(0).getTitle());
+        assertEquals("Rolex Submariner", res.data().get(0).getProductName());
         assertEquals("ACTIVE", res.data().get(0).getStatus());
         assertEquals(1, res.pagination().page());
         assertEquals(1, res.pagination().totalItems());
@@ -152,10 +152,10 @@ class SellerAuctionServiceTest {
         when(auctionRepository.countActiveOrScheduledByProductId(1L)).thenReturn(0L);
 
         Auction savedAuction = mockAuction(11L, product, "SCHEDULED");
-        savedAuction.setTitle("Rolex Datejust Auction");
         // Seller xuất bản thì phiên phải chờ Staff duyệt, không được vào thẳng SCHEDULED
         when(auctionRepository.save(any(Auction.class))).thenAnswer(call -> {
             savedAuction.setStatus(call.<Auction>getArgument(0).getStatus());
+            savedAuction.setStartPrice(call.<Auction>getArgument(0).getStartPrice());
             return savedAuction;
         });
         when(productImageRepository.findByProductIds(anyCollection())).thenReturn(Collections.emptyList());
@@ -163,8 +163,8 @@ class SellerAuctionServiceTest {
         OffsetDateTime start = OffsetDateTime.now().plusDays(1);
         OffsetDateTime end = start.plusDays(1);
         CreateAuctionRequest request = new CreateAuctionRequest(
-                "1", "Rolex Datejust Auction", "Watches", "Rolex", "Geneva", 1, null, "TIMED", null,
-                BigDecimal.valueOf(2000000), start, end,
+                "1", "Watches", "Rolex", "Geneva", 1, null, "TIMED", null,
+                start, end,
                 BigDecimal.valueOf(3000000), BigDecimal.valueOf(2000000), true, "Notes", "SCHEDULED"
         );
 
@@ -173,7 +173,8 @@ class SellerAuctionServiceTest {
         assertNotNull(res);
         assertEquals("11", res.getAuctionId());
         assertEquals("PENDING_REVIEW", res.getStatus());
-        assertEquals("Rolex Datejust Auction", res.getTitle());
+        assertEquals("Rolex Datejust", res.getProductName());
+        assertEquals(BigDecimal.valueOf(1000000), savedAuction.getStartPrice());
     }
 
     @Test
@@ -184,8 +185,7 @@ class SellerAuctionServiceTest {
         when(auctionRepository.countInventoryByProductAndUser(2L, SELLER_ID)).thenReturn(0L);
 
         CreateAuctionRequest request = new CreateAuctionRequest(
-                "2", null, null, null, null, 1, null, null, null,
-                BigDecimal.valueOf(1000000),
+                "2", null, null, null, 1, null, null, null,
                 OffsetDateTime.now().plusDays(1), OffsetDateTime.now().plusDays(2),
                 null, null, true, null, "DRAFT"
         );
@@ -205,8 +205,7 @@ class SellerAuctionServiceTest {
         when(auctionRepository.countActiveOrScheduledByProductId(3L)).thenReturn(1L);
 
         CreateAuctionRequest request = new CreateAuctionRequest(
-                "3", null, null, null, null, 1, null, null, null,
-                BigDecimal.valueOf(5000000),
+                "3", null, null, null, 1, null, null, null,
                 OffsetDateTime.now().plusDays(1), OffsetDateTime.now().plusDays(2),
                 null, null, true, null, "DRAFT"
         );
@@ -228,8 +227,7 @@ class SellerAuctionServiceTest {
         OffsetDateTime start = OffsetDateTime.now().plusDays(2);
         OffsetDateTime end = OffsetDateTime.now().plusDays(1); // Trước start
         CreateAuctionRequest request = new CreateAuctionRequest(
-                "4", null, null, null, null, 1, null, null, null,
-                BigDecimal.valueOf(1000000),
+                "4", null, null, null, 1, null, null, null,
                 start, end, null, null, true, null, "DRAFT"
         );
 
@@ -294,8 +292,7 @@ class SellerAuctionServiceTest {
         when(productImageRepository.findByProductIds(anyCollection())).thenReturn(Collections.emptyList());
 
         UpdateAuctionRequest updateReq = new UpdateAuctionRequest(
-                null, "Updated Title", null, null, null, 1, null, null, null,
-                BigDecimal.valueOf(1200000),
+                null, null, null, null, 1, null, null, null,
                 auction.getStartTime(), auction.getEndTime(),
                 null, null, true, "Updated notes", "SCHEDULED"
         );
@@ -303,7 +300,7 @@ class SellerAuctionServiceTest {
         SellerAuctionResponse res = sellerAuctionService.updateAuction(SELLER_ID, 10L, updateReq);
         assertNotNull(res);
         assertEquals("PENDING_REVIEW", res.getStatus());
-        assertEquals(BigDecimal.valueOf(1200000), auction.getStartPrice());
+        assertEquals(BigDecimal.valueOf(1000000), auction.getStartPrice());
     }
 
     @Test

@@ -8,7 +8,6 @@ import java.util.List;
 /** Một phiên trong màn hình kiểm duyệt của Staff (khớp type AuctionReview trong frontend/src/types/staffAuction.ts). */
 public record AuctionReviewResponse(
         @JsonProperty("auction_id") String auctionId,
-        @JsonProperty("title") String title,
         @JsonProperty("product_name") String productName,
         @JsonProperty("category") String category,
         @JsonProperty("brand") String brand,

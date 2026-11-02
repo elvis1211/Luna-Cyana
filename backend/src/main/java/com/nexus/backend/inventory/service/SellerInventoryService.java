@@ -1,6 +1,7 @@
 package com.nexus.backend.inventory.service;
 
 import com.nexus.backend.inventory.dto.request.CreateProductRequest;
+import com.nexus.backend.inventory.dto.request.UpdateProductRequest;
 import com.nexus.backend.inventory.dto.response.CreateProductResponse;
 import com.nexus.backend.inventory.dto.response.DeleteProductResponse;
 import com.nexus.backend.inventory.dto.response.MyProductsResponse;
@@ -17,6 +18,9 @@ public interface SellerInventoryService {
 
     /** Act-03: tạo sản phẩm (trạng thái DRAFT) và ghi vào inventory của seller. */
     CreateProductResponse addProduct(Long userId, CreateProductRequest request);
+
+    /** Sửa sản phẩm của seller; không sửa được khi sản phẩm đang trong phiên đấu giá còn hiệu lực. productId dạng "PRD-007" hoặc "7". */
+    CreateProductResponse updateProduct(Long userId, String productId, UpdateProductRequest request);
 
     /** Act-04: xoá sản phẩm khỏi inventory của seller (và xoá hẳn sản phẩm nếu không còn nơi nào dùng). */
     DeleteProductResponse deleteProduct(Long userId, Long productId);

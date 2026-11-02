@@ -1,5 +1,7 @@
 package com.nexus.backend.auction.service;
 
+import com.nexus.backend.auction.dto.response.AuctionReviewDetailResponse;
+import com.nexus.backend.auction.dto.response.AuctionReviewDetailResponse.SellerSummary;
 import com.nexus.backend.auction.dto.response.AuctionReviewListResponse;
 import com.nexus.backend.auction.dto.response.AuctionReviewResponse;
 import com.nexus.backend.auction.dto.response.AuctionReviewSummaryResponse;
@@ -8,11 +10,17 @@ import com.nexus.backend.auction.event.AuctionApprovedEvent;
 import com.nexus.backend.auction.repository.AuctionRepository;
 import com.nexus.backend.auction.repository.AuctionRepository.ProductSellerContactView;
 import com.nexus.backend.auction.repository.AuctionRepository.ProductSellerView;
+import com.nexus.backend.auction.repository.AuctionRepository.StatusCountView;
+import com.nexus.backend.auth.repository.UserRatingRepository;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.response.PaginationResponse;
+import com.nexus.backend.common.util.BidIncrements;
+import com.nexus.backend.common.util.DepositAmounts;
+import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.product.entity.Product;
 import com.nexus.backend.product.entity.ProductImage;
 import com.nexus.backend.product.repository.ProductImageRepository;
+import com.nexus.backend.user.entity.UserRating;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -38,26 +46,69 @@ public class StaffAuctionService {
 
     private static final String PENDING_REVIEW = "PENDING_REVIEW";
     private static final String REJECTED = "REJECTED";
+    private static final String CANCELLED = "CANCELLED";
     private static final int MAX_PAGE_SIZE = 100;
 
     private final AuctionRepository auctionRepository;
     private final ProductImageRepository productImageRepository;
+    private final UserRatingRepository userRatingRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public StaffAuctionService(AuctionRepository auctionRepository, ProductImageRepository productImageRepository,
-                               ApplicationEventPublisher eventPublisher) {
+                               UserRatingRepository userRatingRepository, ApplicationEventPublisher eventPublisher) {
         this.auctionRepository = auctionRepository;
         this.productImageRepository = productImageRepository;
+        this.userRatingRepository = userRatingRepository;
         this.eventPublisher = eventPublisher;
     }
 
-    /** Chi tiết một phiên (mọi trạng thái) cho màn hình duyệt, cùng dạng với phần tử của danh sách. */
+    /**
+     * Chi tiết một phiên (mọi trạng thái) cho màn hình duyệt: các trường của danh sách cộng bước giá, tiền cọc, tóm tắt seller.
+     * Chỉ đọc: không đổi trạng thái/trường duyệt và không ghi lượt xem (auction_view) dù Staff mở bao nhiêu lần.
+     */
     @Transactional(readOnly = true)
-    public AuctionReviewResponse get(Long auctionId) {
+    public AuctionReviewDetailResponse get(Long auctionId) {
         Auction auction = auctionRepository.findById(auctionId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
-        List<Long> productIds = List.of(auction.getProduct().getProductId());
-        return toResponse(auction, loadImages(productIds), loadSellers(productIds));
+        Long productId = auction.getProduct().getProductId();
+        List<Long> productIds = List.of(productId);
+        AuctionReviewResponse base = toResponse(auction, loadImages(productIds), loadSellers(productIds));
+        return new AuctionReviewDetailResponse(
+                base.auctionId(), base.productName(), base.category(), base.brand(), base.sellerName(),
+                base.description(), base.imageUrls(), base.startingPrice(), base.buyNowPrice(), base.reservePrice(),
+                base.startTime(), base.endTime(), base.createdAt(), base.status(), base.rejectReason(), base.reviewedAt(),
+                BidIncrements.of(auction.getStartPrice()),
+                DepositAmounts.of(auction.getStartPrice()),
+                loadSellerSummary(productId));
+    }
+
+    /**
+     * Seller = chủ kho có user id thấp nhất của sản phẩm (cùng quy ước với thông báo duyệt). Không có thì trả null.
+     * total_auctions đếm mọi phiên của seller ở mọi trạng thái, gồm cả phiên đang xem; cancelled_auctions đếm status CANCELLED
+     * (hệ thống không phân biệt ai huỷ). Chưa có dòng user_rating thì rating_score null, rating_count 0.
+     */
+    private SellerSummary loadSellerSummary(Long productId) {
+        List<ProductSellerContactView> contacts = auctionRepository.findSellerContacts(productId);
+        if (contacts.isEmpty()) {
+            return null;
+        }
+        ProductSellerContactView seller = contacts.get(0);
+        long total = 0;
+        long cancelled = 0;
+        for (StatusCountView row : auctionRepository.countAuctionsByStatusForSeller(seller.getSellerId())) {
+            total += row.getCount();
+            if (CANCELLED.equals(row.getStatus())) {
+                cancelled += row.getCount();
+            }
+        }
+        UserRating rating = userRatingRepository.findById(seller.getSellerId()).orElse(null);
+        return new SellerSummary(
+                PublicId.format(PublicId.USER, seller.getSellerId()),
+                seller.getSellerName(),
+                rating == null ? null : rating.getAvgScore(),
+                rating == null || rating.getReviewCount() == null ? 0 : rating.getReviewCount(),
+                total,
+                cancelled);
     }
 
     @Transactional(readOnly = true)
@@ -112,11 +163,10 @@ public class StaffAuctionService {
     /** Phát AuctionApproved; listener chỉ chạy sau khi transaction commit nên gom sẵn dữ liệu thuần, không dùng entity lazy ngoài transaction. */
     private void publishApproved(Auction auction, Long reviewerId, OffsetDateTime decidedAt) {
         Product p = auction.getProduct();
-        String title = auction.getTitle() != null && !auction.getTitle().isBlank() ? auction.getTitle() : p.getProductName();
         List<ProductSellerContactView> contacts = auctionRepository.findSellerContacts(p.getProductId());
         ProductSellerContactView seller = contacts.isEmpty() ? null : contacts.get(0);
         eventPublisher.publishEvent(new AuctionApprovedEvent(
-                auction.getAuctionId(), reviewerId, decidedAt, title, auction.getStartTime(),
+                auction.getAuctionId(), reviewerId, decidedAt, auction.getProduct().getProductName(), auction.getStartTime(),
                 seller == null ? null : seller.getSellerId(),
                 seller == null ? null : seller.getSellerName(),
                 seller == null ? null : seller.getSellerMail()));
@@ -175,11 +225,9 @@ public class StaffAuctionService {
 
     private static AuctionReviewResponse toResponse(Auction a, Map<Long, List<String>> images, Map<Long, String> sellers) {
         Product p = a.getProduct();
-        String title = a.getTitle() != null && !a.getTitle().isBlank() ? a.getTitle() : p.getProductName();
         String description = a.getDescription() != null && !a.getDescription().isBlank() ? a.getDescription() : p.getDescription();
         return new AuctionReviewResponse(
                 String.valueOf(a.getAuctionId()),
-                title,
                 p.getProductName(),
                 p.getCategory() != null ? p.getCategory().getCategoryName() : null,
                 p.getProductBranch(),

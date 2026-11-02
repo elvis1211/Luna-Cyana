@@ -2,6 +2,7 @@ package com.nexus.backend.inventory.controller;
 
 import com.nexus.backend.common.security.AuthenticatedUser;
 import com.nexus.backend.inventory.dto.request.CreateProductRequest;
+import com.nexus.backend.inventory.dto.request.UpdateProductRequest;
 import com.nexus.backend.inventory.dto.response.CreateProductResponse;
 import com.nexus.backend.inventory.dto.response.DeleteProductResponse;
 import com.nexus.backend.inventory.dto.response.MyProductsResponse;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -59,6 +61,16 @@ public class SellerInventoryController {
             @AuthenticationPrincipal AuthenticatedUser principal,
             @Valid @RequestBody CreateProductRequest body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(inventoryService.addProduct(principal.userId(), body));
+    }
+
+    @Operation(summary = "Sửa sản phẩm trong inventory của tôi",
+            description = "productId dạng PRD-007 hoặc 7. Sản phẩm đang trong phiên đấu giá còn hiệu lực -> 409.")
+    @PutMapping("/{productId}")
+    public CreateProductResponse updateProduct(
+            @AuthenticationPrincipal AuthenticatedUser principal,
+            @PathVariable String productId,
+            @Valid @RequestBody UpdateProductRequest body) {
+        return inventoryService.updateProduct(principal.userId(), productId, body);
     }
 
     @Operation(summary = "Xoá sản phẩm khỏi inventory của tôi")
