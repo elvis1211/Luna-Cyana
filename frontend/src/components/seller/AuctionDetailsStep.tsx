@@ -2,9 +2,11 @@ import { bidIncrementFor } from '../../utils/bidIncrement'
 import { formatVnd } from '../../utils/format'
 import { Icon } from '../common/Icon'
 import { Field, SectionHeading } from './EditorFormElements'
-import { amount, inputClass, sectionClass, type FormState } from './editorTypes'
+import { inputClass, sectionClass, type FormState } from './editorTypes'
 
 interface AuctionDetailsStepProps {
+  /** Giá seller nhập ở inventory; null khi chưa chọn sản phẩm */
+  startingPrice: number | null
   form: FormState
   setField: <K extends keyof FormState>(key: K, value: FormState[K]) => void
   onStartDateChange: (date: string) => void
@@ -14,6 +16,7 @@ interface AuctionDetailsStepProps {
 }
 
 export function AuctionDetailsStep({
+  startingPrice,
   form,
   setField,
   onStartDateChange,
@@ -21,32 +24,23 @@ export function AuctionDetailsStep({
   isStartTimePast,
   isEndTimeInvalid,
 }: AuctionDetailsStepProps) {
-  const startingPrice = amount(form.startingPrice)
   return (
     <section className={sectionClass}>
-      <SectionHeading step="2" title="Auction Details" subtitle="Set the opening bid and auction timeframe." />
+      <SectionHeading step="2" title="Auction Details" subtitle="The opening bid comes from your inventory price. Set the auction timeframe." />
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <Field label="Auction title" className="sm:col-span-2">
-          <input
-            value={form.title}
-            onChange={(event) => setField('title', event.target.value)}
-            placeholder="e.g., Patek Philippe Grand Complications 5270P"
-            className={inputClass}
-          />
-        </Field>
         <Field label="Starting price (VND)">
           <input
-            inputMode="numeric"
-            value={form.startingPrice}
-            onChange={(event) => setField('startingPrice', event.target.value)}
-            placeholder="e.g., 500,000,000"
-            className={inputClass}
+            disabled
+            value={startingPrice ? formatVnd(startingPrice) : ''}
+            placeholder="Select a product first"
+            className={`${inputClass} cursor-not-allowed opacity-60`}
           />
+          <p className="mt-1.5 text-xs text-stone-400">Taken from the price of the selected inventory item.</p>
         </Field>
         <Field label="Starting bid increment (VND)">
           <input
             disabled
-            value={startingPrice > 0 ? formatVnd(bidIncrementFor(startingPrice)) : ''}
+            value={startingPrice ? formatVnd(bidIncrementFor(startingPrice)) : ''}
             placeholder="Set automatically"
             className={`${inputClass} cursor-not-allowed opacity-60`}
           />

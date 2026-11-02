@@ -1,6 +1,7 @@
 // Gọi API thật — Endpoint: /api/v1/staff/auctions (kiểm duyệt đấu giá)
 import type {
   AuctionReview,
+  AuctionReviewDetail,
   AuctionReviewListParams,
   AuctionReviewListResponse,
   AuctionReviewSummary,
@@ -13,7 +14,7 @@ export const listAuctions = (params?: AuctionReviewListParams) =>
 export const getSummary = () => request<AuctionReviewSummary>('GET', '/staff/auctions/summary')
 
 export const getAuction = (auctionId: string) =>
-  request<AuctionReview>('GET', `/staff/auctions/${encodeURIComponent(auctionId)}`)
+  request<AuctionReviewDetail>('GET', `/staff/auctions/${encodeURIComponent(auctionId)}`)
 
 export const approveAuction = (auctionId: string) =>
   request<AuctionReview>('POST', `/staff/auctions/${encodeURIComponent(auctionId)}/approve`)

@@ -17,8 +17,6 @@ export interface InventoryItem {
 
 export type FormState = {
   selectedProductId: string | null
-  title: string
-  startingPrice: string
   startDate: string
   startClock: string
   endDate: string
@@ -48,8 +46,6 @@ export function defaultForm(): FormState {
   const endFields = dateTimeInputValue(end.toISOString())
   return {
     selectedProductId: null, // Bắt buộc chọn đúng 1 sản phẩm khi tạo mới, không auto-select ngầm
-    title: '',
-    startingPrice: '',
     startDate: startFields.date,
     startClock: startFields.time,
     endDate: endFields.date,
@@ -71,8 +67,6 @@ export function auctionForm(products: InventoryItem[], auction: SellerAuction): 
   return {
     ...base,
     selectedProductId: productId,
-    title: auction.title,
-    startingPrice: String(auction.starting_price ?? auction.estimate_low ?? ''),
     startDate: dateStart.date,
     startClock: dateStart.time,
     endDate: dateEnd.date,

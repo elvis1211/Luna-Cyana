@@ -8,10 +8,11 @@ import { Icon } from '../common/Icon'
 import { getPaymentOptions } from '../../services/paymentService'
 import { getPrimaryRole, isConsoleRole } from '../../utils/roles'
 import type { AppRole } from '../../utils/roles'
+import { STAFF_AUCTIONS_PREFIX, STAFF_REVIEW_PATH } from '../../utils/staffPaths'
 
 // ─── Types & link config ─────────────────────────────────────────────────────
 
-interface NavItem { label: string; to: string }
+interface NavItem { label: string; to: string; /** Tiền tố đường dẫn cũng tính là active (vd. trang chi tiết) */ match?: string }
 
 const BUYER_LINKS: NavItem[] = [
   { label: 'Home', to: '/buyer/home' },
@@ -28,7 +29,7 @@ const SELLER_LINKS: NavItem[] = [
 
 const STAFF_LINKS: NavItem[] = [
   { label: 'Dashboard', to: '/staff/home' },
-  { label: 'Auction Review', to: '/staff/auctions' },
+  { label: 'Auction Review', to: STAFF_REVIEW_PATH, match: STAFF_AUCTIONS_PREFIX },
 ]
 
 const ADMIN_LINKS: NavItem[] = [
@@ -38,18 +39,18 @@ const ADMIN_LINKS: NavItem[] = [
 
 const ROLE_LABEL: Record<AppRole, string> = { ADMIN: 'Admin', STAFF: 'Staff', SELLER: 'Seller', BUYER: 'Buyer' }
 
-function useIsActive(to: string) {
+function useIsActive(to: string, match: string = to) {
   const location = useLocation()
   return to.startsWith('#')
     ? location.hash === to
-    : location.pathname === to || (to !== '/' && location.pathname.startsWith(`${to}/`))
+    : location.pathname === to || (match !== '/' && location.pathname.startsWith(`${match}/`))
 }
 
 // ─── Nav links ───────────────────────────────────────────────────────────────
 
 /** Desktop: chữ + gạch chân vàng ở đáy header khi active */
-function DesktopLink({ label, to }: NavItem) {
-  const active = useIsActive(to)
+function DesktopLink({ label, to, match }: NavItem) {
+  const active = useIsActive(to, match)
   return (
     <Link
       to={to}
@@ -67,8 +68,8 @@ function DesktopLink({ label, to }: NavItem) {
 }
 
 /** Mobile: link dạng dòng, có chấm vàng khi active */
-function MobileLink({ label, to, onClick }: NavItem & { onClick: () => void }) {
-  const active = useIsActive(to)
+function MobileLink({ label, to, match, onClick }: NavItem & { onClick: () => void }) {
+  const active = useIsActive(to, match)
   return (
     <Link
       to={to}

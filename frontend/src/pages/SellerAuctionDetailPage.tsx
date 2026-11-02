@@ -141,7 +141,7 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
             <span className="text-stone-600">•</span>
             <span className="text-stone-400">{auction.lot_count} lots</span>
           </div>
-          <h1 className="nx-title text-3xl leading-tight text-stone-100 sm:text-4xl lg:text-5xl">{auction.title}</h1>
+          <h1 className="nx-title text-3xl leading-tight text-stone-100 sm:text-4xl lg:text-5xl">{auction.product_name}</h1>
           <p className="mt-3 text-sm text-stone-400">{auction.category} <span className="px-1.5 text-stone-600">•</span> {auction.location} <span className="px-1.5 text-stone-600">•</span> {auction.format.replaceAll('_', ' ')}</p>
         </div>
         <div className="flex w-full flex-wrap gap-3 sm:w-auto">
@@ -200,7 +200,7 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
           <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-zinc-800 bg-[#111a2e]">
             {images.length > 0 ? (
               <button type="button" onClick={() => setZoomOpen(true)} aria-label="Open large image" className="absolute inset-0 block size-full cursor-zoom-in">
-                <ProductImage src={images[selectedImage]} alt={auction.title} />
+                <ProductImage src={images[selectedImage]} alt={auction.product_name} />
                 <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded bg-black/70 px-2.5 py-2 text-xs font-semibold uppercase tracking-wider text-stone-200 backdrop-blur-sm">
                   <Icon name="zoom_in" className="text-sm text-[#e8a92e]" /> View image
                 </span>
@@ -227,7 +227,7 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
                   const imageIndex = galleryStart + index
                   return (
                     <button key={`${image}-${imageIndex}`} type="button" aria-label={`View image ${imageIndex + 1}`} aria-pressed={selectedImage === imageIndex} onClick={() => setSelectedImage(imageIndex)} className={`relative aspect-square overflow-hidden rounded-md border bg-[#111a2e] transition ${selectedImage === imageIndex ? 'border-[#e8a92e]' : 'border-zinc-800 opacity-70 hover:opacity-100'}`}>
-                      <ProductImage src={image} alt={`${auction.title} view ${imageIndex + 1}`} />
+                      <ProductImage src={image} alt={`${auction.product_name} view ${imageIndex + 1}`} />
                     </button>
                   )
                 })}
@@ -250,7 +250,7 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
             <span className="inline-flex shrink-0 items-center gap-1.5 pt-2 text-xs font-semibold uppercase tracking-wider text-[#e8a92e]"><Icon name="verified" className="text-sm" /> Seller record</span>
           </div>
           <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-5">
-            <Spec label="Auction" value={auction.title} />
+            <Spec label="Product" value={auction.product_name} />
             <Spec label="Quantity" value={`${auction.lot_count} lots`} />
             <Spec label="Category" value={auction.category} />
             <Spec label="Brand" value={auction.brand || '—'} />
@@ -270,7 +270,7 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e8a92e]">Saleroom governance &amp; escrow</p>
         <h2 className="mt-2 font-display text-2xl text-stone-100">Auction Information</h2>
         <div className="mt-5 border-t border-white/10 pt-5">
-          <Spec label="Auction name" value={auction.title} />
+          <Spec label="Product name" value={auction.product_name} />
         </div>
         <div className="mt-5 grid gap-5 border-t border-white/10 pt-5 sm:grid-cols-2 xl:grid-cols-4">
           <Spec label="Starting price" value={startingPrice} />
@@ -324,7 +324,7 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
           <button type="button" autoFocus aria-label="Close image viewer" onClick={() => setZoomOpen(false)} className="absolute right-4 top-4 grid size-11 place-items-center rounded-full border border-white/15 bg-[#111a2e] text-stone-200 transition hover:border-[#e8a92e] hover:text-[#e8a92e]">
             <Icon name="close" className="text-2xl" />
           </button>
-          <img src={images[selectedImage]} alt={auction.title} onClick={(event) => event.stopPropagation()} className="max-h-full max-w-full cursor-zoom-out object-contain" />
+          <img src={images[selectedImage]} alt={auction.product_name} onClick={(event) => event.stopPropagation()} className="max-h-full max-w-full cursor-zoom-out object-contain" />
           <span className="absolute bottom-5 rounded-full bg-[#111a2e] px-4 py-2 text-xs text-stone-300">{selectedImage + 1} / {images.length}</span>
         </div>
       )}

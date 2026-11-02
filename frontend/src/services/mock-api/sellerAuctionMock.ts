@@ -13,6 +13,7 @@ import type {
 import { bidIncrementFor } from '../../utils/bidIncrement'
 import { MOCK_PRODUCT_IMAGE, MOCK_WATCH_GALLERY_IMAGES } from './mockAssets'
 import { mockDelay } from './mockUtils'
+import { getProduct } from './productMock'
 
 const H = 3_600_000
 const D = 24 * H
@@ -105,7 +106,7 @@ function mockAuctions(): SellerAuction[] {
   const seeded = SEEDS.map((s) => ({
     auction_id: s.id,
     product_id: s.product,
-    title: s.title,
+    product_name: s.title,
     category: s.category,
     brand: s.brand ?? null,
     location: s.location,
@@ -136,13 +137,24 @@ function mockAuctions(): SellerAuction[] {
   ]
 }
 
-function buildAuction(payload: SellerAuctionUpsertPayload, auctionId: string, status: 'DRAFT' | 'SCHEDULED'): SellerAuction {
+/** Giống backend: tên và giá khởi điểm lấy từ sản phẩm trong inventory. */
+async function productFacts(productId: string) {
+  const product = await getProduct(productId)
+  return { name: product.productName, price: product.price }
+}
+
+function buildAuction(
+  payload: SellerAuctionUpsertPayload,
+  auctionId: string,
+  status: 'DRAFT' | 'SCHEDULED',
+  product: { name: string; price: number },
+): SellerAuction {
   const now = new Date().toISOString()
   return {
     auction_id: auctionId,
     product_id: payload.product_id,
     items: payload.items,
-    title: payload.title,
+    product_name: product.name,
     category: payload.category,
     brand: payload.brand ?? null,
     location: payload.location,
@@ -157,10 +169,10 @@ function buildAuction(payload: SellerAuctionUpsertPayload, auctionId: string, st
     current_bid: null,
     bid_count: 0,
     bidder_count: 0,
-    estimate_low: payload.starting_price,
-    estimate_high: payload.reserve_price ?? payload.starting_price,
-    starting_price: payload.starting_price,
-    bid_increment: bidIncrementFor(payload.starting_price),
+    estimate_low: product.price,
+    estimate_high: payload.reserve_price ?? product.price,
+    starting_price: product.price,
+    bid_increment: bidIncrementFor(product.price),
     buy_now_price: payload.buy_now_price ?? null,
     extended_bidding: payload.extended_bidding,
     reserve_price: payload.reserve_price ?? null,
@@ -174,7 +186,7 @@ function buildAuction(payload: SellerAuctionUpsertPayload, auctionId: string, st
 
 export async function createAuction(payload: SellerAuctionUpsertPayload, status: 'DRAFT' | 'SCHEDULED'): Promise<SellerAuction> {
   await mockDelay()
-  const auction = buildAuction(payload, `AUC-${Date.now().toString().slice(-6)}`, status)
+  const auction = buildAuction(payload, `AUC-${Date.now().toString().slice(-6)}`, status, await productFacts(payload.product_id))
   auctionOverrides = [...auctionOverrides, auction]
   return auction
 }
@@ -183,7 +195,7 @@ export async function updateAuction(auctionId: string, payload: SellerAuctionUps
   await mockDelay()
   const current = mockAuctions().find((auction) => auction.auction_id === auctionId)
   if (!current) throw new Error('Auction not found')
-  const updated = { ...current, ...buildAuction(payload, auctionId, status), created_at: current.created_at }
+  const updated = { ...current, ...buildAuction(payload, auctionId, status, await productFacts(payload.product_id)), created_at: current.created_at }
   auctionOverrides = [...auctionOverrides.filter((auction) => auction.auction_id !== auctionId), updated]
   return updated
 }
@@ -196,7 +208,7 @@ export async function myAuctions(params: SellerAuctionListParams = {}): Promise<
   const { tab = 'ALL', sort = 'UPCOMING_TIME', page = 1, size = 6, search = '' } = params
 
   const filtered = mockAuctions().filter((a) => {
-    const matchesSearch = `${a.title} ${a.product_id ?? ''} ${a.auction_id} ${a.category} ${a.brand ?? ''} ${a.location}`.toLowerCase().includes(search.trim().toLowerCase())
+    const matchesSearch = `${a.product_name} ${a.product_id ?? ''} ${a.auction_id} ${a.category} ${a.brand ?? ''} ${a.location}`.toLowerCase().includes(search.trim().toLowerCase())
     if (!matchesSearch) return false
     switch (tab) {
       case 'LIVE': return a.status === 'ACTIVE'

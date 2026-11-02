@@ -210,6 +210,9 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         auction.setDescription(description);
         auction.setStatus("SCHEDULED".equals(status) ? PENDING_REVIEW : status);
         auction.setCreatedAt(now);
+        if (PENDING_REVIEW.equals(auction.getStatus())) {
+            auction.setSubmittedAt(now); // gửi duyệt ngay khi tạo; bản nháp chưa có thời điểm gửi
+        }
 
         Auction saved = auctionRepository.save(auction);
 
@@ -394,6 +397,15 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             auction.setStatus("SCHEDULED".equals(newStatus) ? PENDING_REVIEW : newStatus);
         } else if ("SCHEDULED".equals(currentStatus)) {
             auction.setStatus(PENDING_REVIEW); // đã duyệt mà sửa nội dung thì phải duyệt lại
+        }
+        // submitted_at = lần gửi duyệt gần nhất: gửi lại sau khi bị từ chối / sửa phiên đã duyệt / chuyển từ nháp thì tính lại từ bây giờ.
+        // Sửa phiên đang chờ duyệt mà không gửi lại thì giữ nguyên để seller không tự đẩy mình lên đầu hàng; về nháp thì rời hàng chờ.
+        if (PENDING_REVIEW.equals(auction.getStatus())) {
+            if (!PENDING_REVIEW.equals(currentStatus) || auction.getSubmittedAt() == null) {
+                auction.setSubmittedAt(now);
+            }
+        } else if ("DRAFT".equals(auction.getStatus())) {
+            auction.setSubmittedAt(null);
         }
         if (!"REJECTED".equals(auction.getStatus())) {
             auction.setRejectReason(null);

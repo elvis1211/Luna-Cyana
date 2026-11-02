@@ -81,7 +81,7 @@ export function SellerAuctionEditorPage() {
         if (auction && !items.some((p) => p.productId === auction.product_id)) {
           const fallbackProduct: InventoryItem = {
             productId: auction.product_id,
-            productName: auction.title,
+            productName: auction.product_name,
             categoryId: auction.category ?? '',
             categoryName: auction.category ?? '',
             description: auction.description ?? '',
@@ -207,19 +207,11 @@ export function SellerAuctionEditorPage() {
       return {
         ...current,
         selectedProductId: product.productId,
-        // Tự động điền tiêu đề nếu chưa nhập hoặc đang mang tên sản phẩm cũ
-        title:
-          isNew && (!current.title || products.some((p) => p.productName === current.title))
-            ? product.productName
-            : current.title,
         // Tự động điền mô tả nếu chưa có
         description:
           isNew && (!current.description || products.some((p) => p.description === current.description))
             ? product.description
             : current.description,
-        // Tự động điền giá khởi điểm nếu chưa nhập
-        startingPrice:
-          isNew && !current.startingPrice && product.price > 0 ? String(product.price) : current.startingPrice,
       }
     })
     setActiveImageIndex(0) // Đặt lại ảnh xem trước về ảnh chính (vị trí đầu)
@@ -236,13 +228,12 @@ export function SellerAuctionEditorPage() {
     const end = new Date(`${form.endDate}T${form.endClock}`)
 
     if (
-      !form.title.trim() ||
-      amount(form.startingPrice) <= 0 ||
+      selectedProduct.price <= 0 ||
       Number.isNaN(start.getTime()) ||
       Number.isNaN(end.getTime()) ||
       end <= start
     ) {
-      setError('Please enter a title, positive starting price, and an end time after the start time.')
+      setError('The selected item needs a price above 0 in your inventory, and the end time must be after the start time.')
       return
     }
 
@@ -251,7 +242,7 @@ export function SellerAuctionEditorPage() {
       return
     }
 
-    if (form.buyNow && amount(form.buyNow) <= amount(form.startingPrice)) {
+    if (form.buyNow && amount(form.buyNow) <= selectedProduct.price) {
       setError('Buy now price must be higher than the starting price.')
       return
     }
@@ -263,7 +254,6 @@ export function SellerAuctionEditorPage() {
       // Chỉ gắn duy nhất 1 sản phẩm
       items: [{ product_id: selectedProduct.productId, quantity: 1 }],
       product_id: selectedProduct.productId,
-      title: form.title.trim(),
       category: selectedProduct.categoryName || selectedProduct.categoryId,
       brand: selectedProduct.productName.split(' ').slice(0, 2).join(' '),
       location: 'Consigned to Nexus',
@@ -271,7 +261,6 @@ export function SellerAuctionEditorPage() {
       format: 'TIMED',
       image_url: currentProductImages[0] ?? selectedProduct.imageUrl ?? null,
       image_urls: currentProductImages,
-      starting_price: amount(form.startingPrice),
       start_time: start.toISOString(),
       end_time: end.toISOString(),
       reserve_price: form.reserve ? amount(form.reserve) : null,
@@ -341,6 +330,7 @@ export function SellerAuctionEditorPage() {
 
               {/* Bước 2: Auction Details */}
               <AuctionDetailsStep
+                startingPrice={selectedProduct?.price ?? null}
                 form={form}
                 setField={setField}
                 onStartDateChange={handleStartDateChange}

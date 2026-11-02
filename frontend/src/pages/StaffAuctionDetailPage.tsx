@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Alert } from '../components/common/Alert'
 import { Eyebrow } from '../components/common/Eyebrow'
 import { Icon } from '../components/common/Icon'
-import { ProductImage } from '../components/common/ProductImage'
+import { LotGallery } from '../components/lot/LotGallery'
 import { ApproveAuctionDialog } from '../components/staff/ApproveAuctionDialog'
 import { RejectAuctionDialog } from '../components/staff/RejectAuctionDialog'
+import { ReviewChecklist } from '../components/staff/ReviewChecklist'
+import { SellerReviewSection } from '../components/staff/SellerReviewSection'
 import { ApiError, getErrorMessage } from '../services/apiError'
 import { staffAuctionService } from '../services/staffAuctionService'
-import type { AuctionReview } from '../types/staffAuction'
-import { formatDateTime, formatVnd } from '../utils/format'
+import type { AuctionReviewDetail } from '../types/staffAuction'
+import { formatDateTime, formatReviewTime, formatVnd } from '../utils/format'
+import { STAFF_REVIEW_PATH } from '../utils/staffPaths'
 
-const QUEUE_PATH = '/staff/auctions'
 
 const STATUS_LABEL: Record<string, string> = {
   PENDING_REVIEW: 'Waiting for review',
@@ -25,18 +27,27 @@ const STATUS_LABEL: Record<string, string> = {
 
 type Dialog = 'approve' | 'reject' | null
 
-function Spec({ label, value }: { label: string; value: string }) {
+function Spec({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs font-semibold uppercase tracking-widest text-stone-500">{label}</dt>
       <dd className="mt-1 break-words text-sm text-stone-200">{value}</dd>
+      {note && <dd className="mt-0.5 text-xs text-amber-300/80">{note}</dd>}
     </div>
   )
 }
 
-function BackLink() {
+/** Hàng đợi kèm bộ lọc lúc mở phiên (trang hàng đợi gửi qua router state); mặc định là hàng đợi trống bộ lọc. */
+function useQueueTarget(): string {
+  const returnTo = (useLocation().state as { returnTo?: unknown } | null)?.returnTo
+  return typeof returnTo === 'string' && (returnTo === STAFF_REVIEW_PATH || returnTo.startsWith(`${STAFF_REVIEW_PATH}?`))
+    ? returnTo
+    : STAFF_REVIEW_PATH
+}
+
+function BackLink({ to }: { to: string }) {
   return (
-    <Link to={QUEUE_PATH} className="inline-flex items-center gap-2 text-sm font-semibold text-amber-300 transition hover:text-amber-200">
+    <Link to={to} className="inline-flex items-center gap-2 text-sm font-semibold text-amber-300 transition hover:text-amber-200">
       <Icon name="arrow_back" className="text-base" /> Back to Auction Review
     </Link>
   )
@@ -50,7 +61,8 @@ export function StaffAuctionDetailPage() {
 
 function StaffAuctionDetail({ auctionId }: { auctionId: string }) {
   const navigate = useNavigate()
-  const [auction, setAuction] = useState<AuctionReview | null>(null)
+  const queueTarget = useQueueTarget()
+  const [auction, setAuction] = useState<AuctionReviewDetail | null>(null)
   const [loadError, setLoadError] = useState<{ status: number; message: string } | null>(null)
   const [loading, setLoading] = useState(true)
   const [reloadKey, setReloadKey] = useState(0)
@@ -108,7 +120,7 @@ function StaffAuctionDetail({ auctionId }: { auctionId: string }) {
     setActionError(null)
     try {
       await action()
-      navigate(QUEUE_PATH, { state: { notice } })
+      navigate(queueTarget, { state: { notice } })
     } catch (cause) {
       handleFailure(cause)
     }
@@ -139,7 +151,7 @@ function StaffAuctionDetail({ auctionId }: { auctionId: string }) {
               Try again
             </button>
           )}
-          <BackLink />
+          <BackLink to={queueTarget} />
         </div>
       </section>
     )
@@ -148,6 +160,7 @@ function StaffAuctionDetail({ auctionId }: { auctionId: string }) {
   return (
     <AuctionDetail
       auction={auction}
+      queueTarget={queueTarget}
       actionError={actionError}
       dialog={dialog}
       busy={busy}
@@ -160,13 +173,13 @@ function StaffAuctionDetail({ auctionId }: { auctionId: string }) {
       onApprove={() =>
         void decide(
           () => staffAuctionService.approveAuction(auction.auction_id),
-          `Approved "${auction.title}". It is now scheduled and visible to buyers.`,
+          `Approved "${auction.product_name}". It is now scheduled and visible to buyers.`,
         )
       }
       onReject={(reason) =>
         void decide(
           () => staffAuctionService.rejectAuction(auction.auction_id, reason),
-          `Rejected "${auction.title}". The seller can edit it and submit again.`,
+          `Rejected "${auction.product_name}". The seller can edit it and submit again.`,
         )
       }
     />
@@ -175,6 +188,7 @@ function StaffAuctionDetail({ auctionId }: { auctionId: string }) {
 
 function AuctionDetail({
   auction,
+  queueTarget,
   actionError,
   dialog,
   busy,
@@ -184,7 +198,8 @@ function AuctionDetail({
   onApprove,
   onReject,
 }: {
-  auction: AuctionReview
+  auction: AuctionReviewDetail
+  queueTarget: string
   actionError: string | null
   dialog: Dialog
   busy: boolean
@@ -194,17 +209,15 @@ function AuctionDetail({
   onApprove: () => void
   onReject: (reason: string) => void
 }) {
-  const [selected, setSelected] = useState(0)
   const pending = auction.status === 'PENDING_REVIEW'
-  const images = auction.image_urls
-  const current = Math.min(selected, Math.max(0, images.length - 1))
+  const images = auction.image_urls.map((url) => ({ url, caption: '' }))
 
   return (
     <>
-      <BackLink />
+      <BackLink to={queueTarget} />
       <header className="flex flex-col gap-2">
         <Eyebrow>{`STAFF CONSOLE · AUCTION #${auction.auction_id}`}</Eyebrow>
-        <h1 className="break-words font-display text-3xl font-normal text-stone-200 sm:text-4xl">{auction.title}</h1>
+        <h1 className="break-words font-display text-3xl font-normal text-stone-200 sm:text-4xl">{auction.product_name}</h1>
         <p>
           <span className="inline-flex items-center rounded-sm bg-amber-300/10 px-2 py-1 text-xs font-semibold uppercase tracking-wider text-amber-300">
             {STATUS_LABEL[auction.status] ?? auction.status}
@@ -216,42 +229,26 @@ function AuctionDetail({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="min-w-0">
-          <div className="relative aspect-square overflow-hidden rounded-xl border border-zinc-800/60 bg-stone-950">
-            <ProductImage src={images[current]} alt={auction.product_name} />
-          </div>
-          {images.length > 1 && (
-            <ul className="mt-3 grid grid-cols-5 gap-2">
-              {images.map((image, index) => (
-                <li key={`${image}-${index}`}>
-                  <button
-                    type="button"
-                    aria-label={`View image ${index + 1} of ${images.length}`}
-                    aria-pressed={current === index}
-                    onClick={() => setSelected(index)}
-                    className={`relative block aspect-square w-full overflow-hidden rounded-md border bg-stone-950 transition ${
-                      current === index ? 'border-amber-300' : 'border-zinc-800/60 opacity-70 hover:opacity-100'
-                    }`}
-                  >
-                    <ProductImage src={image} alt="" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <LotGallery images={images} title={auction.product_name} />
         </div>
 
         <section className="flex min-w-0 flex-col gap-5 rounded-xl border border-zinc-800/60 bg-stone-900 p-5 sm:p-6">
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <Spec label="Product" value={auction.product_name} />
             <Spec label="Category" value={auction.category ?? 'Uncategorized'} />
             <Spec label="Brand" value={auction.brand ?? '—'} />
             <Spec label="Seller" value={auction.seller_name ?? 'Unknown'} />
             <Spec label="Starting price" value={formatVnd(auction.starting_price)} />
             <Spec label="Buy now" value={auction.buy_now_price != null ? formatVnd(auction.buy_now_price) : 'None'} />
-            <Spec label="Reserve" value={auction.reserve_price != null ? formatVnd(auction.reserve_price) : 'None'} />
+            <Spec
+              label="Reserve"
+              value={auction.reserve_price != null ? formatVnd(auction.reserve_price) : 'None'}
+              note="Visible to staff only"
+            />
+            <Spec label="Bid increment" value={formatVnd(auction.bid_increment)} />
+            <Spec label="Required deposit" value={formatVnd(auction.required_deposit)} />
             <Spec label="Starts" value={formatDateTime(auction.start_time)} />
             <Spec label="Ends" value={formatDateTime(auction.end_time)} />
-            <Spec label="Submitted" value={formatDateTime(auction.created_at)} />
+            <Spec label="Submitted" value={formatReviewTime(auction.submitted_at ?? auction.created_at)} />
             {auction.reviewed_at && <Spec label="Reviewed" value={formatDateTime(auction.reviewed_at)} />}
           </dl>
 
@@ -267,6 +264,10 @@ function AuctionDetail({
               Rejected{auction.reviewed_at ? ` on ${formatDateTime(auction.reviewed_at)}` : ''}: {auction.reject_reason}
             </p>
           )}
+
+          <SellerReviewSection seller={auction.seller} />
+
+          {pending && <ReviewChecklist />}
 
           <div className="border-t border-white/10 pt-5">
             {pending ? (
@@ -295,7 +296,7 @@ function AuctionDetail({
 
       {dialog === 'approve' && (
         <ApproveAuctionDialog
-          title={auction.title}
+          title={auction.product_name}
           startTime={formatDateTime(auction.start_time)}
           busy={busy}
           error={dialogError}
@@ -304,7 +305,7 @@ function AuctionDetail({
         />
       )}
       {dialog === 'reject' && (
-        <RejectAuctionDialog title={auction.title} busy={busy} error={dialogError} onCancel={onClose} onConfirm={onReject} />
+        <RejectAuctionDialog title={auction.product_name} busy={busy} error={dialogError} onCancel={onClose} onConfirm={onReject} />
       )}
     </>
   )

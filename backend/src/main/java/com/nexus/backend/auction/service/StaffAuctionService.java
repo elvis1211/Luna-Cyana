@@ -21,8 +21,11 @@ import com.nexus.backend.product.entity.Product;
 import com.nexus.backend.product.entity.ProductImage;
 import com.nexus.backend.product.repository.ProductImageRepository;
 import com.nexus.backend.user.entity.UserRating;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.temporal.ChronoUnit;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -48,6 +51,8 @@ public class StaffAuctionService {
     private static final String REJECTED = "REJECTED";
     private static final String CANCELLED = "CANCELLED";
     private static final int MAX_PAGE_SIZE = 100;
+    private static final int MAX_KEYWORD_LENGTH = 100;
+    private static final ZoneId REVIEW_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final AuctionRepository auctionRepository;
     private final ProductImageRepository productImageRepository;
@@ -76,7 +81,7 @@ public class StaffAuctionService {
         return new AuctionReviewDetailResponse(
                 base.auctionId(), base.productName(), base.category(), base.brand(), base.sellerName(),
                 base.description(), base.imageUrls(), base.startingPrice(), base.buyNowPrice(), base.reservePrice(),
-                base.startTime(), base.endTime(), base.createdAt(), base.status(), base.rejectReason(), base.reviewedAt(),
+                base.startTime(), base.endTime(), base.createdAt(), base.submittedAt(), base.status(), base.rejectReason(), base.reviewedAt(),
                 BidIncrements.of(auction.getStartPrice()),
                 DepositAmounts.of(auction.getStartPrice()),
                 loadSellerSummary(productId));
@@ -111,8 +116,14 @@ public class StaffAuctionService {
                 cancelled);
     }
 
+    /**
+     * Danh sách kiểm duyệt. Bộ lọc đều tuỳ chọn và kết hợp bằng AND, áp dụng cho cả PENDING_REVIEW lẫn REJECTED:
+     * keyword = ID chính xác (123 / AUC-123) hoặc một phần tên sản phẩm; categoryId dạng CAT-001 hoặc 1; seller = một phần tên;
+     * submittedFrom/submittedTo = ngày gửi duyệt (yyyy-MM-dd, giờ Việt Nam, gồm cả hai đầu). Rỗng/blank coi như không truyền.
+     */
     @Transactional(readOnly = true)
-    public AuctionReviewListResponse list(String status, int page, int size) {
+    public AuctionReviewListResponse list(String status, String keyword, String categoryId, String seller,
+                                          String submittedFrom, String submittedTo, int page, int size) {
         if (page < 1 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid page or size (page >= 1, 1 <= size <= " + MAX_PAGE_SIZE + ")");
         }
@@ -120,11 +131,42 @@ public class StaffAuctionService {
         if (!PENDING_REVIEW.equals(filter) && !REJECTED.equals(filter)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Status must be PENDING_REVIEW or REJECTED");
         }
+        String keywordText = trimToNull(keyword);
+        String sellerText = trimToNull(seller);
+        if ((keywordText != null && keywordText.length() > MAX_KEYWORD_LENGTH)
+                || (sellerText != null && sellerText.length() > MAX_KEYWORD_LENGTH)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Keyword or seller is too long (max " + MAX_KEYWORD_LENGTH + " characters)");
+        }
+        long exactId = 0L;
+        if (keywordText != null) {
+            Long parsed = PublicId.parse(PublicId.AUCTION, keywordText);
+            exactId = parsed == null ? 0L : parsed;
+        }
+        long category = -1L; // -1 = không lọc danh mục
+        String categoryText = trimToNull(categoryId);
+        if (categoryText != null) {
+            Long parsed = PublicId.parse(PublicId.CATEGORY, categoryText);
+            if (parsed == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid categoryId format");
+            }
+            category = parsed;
+        }
+        LocalDate fromDay = parseDay(submittedFrom, "submittedFrom");
+        LocalDate toDay = parseDay(submittedTo, "submittedTo");
+        if (fromDay != null && toDay != null && fromDay.isAfter(toDay)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "submittedFrom must not be after submittedTo");
+        }
+        // Ngày theo giờ Việt Nam, gồm cả hai đầu: [00:00 ngày from, 00:00 ngày sau to). Khi không lọc thì giá trị bị bỏ qua (cờ use* = false)
+        OffsetDateTime unused = OffsetDateTime.of(1970, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);
+        OffsetDateTime from = fromDay == null ? unused : fromDay.atStartOfDay(REVIEW_ZONE).toOffsetDateTime();
+        OffsetDateTime toExclusive = toDay == null ? unused : toDay.plusDays(1).atStartOfDay(REVIEW_ZONE).toOffsetDateTime();
+
         // Chờ duyệt: phiên gửi sớm nhất lên trước; đã từ chối: mới xử lý lên trước
         Sort sort = PENDING_REVIEW.equals(filter)
-                ? Sort.by(Sort.Direction.ASC, "createdAt", "auctionId")
+                ? Sort.by(Sort.Direction.ASC, "submittedAt", "auctionId")
                 : Sort.by(Sort.Direction.DESC, "reviewedAt", "auctionId");
-        Page<Auction> result = auctionRepository.findForReview(filter, PageRequest.of(page - 1, size, sort));
+        Page<Auction> result = auctionRepository.findForReview(filter, likePattern(keywordText), exactId, category,
+                likePattern(sellerText), fromDay != null, from, toDay != null, toExclusive, PageRequest.of(page - 1, size, sort));
 
         List<Long> productIds = result.getContent().stream().map(a -> a.getProduct().getProductId()).distinct().toList();
         Map<Long, List<String>> images = loadImages(productIds);
@@ -133,9 +175,38 @@ public class StaffAuctionService {
         return new AuctionReviewListResponse(data, PaginationResponse.of(page, size, result.getTotalElements()));
     }
 
+    private static String trimToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static LocalDate parseDay(String value, String name) {
+        String text = trimToNull(value);
+        if (text == null) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(text);
+        } catch (DateTimeParseException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid " + name + " (expected yyyy-MM-dd)");
+        }
+    }
+
+    /** Giống SellerAuctionServiceImpl.likePattern: lower-case, escape ! % _ bằng '!'; rỗng thì "%" (không lọc). */
+    private static String likePattern(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return "%";
+        }
+        String escaped = keyword.trim().toLowerCase(Locale.ROOT)
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
+        return "%" + escaped + "%";
+    }
+
+    /** "Hôm nay" tính theo giờ Việt Nam (cùng múi giờ với bộ lọc ngày), không phụ thuộc múi giờ của máy chủ. */
     @Transactional(readOnly = true)
     public AuctionReviewSummaryResponse summary() {
-        OffsetDateTime startOfDay = OffsetDateTime.now().truncatedTo(ChronoUnit.DAYS);
+        OffsetDateTime startOfDay = LocalDate.now(REVIEW_ZONE).atStartOfDay(REVIEW_ZONE).toOffsetDateTime();
         return new AuctionReviewSummaryResponse(
                 auctionRepository.countByStatus(PENDING_REVIEW),
                 auctionRepository.countApprovedSince(startOfDay),
@@ -240,6 +311,7 @@ public class StaffAuctionService {
                 a.getStartTime(),
                 a.getEndTime(),
                 a.getCreatedAt(),
+                a.getSubmittedAt(),
                 a.getStatus(),
                 a.getRejectReason(),
                 a.getReviewedAt());

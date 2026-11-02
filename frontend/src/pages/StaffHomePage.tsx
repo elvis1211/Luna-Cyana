@@ -3,6 +3,7 @@ import { Eyebrow } from '../components/common/Eyebrow'
 import { Icon } from '../components/common/Icon'
 import { ReviewSummaryCards } from '../components/staff/ReviewSummaryCards'
 import { useAuth } from '../state/authStore'
+import { STAFF_REVIEW_PATH } from '../utils/staffPaths'
 
 export function StaffHomePage() {
   const { user } = useAuth()
@@ -16,7 +17,7 @@ export function StaffHomePage() {
         </p>
       </header>
       <ReviewSummaryCards />
-      <Link to="/staff/auctions" className="inline-flex items-center gap-2 self-start text-sm font-semibold text-amber-300 hover:text-amber-200">
+      <Link to={STAFF_REVIEW_PATH} className="inline-flex items-center gap-2 self-start text-sm font-semibold text-amber-300 hover:text-amber-200">
         Open auction review <Icon name="arrow_forward" className="text-base" />
       </Link>
     </>

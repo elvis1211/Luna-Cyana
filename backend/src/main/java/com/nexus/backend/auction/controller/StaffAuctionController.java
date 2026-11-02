@@ -33,16 +33,24 @@ public class StaffAuctionController {
         this.staffAuctionService = staffAuctionService;
     }
 
-    @Operation(summary = "Danh sách phiên theo trạng thái kiểm duyệt", description = "status: PENDING_REVIEW (mặc định) hoặc REJECTED. page bắt đầu từ 1.")
+    @Operation(summary = "Danh sách phiên theo trạng thái kiểm duyệt",
+            description = "status: PENDING_REVIEW (mặc định, gửi sớm nhất lên trước) hoặc REJECTED (mới xử lý lên trước). page bắt đầu từ 1. "
+                    + "Bộ lọc tuỳ chọn, kết hợp AND: keyword (ID hoặc tên sản phẩm), categoryId (CAT-001), seller (một phần tên), "
+                    + "submittedFrom/submittedTo (yyyy-MM-dd, giờ Việt Nam, gồm cả hai ngày).")
     @GetMapping
     public AuctionReviewListResponse list(
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String categoryId,
+            @RequestParam(required = false) String seller,
+            @RequestParam(required = false) String submittedFrom,
+            @RequestParam(required = false) String submittedTo,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        return staffAuctionService.list(status, page, size);
+        return staffAuctionService.list(status, keyword, categoryId, seller, submittedFrom, submittedTo, page, size);
     }
 
-    @Operation(summary = "Số liệu dashboard: đang chờ duyệt, đã duyệt và đã từ chối trong hôm nay")
+    @Operation(summary = "Số liệu dashboard: đang chờ duyệt, đã duyệt và đã từ chối trong hôm nay (giờ Việt Nam); toàn cục, không theo bộ lọc của danh sách")
     @GetMapping("/summary")
     public AuctionReviewSummaryResponse summary() {
         return staffAuctionService.summary();
