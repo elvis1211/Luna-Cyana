@@ -14,7 +14,13 @@ import { SellerDashboardPage } from './pages/SellerDashboardPage'
 import { MyInventoryPage } from './pages/MyInventoryPage'
 import { AddInventoryItemPage } from './pages/AddInventoryItemPage'
 import { InventoryItemDetailPage } from './pages/InventoryItemDetailPage'
-import { RoleGuard, RoleHomeRoute } from './components/layout/RoleHomeRoutes'
+import { BlockConsoleRoles, RoleGuard, RoleHomeRoute } from './components/layout/RoleHomeRoutes'
+import { ConsoleLayout } from './components/layout/ConsoleLayout'
+import { StaffHomePage } from './pages/StaffHomePage'
+import { AdminDashboardPage } from './pages/AdminDashboardPage'
+import { AdminCreateStaffPage } from './pages/AdminCreateStaffPage'
+import { StaffAuctionReviewPage } from './pages/StaffAuctionReviewPage'
+import { StaffAuctionDetailPage } from './pages/StaffAuctionDetailPage'
 import { BidHistoryPage } from './pages/BidHistoryPage'
 import { MyAuctionsPage } from './pages/MyAuctionsPage'
 import { SellerAuctionDetailPage } from './pages/SellerAuctionDetailPage'
@@ -38,11 +44,11 @@ export const router = createBrowserRouter([
   },
   {
     path: '/buyer/profile',
-    element: <BuyerProfilePage />,
+    element: <BlockConsoleRoles><BuyerProfilePage /></BlockConsoleRoles>,
   },
   {
     path: '/buyer/profile/update',
-    element: <BuyerProfilePage />,
+    element: <BlockConsoleRoles><BuyerProfilePage /></BlockConsoleRoles>,
   },
   {
     // Chỉ dành cho khách: đã đăng nhập thì tự chuyển đi
@@ -55,7 +61,7 @@ export const router = createBrowserRouter([
     ],
   },
   { path: '/cart', element: <Navigate to="/buyer/cart" replace /> },
-  { path: '/buyer/products', element: <ComingSoonPage /> },
+  { path: '/buyer/products', element: <BlockConsoleRoles><ComingSoonPage /></BlockConsoleRoles> },
   { path: '/buyer/payment', element: <RoleGuard role="BUYER"><PaymentPage /></RoleGuard> },
   { path: '/buyer/cart', element: <RoleGuard role="BUYER"><CartPage /></RoleGuard> },
   { path: '/buyer/wallet', element: <RoleGuard role="BUYER"><BuyerWalletPage /></RoleGuard> },
@@ -92,5 +98,29 @@ export const router = createBrowserRouter([
     path: '/seller/auction/:auctionId/edit',
     element: <RoleGuard role="SELLER"><SellerAuctionEditorPage /></RoleGuard>,
   },
+  {
+    path: '/staff',
+    element: <RoleGuard role="STAFF"><ConsoleLayout /></RoleGuard>,
+    children: [
+      { index: true, element: <Navigate to="/staff/home" replace /> },
+      { path: 'home', element: <StaffHomePage /> },
+      { path: 'auctions', element: <StaffAuctionReviewPage /> },
+      { path: 'auctions/:auctionId', element: <StaffAuctionDetailPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+  {
+    path: '/admin',
+    element: <RoleGuard role="ADMIN"><ConsoleLayout /></RoleGuard>,
+    children: [
+      { index: true, element: <Navigate to="/admin/dashboard" replace /> },
+      { path: 'dashboard', element: <AdminDashboardPage /> },
+      { path: 'staff/new', element: <AdminCreateStaffPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+  // Đường dẫn lạ trong khu Buyer/Seller: Staff/Admin về console, còn lại vẫn là 404
+  { path: '/buyer/*', element: <BlockConsoleRoles><NotFoundPage /></BlockConsoleRoles> },
+  { path: '/seller/*', element: <BlockConsoleRoles><NotFoundPage /></BlockConsoleRoles> },
   { path: '*', element: <NotFoundPage /> },
 ])

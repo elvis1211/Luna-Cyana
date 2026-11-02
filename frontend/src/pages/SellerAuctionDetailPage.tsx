@@ -19,6 +19,8 @@ const STATUS_LABEL: Record<SellerAuction['status'], string> = {
   ACTIVE: 'Active bidding',
   SCHEDULED: 'Upcoming',
   DRAFT: 'Draft',
+  PENDING_REVIEW: 'Waiting for staff review',
+  REJECTED: 'Rejected',
   ENDED: 'Ended',
   CANCELLED: 'Cancelled',
 }
@@ -92,7 +94,7 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
     ? MOCK_WATCH_GALLERY_IMAGES
     : auctionImages
   const visibleImages = images.slice(galleryStart, galleryStart + 5)
-  const canManage = auction.status === 'DRAFT' || (auction.status === 'SCHEDULED' && Date.parse(auction.start_time) > now)
+  const canManage = auction.status === 'DRAFT' || auction.status === 'PENDING_REVIEW' || auction.status === 'REJECTED' || (auction.status === 'SCHEDULED' && Date.parse(auction.start_time) > now)
   const currentBid = auction.current_bid ?? auction.hammer_price
   const startingPrice = auction.starting_price != null ? formatUsd(auction.starting_price) : '—'
   const moveGallery = (direction: 'previous' | 'next') => {
@@ -117,6 +119,16 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
 
   return (
     <>
+      {auction.status === 'REJECTED' && auction.reject_reason && (
+        <div className="mb-6">
+          <Alert>Rejected by staff: {auction.reject_reason}. Edit the auction and submit it for review again.</Alert>
+        </div>
+      )}
+      {auction.status === 'PENDING_REVIEW' && (
+        <div className="mb-6">
+          <Alert kind="success">This auction is waiting for staff review. Buyers will see it after it is approved.</Alert>
+        </div>
+      )}
       <header className="mb-7 flex flex-wrap items-end justify-between gap-5">
         <div className="max-w-4xl">
           <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em]">
@@ -326,7 +338,7 @@ function TimePanel({ auction }: { auction: SellerAuction }) {
   if (isLive && countdown) {
     return <p className="mt-2 font-mono text-xl tabular-nums text-stone-100">{pad2(countdown.h)}h {pad2(countdown.m)}m {pad2(countdown.s)}s</p>
   }
-  if (auction.status === 'SCHEDULED' || auction.status === 'DRAFT') {
+  if (auction.status === 'SCHEDULED' || auction.status === 'DRAFT' || auction.status === 'PENDING_REVIEW' || auction.status === 'REJECTED') {
     return <p className="mt-2 font-display text-xl text-stone-100">{formatOpenDate(auction.start_time)}</p>
   }
   return <p className="mt-2 font-display text-xl text-stone-100">{auction.status === 'CANCELLED' ? 'Cancelled' : 'Completed'}</p>

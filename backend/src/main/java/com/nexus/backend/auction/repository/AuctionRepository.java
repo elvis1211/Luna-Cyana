@@ -121,20 +121,20 @@ public interface AuctionRepository extends JpaRepository<Auction, Long>, Auction
     @Query("select count(i) from Inventory i where i.product.productId = :productId and i.user.userId = :userId")
     long countInventoryByProductAndUser(@Param("productId") Long productId, @Param("userId") Long userId);
 
-    /** Kiểm tra xem sản phẩm đã có auction đang SCHEDULED hoặc ACTIVE hay chưa. */
+    /** Kiểm tra xem sản phẩm đã có auction đang chờ duyệt, SCHEDULED hoặc ACTIVE hay chưa. */
     @Query("""
             select count(a) from Auction a
             where a.product.productId = :productId
-              and a.status in ('SCHEDULED', 'ACTIVE')
+              and a.status in ('PENDING_REVIEW', 'SCHEDULED', 'ACTIVE')
             """)
     long countActiveOrScheduledByProductId(@Param("productId") Long productId);
 
-    /** Kiểm tra xem sản phẩm đã có auction đang SCHEDULED hoặc ACTIVE hay chưa (loại trừ auctionId hiện tại khi update). */
+    /** Kiểm tra xem sản phẩm đã có auction đang chờ duyệt, SCHEDULED hoặc ACTIVE hay chưa (loại trừ auctionId hiện tại khi update). */
     @Query("""
             select count(a) from Auction a
             where a.product.productId = :productId
               and a.auctionId <> :excludeAuctionId
-              and a.status in ('SCHEDULED', 'ACTIVE')
+              and a.status in ('PENDING_REVIEW', 'SCHEDULED', 'ACTIVE')
             """)
     long countActiveOrScheduledByProductIdExcluding(@Param("productId") Long productId,
                                                     @Param("excludeAuctionId") Long excludeAuctionId);
@@ -226,4 +226,39 @@ public interface AuctionRepository extends JpaRepository<Auction, Long>, Auction
             order by b.bidId desc
             """)
     List<Bid> findValidBidsForAuction(@Param("auctionId") Long auctionId);
+
+    // ----------------------------------------------------------------- Staff kiểm duyệt
+
+    /** Danh sách phiên theo trạng thái kiểm duyệt (kèm product + category). */
+    @Query(value = "select a from Auction a join fetch a.product p join fetch p.category where a.status = :status",
+            countQuery = "select count(a) from Auction a where a.status = :status")
+    Page<Auction> findForReview(@Param("status") String status, Pageable pageable);
+
+    long countByStatus(String status);
+
+    /** Số phiên đã được duyệt từ :since (phiên đã duyệt có thể đã chuyển sang ACTIVE/ENDED). */
+    @Query("select count(a) from Auction a where a.reviewedAt >= :since and a.status <> 'REJECTED'")
+    long countApprovedSince(@Param("since") OffsetDateTime since);
+
+    @Query("select count(a) from Auction a where a.reviewedAt >= :since and a.status = 'REJECTED'")
+    long countRejectedSince(@Param("since") OffsetDateTime since);
+
+    interface ProductSellerView {
+        Long getProductId();
+        String getSellerName();
+    }
+
+    /** Tên seller của từng sản phẩm (qua catalog.inventory). */
+    @Query("select i.product.productId as productId, i.user.userName as sellerName from Inventory i where i.product.productId in :productIds")
+    List<ProductSellerView> findSellerNames(@Param("productIds") Collection<Long> productIds);
+
+    interface ProductSellerContactView {
+        Long getSellerId();
+        String getSellerName();
+        String getSellerMail();
+    }
+
+    /** Liên hệ seller (chủ kho) của một sản phẩm, dùng để gửi thông báo duyệt phiên. */
+    @Query("select i.user.userId as sellerId, i.user.userName as sellerName, i.user.userMail as sellerMail from Inventory i where i.product.productId = :productId order by i.user.userId")
+    List<ProductSellerContactView> findSellerContacts(@Param("productId") Long productId);
 }

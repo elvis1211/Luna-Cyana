@@ -212,7 +212,7 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
         List<String> having = new ArrayList<>();
 
         if (f.tab() == null) {
-            where.add("a.status not in ('CANCELLED', 'DRAFT')"); // bản nháp của seller không hiển thị cho người mua
+            where.add("a.status not in ('CANCELLED', 'DRAFT', 'PENDING_REVIEW', 'REJECTED')"); // phiên chưa được duyệt không hiển thị cho người mua
         } else {
             switch (f.tab()) {
                 case LIVE_NOW -> where.add("a.status = 'ACTIVE'");

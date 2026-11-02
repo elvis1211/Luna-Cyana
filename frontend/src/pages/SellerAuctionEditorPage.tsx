@@ -71,7 +71,7 @@ export function SellerAuctionEditorPage() {
           })
           .filter((item) => item.status === 'ACTIVE')
 
-        if (editing && (!auction || (auction.status !== 'DRAFT' && auction.status !== 'SCHEDULED'))) {
+        if (editing && (!auction || !['DRAFT', 'PENDING_REVIEW', 'REJECTED', 'SCHEDULED'].includes(auction.status))) {
           setError('This auction can no longer be edited.')
           return
         }
@@ -374,7 +374,7 @@ export function SellerAuctionEditorPage() {
                   onClick={() => void submit('SCHEDULED')}
                   className="nx-gold rounded-md bg-[#e8a92e] px-6 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-950 transition hover:bg-amber-200 disabled:opacity-40"
                 >
-                  {saving ? 'Saving…' : 'Publish & Schedule Auction'}
+                  {saving ? 'Saving…' : 'Submit for Review'}
                 </button>
               </div>
             </div>

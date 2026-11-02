@@ -140,7 +140,7 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid auctionId");
         }
         Auction a = auctionRepository.findAllWithProductByIdIn(List.of(id)).stream()
-                .filter(x -> !"DRAFT".equals(x.getStatus())) // bản nháp của seller không hiển thị cho người mua
+                .filter(x -> !x.isHiddenFromBuyers()) // phiên chưa được duyệt không mở cho người mua
                 .findFirst()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
         Product product = a.getProduct();
@@ -200,7 +200,7 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid auctionId");
         }
         boolean visible = auctionRepository.findById(id)
-                .filter(a -> !"DRAFT".equals(a.getStatus())) // bản nháp của seller không hiển thị cho người mua
+                .filter(a -> !a.isHiddenFromBuyers()) // phiên chưa được duyệt không mở cho người mua
                 .isPresent();
         if (!visible) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Auction not found");

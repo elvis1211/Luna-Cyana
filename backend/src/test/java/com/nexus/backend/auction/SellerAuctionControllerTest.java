@@ -64,7 +64,7 @@ class SellerAuctionControllerTest {
     @DisplayName("Act-04: Controller mySummary trả về SellerAuctionSummaryResponse")
     void testMySummary() {
         SellerAuctionSummaryResponse summary = new SellerAuctionSummaryResponse(
-                10, 3, 2, 1, 4, 0, 2, BigDecimal.valueOf(5000000), OffsetDateTime.now().plusDays(1), 3, 0, 3
+                10, 3, 2, 1, 4, 0, 2, BigDecimal.valueOf(5000000), OffsetDateTime.now().plusDays(1), 3, 0, 3, 1, 1
         );
         when(sellerAuctionService.getMyAuctionSummary(100L)).thenReturn(summary);
 

@@ -38,7 +38,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
 
     private static final Set<String> PRODUCT_STATUSES = Set.of("DRAFT", "ACTIVE", "INACTIVE");
     /** Phiên đấu giá còn "sống": sắp diễn ra hoặc đang diễn ra -> has_active_auction = true. */
-    private static final List<String> LIVE_AUCTION_STATUSES = List.of("SCHEDULED", "ACTIVE");
+    private static final List<String> LIVE_AUCTION_STATUSES = List.of("PENDING_REVIEW", "SCHEDULED", "ACTIVE");
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_KEYWORD_LENGTH = 100;
     private static final String INITIAL_STATUS = "ACTIVE";

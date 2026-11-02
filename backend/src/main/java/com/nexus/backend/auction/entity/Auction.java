@@ -72,4 +72,20 @@ public class Auction {
     /** Thời điểm scheduler chốt phiên. */
     @Column(name = "closed_at")
     private OffsetDateTime closedAt;
+
+    /** Lý do Staff từ chối — chỉ có khi status = REJECTED. */
+    @Column(name = "reject_reason", columnDefinition = "TEXT")
+    private String rejectReason;
+
+    /** Staff/Admin đã duyệt hoặc từ chối lần gần nhất. */
+    @Column(name = "reviewed_by")
+    private Long reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private OffsetDateTime reviewedAt;
+
+    /** Bản nháp, phiên đang chờ duyệt và phiên bị từ chối không hiển thị cho người mua. */
+    public boolean isHiddenFromBuyers() {
+        return "DRAFT".equals(status) || "PENDING_REVIEW".equals(status) || "REJECTED".equals(status);
+    }
 }

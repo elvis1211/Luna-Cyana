@@ -125,7 +125,7 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 
 | Mã | Quy tắc |
 | --- | --- |
-| BR-AUC-01 | Trạng thái gồm `DRAFT`, `SCHEDULED`, `ACTIVE`, `ENDED`, `CANCELLED`. Phiên mới chỉ được là `DRAFT` hoặc `SCHEDULED`. |
+| BR-AUC-01 | Trạng thái gồm `DRAFT`, `PENDING_REVIEW`, `REJECTED`, `SCHEDULED`, `ACTIVE`, `ENDED`, `CANCELLED`. Seller lưu nháp (`DRAFT`) hoặc gửi duyệt (`PENDING_REVIEW`); chỉ Staff/Admin mới duyệt sang `SCHEDULED` hoặc từ chối sang `REJECTED` kèm lý do. Seller sửa phiên đã duyệt thì phải duyệt lại. |
 | BR-AUC-02 | Hệ thống kiểm tra mỗi 5 giây và mở các phiên đã đến giờ. |
 | BR-AUC-03 | Sản phẩm phải thuộc tồn kho của người bán và không có phiên `SCHEDULED` hoặc `ACTIVE` khác. |
 | BR-AUC-04 | Giá khởi điểm phải lớn hơn 0. Người bán không nhập bước giá; hệ thống tự tính theo BR-BID-07. Giờ kết thúc phải sau giờ bắt đầu. Phiên `SCHEDULED` phải bắt đầu trong tương lai. |
@@ -133,7 +133,7 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 | BR-AUC-06 | Không nhập tiêu đề thì dùng tên sản phẩm. Gia hạn được bật mặc định. |
 | BR-AUC-07 | Chỉ sửa được phiên `DRAFT`, hoặc phiên `SCHEDULED` chưa đến giờ bắt đầu. |
 | BR-AUC-08 | Người bán huỷ được phiên chưa kết thúc, trừ phiên `ACTIVE` đã có giá. |
-| BR-AUC-09 | Người mua không thấy phiên `DRAFT`. Danh sách công khai cũng ẩn phiên `CANCELLED`. |
+| BR-AUC-09 | Người mua không thấy phiên `DRAFT`, `PENDING_REVIEW`, `REJECTED`. Danh sách công khai cũng ẩn phiên `CANCELLED`. |
 
 | Mã | Điểm thiếu hoặc lệch |
 | --- | --- |

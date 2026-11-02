@@ -1,8 +1,9 @@
 -- =====================================================================
 -- SEED SCHEMA identity
--- Chạy sau khi Flyway đã chạy thành công V1..V5.
+-- Chạy sau khi Flyway đã chạy thành công V1..V13 (role ADMIN nằm ở V13).
 -- Mật khẩu được băm BCrypt-compatible bằng pgcrypto (không lưu plain text).
--- Chỉ tạo 2 tài khoản demo buyer@gmail.com và seller@gmail.com.
+-- Chỉ tạo 3 tài khoản demo buyer@gmail.com, seller@gmail.com và admin@gmail.com.
+-- Tài khoản Staff không seed: Admin tạo qua POST /api/v1/user/create.
 -- =====================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -47,13 +48,23 @@ JOIN identity.permission p ON p.code IN
 WHERE r.role_name = 'SELLER'
 ON CONFLICT DO NOTHING;
 
--- Tạo / cập nhật đúng 2 tài khoản demo; mật khẩu: Abc@1234
+-- Thiếu role ADMIN thì dừng luôn, tránh tạo admin@gmail.com không có role.
+DO $check$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM identity.role WHERE role_name = 'ADMIN') THEN
+        RAISE EXCEPTION 'Thiếu role ADMIN: hãy chạy backend để Flyway áp dụng V13 trước.';
+    END IF;
+END
+$check$;
+
+-- Tạo / cập nhật đúng 3 tài khoản demo; mật khẩu: Abc@1234
 -- pgcrypto crypt(..., gen_salt('bf')) tạo hash BCrypt tương thích Spring BCryptPasswordEncoder.
 INSERT INTO identity.users
     (user_name, password, gender, user_mail, rating, phone_number, date_of_birth, is_verified, is_locked)
 VALUES
     ('buyer',  crypt('Abc@1234', gen_salt('bf', 10)), NULL, 'buyer@gmail.com',  0, NULL, NULL, TRUE, FALSE),
-    ('seller', crypt('Abc@1234', gen_salt('bf', 10)), NULL, 'seller@gmail.com', 0, NULL, NULL, TRUE, FALSE)
+    ('seller', crypt('Abc@1234', gen_salt('bf', 10)), NULL, 'seller@gmail.com', 0, NULL, NULL, TRUE, FALSE),
+    ('admin',  crypt('Abc@1234', gen_salt('bf', 10)), NULL, 'admin@gmail.com',  0, NULL, NULL, TRUE, FALSE)
 ON CONFLICT (user_mail) DO UPDATE
 SET user_name    = EXCLUDED.user_name,
     password     = EXCLUDED.password,
@@ -67,25 +78,27 @@ FROM identity.role r
 JOIN identity.users u ON
     (r.role_name = 'BUYER'  AND u.user_mail = 'buyer@gmail.com')
  OR (r.role_name = 'SELLER' AND u.user_mail = 'seller@gmail.com')
+ OR (r.role_name = 'ADMIN'  AND u.user_mail = 'admin@gmail.com')
 ON CONFLICT DO NOTHING;
 
--- Profile và rating cho cả hai tài khoản.
+-- Profile và rating cho cả ba tài khoản.
 INSERT INTO identity.profile (user_id, full_name, gender, phone_number)
 SELECT u.user_id,
        CASE u.user_mail
            WHEN 'buyer@gmail.com' THEN 'Demo Buyer'
            WHEN 'seller@gmail.com' THEN 'Demo Seller'
+           WHEN 'admin@gmail.com' THEN 'Demo Admin'
        END,
        NULL, NULL
 FROM identity.users u
-WHERE u.user_mail IN ('buyer@gmail.com', 'seller@gmail.com')
+WHERE u.user_mail IN ('buyer@gmail.com', 'seller@gmail.com', 'admin@gmail.com')
 ON CONFLICT (user_id) DO UPDATE
 SET full_name = EXCLUDED.full_name;
 
 INSERT INTO identity.user_rating (user_id, avg_score, review_count)
 SELECT u.user_id, 0, 0
 FROM identity.users u
-WHERE u.user_mail IN ('buyer@gmail.com', 'seller@gmail.com')
+WHERE u.user_mail IN ('buyer@gmail.com', 'seller@gmail.com', 'admin@gmail.com')
 ON CONFLICT (user_id) DO NOTHING;
 
 -- Địa chỉ demo để seed đơn hàng (commerce.orders.address_id NOT NULL) có thể chạy.
@@ -96,19 +109,22 @@ SELECT u.user_id,
        CASE u.user_mail
            WHEN 'buyer@gmail.com' THEN 'Demo Buyer'
            WHEN 'seller@gmail.com' THEN 'Demo Seller'
+           WHEN 'admin@gmail.com' THEN 'Demo Admin'
        END,
        CASE u.user_mail
            WHEN 'buyer@gmail.com' THEN '0900000001'
            WHEN 'seller@gmail.com' THEN '0900000002'
+           WHEN 'admin@gmail.com' THEN '0900000003'
        END,
        'TP. Hồ Chí Minh', 'Quận 1', 'Bến Nghé',
        CASE u.user_mail
            WHEN 'buyer@gmail.com' THEN '12 Nguyễn Huệ'
            WHEN 'seller@gmail.com' THEN '25 Lê Lợi'
+           WHEN 'admin@gmail.com' THEN '1 Công Xã Paris'
        END,
        'HOME', TRUE, 'ACTIVE'
 FROM identity.users u
-WHERE u.user_mail IN ('buyer@gmail.com', 'seller@gmail.com')
+WHERE u.user_mail IN ('buyer@gmail.com', 'seller@gmail.com', 'admin@gmail.com')
   AND NOT EXISTS (
       SELECT 1
       FROM identity.user_address a
@@ -122,15 +138,16 @@ COMMIT;
 -- =====================================================================
 -- SEED DATA (dữ liệu mẫu để dev / demo)  -  PostgreSQL
 -- =====================================================================
--- CÁCH CHẠY (SAU KHI backend đã chạy Flyway xong V1..V5 và đã có tài khoản):
+-- CÁCH CHẠY (SAU KHI backend đã chạy Flyway xong V1..V13 và đã có tài khoản):
 --   docker exec -i nexus-postgres psql -U postgres -d Nexus < backend/src/main/resources/db/seed/seed_data.sql
 --   (hoặc mở file này bằng DBeaver / pgAdmin rồi chạy cả file)
 --
 -- KHÔNG phải Flyway migration (nằm ngoài db/migration) nên app không tự chạy file này.
 --
 -- QUY ƯỚC
---   * Seed schema identity: 2 tài khoản demo buyer/seller, role, permission, profile,
---     user_rating và địa chỉ. Mật khẩu cả hai: Abc@1234; cả hai đã verify.
+--   * Seed schema identity: 3 tài khoản demo buyer/seller/admin, role, permission, profile,
+--     user_rating và địa chỉ. Mật khẩu cả ba: Abc@1234; cả ba đã verify.
+--   * Dữ liệu sàn (product, auction, bid, ví, đơn hàng...) chỉ tạo cho tài khoản không phải ADMIN/STAFF.
 --   * Mỗi tài khoản có đúng 5 product (tự bổ sung cho đủ 5 nếu đang thiếu)
 --     -> kéo theo 5 x số_tài_khoản dòng ở catalog.product / product_image / inventory.
 --   * Các bảng còn lại: 5 dòng/bảng.
@@ -186,7 +203,15 @@ BEGIN
     -- ----------------------------------------------------------------
     -- 0. Lấy tài khoản đã seed ở schema identity
     -- ----------------------------------------------------------------
-    SELECT array_agg(user_id ORDER BY user_id) INTO v_users FROM identity.users;
+    SELECT array_agg(u.user_id ORDER BY u.user_id) INTO v_users
+      FROM identity.users u
+     WHERE NOT EXISTS (
+         SELECT 1
+           FROM identity.role_user ru
+           JOIN identity.role r ON r.role_id = ru.role_id
+          WHERE ru.user_id = u.user_id
+            AND r.role_name IN ('ADMIN', 'STAFF')
+     );
     IF v_users IS NULL THEN
         RAISE EXCEPTION 'identity.users đang trống: hãy chạy phần seed schema identity trước.';
     END IF;
