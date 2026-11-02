@@ -2,6 +2,21 @@ const vnd = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND',
 export const formatVnd = (n: number) => vnd.format(n)
 export const pad2 = (n: number) => String(n).padStart(2, '0')
 
+const decimal = (digits: number) =>
+  new Intl.NumberFormat('vi-VN', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+
+/** "18,42 tỷ ₫", "214 tr ₫": số tiền lớn dạng gọn cho dashboard */
+export const formatVndCompact = (n: number) => {
+  const size = Math.abs(n)
+  if (size >= 1e9) return `${decimal(2).format(n / 1e9)} tỷ ₫`
+  if (size >= 1e6) return `${decimal(0).format(n / 1e6)} tr ₫`
+  return formatVnd(Math.round(n))
+}
+
+/** 0.069 → "6,9%" */
+export const formatRate = (rate: number, digits = 1) => `${decimal(digits).format(rate * 100)}%`
+export const formatCount = (n: number) => decimal(0).format(n)
+
 const usd = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 })
 export const formatUsd = (n: number) => usd.format(n)
 export const formatShortDate = (iso: string) =>

@@ -24,7 +24,7 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 
 | Mã | Mức độ | Vấn đề | Hậu quả |
 | --- | --- | --- | --- |
-| [GAP-SHIP-01](#10-vận-chuyển) | Chặn luồng chính | Cọc tối thiểu 5.000.000 VND, nhưng GHN từ chối đơn trên 5.000.000 VND | Gần như không lô nào thanh toán được |
+| [GAP-SHIP-01](#10-vận-chuyển) | Chặn luồng chính | GHN từ chối đơn trên 5.000.000 VND và chưa có cách giao hàng khác | Đơn trên 5.000.000 VND không thanh toán được |
 | [GAP-SHIP-02](#10-vận-chuyển) | Chặn luồng chính | Người bán không có chỗ nhập cân nặng và kích thước | GHN không báo được phí giao hàng |
 | [GAP-AUC-03](#4-phiên-đấu-giá) | Mất tiền | Huỷ phiên không hoàn cọc đã khoá | Tiền người mua bị giữ vô thời hạn |
 | [GAP-CLOSE-03](#7-chốt-phiên) | Mất tiền | Người thắng không thanh toán thì cọc vẫn `HELD` | Tiền bị kẹt, lô không được xử lý tiếp |
@@ -186,7 +186,7 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 
 | Mã | Quy tắc |
 | --- | --- |
-| BR-DEP-01 | Cọc = 10% giá khởi điểm, làm tròn đến triệu, tối thiểu 5.000.000 VND. |
+| BR-DEP-01 | Cọc = 10% giá khởi điểm, làm tròn lên đến 10.000 VND, tối thiểu 10.000 VND và không vượt quá giá khởi điểm. |
 | BR-DEP-02 | Đăng ký cọc được khi phiên `SCHEDULED` hoặc `ACTIVE` và chưa hết giờ. Người bán không được cọc phiên của mình. |
 | BR-DEP-03 | Tiền cọc chuyển từ số dư sang số dư bị giữ của ví, và được ghi giao dịch `DEPOSIT_LOCK`. |
 | BR-DEP-04 | Đăng ký lặp lại không trừ thêm tiền. Không đủ số dư thì bị từ chối. |
@@ -373,7 +373,7 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 
 | Mã | Điểm thiếu hoặc lệch |
 | --- | --- |
-| GAP-SHIP-01 | **Xung đột chặn luồng chính.** Người thắng luôn có cọc từ 5.000.000 VND trở lên và cọc không được lớn hơn giá lô, nên giá lô tối thiểu là 5.000.000 VND. GHN lại từ chối đơn trên 5.000.000 VND, và thanh toán bắt buộc có báo giá GHN. Kết quả: chỉ giỏ có đúng một lô giá đúng 5.000.000 VND mới qua được. |
+| GAP-SHIP-01 | **Đơn giá trị cao bị chặn.** GHN từ chối đơn có tạm tính trên 5.000.000 VND, và thanh toán bắt buộc có báo giá GHN, nên các đơn này chưa thanh toán được. |
 | GAP-SHIP-02 | **Không có đường nhập cân nặng và kích thước.** Form và API tạo sản phẩm không có các trường này. Phải cập nhật trực tiếp trong cơ sở dữ liệu, nếu không GHN sẽ từ chối. |
 | GAP-SHIP-03 | Một phiên thanh toán chỉ dùng một kho lấy hàng, nên không gộp được lô ở nhiều kho. |
 | GAP-SHIP-04 | Chưa có webhook từ GHN để cập nhật trạng thái giao hàng về đơn. |
@@ -518,7 +518,7 @@ Chưa xây dựng. Module `review` chưa có controller. Cột `rating` của ng
 
 ## Việc nhóm cần chốt
 
-1. Cách gỡ giới hạn 5.000.000 VND: giao hàng thủ công (FR-SHIP-01), hạ cọc tối thiểu, hay giới hạn giá trị lô.
+1. Cách xử lý đơn trên 5.000.000 VND: giao hàng thủ công (FR-SHIP-01) hay giới hạn giá trị lô.
 2. Người xếp thứ hai có được nhận lô khi người thắng bỏ thanh toán không (FR-CLOSE-04).
 3. Tỉ lệ phí sàn và cách chia tiền cọc bị tịch thu (FR-ORD-07, FR-CLOSE-05).
 4. Tài khoản `SELLER` có được mua và đặt giá không (GAP-DEP-01).
