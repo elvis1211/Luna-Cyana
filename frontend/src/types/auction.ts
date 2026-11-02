@@ -8,8 +8,31 @@ export interface AuctionSummary {
   end_time: string
 }
 
+/** Hồ sơ seller hiển thị trên trang lot — mọi trường đều tuỳ chọn, BE chưa trả thì UI chỉ hiện phần có dữ liệu */
+export interface SellerReview {
+  reviewer: string
+  rating: number
+  comment: string
+  date: string
+}
+
+export interface SellerProfile {
+  name: string
+  avatar_url?: string | null
+  verified?: boolean
+  /** Điểm uy tín 0–100 */
+  reputation_score?: number
+  /** Điểm đánh giá trung bình 0–5 */
+  rating?: number
+  review_count?: number
+  completed_sales?: number
+  member_since?: string
+  reviews?: SellerReview[]
+}
+
 export interface AuctionDetail extends AuctionSummary {
   seller_id: string
+  seller?: SellerProfile
   starting_price: number
   bid_increment: number
   start_time: string

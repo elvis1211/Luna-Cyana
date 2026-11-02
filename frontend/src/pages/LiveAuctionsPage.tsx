@@ -7,7 +7,7 @@ import { Pagination } from '../components/common/Pagination'
 import { Navbar } from '../components/layout/Navbar'
 import { Footer } from '../components/layout/Footer'
 import { LiveAuctionCard, LiveAuctionCardSkeleton } from '../components/live-auction/LiveAuctionCard'
-import { FilterSelect } from '../components/live-auction/FilterSelect'
+import { FilterSelect, sideLabelCls } from '../components/live-auction/FilterSelect'
 import { EmptyState } from '../components/live-auction/EmptyState'
 import { LotArchiveModal } from '../components/live-auction/LotArchiveModal'
 import { DepositModal } from '../components/lot/DepositModal'
@@ -30,7 +30,7 @@ import type {
 type View = 'grid' | 'list'
 
 const chipCls =
-  'flex items-center gap-1.5 rounded-full border border-white/5 bg-(--nx-surface-high)/70 py-1 pl-3 pr-2 text-[10px] font-medium uppercase tracking-[0.12em] text-(--nx-text)'
+  'flex items-center gap-1.5 rounded-full border border-white/5 bg-(--nx-surface-high)/70 py-1 pl-3 pr-2 text-xs font-medium uppercase tracking-[0.12em] text-(--nx-text)'
 
 // Giá trị mặc định — không tính là bộ lọc người dùng chọn
 const DEFAULT_TAB: AuctionTab = 'LIVE_NOW'
@@ -56,8 +56,8 @@ export function LiveAuctionsPage() {
   // ── Giao diện ──
   const [view, setView] = useState<View>('grid')
   const [showFilters, setShowFilters] = useState(false)
+  const [sideOpen, setSideOpen] = useState(false) // chỉ dùng cho mobile: thanh bên thu gọn được dưới lg
   const [draft, setDraft] = useState({ min: '', max: '' })
-  const [simulateEmpty, setSimulateEmpty] = useState(false)
   const [archive, setArchive] = useState<LiveAuctionItem | null>(null)
   const [bidding, setBidding] = useState<LiveAuctionItem | null>(null)
   const [notice, setNotice] = useState('')
@@ -141,7 +141,7 @@ export function LiveAuctionsPage() {
   const items = res?.items ?? []
   const total = res?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const showEmpty = simulateEmpty || (!loading && !listState.error && items.length === 0)
+  const showEmpty = !loading && !listState.error && items.length === 0
 
   // Có thẻ Upcoming đã quá giờ bắt đầu mà server chưa đổi sang ACTIVE (scheduler quét mỗi ~5s) -> tải lại mỗi 3s tới khi đổi
   const hasOverdueUpcoming = items.some((i) => i.status === 'SCHEDULED' && Date.parse(i.start_time) <= now)
@@ -166,7 +166,6 @@ export function LiveAuctionsPage() {
     setCustom({})
     setDraft({ min: '', max: '' })
     setCondition('')
-    setSimulateEmpty(false)
     setPage(1)
   }
 
@@ -235,7 +234,7 @@ export function LiveAuctionsPage() {
   // ── Nhãn bộ lọc đang áp dụng ──
   const priceLabel =
     priceKey === 'CUSTOM'
-      ? `${custom.min !== undefined ? shortUsd(custom.min) : '$0'} - ${custom.max !== undefined ? shortUsd(custom.max) : 'Any'}`
+      ? `${custom.min !== undefined ? shortUsd(custom.min) : '0 ₫'} - ${custom.max !== undefined ? shortUsd(custom.max) : 'Any'}`
       : PRICE_RANGES.find((r) => r.key === priceKey)?.label.replace(' – ', ' - ')
   const chips: { key: string; label: string; onRemove: () => void }[] = [
     ...(tab && tab !== DEFAULT_TAB
@@ -260,23 +259,153 @@ export function LiveAuctionsPage() {
   const to = Math.min(page * pageSize, total)
 
   return (
-    <div className="nx-theme min-h-screen bg-(--nx-bg)">
+ <div className="nx-theme min-h-screen">
       <Navbar />
 
-      <main className="nx-font relative mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-10 sm:px-8 lg:px-16">
+      <main className="nx-font relative mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
         <div className="pointer-events-none absolute left-1/2 top-[-120px] h-80 w-[900px] max-w-full -translate-x-1/2 rounded-xl bg-linear-to-b from-(--nx-secondary)/10 via-(--nx-secondary)/5 to-(--nx-secondary)/0 blur-3xl" />
 
         {/* ── Tiêu đề ── */}
         <section className="relative flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div className="flex flex-col gap-3">
-            <h1 className="font-display text-4xl text-(--nx-text) sm:text-5xl">Live Auctions</h1>
-            <p className="max-w-xl text-[15px] leading-6 text-(--nx-text-muted)">
+          <div className="flex flex-col gap-1.5">
+            <h1 className="font-display text-3xl text-(--nx-text) sm:text-4xl">Live Auctions</h1>
+            <p className="max-w-xl text-sm leading-6 text-(--nx-text-muted)">
               Bid on rare masterworks, grand complications, and museum-grade artifacts from verified private estates
               and institutional consignors.
             </p>
           </div>
         </section>
 
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-5">
+          {/* ── Thanh bên: tìm kiếm + bộ lọc ── */}
+          <aside
+            aria-label="Search and filters"
+            className="relative flex w-full shrink-0 flex-col rounded-xl border border-white/5 bg-(--nx-surface)/80 lg:sticky lg:top-20 lg:w-64 xl:w-72"
+          >
+            <button
+              type="button"
+              onClick={() => setSideOpen((o) => !o)}
+              aria-expanded={sideOpen}
+              aria-controls="auction-filters"
+              className="flex h-11 items-center justify-between px-4 text-sm font-medium text-(--nx-text) lg:pointer-events-none"
+            >
+              <span className="flex items-center gap-2">
+                <Icon name="tune" className="text-lg text-(--nx-primary)" /> Search &amp; filters
+                {chips.length > 0 && (
+                  <span className="rounded-full bg-(--nx-primary)/15 px-2 py-0.5 text-xs tabular-nums text-(--nx-primary)">{chips.length}</span>
+                )}
+              </span>
+              <Icon name="expand_more" className={`text-lg text-(--nx-text-subtle) transition-transform lg:hidden ${sideOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            <div id="auction-filters" className={`flex-col gap-4 border-t border-white/5 p-4 lg:flex ${sideOpen ? 'flex' : 'hidden'}`}>
+              <label className="relative block">
+                <span className={sideLabelCls}>Search</span>
+                <Icon name="search" className="pointer-events-none absolute bottom-2.5 left-3 text-xl text-(--nx-text-subtle)" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Maker, period, provenance…"
+                  className="h-10 w-full rounded-lg border border-white/5 bg-(--nx-neutral)/70 pl-10 pr-3 text-sm text-(--nx-text) outline-none transition placeholder:text-(--nx-text-faint) [color-scheme:dark] focus:border-(--nx-primary)/60"
+                />
+              </label>
+
+              <FilterSelect
+                showLabel
+                label="Category"
+                value={categoryId}
+                onChange={resetPage(setCategoryId)}
+                options={[{ value: '', label: 'All Categories' }, ...categories.map((c) => ({ value: c.categoryId, label: c.categoryName }))]}
+              />
+
+              <div>
+                <FilterSelect showLabel label="Price range" value={priceKey} onChange={resetPage(setPriceKey)} options={priceOptions} />
+                <button
+                  type="button"
+                  onClick={() => setShowFilters((v) => !v)}
+                  aria-expanded={showFilters}
+                  className="mt-1.5 text-xs text-(--nx-primary) transition hover:text-(--nx-secondary) hover:underline"
+                >
+                  {showFilters ? 'Hide custom range' : 'Custom range'}
+                </button>
+                {showFilters && (
+                  <div className="mt-2 flex flex-col gap-2 rounded-lg border border-white/5 bg-(--nx-neutral)/40 p-2.5">
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['min', 'max'] as const).map((k) => (
+                        <label key={k} className="flex min-w-0 flex-col gap-1">
+                          <span className="text-xs text-(--nx-text-subtle)">{k === 'min' ? 'Min (VND)' : 'Max (VND)'}</span>
+                          <input
+                            type="number"
+                            min={0}
+                            inputMode="numeric"
+                            value={draft[k]}
+                            onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))}
+                            onKeyDown={(e) => e.key === 'Enter' && applyCustomPrice()}
+                            placeholder={k === 'min' ? '50,000' : 'No limit'}
+                            className="h-9 w-full rounded-md border border-white/5 bg-(--nx-neutral)/70 px-2 text-sm text-(--nx-text) outline-none [color-scheme:dark] placeholder:text-(--nx-text-faint) focus:border-(--nx-primary)/60"
+                          />
+                        </label>
+                      ))}
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={applyCustomPrice} className="nx-gold h-9 flex-1 rounded-md bg-(--nx-primary) text-sm font-medium text-(--nx-on-primary) transition hover:bg-(--nx-secondary)">
+                        Apply
+                      </button>
+                      <button
+                        onClick={() => {
+                          setDraft({ min: '', max: '' })
+                          setShowFilters(false)
+                        }}
+                        className="h-9 rounded-md px-3 text-sm text-(--nx-text-subtle) transition hover:text-(--nx-text)"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <FilterSelect<LotCondition | ''>
+                showLabel
+                label="Condition"
+                value={condition}
+                onChange={resetPage(setCondition)}
+                options={[{ value: '', label: 'All conditions' }, ...CONDITIONS.map((c) => ({ value: c.key, label: c.label }))]}
+              />
+              <FilterSelect
+                showLabel
+                label="Sort by"
+                value={sort}
+                onChange={resetPage(setSort)}
+                options={SORTS.map((s) => ({ value: s.key, label: s.label }))}
+              />
+
+              <div>
+                <span className={sideLabelCls}>View</span>
+                <div className="grid grid-cols-2 gap-1 rounded-lg border border-white/5 bg-(--nx-neutral)/70 p-1" role="group" aria-label="Layout">
+                  {(['grid', 'list'] as const).map((v) => (
+                    <button
+                      key={v}
+                      onClick={() => setView(v)}
+                      aria-pressed={view === v}
+                      className={`flex h-8 items-center justify-center gap-1.5 rounded-md text-sm transition ${view === v ? 'bg-(--nx-primary)/15 text-(--nx-primary)' : 'text-(--nx-text-subtle) hover:text-(--nx-text)'}`}
+                    >
+                      <Icon name={v === 'grid' ? 'grid_view' : 'view_list'} className="text-lg" /> {v === 'grid' ? 'Grid' : 'List'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {chips.length > 0 && (
+                <button onClick={resetAll} className="h-9 rounded-lg border border-white/5 text-sm text-(--nx-text-muted) transition hover:border-(--nx-outline) hover:text-(--nx-text)">
+                  Reset all filters
+                </button>
+              )}
+            </div>
+          </aside>
+
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
         {/* ── Tabs ── */}
         <section className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Auction status">
@@ -299,121 +428,11 @@ export function LiveAuctionsPage() {
                   }`}
                 >
                   {t.label}
-                  {t.badge && n !== undefined && <span className={`rounded-full px-2 py-0.5 text-[11px] tabular-nums ${badge}`}>({n})</span>}
+                  {t.badge && n !== undefined && <span className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${badge}`}>({n})</span>}
                 </button>
               )
             })}
           </div>
-          <button
-            onClick={() => setSimulateEmpty((v) => !v)}
-            aria-pressed={simulateEmpty}
-            className={`flex h-9 items-center gap-2 rounded-full border px-4 text-xs transition ${
-              simulateEmpty ? 'border-(--nx-primary)/40 bg-(--nx-primary)/10 text-(--nx-secondary)' : 'border-white/5 bg-(--nx-surface-high)/70 text-(--nx-text-muted) hover:text-(--nx-text)'
-            }`}
-          >
-            <Icon name="tune" className="text-base" />
-            {simulateEmpty ? 'Exit Empty State Preview' : 'Simulate Filter Empty State'}
-          </button>
-        </section>
-
-        {/* ── Thanh tìm kiếm & lọc ── */}
-        <section className="relative flex flex-col gap-3 rounded-xl border border-white/5 bg-(--nx-surface)/80 p-3">
-          <label className="relative block">
-            <span className="sr-only">Search auctions</span>
-            <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl text-(--nx-text-subtle)" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search auctions by maker, period, provenance..."
-              className="h-11 w-full rounded-lg border border-white/5 bg-(--nx-neutral)/70 pl-12 pr-4 text-sm text-(--nx-text) outline-none transition placeholder:text-(--nx-text-faint) [color-scheme:dark] focus:border-(--nx-primary)/60"
-            />
-          </label>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <FilterSelect
-              label="Category"
-              className="min-w-[180px] flex-1 lg:flex-none lg:basis-52"
-              value={categoryId}
-              onChange={resetPage(setCategoryId)}
-              options={[{ value: '', label: 'All Categories' }, ...categories.map((c) => ({ value: c.categoryId, label: c.categoryName }))]}
-            />
-            <FilterSelect
-              label="Price range"
-              className="min-w-[180px] flex-1 lg:flex-none lg:basis-48"
-              value={priceKey}
-              onChange={resetPage(setPriceKey)}
-              options={priceOptions}
-            />
-            <FilterSelect<LotCondition | ''>
-              label="Condition"
-              className="min-w-[150px] flex-1 lg:flex-none lg:basis-36"
-              value={condition}
-              onChange={resetPage(setCondition)}
-              options={[{ value: '', label: 'Condition (All)' }, ...CONDITIONS.map((c) => ({ value: c.key, label: c.label }))]}
-            />
-            <FilterSelect
-              label="Sort"
-              className="min-w-[180px] flex-1 lg:flex-none lg:basis-40"
-              value={sort}
-              onChange={resetPage(setSort)}
-              options={SORTS.map((s) => ({ value: s.key, label: `Sort: ${s.label}` }))}
-            />
-            <button
-              onClick={() => setShowFilters((v) => !v)}
-              aria-expanded={showFilters}
-              className={`flex h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition ${
-                showFilters ? 'border-(--nx-primary)/50 bg-(--nx-primary)/10 text-(--nx-secondary)' : 'border-white/5 bg-(--nx-neutral)/70 text-(--nx-text) hover:border-(--nx-outline)'
-              }`}
-            >
-              <Icon name="tune" className="text-lg" /> Filters
-            </button>
-            <div className="flex h-11 items-center gap-0.5 rounded-lg border border-white/5 bg-(--nx-neutral)/70 p-1" role="group" aria-label="Layout">
-              {(['grid', 'list'] as const).map((v) => (
-                <button
-                  key={v}
-                  onClick={() => setView(v)}
-                  aria-pressed={view === v}
-                  aria-label={v === 'grid' ? 'Grid view' : 'List view'}
-                  className={`grid size-8 place-items-center rounded-md transition ${view === v ? 'bg-(--nx-primary)/15 text-(--nx-primary)' : 'text-(--nx-text-subtle) hover:text-(--nx-text)'}`}
-                >
-                  <Icon name={v === 'grid' ? 'grid_view' : 'view_list'} className="text-lg" />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {showFilters && (
-            <div className="flex flex-wrap items-end gap-3 border-t border-white/5 pt-3">
-              {(['min', 'max'] as const).map((k) => (
-                <label key={k} className="flex min-w-[160px] flex-1 flex-col gap-1.5 sm:flex-none">
-                  <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-(--nx-text-subtle)">{k === 'min' ? 'Min price (USD)' : 'Max price (USD)'}</span>
-                  <input
-                    type="number"
-                    min={0}
-                    inputMode="numeric"
-                    value={draft[k]}
-                    onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))}
-                    onKeyDown={(e) => e.key === 'Enter' && applyCustomPrice()}
-                    placeholder={k === 'min' ? '50,000' : 'No limit'}
-                    className="h-10 rounded-lg border border-white/5 bg-(--nx-neutral)/70 px-3 text-sm text-(--nx-text) outline-none [color-scheme:dark] placeholder:text-(--nx-text-faint) focus:border-(--nx-primary)/60"
-                  />
-                </label>
-              ))}
-              <button onClick={applyCustomPrice} className="h-10 rounded-lg bg-(--nx-primary) px-5 text-sm font-medium text-(--nx-on-primary) transition hover:bg-(--nx-secondary)">
-                Apply
-              </button>
-              <button
-                onClick={() => {
-                  setDraft({ min: '', max: '' })
-                  setShowFilters(false)
-                }}
-                className="h-10 rounded-lg px-4 text-sm text-(--nx-text-subtle) transition hover:text-(--nx-text)"
-              >
-                Cancel
-              </button>
-            </div>
-          )}
         </section>
 
         {/* ── Bộ lọc đang áp dụng ── */}
@@ -437,24 +456,24 @@ export function LiveAuctionsPage() {
             <span />
           )}
           <span className="text-xs text-(--nx-text-subtle)">
-            Displaying <b className="text-(--nx-text)">{simulateEmpty ? 0 : items.length}</b> of{' '}
-            <b className="text-(--nx-text)">{simulateEmpty ? 0 : total}</b> curated lots
+            Displaying <b className="text-(--nx-text)">{items.length}</b> of{' '}
+            <b className="text-(--nx-text)">{total}</b> curated lots
           </span>
         </section>
 
         {/* ── Lưới lot ── */}
-        {listState.error && !loading && !simulateEmpty && <Alert>Live auctions are unavailable right now. {listState.error}</Alert>}
+        {listState.error && !loading && <Alert>Live auctions are unavailable right now. {listState.error}</Alert>}
 
         {showEmpty ? (
           <EmptyState onReset={resetAll} />
         ) : loading ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {Array.from({ length: Math.min(pageSize, 8) }, (_, i) => (
               <LiveAuctionCardSkeleton key={i} />
             ))}
           </div>
         ) : (
-          <div className={view === 'grid' ? 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'flex flex-col gap-4'}>
+          <div className={view === 'grid' ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4' : 'flex flex-col gap-3'}>
             {items.map((item) => {
               const watched = watchOverrides[item.auction_id] ?? item.is_watchlisted
               return (
@@ -475,7 +494,7 @@ export function LiveAuctionsPage() {
 
         {/* ── Phân trang ── */}
         {!showEmpty && total > 0 && (
-          <section className="flex flex-col items-center justify-between gap-4 rounded-xl border border-white/5 bg-(--nx-surface)/80 px-5 py-4 md:flex-row">
+          <section className="flex flex-col items-center justify-between gap-3 rounded-xl border border-white/5 bg-(--nx-surface)/80 px-4 py-2.5 md:flex-row">
             <span className="text-xs text-(--nx-text-subtle)">
               Showing <b className="text-(--nx-text)">{from}–{to}</b> of <b className="text-(--nx-text)">{total}</b> auctions • Page {page} of {totalPages}
             </span>
@@ -503,12 +522,14 @@ export function LiveAuctionsPage() {
           </section>
         )}
 
-        {res && !simulateEmpty && (
-          <p className="flex items-center justify-center gap-2 text-[11px] text-(--nx-text-faint)">
+        {res && (
+          <p className="flex items-center justify-center gap-2 text-xs text-(--nx-text-faint)">
             <Icon name="verified" className="text-sm text-(--nx-primary)/80" />
-            All bids are binding and settled in USD through verified escrow.
+            All bids are binding and settled in VND through verified escrow.
           </p>
         )}
+          </div>
+        </div>
       </main>
 
       <Footer />

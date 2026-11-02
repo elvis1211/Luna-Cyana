@@ -108,7 +108,7 @@ export function MyInventoryPage() {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-900">
+ <div className="min-h-screen">
       <Navbar />
 
       <main className="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-8 lg:px-16">
@@ -161,7 +161,7 @@ export function MyInventoryPage() {
 
             <Link
               to="/seller/inventory/new"
-              className="inline-flex items-center gap-2 rounded-xs bg-amber-300 px-5 py-2.5 text-xs font-semibold uppercase tracking-wide text-yellow-950 transition hover:bg-amber-200"
+              className="nx-gold inline-flex items-center gap-2 rounded-xs bg-amber-300 px-5 py-2.5 text-xs font-semibold uppercase tracking-wide text-yellow-950 transition hover:bg-amber-200"
             >
               <Icon name="add" className="text-base" />
               Add Item
@@ -254,12 +254,12 @@ function InventoryCard({ product, onDelete }: { product: MyProduct; onDelete: (p
         </div>
         <div className="absolute left-3 top-3 flex items-center gap-2">
           <span
-            className={`rounded-xs px-2 py-0.5 text-[10px] font-semibold uppercase leading-5 tracking-wide backdrop-blur-[6px] ${STATUS_STYLE[product.status]}`}
+            className={`rounded-xs px-2 py-0.5 text-xs font-semibold uppercase leading-5 tracking-wide backdrop-blur-[6px] ${STATUS_STYLE[product.status]}`}
           >
             {product.status}
           </span>
           {product.has_active_auction && (
-            <span className="flex items-center gap-1.5 rounded-xs bg-stone-950/90 px-2 py-0.5 text-[10px] font-semibold uppercase leading-5 tracking-wide text-amber-300 backdrop-blur-[6px]">
+            <span className="flex items-center gap-1.5 rounded-xs bg-stone-950/90 px-2 py-0.5 text-xs font-semibold uppercase leading-5 tracking-wide text-amber-300 backdrop-blur-[6px]">
               <span className="size-1.5 animate-pulse rounded-full bg-amber-300" />
               In auction
             </span>

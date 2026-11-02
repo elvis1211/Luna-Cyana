@@ -4,7 +4,7 @@ import { getErrorMessage } from '../../services/apiError'
 import type { DeliveryAddress } from '../../types/payment'
 
 type Location = { id: string; name: string }
-const style = 'mt-2 w-full rounded-lg border border-white/15 bg-neutral-950 px-3 py-3 text-sm text-stone-100 outline-none focus:border-[#D4AF37] disabled:opacity-50'
+const style = 'mt-2 w-full rounded-lg border border-white/15 bg-neutral-950 px-3 py-3 text-sm text-stone-100 outline-none focus:border-[#cf8f1f] disabled:opacity-50'
 
 export function GhnAddressFields({ address, onChange }: { address: DeliveryAddress; onChange: (next: DeliveryAddress) => void }) {
   const [provinces, setProvinces] = useState<Location[]>([])

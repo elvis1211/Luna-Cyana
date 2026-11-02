@@ -109,14 +109,14 @@ function FeaturedSlide({ data, onJoin }: { data: FeaturedItem; onJoin: () => voi
   return (
     <div className="relative grid animate-slide-in gap-10 lg:grid-cols-2">
       <div className="relative flex min-h-80 flex-col justify-between overflow-hidden rounded-sm bg-stone-950">
-        <div className="absolute inset-0 bg-linear-to-br from-zinc-100/90 via-zinc-300/40 to-stone-950" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,rgb(232_169_46/0.3),transparent_70%)]" />
         <ProductImage src={lot.image_url} alt={lot.product_name} />
         <div className="relative flex items-center justify-between gap-2 p-4">
-          <span className="flex items-center gap-1 rounded-xs bg-stone-950/90 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-red-300 backdrop-blur-sm">
-            <span className="size-2 rounded-full bg-red-300" />
+          <span className="nx-tag nx-tag-rust">
+            <span className="size-2 rounded-full bg-amber-200" />
             {live ? 'LIVE BIDDING ACTIVE' : auction.status}
           </span>
-          <span className="rounded-xs bg-stone-950/90 px-2 py-1 text-xs font-semibold uppercase tracking-wider text-stone-300 backdrop-blur-sm">
+          <span className="nx-tag nx-tag-ink">
             GENEVA SALEROOM <span className="text-amber-300">• Hall A</span>
           </span>
         </div>
@@ -130,11 +130,11 @@ function FeaturedSlide({ data, onJoin }: { data: FeaturedItem; onJoin: () => voi
       </div>
 
       <div className="flex flex-col gap-4">
-        <span className="w-fit rounded-xs bg-amber-300/10 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-amber-300">
+        <span className="nx-tag w-fit">
           FEATURED LIVE AUCTION • {auction.auction_id}
         </span>
         {/* min-h 2 dòng + line-clamp: tên dài/ngắn khác nhau không làm khối nhảy chiều cao khi đổi slide */}
-        <h1 className="line-clamp-2 min-h-[2.5em] font-display text-4xl font-normal leading-[1.25] text-stone-200">
+        <h1 className="nx-title line-clamp-2 min-h-[2.5em] text-4xl text-stone-100">
           {lot.product_name}
         </h1>
 

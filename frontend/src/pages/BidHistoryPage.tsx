@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../state/authStore'
 import { Alert } from '../components/common/Alert'
-import { Eyebrow } from '../components/common/Eyebrow'
 import { Pagination } from '../components/common/Pagination'
 import { BidRow } from '../components/bid/BidRow'
 import { Navbar } from '../components/layout/Navbar'
@@ -17,7 +16,7 @@ type Result = { page: number; status: BidStatus | ''; keyword: string; data?: My
 
 /** Các lựa chọn trong dropdown lọc theo trạng thái ('' = tất cả) */
 const FILTERS: { value: BidStatus | ''; label: string }[] = [
-  { value: '', label: 'All' },
+  { value: '', label: 'All statuses' },
   { value: 'LEADING', label: 'Leading' },
   { value: 'OUTBID', label: 'Outbid' },
   { value: 'WON', label: 'Won' },
@@ -26,7 +25,7 @@ const FILTERS: { value: BidStatus | ''; label: string }[] = [
 ]
 
 const STATS: { key: keyof BidSummary; label: string; dot: string }[] = [
-  { key: 'active', label: 'Active Bids', dot: 'bg-sky-400' },
+  { key: 'active', label: 'Active', dot: 'bg-sky-400' },
   { key: 'leading', label: 'Leading', dot: 'bg-amber-300' },
   { key: 'outbid', label: 'Outbid', dot: 'bg-red-400' },
   { key: 'won', label: 'Won', dot: 'bg-emerald-400' },
@@ -119,38 +118,43 @@ export function BidHistoryPage() {
     setFilterOpen(false)
   }
 
+  const filtered = Boolean(status || keyword)
+  const clearFilters = () => {
+    setStatus('')
+    setSearchInput('')
+    setKeyword('')
+    setPage(1)
+  }
+
   const goPage = (p: number) => {
     setPage(p)
     listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   return (
-    <div className="min-h-screen bg-neutral-900">
+ <div className="min-h-screen">
       <Navbar />
 
       <main className="mx-auto w-full max-w-6xl px-6 py-10">
         {/* Tiêu đề */}
         <div className="flex flex-col gap-1">
-          <Eyebrow>MY BIDS • ARCHIVE</Eyebrow>
-          <h1 className="font-display text-4xl font-normal leading-tight text-stone-200">Bidding History</h1>
-          <p className="mt-1 text-sm text-stone-400">
-            All auctions you have participated in{user ? ` — ${user.user_name}` : ''}
-          </p>
+          <h1 className="font-display text-4xl font-normal leading-tight text-stone-200 text-balance">Bidding History</h1>
+          {user && <p className="text-sm text-stone-400">Signed in as {user.user_name}</p>}
         </div>
 
         {/* Thống kê */}
-        <section className="mt-7 grid grid-cols-2 gap-4 md:grid-cols-4">
+        <section
+          aria-label="Bid summary"
+          className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-zinc-800/60 py-5 md:grid-cols-4"
+        >
           {STATS.map((s) => (
-            <div
-              key={s.key}
-              className="flex items-center gap-3 rounded-lg border border-zinc-800/60 bg-stone-900 p-5"
-            >
-              <span className={`size-2.5 shrink-0 rounded-full ${s.dot}`} />
+            <div key={s.key} className="flex items-center gap-3">
+              <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${s.dot}`} />
               <div>
                 <p className="text-[26px] font-semibold leading-none tabular-nums text-stone-100">
                   {summary ? summary[s.key] : '–'}
                 </p>
-                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">{s.label}</p>
+                <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-stone-400">{s.label}</p>
               </div>
             </div>
           ))}
@@ -167,7 +171,7 @@ export function BidHistoryPage() {
               aria-haspopup="listbox"
               aria-expanded={filterOpen}
               onClick={() => setFilterOpen((o) => !o)}
-              className={`flex w-full items-center justify-between gap-3 rounded-xl px-5 py-2.5 text-sm tracking-tight transition sm:w-auto sm:min-w-44 sm:text-base ${
+              className={`flex w-full items-center justify-between gap-3 rounded-xl px-5 py-2.5 text-sm tracking-tight transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:w-auto sm:min-w-44 sm:text-base ${
                 status
                   ? 'bg-amber-300 font-bold text-black hover:bg-amber-200'
                   : 'border border-zinc-800/80 bg-stone-900 font-medium text-stone-200 hover:border-zinc-700 hover:bg-stone-800'
@@ -186,7 +190,7 @@ export function BidHistoryPage() {
                 >
                   <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
                 </svg>
-                {status ? FILTERS.find((f) => f.value === status)?.label : 'Filter'}
+                {FILTERS.find((f) => f.value === status)?.label}
               </span>
               <svg
                 aria-hidden
@@ -211,11 +215,13 @@ export function BidHistoryPage() {
                 {FILTERS.map((f) => {
                   const active = status === f.value
                   return (
-                    <li key={f.label} role="option" aria-selected={active}>
+                    <li key={f.label} role="presentation">
                       <button
                         type="button"
+                        role="option"
+                        aria-selected={active}
                         onClick={() => changeStatus(f.value)}
-                        className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition hover:bg-stone-800 ${
+                        className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition hover:bg-stone-800 focus-visible:bg-stone-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-300 ${
                           active ? 'font-semibold text-amber-300' : 'text-stone-200'
                         }`}
                       >
@@ -258,12 +264,13 @@ export function BidHistoryPage() {
             </svg>
             <input
               id="lot-search"
+              aria-label="Search bids by lot number or title"
               type="search"
               autoComplete="off"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search by lot number, title..."
-              className="w-full rounded-xl border border-zinc-800/80 bg-stone-900 py-2.5 pl-10 pr-4 text-sm text-stone-100 outline-none transition placeholder:text-stone-500 focus:border-amber-300/60"
+              placeholder="Search by lot number or title"
+              className="w-full rounded-xl border border-zinc-800/80 bg-stone-900 py-2.5 pl-10 pr-4 text-sm text-stone-100 outline-none transition placeholder:text-stone-500 focus:border-amber-300/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300/60"
             />
           </div>
         </nav>
@@ -275,24 +282,46 @@ export function BidHistoryPage() {
           className="mt-7 scroll-mt-28"
         >
           {result?.error ? (
-            <div className="rounded-xl border border-zinc-800/60 bg-stone-950 p-5">
-              <Alert>Could not load your bids. {result.error}</Alert>
+            <div>
+              <Alert>We couldn’t load your bids. {result.error}</Alert>
+              <button
+                type="button"
+                onClick={() => {
+                  setResult(null)
+                  refresh()
+                }}
+                className="mt-4 rounded-lg border border-zinc-700 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-stone-200 transition hover:border-amber-300/60 hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+              >
+                Try again
+              </button>
             </div>
           ) : !result ? (
             <ListSkeleton />
           ) : bids.length === 0 && !loading ? (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-zinc-800/60 bg-stone-950 px-6 py-16 text-center">
-              <p className="text-sm text-stone-300">{status || keyword ? 'No bids match your filters.' : <>You haven&apos;t placed any bids yet.</>}</p>
-              <Link
-                to="/buyer/home#trending"
-                className="text-xs font-semibold uppercase tracking-wide text-amber-300 underline"
-              >
-                Browse live auctions
-              </Link>
+              <p className="text-sm text-stone-300">
+                {filtered ? 'No bids match these filters.' : <>You haven&apos;t placed any bids yet.</>}
+              </p>
+              {filtered ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="text-xs font-semibold uppercase tracking-wide text-amber-300 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+                >
+                  Clear filters
+                </button>
+              ) : (
+                <Link
+                  to="/buyer/home#trending"
+                  className="text-xs font-semibold uppercase tracking-wide text-amber-300 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+                >
+                  Browse live auctions
+                </Link>
+              )}
             </div>
           ) : (
             <div
-              className={`flex flex-col gap-4 transition-opacity ${loading ? 'opacity-50' : 'opacity-100'}`}
+              className={`flex flex-col gap-4 transition-opacity ${loading ? 'pointer-events-none opacity-50' : 'opacity-100'}`}
             >
               {bids.map((b) => (
                 <BidRow key={b.auction_id} bid={b} onChanged={refresh} />

@@ -1,6 +1,7 @@
 // MOCK API — Live Auctions (dùng khi VITE_USE_MOCK_API=true)
 // Mô phỏng: /auction/auction_list, /auction/auction_tabs, /auction/auction_result/{id},
 //           /category/category_list, /watchlist/
+import { bidIncrementFor } from '../../utils/bidIncrement'
 import type { AuctionStatus } from '../../types/auction'
 import type {
   AuctionResult,
@@ -311,12 +312,7 @@ export const findMockLotByProduct = (productId: string) => LOTS.find((a) => a.pr
 
 /** Bước giá theo bậc giá hiện tại */
 export function mockBidIncrement(price: number): number {
-  if (price < 10_000) return 250
-  if (price < 50_000) return 1_000
-  if (price < 250_000) return 2_500
-  if (price < 1_000_000) return 5_000
-  if (price < 5_000_000) return 25_000
-  return 100_000
+  return bidIncrementFor(price)
 }
 
 /** Tiền cọc ≈ 1.5% giá khởi điểm, làm tròn xuống bội số 500 (VD: 350,000 -> 5,000) */

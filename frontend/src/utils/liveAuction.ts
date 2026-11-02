@@ -16,10 +16,10 @@ export type PriceRangeKey = 'ANY' | '50K_PLUS' | 'UNDER_500K' | '500K_2M' | '2M_
 
 export const PRICE_RANGES: { key: Exclude<PriceRangeKey, 'CUSTOM'>; label: string; min?: number; max?: number }[] = [
   { key: 'ANY', label: 'Any Price' },
-  { key: '50K_PLUS', label: '$50k – $5M+', min: 50_000 },
-  { key: 'UNDER_500K', label: 'Under $500k', max: 500_000 },
-  { key: '500K_2M', label: '$500k – $2M', min: 500_000, max: 2_000_000 },
-  { key: '2M_PLUS', label: '$2M+', min: 2_000_000 },
+  { key: '50K_PLUS', label: '≥ 50K ₫', min: 50_000 },
+  { key: 'UNDER_500K', label: 'Under 500K ₫', max: 500_000 },
+  { key: '500K_2M', label: '500K – 2M ₫', min: 500_000, max: 2_000_000 },
+  { key: '2M_PLUS', label: '≥ 2M ₫', min: 2_000_000 },
 ]
 
 export const CONDITIONS: { key: LotCondition; label: string }[] = [
@@ -41,8 +41,8 @@ export const PAGE_SIZES = [12, 24, 48]
 /** Dưới mốc này lot ACTIVE hiển thị nhãn CLOSING (đỏ) */
 export const CLOSING_MS = 3_600_000
 
-/** 900_000 -> "$900K" */
-export const shortUsd = (n: number) => `$${compactMoney(n)}`
+/** 900_000 -> "900K ₫" */
+export const shortUsd = (n: number) => `${compactMoney(n)} ₫`
 
 /** "02h 14m 09s" */
 export function hms(ms: number): string {

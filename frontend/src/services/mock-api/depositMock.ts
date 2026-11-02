@@ -5,7 +5,7 @@ import { ApiError } from '../apiError'
 import { findMockLot, mockRequiredDeposit } from './liveAuctionMock'
 import { mockDelay } from './mockUtils'
 
-const CURRENCY = 'USD'
+const CURRENCY = 'VND'
 /** Ví người dùng mock (giữ trong bộ nhớ trong suốt phiên) */
 const WALLET = { balance: 250_000, held_balance: 0 }
 /** auction_id -> deposit đã khóa */

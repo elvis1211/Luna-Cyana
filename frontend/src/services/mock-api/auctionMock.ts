@@ -6,6 +6,7 @@ import type {
   HomeStats,
   RecentResultItem,
   RecentResultsResponse,
+  SellerProfile,
 } from '../../types/auction'
 import { ApiError } from '../apiError'
 import { findMockLot, mockBidIncrement } from './liveAuctionMock'
@@ -47,6 +48,22 @@ export async function list(): Promise<AuctionListResponse> {
   return { items, page: 1, page_size: 20, total: items.length }
 }
 
+/** Hồ sơ seller demo cho mock API (dữ liệu minh hoạ, không phải người thật) */
+const MOCK_SELLER: SellerProfile = {
+  name: 'Maison Aurelius Consignments',
+  verified: true,
+  reputation_score: 96,
+  rating: 4.8,
+  review_count: 214,
+  completed_sales: 487,
+  member_since: '2021-03-01T00:00:00Z',
+  reviews: [
+    { reviewer: 'Paddle 5521', rating: 5, comment: 'Exactly as described. Packed carefully and shipped within two days.', date: '2026-10-12T00:00:00Z' },
+    { reviewer: 'Paddle 3087', rating: 5, comment: 'Clear photos and honest condition notes. Would buy again.', date: '2026-09-28T00:00:00Z' },
+    { reviewer: 'Paddle 7740', rating: 4, comment: 'Good communication, delivery took a little longer than expected.', date: '2026-09-03T00:00:00Z' },
+  ],
+}
+
 export async function detail(auctionId: string): Promise<AuctionDetail> {
   await mockDelay()
   // Lot của trang Live Auctions (AUC-1108, ...) — đọc trực tiếp lot trong bộ nhớ nên giá luôn mới nhất
@@ -57,6 +74,7 @@ export async function detail(auctionId: string): Promise<AuctionDetail> {
       auction_id: lot.auction_id,
       product_id: lot.product_id,
       seller_id: `SEL-${lot.category_id.slice(4)}`,
+      seller: MOCK_SELLER,
       starting_price: lot.starting_price,
       current_price: lot.current_price,
       bid_increment: mockBidIncrement(lot.current_price),

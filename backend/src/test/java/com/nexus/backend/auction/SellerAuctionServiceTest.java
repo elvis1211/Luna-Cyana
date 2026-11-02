@@ -160,7 +160,7 @@ class SellerAuctionServiceTest {
         OffsetDateTime end = start.plusDays(1);
         CreateAuctionRequest request = new CreateAuctionRequest(
                 "1", "Rolex Datejust Auction", "Watches", "Rolex", "Geneva", 1, null, "TIMED", null,
-                BigDecimal.valueOf(2000000), BigDecimal.valueOf(100000), start, end,
+                BigDecimal.valueOf(2000000), start, end,
                 BigDecimal.valueOf(3000000), BigDecimal.valueOf(2000000), true, "Notes", "SCHEDULED"
         );
 
@@ -181,7 +181,7 @@ class SellerAuctionServiceTest {
 
         CreateAuctionRequest request = new CreateAuctionRequest(
                 "2", null, null, null, null, 1, null, null, null,
-                BigDecimal.valueOf(1000000), BigDecimal.valueOf(50000),
+                BigDecimal.valueOf(1000000),
                 OffsetDateTime.now().plusDays(1), OffsetDateTime.now().plusDays(2),
                 null, null, true, null, "DRAFT"
         );
@@ -202,7 +202,7 @@ class SellerAuctionServiceTest {
 
         CreateAuctionRequest request = new CreateAuctionRequest(
                 "3", null, null, null, null, 1, null, null, null,
-                BigDecimal.valueOf(5000000), BigDecimal.valueOf(100000),
+                BigDecimal.valueOf(5000000),
                 OffsetDateTime.now().plusDays(1), OffsetDateTime.now().plusDays(2),
                 null, null, true, null, "DRAFT"
         );
@@ -225,7 +225,7 @@ class SellerAuctionServiceTest {
         OffsetDateTime end = OffsetDateTime.now().plusDays(1); // Trước start
         CreateAuctionRequest request = new CreateAuctionRequest(
                 "4", null, null, null, null, 1, null, null, null,
-                BigDecimal.valueOf(1000000), BigDecimal.valueOf(50000),
+                BigDecimal.valueOf(1000000),
                 start, end, null, null, true, null, "DRAFT"
         );
 
@@ -291,7 +291,7 @@ class SellerAuctionServiceTest {
 
         UpdateAuctionRequest updateReq = new UpdateAuctionRequest(
                 null, "Updated Title", null, null, null, 1, null, null, null,
-                BigDecimal.valueOf(1200000), BigDecimal.valueOf(60000),
+                BigDecimal.valueOf(1200000),
                 auction.getStartTime(), auction.getEndTime(),
                 null, null, true, "Updated notes", "SCHEDULED"
         );

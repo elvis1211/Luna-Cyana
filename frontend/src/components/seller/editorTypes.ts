@@ -19,7 +19,6 @@ export type FormState = {
   selectedProductId: string | null
   title: string
   startingPrice: string
-  increment: string
   startDate: string
   startClock: string
   endDate: string
@@ -31,9 +30,9 @@ export type FormState = {
 }
 
 export const inputClass =
-  'w-full rounded-md border border-zinc-700 bg-neutral-950 px-3.5 py-3 text-sm text-stone-100 outline-none transition focus:border-[#F2CA50]'
+  'w-full rounded-md border border-zinc-700 bg-neutral-950 px-3.5 py-3 text-sm text-stone-100 outline-none transition focus:border-[#e8a92e]'
 
-export const sectionClass = 'rounded-xl border border-zinc-800 bg-[#1C1B1B] p-5 sm:p-6'
+export const sectionClass = 'rounded-xl border border-zinc-800 bg-[#111a2e] p-5 sm:p-6'
 
 export function dateTimeInputValue(value: string) {
   const date = new Date(value)
@@ -51,7 +50,6 @@ export function defaultForm(): FormState {
     selectedProductId: null, // Bắt buộc chọn đúng 1 sản phẩm khi tạo mới, không auto-select ngầm
     title: '',
     startingPrice: '',
-    increment: '',
     startDate: startFields.date,
     startClock: startFields.time,
     endDate: endFields.date,
@@ -75,10 +73,6 @@ export function auctionForm(products: InventoryItem[], auction: SellerAuction): 
     selectedProductId: productId,
     title: auction.title,
     startingPrice: String(auction.starting_price ?? auction.estimate_low ?? ''),
-    increment: String(
-      auction.bid_increment ??
-        (auction.starting_price ? Math.max(1, Math.round(auction.starting_price * 0.05)) : ''),
-    ),
     startDate: dateStart.date,
     startClock: dateStart.time,
     endDate: dateEnd.date,

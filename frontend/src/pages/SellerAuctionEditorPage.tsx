@@ -220,11 +220,6 @@ export function SellerAuctionEditorPage() {
         // Tự động điền giá khởi điểm nếu chưa nhập
         startingPrice:
           isNew && !current.startingPrice && product.price > 0 ? String(product.price) : current.startingPrice,
-        // Tự động gợi ý bước giá nếu chưa nhập
-        increment:
-          isNew && !current.increment && product.price > 0
-            ? String(Math.max(10_000, Math.round(product.price * 0.05)))
-            : current.increment,
       }
     })
     setActiveImageIndex(0) // Đặt lại ảnh xem trước về ảnh chính (vị trí đầu)
@@ -243,12 +238,11 @@ export function SellerAuctionEditorPage() {
     if (
       !form.title.trim() ||
       amount(form.startingPrice) <= 0 ||
-      amount(form.increment) <= 0 ||
       Number.isNaN(start.getTime()) ||
       Number.isNaN(end.getTime()) ||
       end <= start
     ) {
-      setError('Please enter a title, positive starting price and bid increment, and an end time after the start time.')
+      setError('Please enter a title, positive starting price, and an end time after the start time.')
       return
     }
 
@@ -278,7 +272,6 @@ export function SellerAuctionEditorPage() {
       image_url: currentProductImages[0] ?? selectedProduct.imageUrl ?? null,
       image_urls: currentProductImages,
       starting_price: amount(form.startingPrice),
-      bid_increment: amount(form.increment),
       start_time: start.toISOString(),
       end_time: end.toISOString(),
       reserve_price: form.reserve ? amount(form.reserve) : null,
@@ -300,19 +293,19 @@ export function SellerAuctionEditorPage() {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-stone-200">
+ <div className="min-h-screen text-stone-200">
       <Navbar />
 
       <main className="mx-auto w-full max-w-[1280px] px-4 py-7 sm:px-8 lg:px-16">
         <Link
           to="/seller/auctions"
-          className="inline-flex items-center gap-2 text-xs text-stone-400 transition hover:text-[#F2CA50]"
+          className="inline-flex items-center gap-2 text-xs text-stone-400 transition hover:text-[#e8a92e]"
         >
           <Icon name="arrow_back" /> Back to My Auctions
         </Link>
 
         <header className="mb-8 mt-5">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F2CA50]">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e8a92e]">
             Seller Console · {editing ? 'Edit Auction' : 'Create Auction'}
           </p>
           <h1 className="mt-2 font-display text-4xl text-stone-100">{editing ? 'Edit Auction' : 'Create Auction'}</h1>
@@ -328,9 +321,9 @@ export function SellerAuctionEditorPage() {
         )}
 
         {loading ? (
-          <div className="animate-pulse rounded-xl bg-[#1C1B1B] p-10 text-sm text-stone-500">Loading inventory…</div>
+          <div className="animate-pulse rounded-xl bg-[#111a2e] p-10 text-sm text-stone-500">Loading inventory…</div>
         ) : !form ? (
-          <div className="rounded-xl border border-zinc-800 bg-[#1C1B1B] p-6 text-sm text-stone-400">
+          <div className="rounded-xl border border-zinc-800 bg-[#111a2e] p-6 text-sm text-stone-400">
             Unable to open auction editor.
           </div>
         ) : (
@@ -371,7 +364,7 @@ export function SellerAuctionEditorPage() {
                   type="button"
                   disabled={saving || !selectedProduct}
                   onClick={() => void submit('DRAFT')}
-                  className="rounded-md border border-zinc-700 bg-[#1C1B1B] px-6 py-3 text-xs font-semibold uppercase tracking-wider text-stone-200 transition hover:border-[#F2CA50] hover:text-[#F2CA50] disabled:opacity-40"
+                  className="rounded-md border border-zinc-700 bg-[#111a2e] px-6 py-3 text-xs font-semibold uppercase tracking-wider text-stone-200 transition hover:border-[#e8a92e] hover:text-[#e8a92e] disabled:opacity-40"
                 >
                   {saving ? 'Saving…' : 'Save Draft'}
                 </button>
@@ -379,7 +372,7 @@ export function SellerAuctionEditorPage() {
                   type="button"
                   disabled={saving || !selectedProduct}
                   onClick={() => void submit('SCHEDULED')}
-                  className="rounded-md bg-[#F2CA50] px-6 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-950 transition hover:bg-amber-200 disabled:opacity-40"
+                  className="nx-gold rounded-md bg-[#e8a92e] px-6 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-950 transition hover:bg-amber-200 disabled:opacity-40"
                 >
                   {saving ? 'Saving…' : 'Publish & Schedule Auction'}
                 </button>

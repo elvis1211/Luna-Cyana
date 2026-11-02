@@ -277,7 +277,7 @@ export function AddInventoryItemPage() {
   const categoryItems = categories.status === 'ready' ? categories.items : []
 
   return (
-    <div className="min-h-screen bg-neutral-900">
+ <div className="min-h-screen">
       <Navbar />
 
       <form onSubmit={handleSubmit} noValidate>
@@ -286,7 +286,7 @@ export function AddInventoryItemPage() {
           <header className="mb-10">
             <nav
               aria-label="Breadcrumb"
-              className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] font-medium uppercase tracking-[0.2em]"
+              className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium uppercase tracking-[0.2em]"
             >
               <Link to="/seller/inventory" className="flex items-center gap-2 text-amber-300 transition hover:text-amber-200">
                 <Icon name="arrow_back" className="text-sm" /> Back to inventory
@@ -333,7 +333,7 @@ export function AddInventoryItemPage() {
             <section className="rounded-xl border border-zinc-800/60 bg-stone-900 p-6 sm:p-8">
               <div className="mb-8 flex items-center justify-between gap-4">
                 <h2 className="font-display text-3xl text-stone-100">Item Information</h2>
-                <span className="text-[11px] uppercase tracking-[0.2em] text-stone-500">Catalogue registry</span>
+                <span className="text-xs uppercase tracking-[0.2em] text-stone-500">Catalogue registry</span>
               </div>
 
               {/* Item name */}
@@ -541,7 +541,7 @@ export function AddInventoryItemPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="flex items-center gap-2.5 rounded-lg bg-amber-300 px-8 py-3.5 text-sm font-semibold uppercase tracking-widest text-yellow-950 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-60"
+                className="nx-gold flex items-center gap-2.5 rounded-lg bg-amber-300 px-8 py-3.5 text-sm font-semibold uppercase tracking-widest text-yellow-950 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Icon name="save" className="text-lg" />
                 {saving ? 'Saving…' : 'Save item'}
@@ -583,7 +583,7 @@ function FieldShell({
           {label} {required && <span className="text-amber-300">*</span>}
         </label>
         {aside && (
-          <span className={asideTone === 'count' ? 'text-sm text-stone-400' : 'text-[10px] uppercase tracking-[0.15em] text-neutral-600'}>
+          <span className={asideTone === 'count' ? 'text-sm text-stone-400' : 'text-xs uppercase tracking-[0.15em] text-neutral-600'}>
             {aside}
           </span>
         )}

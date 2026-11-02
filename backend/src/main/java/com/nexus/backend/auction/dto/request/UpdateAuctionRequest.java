@@ -44,10 +44,6 @@ public record UpdateAuctionRequest(
         @JsonAlias({"startingPrice", "starting_price", "start_price", "startPrice"})
         BigDecimal startingPrice,
 
-        @JsonProperty("bid_increment")
-        @JsonAlias({"bidIncrement", "bid_increment"})
-        BigDecimal bidIncrement,
-
         @JsonProperty("start_time")
         @JsonAlias({"startTime", "start_time"})
         OffsetDateTime startTime,

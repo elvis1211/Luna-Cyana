@@ -46,11 +46,6 @@ public record CreateAuctionRequest(
         @DecimalMin(value = "0.01", message = "Starting price must be greater than 0")
         BigDecimal startingPrice,
 
-        @JsonProperty("bid_increment")
-        @JsonAlias({"bidIncrement", "bid_increment"})
-        @DecimalMin(value = "0.01", message = "Bid increment must be greater than 0")
-        BigDecimal bidIncrement,
-
         @JsonProperty("start_time")
         @JsonAlias({"startTime", "start_time"})
         OffsetDateTime startTime,

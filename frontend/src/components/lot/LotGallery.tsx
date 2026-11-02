@@ -32,7 +32,7 @@ export function LotGallery({ images, title }: { images: LotImage[]; title: strin
 
   if (!image) {
     return (
-      <div className="grid aspect-[4/3] place-items-center rounded-xl border border-white/10 bg-[#181818] text-center text-(--nx-text-faint)">
+      <div className="grid aspect-[4/3] place-items-center rounded-xl border border-white/10 bg-[#0e172a] text-center text-(--nx-text-faint)">
         <div>
           <Icon name="image" className="text-5xl!" />
           <p className="mt-2 text-xs">No images</p>
@@ -75,7 +75,7 @@ export function LotGallery({ images, title }: { images: LotImage[]; title: strin
       )}
 
       {fullscreen && (
-        <div role="dialog" aria-modal="true" aria-label="Image viewer" onClick={() => setFullscreen(false)} className="fixed inset-0 z-50 grid place-items-center bg-black/95 p-4 sm:p-10">
+        <div role="dialog" aria-modal="true" aria-label="Image viewer" onClick={() => setFullscreen(false)} className="fixed inset-0 z-50 grid grid-cols-[minmax(0,1fr)] place-items-center bg-black/95 p-4 sm:p-10">
           <button type="button" autoFocus onClick={() => setFullscreen(false)} aria-label="Close viewer" className="absolute right-4 top-4 grid size-11 place-items-center rounded-full border border-white/15 bg-(--nx-surface) text-white transition hover:border-(--nx-primary)">
             <Icon name="close" className="text-2xl!" />
           </button>

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 export function SectionHeading({ step, title, subtitle }: { step: string; title: string; subtitle: string }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#F2CA50] text-xs font-bold text-neutral-950">
+      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#e8a92e] text-xs font-bold text-neutral-950">
         {step}
       </span>
       <div>
@@ -17,7 +17,7 @@ export function SectionHeading({ step, title, subtitle }: { step: string; title:
 export function Field({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
   return (
     <label className={`block min-w-0 ${className}`}>
-      <span className="mb-2 block text-[10px] font-semibold uppercase tracking-wider text-stone-400">{label}</span>
+      <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-stone-400">{label}</span>
       {children}
     </label>
   )
@@ -44,7 +44,7 @@ export function Toggle({
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
-        className="size-4 accent-[#F2CA50]"
+        className="size-4 accent-[#e8a92e]"
       />
     </label>
   )
@@ -53,8 +53,8 @@ export function Toggle({
 export function PreviewValue({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 rounded-md bg-neutral-950 p-3">
-      <p className="text-[9px] uppercase tracking-wider text-stone-500">{label}</p>
-      <p className="mt-1 truncate text-xs font-semibold text-[#F2CA50]">{value}</p>
+      <p className="text-xs uppercase tracking-wider text-stone-500">{label}</p>
+      <p className="mt-1 truncate text-xs font-semibold text-[#e8a92e]">{value}</p>
     </div>
   )
 }

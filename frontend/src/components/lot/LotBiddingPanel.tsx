@@ -33,7 +33,7 @@ const parseAmount = (text: string) => {
 }
 
 const goldBtn =
-  'flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-(--nx-secondary) text-sm font-semibold text-(--nx-on-primary) transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100'
+  'nx-gold flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-(--nx-secondary) text-sm font-semibold text-(--nx-on-primary) transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100'
 
 /**
  * Cột đấu giá của phòng: giá cao nhất hiện tại, ô nhập giá (POST /bids/place-bid)
@@ -58,7 +58,7 @@ export function LotBiddingPanel({
   const price = auction.status === 'SCHEDULED' ? auction.starting_price : (live.next?.current_price ?? auction.current_price)
 
   return (
-    <aside aria-label="Bidding" className="flex flex-col gap-5 rounded-xl border border-(--nx-primary)/40 bg-[#161616] p-5 lg:sticky lg:top-6">
+    <aside aria-label="Bidding" className="flex flex-col gap-5 rounded-xl border border-(--nx-primary)/40 bg-[#0e172a] p-5 lg:sticky lg:top-24">
       {/* ── Giá cao nhất ── */}
       <div>
         <div className="flex items-center justify-between gap-3 text-xs uppercase tracking-[0.06em] text-(--nx-text-muted)">
@@ -88,6 +88,15 @@ export function LotBiddingPanel({
             </span>
           )}
         </div>
+        {isOpen && live.next && (
+          <div className="mt-4 border-t border-white/10 pt-3">
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="text-(--nx-text-muted)">Minimum increment</span>
+              <b className="tabular-nums text-(--nx-text)">+{formatUsd(live.next.bid_increment)}</b>
+            </div>
+            <p className="mt-1 text-xs leading-5 text-(--nx-text-subtle)">Calculated automatically as 5% of the current highest bid, rounded.</p>
+          </div>
+        )}
       </div>
 
       {isOpen && live.next ? (
@@ -97,7 +106,7 @@ export function LotBiddingPanel({
           <AutoBidToggle auctionId={auction.auction_id} autoBid={live.autoBid} next={live.next} onChanged={onChanged} />
         </>
       ) : (
-        <p className="rounded-lg bg-[#1c1c1c] p-4 text-sm leading-6 text-(--nx-text-muted)">
+        <p className="rounded-lg bg-[#111a2e] p-4 text-sm leading-6 text-(--nx-text-muted)">
           {auction.status === 'SCHEDULED'
             ? `Bidding opens ${formatOpenDate(auction.start_time)}.`
             : auction.status === 'CANCELLED'
@@ -177,8 +186,8 @@ function BidForm({
       <label htmlFor="bid-amount" className="text-sm font-medium text-(--nx-text)">
         Your bid
       </label>
-      <div className={`flex h-12 items-center gap-2 rounded-lg border bg-[#0e0e0e] px-3 ${amount !== null && tooLow ? 'border-(--nx-error)/70' : 'border-white/15 focus-within:border-(--nx-primary)/70'}`}>
-        <span className="text-lg text-(--nx-text-subtle)">$</span>
+      <div className={`flex h-12 items-center gap-2 rounded-lg border bg-[#0a1120] px-3 ${amount !== null && tooLow ? 'border-(--nx-error)/70' : 'border-white/15 focus-within:border-(--nx-primary)/70'}`}>
+        <span className="text-lg text-(--nx-text-subtle)">₫</span>
         <input
           id="bid-amount"
           inputMode="numeric"
@@ -192,7 +201,7 @@ function BidForm({
         />
       </div>
       <p className={`text-xs ${amount !== null && tooLow ? 'text-(--nx-error)' : 'text-(--nx-text-subtle)'}`}>
-        Minimum bid: {formatUsd(min)} (increment {formatUsd(next.bid_increment)})
+        Minimum bid: {formatUsd(min)}
       </p>
       <button type="submit" className={goldBtn} disabled={tooLow || leading || busy}>
         {busy ? (
@@ -233,22 +242,16 @@ function AutoBidToggle({
   const minInc = next.bid_increment
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
-  const [incText, setIncText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   const max = parseAmount(text)
-  const inc = parseAmount(incText)
-  const maxLow = max === null || max < minMax
-  const incLow = inc === null || inc < minInc
-  const invalid = maxLow || incLow
+  const invalid = max === null || max < minMax
 
   const openEditor = () => {
     // Đã bật: điền đúng số đã lưu. Chưa bật: điền sẵn gợi ý để bấm Enable là chạy luôn (giống trang History).
     const current = autoBid && enabled && autoBid.max_bid_amount >= minMax ? autoBid.max_bid_amount : minMax + 5 * minInc
-    const currentInc = autoBid && enabled && autoBid.bid_increment >= minInc ? autoBid.bid_increment : minInc
     setText(plain.format(current))
-    setIncText(plain.format(currentInc))
     setError('')
     setEditing(true)
   }
@@ -277,13 +280,13 @@ function AutoBidToggle({
   const checked = enabled || editing
 
   return (
-    <section aria-label="Auto bid" className="flex flex-col gap-3 rounded-lg border border-white/10 bg-[#1c1c1c] p-4">
+    <section aria-label="Auto bid" className="flex flex-col gap-3 rounded-lg border border-white/10 bg-[#111a2e] p-4">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h3 id="auto-bid-label" className="text-sm font-medium text-(--nx-text)">
             Auto bid
           </h3>
-          <p className="mt-0.5 text-xs text-(--nx-text-subtle)">Bid for you automatically, up to your maximum.</p>
+          <p className="mt-0.5 text-xs text-(--nx-text-subtle)">Set a maximum and we bid for you.</p>
         </div>
         <button
           type="button"
@@ -303,57 +306,34 @@ function AutoBidToggle({
           className="flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            if (!invalid && max !== null && inc !== null)
-              void run(() => autoBidService.upsert(auctionId, { max_bid_amount: max, bid_increment: inc }))
+            if (!invalid && max !== null)
+              void run(() => autoBidService.upsert(auctionId, { max_bid_amount: max }))
           }}
         >
-          {!enabled && <p className="text-xs text-(--nx-secondary)">Not active yet — press Enable Auto-Bid to start.</p>}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex min-w-0 flex-col gap-1">
-              <label htmlFor="auto-bid-max" className="text-xs text-(--nx-text-muted)">
-                Maximum amount
-              </label>
-              <div className={`flex h-11 items-center gap-2 rounded-lg border bg-[#0e0e0e] px-3 ${max !== null && maxLow ? 'border-(--nx-error)/70' : 'border-white/15 focus-within:border-(--nx-primary)/70'}`}>
-                <span className="text-(--nx-text-subtle)">$</span>
-                <input
-                  id="auto-bid-max"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={text}
-                  onChange={(e) => {
-                    const n = parseAmount(e.target.value)
-                    setText(n === null ? '' : plain.format(n))
-                  }}
-                  className="min-w-0 flex-1 bg-transparent text-base text-(--nx-text) tabular-nums outline-none"
-                />
-              </div>
-            </div>
-            <div className="flex min-w-0 flex-col gap-1">
-              <label htmlFor="auto-bid-inc" className="text-xs text-(--nx-text-muted)">
-                Bid increment
-              </label>
-              <div className={`flex h-11 items-center gap-2 rounded-lg border bg-[#0e0e0e] px-3 ${inc !== null && incLow ? 'border-(--nx-error)/70' : 'border-white/15 focus-within:border-(--nx-primary)/70'}`}>
-                <span className="text-(--nx-text-subtle)">+$</span>
-                <input
-                  id="auto-bid-inc"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={incText}
-                  onChange={(e) => {
-                    const n = parseAmount(e.target.value)
-                    setIncText(n === null ? '' : plain.format(n))
-                  }}
-                  className="min-w-0 flex-1 bg-transparent text-base text-(--nx-text) tabular-nums outline-none"
-                />
-              </div>
+          {!enabled && <p className="text-xs text-(--nx-secondary)">Not active yet. Press Enable Auto-Bid to start.</p>}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="auto-bid-max" className="text-xs text-(--nx-text-muted)">
+              Maximum amount
+            </label>
+            <div className={`flex h-11 items-center gap-2 rounded-lg border bg-[#0a1120] px-3 ${max !== null && invalid ? 'border-(--nx-error)/70' : 'border-white/15 focus-within:border-(--nx-primary)/70'}`}>
+              <span className="text-(--nx-text-subtle)">₫</span>
+              <input
+                id="auto-bid-max"
+                inputMode="numeric"
+                autoComplete="off"
+                value={text}
+                onChange={(e) => {
+                  const n = parseAmount(e.target.value)
+                  setText(n === null ? '' : plain.format(n))
+                }}
+                className="min-w-0 flex-1 bg-transparent text-base text-(--nx-text) tabular-nums outline-none"
+              />
             </div>
           </div>
-          <p className={`text-xs ${invalid && (max !== null || inc !== null) ? 'text-(--nx-error)' : 'text-(--nx-text-subtle)'}`}>
-            {max !== null && maxLow
+          <p className={`text-xs ${invalid && max !== null ? 'text-(--nx-error)' : 'text-(--nx-text-subtle)'}`}>
+            {max !== null && invalid
               ? `Maximum must be at least ${formatUsd(minMax)}.`
-              : inc !== null && incLow
-                ? `Increment must be at least ${formatUsd(minInc)} (the auction's minimum).`
-                : `Raises by ${formatUsd(inc ?? minInc)} each time you are outbid, up to your maximum.`}
+              : 'Each time you are outbid, we raise your bid by the minimum increment, up to this amount.'}
           </p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setEditing(false)} disabled={busy} className="h-10 rounded-lg border border-white/20 text-sm text-white transition hover:bg-white/5 disabled:opacity-50">
@@ -369,7 +349,6 @@ function AutoBidToggle({
           <span className={limited ? 'text-(--nx-error)' : 'text-(--nx-text-muted)'}>
             {limited ? 'Your maximum was exceeded: ' : 'Bidding up to '}
             <b className="tabular-nums text-(--nx-text)">{formatUsd(autoBid.max_bid_amount)}</b>
-            <span className="text-xs text-(--nx-text-subtle)"> · +{formatUsd(autoBid.bid_increment)} each time</span>
           </span>
           <button type="button" onClick={openEditor} className="shrink-0 text-xs text-(--nx-secondary) underline underline-offset-2 hover:text-white">
             {limited ? 'Raise' : 'Change'}

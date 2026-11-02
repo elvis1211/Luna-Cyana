@@ -16,22 +16,22 @@ import { mockDelay } from './mockUtils'
 
 export async function upsert(auctionId: string, payload: AutoBidPayload): Promise<AutoBidResponse> {
   await mockDelay()
-  const { max_bid_amount, bid_increment } = payload
-  if (!(max_bid_amount > 0) || !(bid_increment > 0)) throw new ApiError(400, 'Invalid data')
+  const { max_bid_amount } = payload
+  if (!(max_bid_amount > 0)) throw new ApiError(400, 'Invalid data')
 
-  const lot = upsertMockLotAutoBid(auctionId, max_bid_amount, bid_increment)
+  const lot = upsertMockLotAutoBid(auctionId, max_bid_amount)
   if (lot) {
     return {
       message: lot.created ? 'Auto-bid created' : 'Auto-bid updated',
       auto_bid_id: lot.auto_bid_id,
       auction_id: auctionId,
       max_bid_amount,
-      bid_increment,
+      bid_increment: lot.bid_increment,
       status: 'ACTIVE',
     }
   }
 
-  applyMockAutoBid(auctionId, max_bid_amount, bid_increment) // cập nhật dữ liệu mock như backend thật
+  const bid_increment = applyMockAutoBid(auctionId, max_bid_amount) // cập nhật dữ liệu mock như backend thật
   return {
     message: 'Auto-bid updated',
     auto_bid_id: 'AB-001',

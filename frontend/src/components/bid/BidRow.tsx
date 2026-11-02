@@ -91,9 +91,9 @@ function Metric({
 }) {
   return (
     <div className={`flex min-w-0 flex-col gap-1 ${className}`}>
-      <span className="font-mono text-[10px] uppercase tracking-wider text-stone-400">{label}</span>
+      <span className="font-mono text-xs uppercase tracking-wider text-stone-400">{label}</span>
       <div className="whitespace-nowrap text-base font-semibold tabular-nums">{children}</div>
-      <span className="whitespace-nowrap text-[11px] text-stone-500">{note}</span>
+      <span className="whitespace-nowrap text-xs text-stone-500">{note}</span>
     </div>
   )
 }
@@ -159,30 +159,23 @@ const fieldCls =
 
 function AutoBidPanel({ bid, onSaved }: { bid: MyBid; onSaved?: () => void }) {
   const nextMin = bid.current_price + bid.bid_increment
-  const minInc = bid.bid_increment // bước giá tối thiểu của phiên: server từ chối bid_increment nhỏ hơn
   const saved = bid.auto_bid
   const [activeMax, setActiveMax] = useState<number | null>(saved?.is_active ? saved.max_bid_amount : null)
-  const [activeInc, setActiveInc] = useState<number | null>(saved?.is_active ? saved.bid_increment : null)
   // Đã bật (ở phòng đấu giá hoặc ở đây): điền đúng số đã lưu -> chỉ việc sửa. Chưa bật: điền sẵn gợi ý -> bấm Enable là chạy.
-  const [max, setMax] = useState(String(saved && saved.max_bid_amount >= nextMin ? saved.max_bid_amount : nextMin + 5 * minInc))
-  const [inc, setInc] = useState(String(saved && saved.bid_increment >= minInc ? saved.bid_increment : minInc))
+  const [max, setMax] = useState(String(saved && saved.max_bid_amount >= nextMin ? saved.max_bid_amount : nextMin + 5 * bid.bid_increment))
   const [saving, setSaving] = useState(false)
   const [note, setNote] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
 
   const submit = async () => {
     const maxN = Number(max)
-    const incN = Number(inc)
-    if (!incN || incN < minInc)
-      return setNote({ kind: 'error', text: `Bid increment must be at least ${formatUsd(minInc)} (the auction's minimum).` })
     if (maxN < nextMin) return setNote({ kind: 'error', text: `Max bid must be at least ${formatUsd(nextMin)}.` })
     setSaving(true)
     setNote(null)
     try {
-      const res = await autoBidService.upsert(bid.auction_id, { max_bid_amount: maxN, bid_increment: incN })
+      const res = await autoBidService.upsert(bid.auction_id, { max_bid_amount: maxN })
       // Server có thể lưu nhưng báo LIMIT_EXCEEDED (đã có người trần cao hơn) -> không hiển thị "Active"
       const active = res.status === 'ACTIVE'
       setActiveMax(active ? res.max_bid_amount : null)
-      setActiveInc(active ? res.bid_increment : null)
       setNote({ kind: active ? 'ok' : 'error', text: res.message })
       onSaved?.() // báo trang tải lại: server có thể vừa đặt giá thay bạn nên BID_AMOUNT/status/thống kê đã đổi
     } catch (err) {
@@ -193,31 +186,30 @@ function AutoBidPanel({ bid, onSaved }: { bid: MyBid; onSaved?: () => void }) {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-zinc-800/60 bg-stone-900/60 p-4">
+    <div className="flex flex-col gap-4 rounded-lg border border-zinc-800/60 bg-stone-900/60 p-5">
       <Link
         to={`/auction/${bid.auction_id}`}
-        className="grid place-items-center rounded-sm bg-amber-300 py-2.5 text-sm font-semibold text-yellow-950 transition hover:bg-amber-200"
+        className="nx-gold grid place-items-center rounded-sm bg-amber-300 py-2.5 text-sm font-semibold text-yellow-950 transition hover:bg-amber-200"
       >
         Join Live Saleroom
       </Link>
 
-      <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+      <div className="flex items-center justify-between gap-2 font-mono text-xs">
         <span className="inline-flex items-center gap-1 text-amber-300">
           <Icon name="bolt" className="text-sm" /> Auto-Bid / Proxy Protocol
         </span>
         {activeMax ? (
           <span className="text-emerald-400">
-            Active: {formatUsd(activeMax)}
-            {activeInc ? ` · +${formatUsd(activeInc)}` : ''}
+            Active: {formatUsd(activeMax)} · +{formatUsd(bid.bid_increment)}
           </span>
         ) : (
           <span className="text-stone-500">Inactive</span>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-4">
         <label className="flex flex-col gap-1">
-          <span className="font-mono text-[11px] text-stone-400">Max Bid Amount</span>
+          <span className="font-mono text-xs text-stone-400">Max Bid Amount</span>
           <input
             inputMode="numeric"
             value={max ? formatUsd(Number(max)) : ''}
@@ -227,16 +219,15 @@ function AutoBidPanel({ bid, onSaved }: { bid: MyBid; onSaved?: () => void }) {
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="font-mono text-[11px] text-stone-400">Bid_Increment</span>
+          <span className="font-mono text-xs text-stone-400">Bid_Increment</span>
           <input
-            inputMode="numeric"
-            value={inc ? `+${formatUsd(Number(inc))}` : ''}
-            placeholder={`+${formatUsd(bid.bid_increment)}`}
-            onChange={(e) => setInc(digits(e.target.value))}
-            className={fieldCls}
+            disabled
+            value={`+${formatUsd(bid.bid_increment)}`}
+            className={`${fieldCls} cursor-not-allowed opacity-60`}
           />
         </label>
       </div>
+      <p className="text-xs text-stone-400">Bid increment is automatic: 5% of the current price, rounded.</p>
 
       <button
         onClick={() => void submit()}
@@ -258,7 +249,7 @@ function AutoBidPanel({ bid, onSaved }: { bid: MyBid; onSaved?: () => void }) {
 /** Panel cho bid đã kết thúc */
 function ArchivePanel({ bid }: { bid: MyBid }) {
   return (
-    <div className="grid place-items-center rounded-lg border border-zinc-800/60 bg-stone-900/60 p-4">
+    <div className="grid place-items-center rounded-lg border border-zinc-800/60 bg-stone-900/60 p-5">
       <Link
         to={`/auction/${bid.auction_id}`}
         className="w-full rounded-sm bg-zinc-800 py-2.5 text-center text-xs font-semibold text-stone-200 transition hover:bg-zinc-700"
@@ -277,42 +268,46 @@ export function BidRow({ bid, onChanged }: { bid: MyBid; onChanged?: () => void 
   const amount = bid.status === 'WON' && bid.hammer_price ? bid.hammer_price : bid.my_bid_amount
 
   return (
-    <article className="grid items-center gap-x-5 gap-y-5 rounded-xl border border-zinc-800/60 bg-stone-950 p-5 xl:grid-cols-[minmax(0,1fr)_410px_320px]">
-      {/* Ảnh + thông tin */}
-      <div className="flex min-w-0 items-center gap-4">
-        <Thumb bid={bid} />
-        <div className="flex min-w-0 flex-col items-start gap-1.5">
-          <div className="flex flex-col gap-0.5 font-mono text-[11px] uppercase tracking-wide">
-            <span className="inline-flex items-center gap-1.5 text-amber-300">
-              AUCTION_ID: #{bid.auction_id}
-              {live && <span className="size-1 animate-pulse rounded-full bg-amber-300" />}
-            </span>
-            <span className="text-stone-400">PRODUCT_ID: #{bid.product_id}</span>
+    <article className="grid items-center gap-6 rounded-xl border border-zinc-800/60 bg-stone-950 p-5 sm:p-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-8">
+      <div className="flex min-w-0 flex-col gap-5">
+        {/* Ảnh + thông tin */}
+        <div className="flex min-w-0 items-start gap-4 sm:gap-5">
+          <Thumb bid={bid} />
+          <div className="flex min-w-0 flex-col items-start gap-2.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-wide">
+              <span className="inline-flex items-center gap-1.5 text-amber-300">
+                AUCTION_ID: #{bid.auction_id}
+                {live && <span className="size-1 animate-pulse rounded-full bg-amber-300" />}
+              </span>
+              <span className="text-stone-400">PRODUCT_ID: #{bid.product_id}</span>
+            </div>
+            <Link
+              to={`/auction/${bid.auction_id}`}
+              className="font-display text-xl leading-snug text-stone-100 transition hover:text-amber-200"
+            >
+              {bid.product_name}
+            </Link>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className={`rounded-sm border px-2 py-0.5 text-xs font-semibold tracking-[0.15em] ${st.cls}`}>
+                {st.label}
+              </span>
+              <span className="font-mono text-xs text-stone-400">
+                Deposit (Required_Amount): {formatUsd(bid.deposit.required_amount)} [{bid.deposit.status}]
+              </span>
+            </div>
           </div>
-          <Link
-            to={`/auction/${bid.auction_id}`}
-            className="font-display text-xl leading-snug text-stone-100 transition hover:text-amber-200"
-          >
-            {bid.product_name}
-          </Link>
-          <span className={`rounded-sm border px-2 py-0.5 text-[10px] font-semibold tracking-[0.15em] ${st.cls}`}>
-            {st.label}
-          </span>
-          <p className="rounded-sm border border-zinc-800/60 bg-stone-900/50 px-2 py-1.5 font-mono text-[11px] text-stone-300">
-            Deposit (Required_Amount): {formatUsd(bid.deposit.required_amount)} [{bid.deposit.status}]
-          </p>
         </div>
-      </div>
 
-      {/* 3 chỉ số */}
-      <div className="grid grid-cols-2 gap-4 border-y border-zinc-800/60 py-4 sm:grid-cols-3 xl:grid-cols-[1fr_1fr_1.3fr] xl:border-x xl:border-y-0 xl:px-5 xl:py-0">
-        <Metric label="BID_AMOUNT" note={amountNote(bid)}>
-          <span className="text-amber-300">{formatUsd(amount)}</span>
-        </Metric>
-        <Metric label="BID_INCREMENT" note="Min Increment">
-          <span className="text-stone-100">+{formatUsd(bid.bid_increment)}</span>
-        </Metric>
-        <EndTimeMetric bid={bid} onExpired={onChanged} />
+        {/* 3 chỉ số */}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-t border-zinc-800/60 pt-5 sm:grid-cols-3">
+          <Metric label="BID_AMOUNT" note={amountNote(bid)}>
+            <span className="text-amber-300">{formatUsd(amount)}</span>
+          </Metric>
+          <Metric label="BID_INCREMENT" note="Min Increment">
+            <span className="text-stone-100">+{formatUsd(bid.bid_increment)}</span>
+          </Metric>
+          <EndTimeMetric bid={bid} onExpired={onChanged} />
+        </div>
       </div>
 
       {/* Hành động */}

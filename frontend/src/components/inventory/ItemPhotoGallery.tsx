@@ -76,7 +76,7 @@ export function ItemPhotoGallery({
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Icon name="image" className="text-[18px] text-amber-300" />
-          <h2 className="text-[15px] font-semibold text-stone-100">Item Photos</h2>
+          <h2 className="text-base font-semibold text-stone-100">Item Photos</h2>
         </div>
         <span className="rounded-md bg-neutral-800 px-2.5 py-1 text-xs font-medium text-stone-200 ring-1 ring-inset ring-white/5">
           {total} {total === 1 ? 'Photo' : 'Photos'} Uploaded
@@ -102,7 +102,7 @@ export function ItemPhotoGallery({
 
             <figcaption className="absolute left-4 top-4 flex items-center gap-2">
               {shown === 0 && <span className="size-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]" />}
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-300">
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-300">
                 {shown === 0 ? 'Primary Cover Image' : `Gallery Asset ${pad2(shown + 1)}`}
               </span>
             </figcaption>
@@ -116,7 +116,7 @@ export function ItemPhotoGallery({
               <Icon name="zoom_in" className="text-[20px]" />
             </button>
 
-            <span className="absolute bottom-3.5 right-4 rounded bg-black/45 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-stone-300 backdrop-blur-sm">
+            <span className="absolute bottom-3.5 right-4 rounded bg-black/45 px-2 py-1 text-xs font-medium uppercase tracking-[0.14em] text-stone-300 backdrop-blur-sm">
               Lot Asset • {pad2(shown + 1)}/{pad2(total)}
             </span>
           </>

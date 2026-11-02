@@ -14,6 +14,7 @@ import com.nexus.backend.auction.repository.AuctionRepository.StatusCountView;
 import com.nexus.backend.auction.service.SellerAuctionService;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.response.PaginationResponse;
+import com.nexus.backend.common.util.BidIncrements;
 import com.nexus.backend.auction.entity.Auction;
 import com.nexus.backend.bid.entity.Bid;
 import com.nexus.backend.category.entity.Category;
@@ -153,11 +154,6 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Starting price must be greater than 0");
         }
 
-        BigDecimal bidIncrement = request.bidIncrement();
-        if (bidIncrement == null || bidIncrement.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Bid increment must be greater than 0");
-        }
-
         OffsetDateTime startTime = request.startTime();
         OffsetDateTime endTime = request.endTime();
         if (startTime == null || endTime == null) {
@@ -211,7 +207,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         auction.setProduct(product);
         auction.setTitle(title);
         auction.setStartPrice(startingPrice);
-        auction.setBidIncrement(bidIncrement);
+        auction.setBidIncrement(BidIncrements.of(startingPrice)); // cột NOT NULL; khi đấu giá bước giá được tính theo giá hiện tại
         auction.setStartTime(startTime);
         auction.setEndTime(endTime);
         auction.setSpotPrice(buyNowPrice);
@@ -375,13 +371,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Starting price must be greater than 0");
             }
             auction.setStartPrice(request.startingPrice());
-        }
-
-        if (request.bidIncrement() != null) {
-            if (request.bidIncrement().compareTo(BigDecimal.ZERO) <= 0) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "Bid increment must be greater than 0");
-            }
-            auction.setBidIncrement(request.bidIncrement());
+            auction.setBidIncrement(BidIncrements.of(request.startingPrice()));
         }
 
         if (request.startTime() != null) {
@@ -638,7 +628,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 .estimateLow(estimateLow)
                 .estimateHigh(estimateHigh)
                 .startingPrice(a.getStartPrice())
-                .bidIncrement(a.getBidIncrement())
+                .bidIncrement(BidIncrements.of(currentBid != null ? currentBid : a.getStartPrice()))
                 .buyNowPrice(a.getSpotPrice())
                 .extendedBidding(a.getExtendedBidding() != null ? a.getExtendedBidding() : true)
                 .reservePrice(a.getReservePrice())

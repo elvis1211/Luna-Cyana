@@ -15,6 +15,7 @@ import com.nexus.backend.bid.repository.BidRepository;
 import com.nexus.backend.bid.service.BidPlacementService;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.response.PaginationResponse;
+import com.nexus.backend.common.util.BidIncrements;
 import com.nexus.backend.common.util.PublicId;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -65,11 +66,12 @@ public class BidPlacementServiceImpl implements BidPlacementService {
         requireOpen(auction);
 
         Bid top = topBid(auction.getAuctionId());
-        BigDecimal increment = auction.getBidIncrement();
+        BigDecimal currentPrice = top == null ? auction.getStartPrice() : top.getBidAmount();
+        BigDecimal increment = BidIncrements.of(currentPrice);
         BigDecimal next = nextMinimum(auction, top);
         return new NextMinimumBidResponse(
                 PublicId.format(PublicId.AUCTION, auction.getAuctionId()),
-                top == null ? auction.getStartPrice() : top.getBidAmount(),
+                currentPrice,
                 increment,
                 next,
                 List.of(next, next.add(increment), next.add(increment.multiply(BigDecimal.TWO))),
@@ -195,8 +197,8 @@ public class BidPlacementServiceImpl implements BidPlacementService {
                 .orElse(null);
     }
 
-    /** Chưa có bid: đúng giá khởi điểm; có rồi: giá cao nhất + bước giá. */
+    /** Chưa có bid: đúng giá khởi điểm; có rồi: giá cao nhất + bước giá tính theo giá đó. */
     private static BigDecimal nextMinimum(Auction auction, Bid top) {
-        return top == null ? auction.getStartPrice() : top.getBidAmount().add(auction.getBidIncrement());
+        return top == null ? auction.getStartPrice() : top.getBidAmount().add(BidIncrements.of(top.getBidAmount()));
     }
 }

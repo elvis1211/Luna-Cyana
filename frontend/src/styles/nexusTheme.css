@@ -1,34 +1,27 @@
-/* Bảng màu Nexus (Figma style guide) — dùng qua class Tailwind dạng bg-(--nx-primary) */
+/* Bảng màu Nexus — dùng qua class Tailwind dạng bg-(--nx-primary) */
 .nx-theme {
-  --nx-primary: #d4af37;
-  --nx-secondary: #e5c365;
-  --nx-tertiary: #997b28;
-  --nx-on-primary: #241a00;
+  --nx-primary: #e8a92e;
+  --nx-secondary: #f6cf78;
+  --nx-tertiary: #8f3b22;
+  --nx-on-primary: #1c1204;
 
-  --nx-neutral: #0a0a0a;
-  --nx-bg: #131313;
-  --nx-surface: #1f1f1f;
-  --nx-surface-high: #2a2a2a;
-  --nx-outline: #4d4635;
+  --nx-neutral: #070d1a;
+  --nx-bg: #0a1120;
+  --nx-surface: #111a2e;
+  --nx-surface-high: #1b2740;
+  --nx-outline: #2b3a58;
 
-  --nx-text: #e5e2e1;
-  --nx-text-muted: #d0c5af;
-  --nx-text-subtle: #99907c;
-  --nx-text-faint: #6b6458;
+  --nx-text: #f3e7cf;
+  --nx-text-muted: #cdbd9e;
+  --nx-text-subtle: #ab9d84;
+  --nx-text-faint: #93866f;
 
-  --nx-error: #ffb4ab;
-  --nx-error-container: #93000a;
+  --nx-error: #e8966c;
+  --nx-error-container: #4a1a10;
 }
 
-/* Typography (Figma style guide) — chỉ áp cho nội dung trang, không ảnh hưởng Navbar/Footer
-   Headline: Playfair Display · Body: Inter · Label: Inter */
 .nx-font {
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-sans);
   color: var(--nx-text);
-  font-feature-settings: 'cv11', 'ss01';
-}
-.nx-font .font-display {
-  font-family: 'Playfair Display', serif;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  line-height: 1.65;
 }

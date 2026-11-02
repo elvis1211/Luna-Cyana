@@ -54,8 +54,6 @@ public class WalletTopupService {
             if (previous.getFirst().amount().compareTo(amount)!=0) throw new ApiException(HttpStatus.CONFLICT,"This request was already used for a different amount");
             return previous.getFirst();
         }
-        if (Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from commerce.wallet_topup where user_id=? and status='PENDING')",Boolean.class,user)))
-            throw new ApiException(HttpStatus.CONFLICT,"A top-up is awaiting confirmation. Continue it from your wallet history");
         var wallet=jdbc.queryForMap("select status,currency from commerce.wallet where user_id=? for update",user);
         if (!"ACTIVE".equals(wallet.get("status")) || !"VND".equals(wallet.get("currency"))) throw new ApiException(HttpStatus.CONFLICT,"Your VND wallet is not active");
         if (!gateway.enabled()) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"VNPay top-up is not configured yet");
@@ -68,9 +66,18 @@ public class WalletTopupService {
     }
     public Map<String,String> ipn(Map<String,String> fields) {
         if (!gateway.verify(fields)) return ack("97","Invalid signature");
-        return settle(fields);
+        return settle(fields,false);
     }
-    private Map<String,String> settle(Map<String,String> fields) {
+    public Topup returnFromGateway(long user, Map<String,String> fields) {
+        if (!gateway.verify(fields)) throw new ApiException(HttpStatus.BAD_REQUEST,"Unable to verify the VNPay payment result");
+        String reference=fields.getOrDefault("vnp_TxnRef","");
+        get(user,reference);
+        var result=settle(fields,true);
+        if (!"00".equals(result.get("RspCode")) && !"02".equals(result.get("RspCode")))
+            throw new ApiException(HttpStatus.BAD_GATEWAY,"The payment system could not confirm this transaction");
+        return get(user,reference);
+    }
+    private Map<String,String> settle(Map<String,String> fields, boolean browserReturn) {
         String reference=fields.getOrDefault("vnp_TxnRef","");
         var owners=jdbc.queryForList("select user_id from commerce.wallet_topup where reference=?",Long.class,reference);
         if (owners.isEmpty() || !users.lockBuyer(owners.getFirst())) return ack("01","Top-up not found");
@@ -81,7 +88,9 @@ public class WalletTopupService {
         } catch (NumberFormatException e) { return ack("04","Invalid amount"); }
         if (!"PENDING".equals(topup.status())) return ack("02","Top-up already confirmed");
         boolean paid="00".equals(fields.get("vnp_ResponseCode")) && "00".equals(fields.get("vnp_TransactionStatus"));
-        if (!paid && !"02".equals(fields.get("vnp_TransactionStatus"))) return ack("99","Awaiting final status");
+        boolean failed="02".equals(fields.get("vnp_TransactionStatus"))
+            || (browserReturn && !"00".equals(fields.get("vnp_ResponseCode")));
+        if (!paid && !failed) return ack("99","Awaiting final status");
         String transaction=fields.getOrDefault("vnp_TransactionNo","");
         if (paid && (transaction.isBlank() || transaction.equals("0"))) return ack("99","Missing transaction reference");
         if (paid) {
@@ -106,6 +115,6 @@ public class WalletTopupService {
         var rows=jdbc.query("select * from commerce.wallet_topup where reference=?",mapper(),reference);
         if (rows.isEmpty() || !"PENDING".equals(rows.getFirst().status())) return;
         var fields=gateway.query(reference,rows.getFirst().paymentUrl());
-        if (!fields.isEmpty()) settle(fields);
+        if (!fields.isEmpty()) settle(fields,false);
     }
 }

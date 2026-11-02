@@ -82,7 +82,7 @@ class SellerAuctionControllerTest {
     void testCreateAuction() {
         CreateAuctionRequest request = new CreateAuctionRequest(
                 "10", "New Auction", null, null, null, 1, null, "TIMED", null,
-                BigDecimal.valueOf(1000000), BigDecimal.valueOf(50000),
+                BigDecimal.valueOf(1000000),
                 OffsetDateTime.now().plusDays(1), OffsetDateTime.now().plusDays(2),
                 null, null, true, null, "SCHEDULED"
         );
@@ -125,7 +125,7 @@ class SellerAuctionControllerTest {
     void testUpdateAuction() {
         UpdateAuctionRequest req = new UpdateAuctionRequest(
                 null, null, null, null, null, 1, null, null, null,
-                BigDecimal.valueOf(1200000), null, null, null, null, null, null, null, null
+                BigDecimal.valueOf(1200000), null, null, null, null, null, null, null
         );
         SellerAuctionResponse updated = SellerAuctionResponse.builder()
                 .auctionId("5")

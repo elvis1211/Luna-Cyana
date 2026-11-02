@@ -115,18 +115,18 @@ export function DepositModal({
   )
 
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm" onMouseDown={close}>
+    <div className="fixed inset-0 z-40 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm" onMouseDown={close}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="deposit-title"
         onMouseDown={(e) => e.stopPropagation()}
-        className="nx-font my-auto w-full max-w-[480px] rounded-2xl border border-white/10 bg-[#131313] p-6 shadow-2xl shadow-black/80 sm:p-7"
+        className="nx-font my-auto w-full max-w-[480px] rounded-2xl border border-white/10 bg-[#0a1120] p-6 shadow-2xl shadow-black/80 sm:p-7"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 id="deposit-title" className="font-display text-2xl text-white">
-              {paid ? 'Deposit confirmed' : 'Deposit to join auction'}
+              {paid ? 'Deposit confirmed' : 'Confirm your deposit'}
             </h2>
             <p className="mt-1 truncate text-sm text-(--nx-text-subtle)" title={lot.product_name}>
               {lot.product_name}
@@ -149,7 +149,7 @@ export function DepositModal({
               <p className="text-sm text-(--nx-text)">Your deposit has been paid. You can now bid in this auction.</p>
             </div>
 
-            <dl className="mt-4 divide-y divide-white/10 rounded-xl border border-white/10 bg-[#171717]">
+            <dl className="mt-4 divide-y divide-white/10 rounded-xl border border-white/10 bg-[#0e172a]">
               {row('Deposit held', paid.required_amount, 'text-(--nx-primary)')}
               {row('Remaining wallet balance', paid.wallet.balance)}
             </dl>
@@ -169,25 +169,37 @@ export function DepositModal({
             <button
               onClick={onDeposited}
               disabled={!confirmed}
-              className="mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-(--nx-secondary) text-sm font-semibold text-(--nx-on-primary) transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100"
+              className="nx-gold mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-(--nx-secondary) text-sm font-semibold text-(--nx-on-primary) transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100"
             >
               <Icon name="gavel" className="text-lg!" /> Enter auction room
             </button>
           </>
         ) : (
           <>
-            <dl className="mt-5 divide-y divide-white/10 rounded-xl border border-white/10 bg-[#171717]">
+            {/* Số tiền cọc là điểm nhấn chính của bước xác nhận */}
+            <div className="mt-5 flex flex-col items-center gap-1 rounded-xl border border-(--nx-secondary)/30 bg-(--nx-secondary)/5 px-5 py-5 text-center">
+              <span className="text-xs font-medium uppercase tracking-[0.14em] text-(--nx-text-subtle)">Required deposit</span>
+              {req ? (
+                <span className="font-display text-4xl tabular-nums text-(--nx-secondary)">{formatUsd(req.required_amount)}</span>
+              ) : loadError ? (
+                <span className="font-display text-4xl text-(--nx-text-subtle)">—</span>
+              ) : (
+                <span className="block h-10 w-36 animate-pulse rounded bg-white/5" />
+              )}
+              <p className="mt-1 max-w-[34ch] text-sm leading-5 text-(--nx-text-muted)">
+                This amount will be taken from your wallet and held until the auction ends. It is refunded in full if you do not win.
+              </p>
+            </div>
+
+            <dl className="mt-3 divide-y divide-white/10 rounded-xl border border-white/10 bg-[#0e172a]">
               {row('Starting price', lot.starting_price)}
-              {row('Current highest bid', lot.current_price, 'text-(--nx-secondary)')}
-              {row('Required deposit', req?.required_amount ?? (loadError ? null : undefined), 'text-(--nx-primary)')}
+              {row('Current highest bid', lot.current_price)}
+              {req && row('Wallet balance available', req.wallet_available_balance, insufficient ? 'text-red-300' : 'text-(--nx-text)')}
             </dl>
 
-            {req && !ended && (
-              <p className="mt-3 text-xs text-(--nx-text-subtle)">
-                Wallet balance available: <b className="text-(--nx-text)">{formatUsd(req.wallet_available_balance)}</b>. The deposit
-                is held until the auction ends and refunded if you do not win.
-              </p>
-            )}
+            <p className="mt-5 text-center text-base font-medium text-white">
+              Do you want to pay this deposit and join the auction?
+            </p>
 
             <div className="mt-4 flex flex-col gap-3 empty:hidden">
               {ended && <Alert>This auction has ended. Deposits are no longer accepted.</Alert>}
@@ -201,20 +213,20 @@ export function DepositModal({
               {error && <Alert>{error}</Alert>}
             </div>
 
-            <div className="mt-6 grid grid-cols-2 gap-3">
+            <div className="mt-4 grid grid-cols-2 gap-3">
               <button
                 onClick={close}
                 disabled={submitting}
                 className="h-11 rounded-lg border border-white/25 text-sm font-medium text-white transition hover:bg-white/5 disabled:opacity-50"
               >
-                Cancel
+                No, Cancel
               </button>
               <button
                 onClick={() => void submit()}
                 disabled={!canSubmit}
-                className="flex h-11 items-center justify-center gap-2 rounded-lg bg-(--nx-secondary) text-sm font-semibold text-(--nx-on-primary) transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100"
+                className="nx-gold flex h-11 items-center justify-center gap-2 rounded-lg bg-(--nx-secondary) text-sm font-semibold text-(--nx-on-primary) transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100"
               >
-                {submitting ? <Icon name="progress_activity" className="animate-spin text-lg!" /> : 'Pay deposit'}
+                {submitting ? <Icon name="progress_activity" className="animate-spin text-lg!" /> : 'Yes, Confirm'}
               </button>
             </div>
           </>

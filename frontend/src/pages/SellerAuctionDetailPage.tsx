@@ -51,14 +51,14 @@ function SellerAuctionDetail({ auctionId }: { auctionId: string }) {
   }, [auctionId])
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-stone-200">
+ <div className="min-h-screen text-stone-200">
       <Navbar />
       <main className="mx-auto min-h-[65vh] w-full max-w-[1280px] px-4 py-7 sm:px-8 lg:px-16">
         <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-xs text-stone-500">
-          <Link to="/seller/auctions" className="transition hover:text-[#F2CA50]">My Auctions</Link>
+          <Link to="/seller/auctions" className="transition hover:text-[#e8a92e]">My Auctions</Link>
           <Icon name="chevron_right" className="text-sm" />
-          <span className="text-[#F2CA50]">Auction Details</span>
-          <span className="rounded-sm bg-[#1C1B1B] px-2 py-1 font-mono text-[10px] text-stone-400">{auctionId}</span>
+          <span className="text-[#e8a92e]">Auction Details</span>
+          <span className="rounded-sm bg-[#111a2e] px-2 py-1 font-mono text-xs text-stone-400">{auctionId}</span>
         </nav>
 
         {loading ? (
@@ -66,10 +66,10 @@ function SellerAuctionDetail({ auctionId }: { auctionId: string }) {
         ) : error ? (
           <Alert>Could not load this auction. {error}</Alert>
         ) : !auction ? (
-          <section className="rounded-xl border border-zinc-800 bg-[#1C1B1B] p-8">
+          <section className="rounded-xl border border-zinc-800 bg-[#111a2e] p-8">
             <h1 className="font-display text-3xl text-stone-100">Auction not found</h1>
             <p className="mt-2 text-sm text-stone-400">Auction {auctionId} is unavailable or you do not have access to it.</p>
-            <Link to="/seller/auctions" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#F2CA50] hover:text-amber-200">
+            <Link to="/seller/auctions" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#e8a92e] hover:text-amber-200">
               <Icon name="arrow_back" className="text-base" /> Back to My Auctions
             </Link>
           </section>
@@ -119,9 +119,9 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
     <>
       <header className="mb-7 flex flex-wrap items-end justify-between gap-5">
         <div className="max-w-4xl">
-          <div className="mb-3 flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em]">
-            <span className="inline-flex items-center gap-1.5 rounded-sm bg-[#F2CA50]/10 px-2 py-1 text-[#F2CA50]">
-              <span className={`size-1.5 rounded-full ${auction.status === 'ACTIVE' ? 'bg-[#F2CA50]' : 'bg-stone-500'}`} />
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em]">
+            <span className="inline-flex items-center gap-1.5 rounded-sm bg-[#e8a92e]/10 px-2 py-1 text-[#e8a92e]">
+              <span className={`size-1.5 rounded-full ${auction.status === 'ACTIVE' ? 'bg-[#e8a92e]' : 'bg-stone-500'}`} />
               {STATUS_LABEL[auction.status]}
             </span>
             <span className="text-stone-600">•</span>
@@ -129,12 +129,12 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
             <span className="text-stone-600">•</span>
             <span className="text-stone-400">{auction.lot_count} lots</span>
           </div>
-          <h1 className="font-display text-3xl leading-tight text-stone-100 sm:text-4xl lg:text-5xl">{auction.title}</h1>
+          <h1 className="nx-title text-3xl leading-tight text-stone-100 sm:text-4xl lg:text-5xl">{auction.title}</h1>
           <p className="mt-3 text-sm text-stone-400">{auction.category} <span className="px-1.5 text-stone-600">•</span> {auction.location} <span className="px-1.5 text-stone-600">•</span> {auction.format.replaceAll('_', ' ')}</p>
         </div>
         <div className="flex w-full flex-wrap gap-3 sm:w-auto">
           {canManage ? (
-            <Link to={`/seller/auction/${encodeURIComponent(auction.auction_id)}/edit`} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-[#F2CA50]/50 bg-[#F2CA50] px-4 text-xs font-semibold uppercase tracking-wider text-neutral-950 transition-colors hover:bg-amber-200 sm:flex-none">
+            <Link to={`/seller/auction/${encodeURIComponent(auction.auction_id)}/edit`} className="nx-gold inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-[#e8a92e]/50 bg-[#e8a92e] px-4 text-xs font-semibold uppercase tracking-wider text-neutral-950 transition-colors hover:bg-amber-200 sm:flex-none">
               <Icon name="tune" className="text-base" /> Edit Auction
             </Link>
           ) : (
@@ -146,38 +146,38 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
             type="button"
             disabled={!canManage}
             title={canManage ? 'Cancel this auction' : 'Cancellation is locked after the auction starts'}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-[#F2CA50]/50 bg-transparent px-4 text-xs font-semibold uppercase tracking-wider text-[#F2CA50] transition-colors hover:bg-[#F2CA50] hover:text-neutral-950 disabled:cursor-not-allowed disabled:border-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:hover:bg-zinc-800 disabled:hover:text-zinc-500 sm:flex-none"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-[#e8a92e]/50 bg-transparent px-4 text-xs font-semibold uppercase tracking-wider text-[#e8a92e] transition-colors hover:bg-[#e8a92e] hover:text-neutral-950 disabled:cursor-not-allowed disabled:border-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:hover:bg-zinc-800 disabled:hover:text-zinc-500 sm:flex-none"
           >
             <Icon name="cancel" className="text-base" /> Cancel Auction
           </button>
         </div>
       </header>
 
-      <section aria-label="Auction bidding summary" className="relative mb-8 overflow-hidden rounded-xl border border-[#F2CA50]/40 bg-[#1C1B1B] p-5 shadow-[0_0_36px_rgba(242,202,80,0.08)] sm:p-7 lg:p-9">
+      <section aria-label="Auction bidding summary" className="relative mb-8 overflow-hidden rounded-xl border border-[#e8a92e]/40 bg-[#111a2e] p-5 shadow-[0_0_36px_rgba(242,202,80,0.08)] sm:p-7 lg:p-9">
         <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.75fr)] lg:items-center">
           <div>
-            <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#F2CA50]">
-              <span className="size-1.5 rounded-full bg-[#F2CA50]" />
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#e8a92e]">
+              <span className="size-1.5 rounded-full bg-[#e8a92e]" />
               {auction.status === 'ACTIVE' ? 'Current highest bid' : auction.status === 'ENDED' ? 'Final hammer price' : 'Starting price'}
             </p>
-            <p className="mt-3 font-display text-4xl leading-none text-[#F2CA50] sm:text-5xl">
+            <p className="mt-3 font-display text-4xl leading-none text-[#e8a92e] sm:text-5xl">
               {currentBid != null ? formatUsd(currentBid) : startingPrice}
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-stone-400">
-              {currentBid != null && <span className="inline-flex items-center gap-1.5"><Icon name="payments" className="text-sm text-[#F2CA50]" /> Starting price {startingPrice}</span>}
+              {currentBid != null && <span className="inline-flex items-center gap-1.5"><Icon name="payments" className="text-sm text-[#e8a92e]" /> Starting price {startingPrice}</span>}
             </div>
           </div>
           <div className="grid grid-cols-2 divide-x divide-white/10 rounded-lg border border-white/10 bg-black/20 px-4 py-4 sm:px-5">
             <div className="pr-4">
-              <p className="text-[9px] font-semibold uppercase tracking-widest text-stone-500">{auction.status === 'ACTIVE' ? 'Time remaining' : 'Auction opens'}</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-stone-500">{auction.status === 'ACTIVE' ? 'Time remaining' : 'Auction opens'}</p>
               <TimePanel auction={auction} />
-              <p className="mt-2 text-[10px] text-stone-500">{auction.status === 'ACTIVE' ? 'Scheduled end' : 'Scheduled start'}: {formatOpenDate(auction.status === 'ACTIVE' ? auction.end_time : auction.start_time)}</p>
+              <p className="mt-2 text-xs text-stone-500">{auction.status === 'ACTIVE' ? 'Scheduled end' : 'Scheduled start'}: {formatOpenDate(auction.status === 'ACTIVE' ? auction.end_time : auction.start_time)}</p>
             </div>
             <div className="pl-4">
-              <p className="text-[9px] font-semibold uppercase tracking-widest text-stone-500">Bid activity</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-stone-500">Bid activity</p>
               <p className="mt-2 font-display text-2xl text-stone-100">{auction.bid_count}</p>
-              <p className="text-[10px] text-stone-400">Recorded bids</p>
-              <p className="mt-1 text-[10px] text-[#F2CA50]">{auction.bidder_count} unique bidders</p>
+              <p className="text-xs text-stone-400">Recorded bids</p>
+              <p className="mt-1 text-xs text-[#e8a92e]">{auction.bidder_count} unique bidders</p>
             </div>
           </div>
         </div>
@@ -185,12 +185,12 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
 
       <section className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
         <div className="min-w-0">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-zinc-800 bg-[#1C1B1B]">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-zinc-800 bg-[#111a2e]">
             {images.length > 0 ? (
               <button type="button" onClick={() => setZoomOpen(true)} aria-label="Open large image" className="absolute inset-0 block size-full cursor-zoom-in">
                 <ProductImage src={images[selectedImage]} alt={auction.title} />
-                <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded bg-black/70 px-2.5 py-2 text-[10px] font-semibold uppercase tracking-wider text-stone-200 backdrop-blur-sm">
-                  <Icon name="zoom_in" className="text-sm text-[#F2CA50]" /> View image
+                <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded bg-black/70 px-2.5 py-2 text-xs font-semibold uppercase tracking-wider text-stone-200 backdrop-blur-sm">
+                  <Icon name="zoom_in" className="text-sm text-[#e8a92e]" /> View image
                 </span>
               </button>
             ) : (
@@ -198,7 +198,7 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
                 <div><Icon name="image" className="text-5xl" /><p className="mt-2 text-xs">No lot image available</p></div>
               </div>
             )}
-            <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/70 px-4 py-3 text-[10px] uppercase tracking-wider text-stone-300 backdrop-blur-sm">
+            <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/70 px-4 py-3 text-xs uppercase tracking-wider text-stone-300 backdrop-blur-sm">
               <span>{auction.category} · {auction.lot_count} lots</span>
               <span>{images.length ? `${selectedImage + 1} / ${images.length} images` : 'Image unavailable'}</span>
             </div>
@@ -206,7 +206,7 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
           {images.length > 0 && (
             <div className={`mt-3 ${images.length > 5 ? 'grid grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-center gap-2' : ''}`}>
               {images.length > 5 && (
-                <button type="button" aria-label="Previous images" disabled={galleryStart === 0} onClick={() => moveGallery('previous')} className="grid size-9 place-items-center rounded-md border border-zinc-800 bg-[#1C1B1B] text-stone-300 transition hover:border-[#F2CA50] hover:text-[#F2CA50] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-zinc-800 disabled:hover:text-stone-300">
+                <button type="button" aria-label="Previous images" disabled={galleryStart === 0} onClick={() => moveGallery('previous')} className="grid size-9 place-items-center rounded-md border border-zinc-800 bg-[#111a2e] text-stone-300 transition hover:border-[#e8a92e] hover:text-[#e8a92e] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-zinc-800 disabled:hover:text-stone-300">
                   <Icon name="chevron_left" className="text-xl" />
                 </button>
               )}
@@ -214,14 +214,14 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
                 {visibleImages.map((image, index) => {
                   const imageIndex = galleryStart + index
                   return (
-                    <button key={`${image}-${imageIndex}`} type="button" aria-label={`View image ${imageIndex + 1}`} aria-pressed={selectedImage === imageIndex} onClick={() => setSelectedImage(imageIndex)} className={`relative aspect-square overflow-hidden rounded-md border bg-[#1C1B1B] transition ${selectedImage === imageIndex ? 'border-[#F2CA50]' : 'border-zinc-800 opacity-70 hover:opacity-100'}`}>
+                    <button key={`${image}-${imageIndex}`} type="button" aria-label={`View image ${imageIndex + 1}`} aria-pressed={selectedImage === imageIndex} onClick={() => setSelectedImage(imageIndex)} className={`relative aspect-square overflow-hidden rounded-md border bg-[#111a2e] transition ${selectedImage === imageIndex ? 'border-[#e8a92e]' : 'border-zinc-800 opacity-70 hover:opacity-100'}`}>
                       <ProductImage src={image} alt={`${auction.title} view ${imageIndex + 1}`} />
                     </button>
                   )
                 })}
               </div>
               {images.length > 5 && (
-                <button type="button" aria-label="Next images" disabled={galleryStart + 5 >= images.length} onClick={() => moveGallery('next')} className="grid size-9 place-items-center rounded-md border border-zinc-800 bg-[#1C1B1B] text-stone-300 transition hover:border-[#F2CA50] hover:text-[#F2CA50] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-zinc-800 disabled:hover:text-stone-300">
+                <button type="button" aria-label="Next images" disabled={galleryStart + 5 >= images.length} onClick={() => moveGallery('next')} className="grid size-9 place-items-center rounded-md border border-zinc-800 bg-[#111a2e] text-stone-300 transition hover:border-[#e8a92e] hover:text-[#e8a92e] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-zinc-800 disabled:hover:text-stone-300">
                   <Icon name="chevron_right" className="text-xl" />
                 </button>
               )}
@@ -229,13 +229,13 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
           )}
         </div>
 
-        <section className="rounded-xl border border-zinc-800 bg-[#1C1B1B] p-5 sm:p-7">
+        <section className="rounded-xl border border-zinc-800 bg-[#111a2e] p-5 sm:p-7">
           <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-5">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F2CA50]">Consigned lot specification</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e8a92e]">Consigned lot specification</p>
               <h2 className="mt-2 font-display text-2xl text-stone-100">Item Information</h2>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 pt-2 text-[9px] font-semibold uppercase tracking-wider text-[#F2CA50]"><Icon name="verified" className="text-sm" /> Seller record</span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 pt-2 text-xs font-semibold uppercase tracking-wider text-[#e8a92e]"><Icon name="verified" className="text-sm" /> Seller record</span>
           </div>
           <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-5">
             <Spec label="Auction" value={auction.title} />
@@ -244,18 +244,18 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
             <Spec label="Brand" value={auction.brand || '—'} />
           </dl>
           <div className="mt-6 border-t border-white/10 pt-5">
-            <h3 className="text-[9px] font-semibold uppercase tracking-widest text-stone-500">Description</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-widest text-stone-500">Description</h3>
             <p className="mt-3 text-sm leading-6 text-stone-400">Detailed item descriptions and provenance are not included in the current auction data.</p>
           </div>
           <div className="mt-5 border-t border-white/10 pt-5">
-            <h3 className="text-[9px] font-semibold uppercase tracking-widest text-stone-500">Condition</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-widest text-stone-500">Condition</h3>
             <p className="mt-3 text-sm leading-6 text-stone-400">Condition reports will appear here when provided for this consignment.</p>
           </div>
         </section>
       </section>
 
-      <section className="mt-7 rounded-xl border border-zinc-800 bg-[#1C1B1B] p-5 sm:p-7">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F2CA50]">Saleroom governance &amp; escrow</p>
+      <section className="mt-7 rounded-xl border border-zinc-800 bg-[#111a2e] p-5 sm:p-7">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e8a92e]">Saleroom governance &amp; escrow</p>
         <h2 className="mt-2 font-display text-2xl text-stone-100">Auction Information</h2>
         <div className="mt-5 border-t border-white/10 pt-5">
           <Spec label="Auction name" value={auction.title} />
@@ -268,33 +268,33 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
         </div>
       </section>
 
-      <section className="mt-7 overflow-hidden rounded-xl border border-zinc-800 bg-[#1C1B1B]">
+      <section className="mt-7 overflow-hidden rounded-xl border border-zinc-800 bg-[#111a2e]">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 p-5 sm:p-7">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F2CA50]">Verified bidding activity</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e8a92e]">Verified bidding activity</p>
             <h2 className="mt-2 font-display text-2xl text-stone-100">Live Saleroom Ledger &amp; Bid Stream</h2>
           </div>
-          <div className="flex gap-2 text-[9px] uppercase tracking-wide text-stone-400">
+          <div className="flex gap-2 text-xs uppercase tracking-wide text-stone-400">
             <span className="rounded bg-black/30 px-2.5 py-2">Bids: {auction.bid_count}</span>
             <span className="rounded bg-black/30 px-2.5 py-2">Bidders: {auction.bidder_count}</span>
-            {currentBid != null && <span className="rounded bg-black/30 px-2.5 py-2 text-[#F2CA50]">High bid: {formatUsd(currentBid)}</span>}
+            {currentBid != null && <span className="rounded bg-black/30 px-2.5 py-2 text-[#e8a92e]">High bid: {formatUsd(currentBid)}</span>}
           </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-xs">
-            <thead className="bg-black/20 text-[9px] uppercase tracking-widest text-stone-500">
+            <thead className="bg-black/20 text-xs uppercase tracking-widest text-stone-500">
               <tr><th className="px-5 py-4 font-medium">Sequence</th><th className="px-5 py-4 font-medium">Bidder</th><th className="px-5 py-4 font-medium">Bid amount</th><th className="px-5 py-4 font-medium">Timestamp</th><th className="px-5 py-4 font-medium">Audit status</th></tr>
             </thead>
             <tbody>
               {auction.bid_history?.length ? auction.bid_history.map((bid, index) => (
-                <tr key={`${bid.sequence}-${bid.timestamp}`} className={`border-t border-white/5 ${index === 0 ? 'bg-[#F2CA50]/5' : 'transition-colors hover:bg-white/[0.02]'}`}>
+                <tr key={`${bid.sequence}-${bid.timestamp}`} className={`border-t border-white/5 ${index === 0 ? 'bg-[#e8a92e]/5' : 'transition-colors hover:bg-white/[0.02]'}`}>
                   <td className="whitespace-nowrap px-5 py-4 font-mono text-stone-500">#{String(bid.sequence).padStart(3, '0')}</td>
                   <td className="whitespace-nowrap px-5 py-4 font-medium text-stone-200">{bid.bidder_label}</td>
-                  <td className={`whitespace-nowrap px-5 py-4 font-semibold tabular-nums ${index === 0 ? 'text-[#F2CA50]' : 'text-stone-300'}`}>{formatUsd(bid.amount)}</td>
-                  <td className="whitespace-nowrap px-5 py-4 font-mono text-[10px] text-stone-500">{formatOpenDate(bid.timestamp)}</td>
+                  <td className={`whitespace-nowrap px-5 py-4 font-semibold tabular-nums ${index === 0 ? 'text-[#e8a92e]' : 'text-stone-300'}`}>{formatUsd(bid.amount)}</td>
+                  <td className="whitespace-nowrap px-5 py-4 font-mono text-xs text-stone-500">{formatOpenDate(bid.timestamp)}</td>
                   <td className="whitespace-nowrap px-5 py-4">
-                    <span className={`inline-flex items-center gap-1.5 text-[10px] ${index === 0 ? 'font-semibold text-[#F2CA50]' : 'text-stone-400'}`}>
-                      <span className={`size-1.5 rounded-full ${index === 0 ? 'bg-[#F2CA50]' : 'bg-stone-600'}`} />
+                    <span className={`inline-flex items-center gap-1.5 text-xs ${index === 0 ? 'font-semibold text-[#e8a92e]' : 'text-stone-400'}`}>
+                      <span className={`size-1.5 rounded-full ${index === 0 ? 'bg-[#e8a92e]' : 'bg-stone-600'}`} />
                       {bid.audit_status}
                     </span>
                   </td>
@@ -308,12 +308,12 @@ function AuctionContent({ auction }: { auction: SellerAuction }) {
       </section>
 
       {zoomOpen && images[selectedImage] && (
-        <div role="dialog" aria-modal="true" aria-label="Auction image viewer" tabIndex={-1} onClick={() => setZoomOpen(false)} className="fixed inset-0 z-50 grid place-items-center bg-black/95 p-4 sm:p-8">
-          <button type="button" autoFocus aria-label="Close image viewer" onClick={() => setZoomOpen(false)} className="absolute right-4 top-4 grid size-11 place-items-center rounded-full border border-white/15 bg-[#1C1B1B] text-stone-200 transition hover:border-[#F2CA50] hover:text-[#F2CA50]">
+        <div role="dialog" aria-modal="true" aria-label="Auction image viewer" tabIndex={-1} onClick={() => setZoomOpen(false)} className="fixed inset-0 z-50 grid grid-cols-[minmax(0,1fr)] place-items-center bg-black/95 p-4 sm:p-8">
+          <button type="button" autoFocus aria-label="Close image viewer" onClick={() => setZoomOpen(false)} className="absolute right-4 top-4 grid size-11 place-items-center rounded-full border border-white/15 bg-[#111a2e] text-stone-200 transition hover:border-[#e8a92e] hover:text-[#e8a92e]">
             <Icon name="close" className="text-2xl" />
           </button>
           <img src={images[selectedImage]} alt={auction.title} onClick={(event) => event.stopPropagation()} className="max-h-full max-w-full cursor-zoom-out object-contain" />
-          <span className="absolute bottom-5 rounded-full bg-[#1C1B1B] px-4 py-2 text-xs text-stone-300">{selectedImage + 1} / {images.length}</span>
+          <span className="absolute bottom-5 rounded-full bg-[#111a2e] px-4 py-2 text-xs text-stone-300">{selectedImage + 1} / {images.length}</span>
         </div>
       )}
     </>
@@ -335,7 +335,7 @@ function TimePanel({ auction }: { auction: SellerAuction }) {
 function Spec({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[9px] font-semibold uppercase tracking-widest text-stone-500">{label}</dt>
+      <dt className="text-xs font-semibold uppercase tracking-widest text-stone-500">{label}</dt>
       <dd className="mt-1 break-words text-xs leading-5 text-stone-200">{value}</dd>
     </div>
   )
@@ -344,9 +344,9 @@ function Spec({ label, value }: { label: string; value: string }) {
 function DetailSkeleton() {
   return (
     <div className="animate-pulse space-y-6" aria-hidden>
-      <div className="h-24 rounded-xl bg-[#1C1B1B]" />
-      <div className="h-40 rounded-xl bg-[#1C1B1B]" />
-      <div className="grid gap-6 lg:grid-cols-2"><div className="aspect-[4/3] rounded-xl bg-[#1C1B1B]" /><div className="min-h-96 rounded-xl bg-[#1C1B1B]" /></div>
+      <div className="h-24 rounded-xl bg-[#111a2e]" />
+      <div className="h-40 rounded-xl bg-[#111a2e]" />
+      <div className="grid gap-6 lg:grid-cols-2"><div className="aspect-[4/3] rounded-xl bg-[#111a2e]" /><div className="min-h-96 rounded-xl bg-[#111a2e]" /></div>
     </div>
   )
 }
