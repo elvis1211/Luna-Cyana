@@ -274,11 +274,14 @@ class StaffAuctionServiceTest {
     }
 
     @Test
-    @DisplayName("Chi tiết: cọc tối thiểu 5 triệu và làm tròn tới triệu")
+    @DisplayName("Chi tiết: cọc 10%, làm tròn lên tới 10.000, tối thiểu 10.000, không vượt giá khởi điểm")
     void depositRules() {
-        assertEquals(0, new BigDecimal("5000000").compareTo(DepositAmounts.of(new BigDecimal("10000000"))));
-        assertEquals(0, new BigDecimal("12000000").compareTo(DepositAmounts.of(new BigDecimal("120000000"))));
-        assertEquals(0, new BigDecimal("13000000").compareTo(DepositAmounts.of(new BigDecimal("125000000"))));
+        assertEquals(0, new BigDecimal("50000").compareTo(DepositAmounts.of(new BigDecimal("500000"))));
+        assertEquals(0, new BigDecimal("1000000").compareTo(DepositAmounts.of(new BigDecimal("10000000"))));
+        assertEquals(0, new BigDecimal("12500000").compareTo(DepositAmounts.of(new BigDecimal("125000000"))));
+        assertEquals(0, new BigDecimal("130000").compareTo(DepositAmounts.of(new BigDecimal("1234567"))));
+        assertEquals(0, new BigDecimal("10000").compareTo(DepositAmounts.of(new BigDecimal("50000"))));
+        assertEquals(0, new BigDecimal("5000").compareTo(DepositAmounts.of(new BigDecimal("5000"))));
     }
 
     @Test

@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class DepositServiceImpl implements DepositService {
 
-    /** Cọc tính bằng DepositAmounts (10% giá khởi điểm, làm tròn tới triệu, tối thiểu 5.000.000) để Staff và người mua dùng chung. */
+    /** Cọc tính bằng DepositAmounts (BR-DEP-01) để Staff và người mua dùng chung. */
     private static final String DEFAULT_CURRENCY = "VND";
 
     private static final String DEPOSIT_LOCKED = "LOCKED";

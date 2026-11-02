@@ -63,6 +63,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 /** Khung chung của console Staff và Admin: sidebar cố định trên desktop, menu thu gọn trên mobile. */
 export function ConsoleLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
+  // Dashboard Admin nhiều số liệu nên được dùng thêm chiều ngang của màn hình lớn
+  const wide = useLocation().pathname === '/admin/dashboard'
   return (
     <div className="min-h-screen lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-amber-300/15 bg-neutral-950 lg:flex">
@@ -92,7 +94,7 @@ export function ConsoleLayout() {
         )}
       </header>
 
-      <main className="mx-auto flex w-full max-w-[1120px] flex-col gap-8 px-4 py-10 sm:px-8">
+      <main className={`mx-auto flex w-full flex-col gap-8 px-4 py-10 sm:px-8 ${wide ? 'max-w-[1560px]' : 'max-w-[1120px]'}`}>
         <Outlet />
       </main>
     </div>
