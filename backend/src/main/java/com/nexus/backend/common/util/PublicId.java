@@ -15,6 +15,7 @@ public final class PublicId {
     public static final String DEPOSIT = "DEP";
     public static final String CATEGORY = "CAT";
     public static final String USER = "USR";
+    public static final String ADDRESS = "ADDR";
 
     private PublicId() {
     }

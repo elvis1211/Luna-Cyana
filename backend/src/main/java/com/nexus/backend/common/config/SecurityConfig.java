@@ -3,7 +3,6 @@ package com.nexus.backend.common.config;
 import com.nexus.backend.common.security.JwtAuthenticationFilter;
 import com.nexus.backend.common.security.JwtService;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
-import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
@@ -71,11 +70,11 @@ public class SecurityConfig {
     private static final String[] STAFF_BLOCKED_ENDPOINTS = {
             "/api/v1/carts/**",                                  // CART.*
             "/api/v1/payments/options",                          // CHECKOUT.START
-            "/api/v1/payments/address",
             "/api/v1/payments/checkouts",
             "/api/v1/payments/checkouts/*",
             "/api/v1/payments/checkouts/*/voucher",
             "/api/v1/payments/checkouts/*/pay",
+            "/api/v1/user/addresses", "/api/v1/user/addresses/**", // sổ địa chỉ buyer
             "/api/v1/payments/ghn/**",                           // tra địa chỉ cho checkout, không có privilege riêng
             "/api/v1/bids/place-bid",                            // AUCTION.BID
             "/api/v1/auto-bids/**",
@@ -98,8 +97,6 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable) // logout do AuthController xử lý
                 .authorizeHttpRequests(auth -> auth
-                        // Lần dispatch lại khi SSE kết thúc thuộc về request đã được xác thực; JWT filter không chạy lại ở lần này
-                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/payments/vnpay/ipn").permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.GET, "/images/**").permitAll() // ảnh công khai (app.storage.image-url-path)

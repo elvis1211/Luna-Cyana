@@ -11,7 +11,6 @@ import com.nexus.backend.user.dto.ProfileResponse;
 import com.nexus.backend.user.dto.UpdateProfileRequest;
 import com.nexus.backend.user.repository.UserAddressRepository;
 import java.util.List;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,34 +66,6 @@ public class ProfileService {
         user.setGender(request.gender());
         user.setDateOfBirth(request.dateOfBirth());
 
-        if (hasAnyAddressField(request)) {
-            if (!hasCompleteAddress(request)) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "Provide all address fields to save an address");
-            }
-            UserAddress address = addressRepository
-                    .findFirstByUser_UserIdAndIsDefaultTrueAndStatusOrderByAddressIdDesc(userId, "ACTIVE")
-                    .or(() -> addressRepository.findFirstByUser_UserIdAndStatusOrderByAddressIdDesc(userId, "ACTIVE"))
-                    .orElseGet(() -> {
-                        UserAddress created = new UserAddress();
-                        created.setUser(user);
-                        created.setIsDefault(true);
-                        created.setStatus("ACTIVE");
-                        return created;
-                    });
-            address.setReceiverName(request.receiverName().trim());
-            address.setReceiverPhone(request.receiverPhone().trim());
-            address.setProvince(request.province().trim());
-            address.setDistrict(request.district().trim());
-            address.setWard(request.ward().trim());
-            address.setStreetDetail(request.streetDetail().trim());
-            address.setAddressType(blankToNull(request.addressType()));
-            boolean isDefault = request.isDefault() == null || request.isDefault();
-            addressRepository.findAllByUser_UserIdAndIsDefaultTrueAndStatus(userId, "ACTIVE")
-                    .forEach(existing -> existing.setIsDefault(false));
-            address.setIsDefault(isDefault);
-            address.setStatus("ACTIVE");
-            addressRepository.save(address);
-        }
         return get(userId);
     }
 
@@ -107,18 +78,4 @@ public class ProfileService {
         return new ProfileResponse.Address(a.getAddressId(), a.getReceiverName(), a.getReceiverPhone(),
                 a.getProvince(), a.getDistrict(), a.getWard(), a.getStreetDetail(), a.getAddressType(), a.getIsDefault());
     }
-
-    private boolean hasAnyAddressField(UpdateProfileRequest r) {
-        return r.receiverName() != null || r.receiverPhone() != null || r.province() != null
-                || r.district() != null || r.ward() != null || r.streetDetail() != null
-                || r.addressType() != null || r.isDefault() != null;
-    }
-
-    private boolean hasCompleteAddress(UpdateProfileRequest r) {
-        return nonBlank(r.receiverName()) && nonBlank(r.receiverPhone()) && nonBlank(r.province())
-                && nonBlank(r.district()) && nonBlank(r.ward()) && nonBlank(r.streetDetail());
-    }
-
-    private boolean nonBlank(String value) { return value != null && !value.isBlank(); }
-    private String blankToNull(String value) { return value == null || value.isBlank() ? null : value.trim(); }
 }

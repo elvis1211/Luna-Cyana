@@ -13,7 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.nexus.backend.bid.controller.BidController;
 import com.nexus.backend.bid.service.BidPlacementService;
-import com.nexus.backend.bid.service.BidRateLimiter;
 import com.nexus.backend.bid.service.BidService;
 import com.nexus.backend.common.config.SecurityConfig;
 import com.nexus.backend.common.security.AuthCookieFactory;
@@ -61,9 +60,6 @@ class StaffBuyerEndpointSecurityTest {
     @MockitoBean
     private BidPlacementService bidPlacementService;
 
-    @MockitoBean
-    private BidRateLimiter bidRateLimiter;
-
     private Cookie tokenOf(String... roles) {
         return new Cookie(AuthCookieFactory.ACCESS_COOKIE,
                 jwtService.createAccessToken(1L, List.of(roles), List.of()));
@@ -87,7 +83,9 @@ class StaffBuyerEndpointSecurityTest {
             "GET, /api/v1/carts/cart_list", "GET, /api/v1/carts/count", "POST, /api/v1/carts/items",
             "PATCH, /api/v1/carts/selection", "POST, /api/v1/carts/validate",
             "GET, /api/v1/carts/vouchers", "POST, /api/v1/carts/vouchers",
-            "GET, /api/v1/payments/options", "PUT, /api/v1/payments/address",
+            "GET, /api/v1/payments/options",
+            "GET, /api/v1/user/addresses", "POST, /api/v1/user/addresses", "GET, /api/v1/user/addresses/ADDR-001",
+            "PUT, /api/v1/user/addresses/ADDR-001", "PATCH, /api/v1/user/addresses/ADDR-001/default", "DELETE, /api/v1/user/addresses/ADDR-001",
             "POST, /api/v1/payments/checkouts", "GET, /api/v1/payments/checkouts/current",
             "GET, /api/v1/payments/checkouts/abc", "PUT, /api/v1/payments/checkouts/abc/voucher",
             "DELETE, /api/v1/payments/checkouts/abc/voucher", "POST, /api/v1/payments/checkouts/abc/pay",
@@ -145,8 +143,6 @@ class StaffBuyerEndpointSecurityTest {
     @Test
     @DisplayName("BUYER và STAFF + BUYER đặt giá: tới được service")
     void buyerBidReachesService() throws Exception {
-        org.mockito.Mockito.when(bidPlacementService.placeBid(any(), any(), any()))
-                .thenReturn(new BidPlacementService.PlaceResult(null, true));
         mockMvc.perform(post("/api/v1/bids/place-bid").cookie(tokenOf("BUYER"))
                         .contentType(MediaType.APPLICATION_JSON).content(BID_BODY))
                 .andExpect(status().isCreated());

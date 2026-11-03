@@ -23,7 +23,10 @@ public final class CheckoutModels {
     public record PaymentRequest(@NotNull @Valid Address address, @NotBlank String shippingId,
         @NotBlank String method, @NotNull @DecimalMin("0") @Digits(integer=16, fraction=2) BigDecimal expectedTotal,
         @NotNull @AssertTrue(message="Review and accept the payment details first") Boolean accepted) {}
-    public record Shipping(String id, String name, String days, BigDecimal fee, boolean enabled) {
+    /** One GHN parcel per vault; all parcels go to the same delivery address. */
+    public record Parcel(String warehouse, BigDecimal fee) {}
+    public record Shipping(String id, String name, String days, BigDecimal fee, boolean enabled, List<Parcel> parcels) {
+        public Shipping(String id,String name,String days,BigDecimal fee,boolean enabled) { this(id,name,days,fee,enabled,List.of()); }
         public Shipping(String id,String name,String days,BigDecimal fee) { this(id,name,days,fee,true); }
     }
     public record Method(String id, boolean enabled, String description) {}

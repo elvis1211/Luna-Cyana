@@ -61,9 +61,6 @@ public class CheckoutService {
             new Method("wallet",true,"Pay securely with your Nexus wallet"),
             new Method("vnpay",vnpay.enabled(),vnpay.enabled()?"Continue to VNPay for secure payment":"VNPay is not configured yet")),repository.address(user));
     }
-    public Address saveAddress(long user, Address address) {
-        buyer(user); Address normalized=address.normalized(); repository.saveAddress(user,normalized); return normalized;
-    }
     public Session current(long user) { buyer(user); return repository.current(user).map(this::refreshPricing).orElse(null); }
     public Session get(long user, UUID id) { buyer(user); return refreshPricing(saved(user,id).session()); }
     private Session refreshPricing(Session session) {

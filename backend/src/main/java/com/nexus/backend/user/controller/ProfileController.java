@@ -29,7 +29,7 @@ public class ProfileController {
     }
 
     @PutMapping
-    @Operation(summary = "Cập nhật thông tin cá nhân và tùy chọn địa chỉ mặc định")
+    @Operation(summary = "Cập nhật thông tin cá nhân (địa chỉ quản lý ở /api/v1/user/addresses)")
     public ProfileResponse update(@AuthenticationPrincipal AuthenticatedUser user,
                                   @Valid @RequestBody UpdateProfileRequest request) {
         return profileService.update(user.userId(), request);
