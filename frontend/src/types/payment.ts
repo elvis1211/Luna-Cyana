@@ -2,7 +2,9 @@ import type { CartItem } from './cart'
 
 export interface DeliveryAddress { name: string; phone: string; street: string; city: string; district?: string; ward?: string }
 export type PaymentMethod = 'card' | 'paypal' | 'wallet' | 'vnpay'
-export interface ShippingOption { id: string; name: string; days: string; fee: number | null; enabled?: boolean }
+/** One GHN parcel per vault; all parcels go to the same delivery address. */
+export interface ShippingParcel { warehouse: string; fee: number }
+export interface ShippingOption { id: string; name: string; days: string; fee: number | null; enabled?: boolean; parcels?: ShippingParcel[] }
 export interface PaymentOptions {
   walletBalance: number
   shippingOptions: ShippingOption[]

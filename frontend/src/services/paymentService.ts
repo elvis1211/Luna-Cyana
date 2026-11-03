@@ -25,7 +25,7 @@ export async function getSession(): Promise<CheckoutSession | null> {
 export const getGhnQuote = (id: string, address: DeliveryAddress) =>
   request<ShippingOption>('POST', `/payments/checkouts/${encodeURIComponent(id)}/shipping-quote`, address)
 export const getCheckoutStatus = (id: string) => request<CheckoutSession>('GET', `/payments/checkouts/${encodeURIComponent(id)}`)
-export const getShipment = (id: string) => request<{ status: string; tracking_number: string | null; last_error: string | null }[]>('GET', `/payments/checkouts/${encodeURIComponent(id)}/shipment`)
+export const getShipment = (id: string) => request<{ status: string; tracking_number: string | null; last_error: string | null; warehouse_name: string | null }[]>('GET', `/payments/checkouts/${encodeURIComponent(id)}/shipment`)
 export async function startCheckout(): Promise<CheckoutSession> {
   const key = sessionStorage.getItem(REQUEST_KEY) ?? crypto.randomUUID()
   sessionStorage.setItem(REQUEST_KEY, key)

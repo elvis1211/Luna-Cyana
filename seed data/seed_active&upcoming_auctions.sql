@@ -99,7 +99,7 @@ BEGIN
         INSERT INTO catalog.inventory (user_id, warehouse_id, product_id, sku,
                                        reserved_quantity, total_quantity, unavailable_quantity)
         VALUES (v_seller, v_whs[((t.n - 1) % cardinality(v_whs)) + 1], pid,
-                'FC-' || lpad(t.n::text, 3, '0'), 1, 1, 0);
+                'FC-' || lpad(t.n::text, 3, '0'), 0, 1, 0);
 
         -- ---------- auction ----------
         v_start := GREATEST(1000000, floor(t.p_price * 0.60 / 1000000) * 1000000);

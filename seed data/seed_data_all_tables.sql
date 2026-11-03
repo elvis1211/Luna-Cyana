@@ -401,7 +401,7 @@ BEGIN
         END LOOP;
 
         UPDATE catalog.product   SET status = 'ACTIVE' WHERE product_id = ANY (v_aprod) AND status <> 'ACTIVE';
-        UPDATE catalog.inventory SET reserved_quantity = 1 WHERE product_id = ANY (v_aprod);
+        -- Không đặt reserved_quantity ở đây: app chỉ giữ hàng khi tạo đơn (CheckoutRepository.orderItem).
 
         -- 5 bid (VALID)
         INSERT INTO trading.bid (user_id, auction_id, bid_amount, bid_time, status) VALUES
