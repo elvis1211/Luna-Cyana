@@ -1,6 +1,7 @@
 package com.nexus.backend.autobid.service.impl;
 
-import com.nexus.backend.auction.repository.AuctionRepository;
+import com.nexus.backend.auction.event.AuctionChangedEvent;
+import com.nexus.backend.auction.service.AuctionBidLock;
 import com.nexus.backend.auctiondeposit.repository.AuctionDepositRepository;
 import com.nexus.backend.auth.repository.UserRepository;
 import com.nexus.backend.autobid.dto.request.AutoBidRequest;
@@ -12,6 +13,7 @@ import com.nexus.backend.autobid.service.AutoBidService;
 import com.nexus.backend.bid.repository.BidRepository;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.util.BidIncrements;
+import com.nexus.backend.common.util.HighBidGuard;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.auction.entity.Auction;
 import com.nexus.backend.auctiondeposit.entity.AuctionDeposit;
@@ -20,6 +22,7 @@ import com.nexus.backend.bid.entity.Bid;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.OffsetDateTime;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,25 +35,28 @@ public class AutoBidServiceImpl implements AutoBidService {
     /** Chỉ cọc đang LOCKED mới được phép đấu giá. */
     private static final String DEPOSIT_LOCKED = "LOCKED";
 
-    private final AuctionRepository auctionRepository;
+    private final AuctionBidLock auctionBidLock;
     private final AuctionDepositRepository depositRepository;
     private final AutoBidRepository autoBidRepository;
     private final BidRepository bidRepository;
     private final UserRepository userRepository;
     private final AutoBidEngine engine;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public AutoBidServiceImpl(AuctionRepository auctionRepository,
+    public AutoBidServiceImpl(AuctionBidLock auctionBidLock,
                               AuctionDepositRepository depositRepository,
                               AutoBidRepository autoBidRepository,
                               BidRepository bidRepository,
                               UserRepository userRepository,
-                              AutoBidEngine engine) {
-        this.auctionRepository = auctionRepository;
+                              AutoBidEngine engine,
+                              ApplicationEventPublisher eventPublisher) {
+        this.auctionBidLock = auctionBidLock;
         this.depositRepository = depositRepository;
         this.autoBidRepository = autoBidRepository;
         this.bidRepository = bidRepository;
         this.userRepository = userRepository;
         this.engine = engine;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -61,7 +67,7 @@ public class AutoBidServiceImpl implements AutoBidService {
             throw new ApiException(HttpStatus.NOT_FOUND, "Auction not found");
         }
         // Khoá auction: từ đây tới hết transaction chỉ một luồng được đặt giá trên auction này
-        Auction auction = auctionRepository.findByIdForUpdate(auctionId)
+        Auction auction = auctionBidLock.acquire(auctionId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
 
         OffsetDateTime now = OffsetDateTime.now();
@@ -86,6 +92,7 @@ public class AutoBidServiceImpl implements AutoBidService {
         if (max.compareTo(nextMinimum) < 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "max_bid_amount is lower than the next minimum bid");
         }
+        HighBidGuard.requireConfirmation(max, topAmount == null ? auction.getStartPrice() : topAmount, request.confirmHighAmount());
 
         AutoBid autoBid = autoBidRepository.findByUser_UserIdAndAuction_AuctionId(userId, auctionId).orElse(null);
         boolean created = autoBid == null;
@@ -102,7 +109,10 @@ public class AutoBidServiceImpl implements AutoBidService {
         autoBid = autoBidRepository.save(autoBid);
 
         // Chạy ngay: nếu đang bị vượt giá, auto-bid sẽ đặt giá lấy lại vị trí dẫn đầu
-        engine.resolve(auction);
+        if (engine.resolve(auction) > 0) {
+            auction.extendIfSniping(OffsetDateTime.now());
+            eventPublisher.publishEvent(new AuctionChangedEvent(auctionId));
+        }
 
         String message;
         if (!autoBid.isActive()) {

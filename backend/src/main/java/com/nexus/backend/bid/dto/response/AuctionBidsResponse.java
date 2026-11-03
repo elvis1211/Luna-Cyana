@@ -20,6 +20,7 @@ public record AuctionBidsResponse(
             @JsonProperty("bid_amount") BigDecimal bidAmount,
             @JsonProperty("bid_time") Instant bidTime,
             @JsonProperty("status") String status,
-            @JsonProperty("is_mine") boolean mine) {
+            @JsonProperty("is_mine") boolean mine,
+            @JsonProperty("is_auto_bid") boolean autoBid) {
     }
 }

@@ -5,6 +5,8 @@ import { autoBidService } from '../../services/autoBidService'
 import { bidService } from '../../services/bidService'
 import { formatOpenDate } from '../../utils/auctionTime'
 import { formatUsd, pad2 } from '../../utils/format'
+import { HIGH_BID_CONFIRM_STATUS, needsHighBidConfirm } from '../../utils/highBid'
+import { HighAmountConfirm } from '../bid/HighAmountConfirm'
 import { Alert } from '../common/Alert'
 import { Icon } from '../common/Icon'
 import type { AuctionDetail } from '../../types/auction'
@@ -12,7 +14,7 @@ import type { AutoBidDetail } from '../../types/autoBid'
 import type { AuctionBidsResponse, NextMinimumBid } from '../../types/bid'
 import type { DepositRequirement } from '../../types/deposit'
 
-/** Dữ liệu "sống" của phòng đấu giá — làm mới định kỳ và sau mỗi thao tác */
+/** Dữ liệu "sống" của phòng đấu giá — nhận qua SSE và làm mới sau mỗi thao tác */
 export interface LotLiveData {
   bids: AuctionBidsResponse | null
   next: NextMinimumBid | null
@@ -101,8 +103,7 @@ export function LotBiddingPanel({
 
       {isOpen && live.next ? (
         <>
-          {/* key: giá đổi -> ô nhập quay về mức tối thiểu mới */}
-          <BidForm key={live.next.current_price} auctionId={auction.auction_id} next={live.next} leading={iLead} onChanged={onChanged} />
+          <BidForm auctionId={auction.auction_id} next={live.next} leading={iLead} onChanged={onChanged} />
           <AutoBidToggle auctionId={auction.auction_id} autoBid={live.autoBid} next={live.next} onChanged={onChanged} />
         </>
       ) : (
@@ -138,31 +139,52 @@ function BidForm({
   onChanged: () => Promise<void>
 }) {
   const min = next.next_minimum_bid
-  const [text, setText] = useState(plain.format(min))
+  // null = chưa nhập gì: ô nhập đi theo mức tối thiểu. Đã nhập thì giữ nguyên số đó khi giá đổi, chỉ báo đỏ nếu đã thấp hơn mức tối thiểu.
+  const [draft, setDraft] = useState<string | null>(null)
+  const text = draft ?? plain.format(min)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
-  // Giữ nguyên key khi bấm lại sau lỗi mạng -> BE không tạo bid trùng
+  // Thông báo và hộp xác nhận gắn với mức giá lúc tạo: giá đổi thì không còn đúng nên tự ẩn
+  const [notice, setNotice] = useState<{ text: string; price: number } | null>(null)
+  const [confirmAtPrice, setConfirmAtPrice] = useState<number | null>(null)
+  const confirming = confirmAtPrice === next.current_price
+  // Giữ nguyên key khi bấm lại sau lỗi mạng -> BE không tạo bid trùng; đổi số tiền thì là lần đặt mới
   const [key, setKey] = useState(newKey)
 
   const amount = parseAmount(text)
   const tooLow = amount === null || amount < min
 
-  const submit = async () => {
+  const submit = async (confirmed = false) => {
     if (tooLow || leading || busy) return
+    if (!confirmed && needsHighBidConfirm(amount, next.current_price)) {
+      setConfirmAtPrice(next.current_price)
+      return
+    }
     setBusy(true)
     setError('')
-    setNotice('')
+    setNotice(null)
     try {
-      const res = await bidService.placeBid({ auction_id: auctionId, bid_amount: amount, confirm_binding: true }, key)
+      const res = await bidService.placeBid(
+        { auction_id: auctionId, bid_amount: amount, confirm_binding: true, confirm_high_amount: confirmed || undefined },
+        key,
+      )
+      setConfirmAtPrice(null)
+      setDraft(null)
       setKey(newKey())
-      setNotice(
-        res.is_leading
+      setNotice({
+        text: res.is_leading
           ? `Bid of ${formatUsd(res.bid_amount)} placed. You are the highest bidder.`
           : `Bid placed, but another bidder's auto bid is higher (${formatUsd(res.current_price)}).`,
-      )
+        price: res.current_price,
+      })
       await onChanged()
     } catch (err) {
+      setConfirmAtPrice(null)
+      // Giá trên màn hình đã cũ nên chưa hỏi xác nhận -> hỏi ngay bây giờ
+      if (err instanceof ApiError && err.status === HIGH_BID_CONFIRM_STATUS) {
+        setConfirmAtPrice(next.current_price)
+        return
+      }
       setError(getErrorMessage(err))
       // Giá đã đổi / phiên đã đóng -> lấy lại dữ liệu mới, lần sau dùng key mới
       if (err instanceof ApiError && (err.status === 409 || err.status === 410)) {
@@ -195,7 +217,9 @@ function BidForm({
           value={text}
           onChange={(e) => {
             const n = parseAmount(e.target.value)
-            setText(n === null ? '' : plain.format(n))
+            setDraft(n === null ? '' : plain.format(n))
+            setConfirmAtPrice(null)
+            setKey(newKey())
           }}
           className="min-w-0 flex-1 bg-transparent text-xl text-(--nx-text) tabular-nums outline-none"
         />
@@ -203,18 +227,28 @@ function BidForm({
       <p className={`text-xs ${amount !== null && tooLow ? 'text-(--nx-error)' : 'text-(--nx-text-subtle)'}`}>
         Minimum bid: {formatUsd(min)}
       </p>
-      <button type="submit" className={goldBtn} disabled={tooLow || leading || busy}>
-        {busy ? (
-          <Icon name="progress_activity" className="animate-spin text-lg!" />
-        ) : leading ? (
-          'You are the highest bidder'
-        ) : (
-          <>
-            <Icon name="gavel" className="text-lg!" /> Place bid
-          </>
-        )}
-      </button>
-      {notice && <Alert kind="success">{notice}</Alert>}
+      {confirming && amount !== null ? (
+        <HighAmountConfirm
+          amount={amount}
+          currentPrice={next.current_price}
+          busy={busy}
+          onConfirm={() => void submit(true)}
+          onCancel={() => setConfirmAtPrice(null)}
+        />
+      ) : (
+        <button type="submit" className={goldBtn} disabled={tooLow || leading || busy}>
+          {busy ? (
+            <Icon name="progress_activity" className="animate-spin text-lg!" />
+          ) : leading ? (
+            'You are the highest bidder'
+          ) : (
+            <>
+              <Icon name="gavel" className="text-lg!" /> Place bid
+            </>
+          )}
+        </button>
+      )}
+      {notice?.price === next.current_price && <Alert kind="success">{notice.text}</Alert>}
       {error && <Alert>{error}</Alert>}
     </form>
   )
@@ -244,6 +278,7 @@ function AutoBidToggle({
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [confirming, setConfirming] = useState(false)
 
   const max = parseAmount(text)
   const invalid = max === null || max < minMax
@@ -264,10 +299,22 @@ function AutoBidToggle({
       await onChanged()
       setEditing(false)
     } catch (err) {
-      setError(getErrorMessage(err))
+      // Giá trên màn hình đã cũ nên chưa hỏi xác nhận -> hỏi ngay bây giờ
+      if (err instanceof ApiError && err.status === HIGH_BID_CONFIRM_STATUS) setConfirming(true)
+      else setError(getErrorMessage(err))
     } finally {
       setBusy(false)
     }
+  }
+
+  const save = (confirmed = false) => {
+    if (invalid || max === null) return
+    if (!confirmed && needsHighBidConfirm(max, next.current_price)) {
+      setConfirming(true)
+      return
+    }
+    setConfirming(false)
+    void run(() => autoBidService.upsert(auctionId, { max_bid_amount: max, confirm_high_amount: confirmed || undefined }))
   }
 
   const toggle = () => {
@@ -306,8 +353,7 @@ function AutoBidToggle({
           className="flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            if (!invalid && max !== null)
-              void run(() => autoBidService.upsert(auctionId, { max_bid_amount: max }))
+            save()
           }}
         >
           {!enabled && <p className="text-xs text-(--nx-secondary)">Not active yet. Press Enable Auto-Bid to start.</p>}
@@ -325,6 +371,7 @@ function AutoBidToggle({
                 onChange={(e) => {
                   const n = parseAmount(e.target.value)
                   setText(n === null ? '' : plain.format(n))
+                  setConfirming(false)
                 }}
                 className="min-w-0 flex-1 bg-transparent text-base text-(--nx-text) tabular-nums outline-none"
               />
@@ -335,14 +382,24 @@ function AutoBidToggle({
               ? `Maximum must be at least ${formatUsd(minMax)}.`
               : 'Each time you are outbid, we raise your bid by the minimum increment, up to this amount.'}
           </p>
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setEditing(false)} disabled={busy} className="h-10 rounded-lg border border-white/20 text-sm text-white transition hover:bg-white/5 disabled:opacity-50">
-              Cancel
-            </button>
-            <button type="submit" disabled={busy || invalid} className={`${goldBtn} h-10!`}>
-              {busy ? <Icon name="progress_activity" className="animate-spin text-base!" /> : enabled ? 'Save Auto-Bid' : 'Enable Auto-Bid'}
-            </button>
-          </div>
+          {confirming && max !== null ? (
+            <HighAmountConfirm
+              amount={max}
+              currentPrice={next.current_price}
+              busy={busy}
+              onConfirm={() => save(true)}
+              onCancel={() => setConfirming(false)}
+            />
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setEditing(false)} disabled={busy} className="h-10 rounded-lg border border-white/20 text-sm text-white transition hover:bg-white/5 disabled:opacity-50">
+                Cancel
+              </button>
+              <button type="submit" disabled={busy || invalid} className={`${goldBtn} h-10!`}>
+                {busy ? <Icon name="progress_activity" className="animate-spin text-base!" /> : enabled ? 'Save Auto-Bid' : 'Enable Auto-Bid'}
+              </button>
+            </div>
+          )}
         </form>
       ) : enabled && autoBid ? (
         <div className="flex items-center justify-between gap-3 text-sm">

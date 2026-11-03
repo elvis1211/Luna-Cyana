@@ -6,6 +6,7 @@ import com.nexus.backend.autobid.dto.response.AutoBidDetailResponse;
 import com.nexus.backend.autobid.dto.response.AutoBidResponse;
 import com.nexus.backend.autobid.service.AutoBidService;
 import com.nexus.backend.autobid.service.AutoBidService.UpsertResult;
+import com.nexus.backend.bid.service.BidRateLimiter;
 import com.nexus.backend.common.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,9 +29,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AutoBidController {
 
     private final AutoBidService autoBidService;
+    private final BidRateLimiter bidRateLimiter;
 
-    public AutoBidController(AutoBidService autoBidService) {
+    public AutoBidController(AutoBidService autoBidService, BidRateLimiter bidRateLimiter) {
         this.autoBidService = autoBidService;
+        this.bidRateLimiter = bidRateLimiter;
     }
 
     @Operation(summary = "Tạo hoặc cập nhật auto-bid trên một auction (201 khi tạo mới, 200 khi cập nhật)")
@@ -38,6 +41,7 @@ public class AutoBidController {
     public ResponseEntity<AutoBidResponse> upsert(@AuthenticationPrincipal AuthenticatedUser user,
                                                   @PathVariable("auctionId") String auctionId,
                                                   @Valid @RequestBody AutoBidRequest body) {
+        bidRateLimiter.check(user.userId());
         UpsertResult result = autoBidService.upsert(user.userId(), auctionId, body);
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.body());
     }

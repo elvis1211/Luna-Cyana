@@ -1,7 +1,9 @@
 package com.nexus.backend.bid.service.impl;
 
 import com.nexus.backend.auction.entity.Auction;
+import com.nexus.backend.auction.event.AuctionChangedEvent;
 import com.nexus.backend.auction.repository.AuctionRepository;
+import com.nexus.backend.auction.service.AuctionBidLock;
 import com.nexus.backend.auctiondeposit.entity.AuctionDeposit;
 import com.nexus.backend.auctiondeposit.repository.AuctionDepositRepository;
 import com.nexus.backend.auth.repository.UserRepository;
@@ -12,16 +14,18 @@ import com.nexus.backend.bid.dto.response.NextMinimumBidResponse;
 import com.nexus.backend.bid.dto.response.PlaceBidResponse;
 import com.nexus.backend.bid.entity.Bid;
 import com.nexus.backend.bid.repository.BidRepository;
+import com.nexus.backend.bid.service.BidLog;
 import com.nexus.backend.bid.service.BidPlacementService;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.response.PaginationResponse;
 import com.nexus.backend.common.util.BidIncrements;
+import com.nexus.backend.common.util.HighBidGuard;
 import com.nexus.backend.common.util.PublicId;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -35,27 +39,30 @@ public class BidPlacementServiceImpl implements BidPlacementService {
     private static final String BID_VALID = "VALID";
     private static final String DEPOSIT_LOCKED = "LOCKED";
     private static final int MAX_PAGE_SIZE = 50;
-
-    /** Anti-sniping: bid rơi vào 5 phút cuối thì gia hạn thêm 5 phút (giống AutoBidEngine). */
-    private static final Duration SNIPING_WINDOW = Duration.ofMinutes(5);
-    private static final Duration EXTENSION = Duration.ofMinutes(5);
+    private static final int MAX_IDEMPOTENCY_KEY_LENGTH = 100;
 
     private final AuctionRepository auctionRepository;
+    private final AuctionBidLock auctionBidLock;
     private final AuctionDepositRepository depositRepository;
     private final BidRepository bidRepository;
     private final UserRepository userRepository;
     private final AutoBidEngine autoBidEngine;
+    private final ApplicationEventPublisher eventPublisher;
 
     public BidPlacementServiceImpl(AuctionRepository auctionRepository,
+                                   AuctionBidLock auctionBidLock,
                                    AuctionDepositRepository depositRepository,
                                    BidRepository bidRepository,
                                    UserRepository userRepository,
-                                   AutoBidEngine autoBidEngine) {
+                                   AutoBidEngine autoBidEngine,
+                                   ApplicationEventPublisher eventPublisher) {
         this.auctionRepository = auctionRepository;
+        this.auctionBidLock = auctionBidLock;
         this.depositRepository = depositRepository;
         this.bidRepository = bidRepository;
         this.userRepository = userRepository;
         this.autoBidEngine = autoBidEngine;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -80,15 +87,28 @@ public class BidPlacementServiceImpl implements BidPlacementService {
 
     @Override
     @Transactional
-    public PlaceBidResponse placeBid(Long userId, PlaceBidRequest request) {
+    public PlaceResult placeBid(Long userId, PlaceBidRequest request, String idempotencyKey) {
         if (!Boolean.TRUE.equals(request.confirmBinding())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "confirm_binding must be true");
         }
+        String key = idempotencyKey == null || idempotencyKey.isBlank() ? null : idempotencyKey.trim();
+        if (key != null && key.length() > MAX_IDEMPOTENCY_KEY_LENGTH) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Idempotency-Key is too long");
+        }
         // Khoá auction: từ đây tới hết transaction chỉ một luồng được đặt giá trên auction này
-        Auction auction = auctionRepository.findByIdForUpdate(parseAuctionId(request.auctionId()))
+        Auction auction = auctionBidLock.acquire(parseAuctionId(request.auctionId()))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
-        requireOpen(auction);
         Long auctionId = auction.getAuctionId();
+
+        // Kiểm tra trước mọi điều kiện: bid gốc có thể đã làm user dẫn đầu, hoặc phiên đã đóng lúc client gửi lại.
+        // Đang giữ khoá auction nên hai request trùng không thể cùng lọt qua đây.
+        if (key != null) {
+            Bid original = bidRepository.findByUser_UserIdAndAuction_AuctionIdAndIdempotencyKey(userId, auctionId, key).orElse(null);
+            if (original != null) {
+                return new PlaceResult(toResponse(auction, original, userId, false), false);
+            }
+        }
+        requireOpen(auction);
 
         if (auctionRepository.countInventoryByProductAndUser(auction.getProduct().getProductId(), userId) > 0) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Seller cannot bid on own auction");
@@ -106,6 +126,7 @@ public class BidPlacementServiceImpl implements BidPlacementService {
         if (amount.compareTo(nextMinimum(auction, top)) < 0) {
             throw new ApiException(HttpStatus.CONFLICT, "Bid is lower than current_price + bid_increment");
         }
+        HighBidGuard.requireConfirmation(amount, top == null ? auction.getStartPrice() : top.getBidAmount(), request.confirmHighAmount());
 
         OffsetDateTime now = OffsetDateTime.now();
         Bid bid = new Bid();
@@ -114,33 +135,42 @@ public class BidPlacementServiceImpl implements BidPlacementService {
         bid.setBidAmount(amount);
         bid.setBidTime(now);
         bid.setStatus(BID_VALID);
+        bid.setIdempotencyKey(key);
         bid = bidRepository.save(bid);
 
-        OffsetDateTime endBefore = auction.getEndTime();
-        if (Duration.between(now, endBefore).compareTo(SNIPING_WINDOW) <= 0) {
-            auction.setEndTime(endBefore.plus(EXTENSION));
-        }
+        boolean extended = auction.extendIfSniping(now);
 
         // Auto-bid của người khác phản ứng ngay (có thể vượt giá vừa đặt)
         autoBidEngine.resolve(auction);
         bidRepository.flush();
+        eventPublisher.publishEvent(new AuctionChangedEvent(auctionId));
 
-        Bid leader = topBid(auctionId);
+        return new PlaceResult(toResponse(auction, bid, userId, extended), true);
+    }
+
+    private PlaceBidResponse toResponse(Auction auction, Bid bid, Long userId, boolean extended) {
+        Bid leader = topBid(auction.getAuctionId());
         return new PlaceBidResponse(
                 "Bid placed",
                 PublicId.format(PublicId.BID, bid.getBidId()),
-                PublicId.format(PublicId.AUCTION, auctionId),
-                amount,
+                PublicId.format(PublicId.AUCTION, auction.getAuctionId()),
+                bid.getBidAmount(),
                 leader.getBidAmount(),
                 leader.getUser().getUserId().equals(userId),
                 nextMinimum(auction, leader),
                 auction.getEndTime().toInstant(),
-                auction.getEndTime().isAfter(endBefore));
+                extended);
     }
 
     @Override
     @Transactional(readOnly = true)
     public AuctionBidsResponse history(Long userId, String auctionPublicId, int page, int size) {
+        return bidLog(auctionPublicId, page, size).forViewer(userId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BidLog bidLog(String auctionPublicId, int page, int size) {
         Long auctionId = parseAuctionId(auctionPublicId);
         if (!auctionRepository.existsById(auctionId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Auction not found");
@@ -152,23 +182,24 @@ public class BidPlacementServiceImpl implements BidPlacementService {
         Page<Bid> bids = bidRepository.findByAuction_AuctionIdAndStatusOrderByBidIdDesc(
                 auctionId, BID_VALID, PageRequest.of(p - 1, s));
 
-        List<AuctionBidsResponse.Item> items = bids.getContent().stream()
+        List<BidLog.Entry> entries = bids.getContent().stream()
                 .map(b -> {
                     Long bidderId = b.getUser().getUserId();
-                    return new AuctionBidsResponse.Item(
+                    return new BidLog.Entry(
+                            bidderId,
                             PublicId.format(PublicId.BID, b.getBidId()),
                             "Paddle #" + bidderId,
                             b.getBidAmount(),
                             b.getBidTime().toInstant(),
                             top != null && top.getBidId().equals(b.getBidId()) ? "LEADING" : "OUTBID",
-                            bidderId.equals(userId));
+                            b.isAutoBid());
                 })
                 .toList();
 
-        return new AuctionBidsResponse(
+        return new BidLog(
                 PublicId.format(PublicId.AUCTION, auctionId),
                 bids.getTotalElements(),
-                items,
+                entries,
                 PaginationResponse.of(p, s, bids.getTotalElements()));
     }
 

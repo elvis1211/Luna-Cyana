@@ -14,6 +14,7 @@ import type {
   PlaceBidPayload,
   PlaceBidResponse,
 } from '../../types/bid'
+import { needsHighBidConfirm, HIGH_BID_CONFIRM_STATUS } from '../../utils/highBid'
 import { ApiError } from '../apiError'
 import { isMockDepositRegistered } from './depositMock'
 import { findMockLot, mockBidIncrement } from './liveAuctionMock'
@@ -93,12 +94,13 @@ export function deactivateMockSeedAutoBid(auctionId: string): boolean {
   return true
 }
 
-export function applyMockAutoBid(auctionId: string, max: number): number {
+export function applyMockAutoBid(auctionId: string, max: number, confirmed?: boolean): number {
   const s = state.find((x) => x.auction === auctionId)
   if (!s) throw new ApiError(404, 'Auction not found')
   if (s.status !== 'LEADING' && s.status !== 'OUTBID')
     throw new ApiError(410, 'Auction has not started or has already ended')
   if (max < s.current + s.inc) throw new ApiError(400, 'max_bid_amount is lower than the next minimum bid')
+  requireHighBidConfirm(max, s.current, confirmed)
 
   s.autoMax = max
   if (s.status === 'OUTBID') {
@@ -108,6 +110,12 @@ export function applyMockAutoBid(auctionId: string, max: number): number {
     s.status = 'LEADING'
   }
   return s.inc
+}
+
+/** Cùng luật với HighBidGuard ở backend */
+function requireHighBidConfirm(amount: number, currentPrice: number, confirmed?: boolean) {
+  if (needsHighBidConfirm(amount, currentPrice) && confirmed !== true)
+    throw new ApiError(HIGH_BID_CONFIRM_STATUS, 'Amount is more than 5 times the current price and must be confirmed')
 }
 
 function mockBids(): MyBid[] {
@@ -124,6 +132,7 @@ function mockBids(): MyBid[] {
     start_price: s.start,
     status: s.status,
     end_time: new Date(now + s.endIn).toISOString(),
+    extended_bidding: true,
     hammer_price: s.hammer ?? null,
     deposit: { required_amount: Math.round(s.start * 0.05), status: s.deposit },
     auto_bid: s.autoMax ? { is_active: true, max_bid_amount: s.autoMax, bid_increment: s.inc } : null,
@@ -174,6 +183,9 @@ const RIVAL_PADDLES = ['Paddle #118', 'Paddle #305', 'Paddle #077', 'Paddle #412
 /** Bid rơi vào cửa sổ cuối này thì tự gia hạn (anti-sniping) */
 const SNIPING_WINDOW_MS = 5 * 60_000
 const EXTEND_MS = 5 * 60_000
+/** Mỗi phiên gia hạn tối đa chừng này lần */
+const MAX_EXTENSIONS = 7
+const EXTENSIONS = new Map<string, number>()
 /** Bạn dẫn đầu được chừng này thì một bidder khác trả giá cao hơn — để thử trạng thái Outbid và auto-bid */
 const RIVAL_DELAY_MS = 60_000
 /** Mỗi lot bidder khác chỉ phản công tối đa chừng này lần, sau đó bạn giữ được vị trí dẫn đầu */
@@ -208,6 +220,7 @@ function historyOf(lot: Lot): AuctionBid[] {
       bid_time: new Date(last - i * 6 * 60_000 - (i ? 37_000 : 90_000)).toISOString(),
       status: i === 0 ? 'LEADING' : 'OUTBID',
       is_mine: false,
+      is_auto_bid: false,
     })
   }
   HISTORY.set(lot.auction_id, log)
@@ -216,12 +229,14 @@ function historyOf(lot: Lot): AuctionBid[] {
 
 const isMockLeader = (lot: Lot) => historyOf(lot)[0]?.is_mine === true
 
-/** Ghi một bid lên lot: bid cũ -> OUTBID, cập nhật giá / số bid, gia hạn nếu rơi vào 5 phút cuối */
-function recordBid(lot: Lot, amount: number, mine: boolean) {
+/** Ghi một bid lên lot: bid cũ -> OUTBID, cập nhật giá / số bid, gia hạn nếu rơi vào 5 phút cuối (tối đa MAX_EXTENSIONS lần) */
+function recordBid(lot: Lot, amount: number, mine: boolean, auto = false) {
   const log = historyOf(lot) // tạo log trước khi đổi giá để lịch sử cũ không lệch
   for (const b of log) if (b.status === 'LEADING') b.status = 'OUTBID'
-  const extended = Date.parse(lot.end_time) - Date.now() <= SNIPING_WINDOW_MS
+  const extensions = EXTENSIONS.get(lot.auction_id) ?? 0
+  const extended = extensions < MAX_EXTENSIONS && Date.parse(lot.end_time) - Date.now() <= SNIPING_WINDOW_MS
   if (extended) {
+    EXTENSIONS.set(lot.auction_id, extensions + 1)
     lot.end_time = new Date(Date.parse(lot.end_time) + EXTEND_MS).toISOString()
     lot.extended_minutes += EXTEND_MS / 60_000
   }
@@ -235,6 +250,7 @@ function recordBid(lot: Lot, amount: number, mine: boolean) {
     bid_time: new Date().toISOString(),
     status: 'LEADING',
     is_mine: mine,
+    is_auto_bid: auto,
   }
   log.unshift(bid)
   if (mine) MY_LAST_BID_AT.set(lot.auction_id, Date.now())
@@ -250,7 +266,7 @@ function runLotAutoBid(lot: Lot) {
     ab.status = 'LIMIT_EXCEEDED'
     return
   }
-  recordBid(lot, lot.current_price + inc, true)
+  recordBid(lot, lot.current_price + inc, true, true)
 }
 
 /** Giả lập bidder khác vượt giá bạn sau RIVAL_DELAY_MS (chạy mỗi lần FE hỏi dữ liệu của lot) */
@@ -312,7 +328,7 @@ export async function placeBid(payload: PlaceBidPayload, idempotencyKey: string)
   const replay = PLACED.get(idempotencyKey)
   if (replay) return replay
 
-  const { auction_id, bid_amount, confirm_binding } = payload
+  const { auction_id, bid_amount, confirm_binding, confirm_high_amount } = payload
   if (confirm_binding !== true) throw new ApiError(400, 'confirm_binding must be true')
   if (!Number.isFinite(bid_amount) || bid_amount <= 0) throw new ApiError(400, 'Invalid input data')
   const lot = activeLotOrThrow(auction_id)
@@ -320,6 +336,7 @@ export async function placeBid(payload: PlaceBidPayload, idempotencyKey: string)
   if (isMockLeader(lot)) throw new ApiError(409, 'You are already the highest bidder')
   const min = lot.current_price + mockBidIncrement(lot.current_price)
   if (bid_amount < min) throw new ApiError(409, 'Bid is lower than current_price + bid_increment')
+  requireHighBidConfirm(bid_amount, lot.current_price, confirm_high_amount)
 
   const { bid, extended } = recordBid(lot, bid_amount, true)
   const res: PlaceBidResponse = {
@@ -362,6 +379,7 @@ export function getMockLotAutoBid(auctionId: string): AutoBidDetail | null | und
 export function upsertMockLotAutoBid(
   auctionId: string,
   max: number,
+  confirmed?: boolean,
 ): { created: boolean; auto_bid_id: string; bid_increment: number } | undefined {
   const lot = findMockLot(auctionId)
   if (!lot) return undefined
@@ -369,6 +387,7 @@ export function upsertMockLotAutoBid(
   if (!isMockDepositRegistered(auctionId)) throw new ApiError(409, 'Deposit not registered for this auction')
   const lotInc = mockBidIncrement(lot.current_price)
   if (max < lot.current_price + lotInc) throw new ApiError(400, 'max_bid_amount is lower than the next minimum bid')
+  requireHighBidConfirm(max, lot.current_price, confirmed)
 
   const existing = LOT_AUTO_BIDS.get(auctionId)
   const auto_bid_id = existing?.auto_bid_id ?? `AB-${auctionId.slice(4)}`

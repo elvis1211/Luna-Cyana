@@ -7,19 +7,22 @@ import com.nexus.backend.bid.dto.response.MyBidsResponse;
 import com.nexus.backend.bid.dto.response.NextMinimumBidResponse;
 import com.nexus.backend.bid.dto.response.PlaceBidResponse;
 import com.nexus.backend.bid.service.BidPlacementService;
+import com.nexus.backend.bid.service.BidPlacementService.PlaceResult;
+import com.nexus.backend.bid.service.BidRateLimiter;
 import com.nexus.backend.bid.service.BidService;
 import com.nexus.backend.common.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Endpoint: /api/v1/bids — trang Bid History và phòng đấu giá của buyer. */
@@ -30,10 +33,12 @@ public class BidController {
 
     private final BidService bidService;
     private final BidPlacementService bidPlacementService;
+    private final BidRateLimiter bidRateLimiter;
 
-    public BidController(BidService bidService, BidPlacementService bidPlacementService) {
+    public BidController(BidService bidService, BidPlacementService bidPlacementService, BidRateLimiter bidRateLimiter) {
         this.bidService = bidService;
         this.bidPlacementService = bidPlacementService;
+        this.bidRateLimiter = bidRateLimiter;
     }
 
     @Operation(summary = "Giá tối thiểu cho lần đặt giá kế tiếp của một auction đang mở")
@@ -42,12 +47,14 @@ public class BidController {
         return bidPlacementService.nextMinimum(auctionId);
     }
 
-    @Operation(summary = "Đặt giá (yêu cầu đã khoá cọc trên auction này)")
+    @Operation(summary = "Đặt giá (yêu cầu đã khoá cọc trên auction này); 201 bid mới, 200 khi gửi lại cùng Idempotency-Key")
     @PostMapping("/place-bid")
-    @ResponseStatus(HttpStatus.CREATED)
-    public PlaceBidResponse placeBid(@AuthenticationPrincipal AuthenticatedUser user,
-                                     @Valid @RequestBody PlaceBidRequest body) {
-        return bidPlacementService.placeBid(user.userId(), body);
+    public ResponseEntity<PlaceBidResponse> placeBid(@AuthenticationPrincipal AuthenticatedUser user,
+                                                     @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
+                                                     @Valid @RequestBody PlaceBidRequest body) {
+        bidRateLimiter.check(user.userId());
+        PlaceResult result = bidPlacementService.placeBid(user.userId(), body, idempotencyKey);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.body());
     }
 
     @Operation(summary = "Bid log của một auction, mới nhất trước")

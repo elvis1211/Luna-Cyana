@@ -289,8 +289,10 @@ export function SellerDashboardPage() {
   const [featuredAuctions, setFeaturedAuctions] = useState<SellerAuction[]>([])
   const [activeAuctionStart, setActiveAuctionStart] = useState(0)
   const [activeAuctionDirection, setActiveAuctionDirection] = useState<-1 | 1 | null>(null)
-  const activeAuctionFrom = useRef(0)
-  const activeAuctionTarget = useRef<number | null>(null)
+  const [activeAuctionFrom, setActiveAuctionFrom] = useState(0)
+  const [activeAuctionTarget, setActiveAuctionTarget] = useState<number | null>(null)
+  /** Mốc tính thời gian còn lại của các thẻ; useCountdown chỉ đọc giá trị này một lần khi thẻ hiện ra */
+  const [featuredLoadedAt, setFeaturedLoadedAt] = useState(() => Date.now())
   const activeAuctionTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [upcomingAuctions, setUpcomingAuctions] = useState<SellerAuction[]>([])
   const [upcomingSort, setUpcomingSort] = useState<'SOONEST' | 'LATEST'>('SOONEST')
@@ -327,6 +329,7 @@ export function SellerDashboardPage() {
         const live = auctions.data.filter((auction) => auction.status === 'ACTIVE')
         const maxBids = Math.max(1, ...live.map((auction) => auction.bid_count))
         const maxValue = Math.max(1, ...live.map((auction) => auction.current_bid ?? auction.estimate_high ?? 0))
+        setFeaturedLoadedAt(Date.now())
         setFeaturedAuctions(live
           .sort((a, b) => Math.max(b.bid_count / maxBids, (b.current_bid ?? b.estimate_high ?? 0) / maxValue)
             - Math.max(a.bid_count / maxBids, (a.current_bid ?? a.estimate_high ?? 0) / maxValue))
@@ -367,12 +370,12 @@ export function SellerDashboardPage() {
     const forwardSteps = (targetIndex - activeAuctionStart + featuredAuctions.length) % featuredAuctions.length
     const backwardSteps = (activeAuctionStart - targetIndex + featuredAuctions.length) % featuredAuctions.length
     const direction: -1 | 1 = forwardSteps <= backwardSteps ? 1 : -1
-    activeAuctionFrom.current = activeAuctionStart
-    activeAuctionTarget.current = targetIndex
+    setActiveAuctionFrom(activeAuctionStart)
+    setActiveAuctionTarget(targetIndex)
     setActiveAuctionDirection(direction)
     activeAuctionTimer.current = setTimeout(() => {
       setActiveAuctionStart(targetIndex)
-      activeAuctionTarget.current = null
+      setActiveAuctionTarget(null)
       setActiveAuctionDirection(null)
       activeAuctionTimer.current = null
     }, 620)
@@ -383,10 +386,10 @@ export function SellerDashboardPage() {
   }, [])
 
   const auctionCount = featuredAuctions.length
-  const trackTarget = activeAuctionDirection === null ? activeAuctionStart : activeAuctionTarget.current ?? activeAuctionStart
+  const trackTarget = activeAuctionDirection === null ? activeAuctionStart : activeAuctionTarget ?? activeAuctionStart
   let activeAuctionTrackPosition = auctionCount + trackTarget
-  if (activeAuctionDirection === 1 && trackTarget < activeAuctionFrom.current) activeAuctionTrackPosition += auctionCount
-  if (activeAuctionDirection === -1 && trackTarget > activeAuctionFrom.current) activeAuctionTrackPosition -= auctionCount
+  if (activeAuctionDirection === 1 && trackTarget < activeAuctionFrom) activeAuctionTrackPosition += auctionCount
+  if (activeAuctionDirection === -1 && trackTarget > activeAuctionFrom) activeAuctionTrackPosition -= auctionCount
   const activeAuctionTrackStyle = {
     '--auction-mobile-width': `${auctionCount * 300}%`,
     '--auction-desktop-width': `${auctionCount * 150}%`,
@@ -538,7 +541,7 @@ export function SellerDashboardPage() {
                         lastBidder={latestBid?.bidder_label ?? `${auction.bidder_count} bidders`}
                         lastBidNote={latestBid ? 'placed the latest bid' : ''}
                         imageSrc={auction.image_url ?? 'https://placehold.co/212x348/1c1917/44403c'}
-                        timerSeconds={Math.max(0, Math.floor((new Date(auction.end_time).getTime() - Date.now()) / 1000))}
+                        timerSeconds={Math.max(0, Math.floor((new Date(auction.end_time).getTime() - featuredLoadedAt) / 1000))}
                         nextMin={amount(nextMin)}
                       />
                     </div>

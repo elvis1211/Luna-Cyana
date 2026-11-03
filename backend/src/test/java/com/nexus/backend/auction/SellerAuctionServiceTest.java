@@ -53,6 +53,9 @@ class SellerAuctionServiceTest {
     @Mock
     private ProductImageRepository productImageRepository;
 
+    @Mock
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
     @InjectMocks
     private SellerAuctionServiceImpl sellerAuctionService;
 

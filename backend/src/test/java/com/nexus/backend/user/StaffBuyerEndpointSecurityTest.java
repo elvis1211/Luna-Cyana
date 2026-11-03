@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.nexus.backend.bid.controller.BidController;
 import com.nexus.backend.bid.service.BidPlacementService;
+import com.nexus.backend.bid.service.BidRateLimiter;
 import com.nexus.backend.bid.service.BidService;
 import com.nexus.backend.common.config.SecurityConfig;
 import com.nexus.backend.common.security.AuthCookieFactory;
@@ -59,6 +60,9 @@ class StaffBuyerEndpointSecurityTest {
 
     @MockitoBean
     private BidPlacementService bidPlacementService;
+
+    @MockitoBean
+    private BidRateLimiter bidRateLimiter;
 
     private Cookie tokenOf(String... roles) {
         return new Cookie(AuthCookieFactory.ACCESS_COOKIE,
@@ -135,18 +139,20 @@ class StaffBuyerEndpointSecurityTest {
                         .contentType(MediaType.APPLICATION_JSON).content(BID_BODY))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("Access denied"));
-        verify(bidPlacementService, never()).placeBid(any(), any());
+        verify(bidPlacementService, never()).placeBid(any(), any(), any());
     }
 
     @Test
     @DisplayName("BUYER và STAFF + BUYER đặt giá: tới được service")
     void buyerBidReachesService() throws Exception {
+        org.mockito.Mockito.when(bidPlacementService.placeBid(any(), any(), any()))
+                .thenReturn(new BidPlacementService.PlaceResult(null, true));
         mockMvc.perform(post("/api/v1/bids/place-bid").cookie(tokenOf("BUYER"))
                         .contentType(MediaType.APPLICATION_JSON).content(BID_BODY))
                 .andExpect(status().isCreated());
         mockMvc.perform(post("/api/v1/bids/place-bid").cookie(tokenOf("STAFF", "BUYER"))
                         .contentType(MediaType.APPLICATION_JSON).content(BID_BODY))
                 .andExpect(status().isCreated());
-        verify(bidPlacementService, times(2)).placeBid(any(), any());
+        verify(bidPlacementService, times(2)).placeBid(any(), any(), any());
     }
 }

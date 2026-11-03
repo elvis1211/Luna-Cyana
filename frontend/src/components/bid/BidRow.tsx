@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom'
 import { Icon } from '../common/Icon'
 import { useCountdown } from '../../hooks/useCountdown'
 import { autoBidService } from '../../services/autoBidService'
-import { getErrorMessage } from '../../services/apiError'
+import { ApiError, getErrorMessage } from '../../services/apiError'
 import { formatShortDate, formatUsd, pad2 } from '../../utils/format'
+import { HIGH_BID_CONFIRM_STATUS, needsHighBidConfirm } from '../../utils/highBid'
+import { HighAmountConfirm } from './HighAmountConfirm'
 import type { BidStatus, MyBid } from '../../types/bid'
 
 // ─── Cấu hình hiển thị theo trạng thái ───────────────────────────────────────
@@ -130,7 +132,7 @@ function EndTimeMetric({ bid, onExpired }: { bid: MyBid; onExpired?: () => void 
 
   if (live && c && !c.done) {
     return (
-      <Metric label="END_TIME (REMAINING)" note="Auto-extend: ON" className={END_SPAN}>
+      <Metric label="END_TIME (REMAINING)" note={`Auto-extend: ${bid.extended_bidding ? 'ON' : 'OFF'}`} className={END_SPAN}>
         <span className="inline-flex items-center gap-2 text-emerald-400">
           <span className="size-2 animate-pulse rounded-full bg-stone-100" />
           {pad2(c.h)}h {pad2(c.m)}m {pad2(c.s)}s
@@ -165,21 +167,26 @@ function AutoBidPanel({ bid, onSaved }: { bid: MyBid; onSaved?: () => void }) {
   const [max, setMax] = useState(String(saved && saved.max_bid_amount >= nextMin ? saved.max_bid_amount : nextMin + 5 * bid.bid_increment))
   const [saving, setSaving] = useState(false)
   const [note, setNote] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+  const [confirming, setConfirming] = useState(false)
 
-  const submit = async () => {
+  const submit = async (confirmed = false) => {
     const maxN = Number(max)
     if (maxN < nextMin) return setNote({ kind: 'error', text: `Max bid must be at least ${formatUsd(nextMin)}.` })
+    if (!confirmed && needsHighBidConfirm(maxN, bid.current_price)) return setConfirming(true)
+    setConfirming(false)
     setSaving(true)
     setNote(null)
     try {
-      const res = await autoBidService.upsert(bid.auction_id, { max_bid_amount: maxN })
+      const res = await autoBidService.upsert(bid.auction_id, { max_bid_amount: maxN, confirm_high_amount: confirmed || undefined })
       // Server có thể lưu nhưng báo LIMIT_EXCEEDED (đã có người trần cao hơn) -> không hiển thị "Active"
       const active = res.status === 'ACTIVE'
       setActiveMax(active ? res.max_bid_amount : null)
       setNote({ kind: active ? 'ok' : 'error', text: res.message })
       onSaved?.() // báo trang tải lại: server có thể vừa đặt giá thay bạn nên BID_AMOUNT/status/thống kê đã đổi
     } catch (err) {
-      setNote({ kind: 'error', text: getErrorMessage(err) })
+      // Giá trên màn hình đã cũ nên chưa hỏi xác nhận -> hỏi ngay bây giờ
+      if (err instanceof ApiError && err.status === HIGH_BID_CONFIRM_STATUS) setConfirming(true)
+      else setNote({ kind: 'error', text: getErrorMessage(err) })
     } finally {
       setSaving(false)
     }
@@ -214,7 +221,10 @@ function AutoBidPanel({ bid, onSaved }: { bid: MyBid; onSaved?: () => void }) {
             inputMode="numeric"
             value={max ? formatUsd(Number(max)) : ''}
             placeholder={formatUsd(nextMin)}
-            onChange={(e) => setMax(digits(e.target.value))}
+            onChange={(e) => {
+              setMax(digits(e.target.value))
+              setConfirming(false)
+            }}
             className={fieldCls}
           />
         </label>
@@ -229,13 +239,23 @@ function AutoBidPanel({ bid, onSaved }: { bid: MyBid; onSaved?: () => void }) {
       </div>
       <p className="text-xs text-stone-400">Bid increment is automatic: 5% of the current price, rounded.</p>
 
-      <button
-        onClick={() => void submit()}
-        disabled={saving}
-        className="rounded-sm bg-zinc-800 py-2.5 text-xs font-semibold text-stone-200 transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {saving ? 'Saving…' : activeMax ? 'Save Auto-Bid' : 'Enable Auto-Bid'}
-      </button>
+      {confirming ? (
+        <HighAmountConfirm
+          amount={Number(max)}
+          currentPrice={bid.current_price}
+          busy={saving}
+          onConfirm={() => void submit(true)}
+          onCancel={() => setConfirming(false)}
+        />
+      ) : (
+        <button
+          onClick={() => void submit()}
+          disabled={saving}
+          className="rounded-sm bg-zinc-800 py-2.5 text-xs font-semibold text-stone-200 transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {saving ? 'Saving…' : activeMax ? 'Save Auto-Bid' : 'Enable Auto-Bid'}
+        </button>
+      )}
 
       {note && (
         <p role={note.kind === 'error' ? 'alert' : 'status'} className={`text-xs ${note.kind === 'error' ? 'text-red-400' : 'text-emerald-400'}`}>

@@ -3,6 +3,7 @@ package com.nexus.backend.common.config;
 import com.nexus.backend.common.security.JwtAuthenticationFilter;
 import com.nexus.backend.common.security.JwtService;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
@@ -97,6 +98,8 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable) // logout do AuthController xử lý
                 .authorizeHttpRequests(auth -> auth
+                        // Lần dispatch lại khi SSE kết thúc thuộc về request đã được xác thực; JWT filter không chạy lại ở lần này
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/payments/vnpay/ipn").permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.GET, "/images/**").permitAll() // ảnh công khai (app.storage.image-url-path)

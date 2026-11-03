@@ -1,5 +1,6 @@
 package com.nexus.backend.auction.service;
 
+import com.nexus.backend.auction.event.AuctionChangedEvent;
 import com.nexus.backend.auction.repository.AuctionRepository;
 import com.nexus.backend.auctiondeposit.repository.AuctionDepositRepository;
 import com.nexus.backend.autobid.repository.AutoBidRepository;
@@ -15,6 +16,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,13 +54,16 @@ public class AuctionCloseService {
     private final AuctionDepositRepository depositRepository;
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository walletTransactionRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public AuctionCloseService(AuctionRepository auctionRepository,
                                BidRepository bidRepository,
                                AutoBidRepository autoBidRepository,
                                AuctionDepositRepository depositRepository,
                                WalletRepository walletRepository,
-                               WalletTransactionRepository walletTransactionRepository) {
+                               WalletTransactionRepository walletTransactionRepository,
+                               ApplicationEventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
         this.auctionRepository = auctionRepository;
         this.bidRepository = bidRepository;
         this.autoBidRepository = autoBidRepository;
@@ -101,6 +106,7 @@ public class AuctionCloseService {
             }
         }
 
+        eventPublisher.publishEvent(new AuctionChangedEvent(auctionId));
         log.info("Auction {} ENDED: winner={}, hammer={}, deposits={}", auctionId, winnerId, auction.getHammerPrice(), deposits.size());
         return true;
     }

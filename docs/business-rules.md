@@ -216,32 +216,28 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 | BR-BID-01 | Chỉ đặt giá khi phiên `ACTIVE` và trong khung giờ. Người đặt phải xác nhận cam kết (`confirm_binding`). |
 | BR-BID-02 | Giá đầu tiên tối thiểu bằng giá khởi điểm. Các giá sau tối thiểu bằng giá cao nhất + bước giá tính theo giá cao nhất đó (BR-BID-07). |
 | BR-BID-03 | Người đang dẫn đầu không tự đặt giá cao hơn được. Người bán không đặt giá phiên của mình. |
-| BR-BID-04 | Giá đặt trong 5 phút cuối sẽ gia hạn phiên thêm 5 phút. |
-| BR-BID-05 | Mỗi phiên chỉ xử lý một lượt đặt giá tại một thời điểm, nhờ khoá dòng dữ liệu. |
+| BR-BID-04 | Phiên bật `extended_bidding` (mặc định bật): giá đặt trong 5 phút cuối sẽ gia hạn phiên thêm 5 phút, tối đa 7 lần mỗi phiên. Hết lượt thì giá đặt muộn không gia hạn nữa. |
+| BR-BID-05 | Mỗi phiên chỉ xử lý một lượt đặt giá tại một thời điểm, nhờ khoá dòng dữ liệu. Chờ khoá quá 2 giây thì trả 409 để người dùng thử lại. Mỗi người tối đa 5 lần đặt giá hoặc lưu auto-bid trong 10 giây, quá mức trả 429. |
 | BR-BID-06 | Người tham gia được hiển thị dưới dạng `Paddle #...`, không hiện tên. |
 | BR-BID-07 | Bước giá = 5% giá hiện tại, làm tròn còn 1 chữ số có nghĩa (chữ số thứ hai từ 5 trở lên thì làm tròn lên), tối thiểu 10.000đ. Giá hiện tại là giá cao nhất, hoặc giá khởi điểm khi chưa có giá nào. Bước giá thay đổi theo giá; chỉ bước giá được làm tròn, giá đặt thì không. Ví dụ: giá 1.234.000đ có bước 60.000đ, giá 1.500.000đ có bước 80.000đ. |
+| BR-BID-08 | Giá đặt hoặc trần auto-bid quá 5 lần giá hiện tại phải xác nhận thêm (`confirm_high_amount`), thiếu thì trả 428. |
+| BR-BID-09 | Phòng đấu giá nhận giá mới qua SSE (`GET /bids/room/{auction_id}/stream`), tối đa 1 lần mỗi giây cho mỗi phiên. Tab ẩn thì đóng kết nối. |
+| BR-BID-10 | Gửi lại `place-bid` với cùng `Idempotency-Key` trên cùng phiên thì trả về bid gốc (200), không tạo bid mới. |
 | BR-ABID-01 | Mỗi người có một cấu hình tự động trên mỗi phiên, chỉ tạo được khi phiên đang `ACTIVE`. |
 | BR-ABID-02 | Người dùng chỉ nhập mức trần, không nhập bước giá; đấu giá tự động dùng bước giá theo BR-BID-07. Mức trần không thấp hơn giá tối thiểu kế tiếp. |
-| BR-ABID-03 | Giá tự động = giá hiện tại + bước giá theo giá hiện tại (phiên chưa có giá thì bằng giá khởi điểm), và chỉ được đặt khi không vượt mức trần. Trần cao hơn được ưu tiên; bằng trần thì người đăng ký trước thắng. |
+| BR-ABID-03 | Giá tự động = giá hiện tại + bước giá theo giá hiện tại (phiên chưa có giá thì bằng giá khởi điểm), và chỉ được đặt khi không vượt mức trần. Trần cao hơn được ưu tiên; bằng trần thì người đăng ký trước thắng. Trong cuộc đua giữa các auto-bid, người xếp hạng cao hơn mà trần không đủ bước kế tiếp vẫn thắng ở đúng mức trần. |
 | BR-ABID-04 | Không theo nổi thì chuyển sang `LIMIT_EXCEEDED`. Sửa lại cấu hình sẽ bật lại. Phiên kết thúc thì chuyển sang `ENDED`. |
-| BR-ABID-05 | Mỗi lần xử lý đặt tối đa 1.000 giá và gia hạn tối đa một lần. |
+| BR-ABID-05 | Cuộc đua được tính trong bộ nhớ, mỗi lần xử lý chỉ ghi tối đa 2 dòng (lượt cuối của người thắng và lượt cao nhất của người thua ngay trước đó) và gia hạn tối đa một lần. |
 
 | Mã | Điểm thiếu hoặc lệch |
 | --- | --- |
-| GAP-BID-01 | **Tuỳ chọn `extended_bidding` bị bỏ qua:** đặt giá tay và tự động luôn gia hạn. |
-| GAP-BID-02 | Gia hạn không có giới hạn số lần. |
 | GAP-BID-03 | `Paddle #<userId>` ở phía người mua để lộ ID thật của người dùng. Phía người bán lại dùng công thức khác, nên cùng một người có hai số paddle. |
-| GAP-BID-04 | Bid không đánh dấu là tay hay tự động, và chưa có khoá chống gửi trùng. |
 
 ### Tương lai
 
 | Mã | Nguồn | Quy tắc |
 | --- | --- | --- |
-| FR-BID-01 | Đã dự kiến | Bid có `is_auto_bid` và `idempotency_key`. |
-| FR-BID-02 | Đề xuất | Chỉ gia hạn khi phiên bật `extended_bidding`. Lưu số lần gia hạn và giới hạn tối đa 12 lần. |
 | FR-BID-03 | Đề xuất | Dùng một mã paddle ngẫu nhiên, ổn định theo từng phiên, không suy ra được ID người dùng. |
-| FR-BID-04 | Đề xuất | Đặt giá quá 10 lần giá hiện tại phải xác nhận thêm, để tránh gõ nhầm. |
-| FR-BID-05 | Đề xuất | Cập nhật giá theo thời gian thực bằng WebSocket hoặc SSE. |
 
 ---
 
