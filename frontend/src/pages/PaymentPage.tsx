@@ -8,8 +8,10 @@ import { PaymentLot } from '../components/payment/PaymentLot'
 import { paymentMoney as money } from '../utils/paymentFormat'
 import { useCountdown } from '../hooks/useCountdown'
 import { getErrorMessage } from '../services/apiError'
-import { isValidAddress, saveDeliveryAddress } from '../services/savedAddressService'
+import { addressService } from '../services/addressService'
+import { canSaveToBook, deliveryToPayload, isValidAddress, savedToDelivery } from '../utils/address'
 import { getPaymentOptions, getSession, submitPayment, getGhnQuote, getCheckoutStatus, getShipment, applyPaymentVoucher, removePaymentVoucher } from '../services/paymentService'
+import type { SavedAddress } from '../types/address'
 import type { CheckoutSession, DeliveryAddress, PaymentMethod, PaymentOptions } from '../types/payment'
 
 const panel = 'rounded-2xl border border-white/10 bg-[#111a2e] p-5 sm:p-6'
@@ -29,6 +31,8 @@ export function PaymentPage() {
   const [address, setAddress] = useState<DeliveryAddress>(defaultAddress)
   const [addressMessage, setAddressMessage] = useState('')
   const [addressOpen, setAddressOpen] = useState(false)
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([])
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null)
   const [shippingId, setShippingId] = useState('ghn')
   const [method, setMethod] = useState<PaymentMethod>('wallet')
   const [accepted, setAccepted] = useState(false)
@@ -39,10 +43,15 @@ export function PaymentPage() {
   const lock = useRef(false)
   useEffect(() => {
     let active = true
-    Promise.all([getSession(), getPaymentOptions()]).then(([next, available]) => {
+    // Sổ địa chỉ lỗi không được chặn checkout: người mua vẫn nhập địa chỉ tay được.
+    const loadBook = addressService.listAddresses().catch(() => [] as SavedAddress[])
+    Promise.all([getSession(), getPaymentOptions(), loadBook]).then(([next, available, book]) => {
       if (!active) return
       setSession(next); setOptions(available)
-      const saved = next?.delivery?.address ?? available.address
+      const bookDefault = book.find(row => row.is_default) ?? book[0]
+      const saved = next?.delivery?.address ?? (bookDefault ? savedToDelivery(bookDefault) : available.address)
+      setSavedAddresses(book)
+      setSelectedAddressId(next?.delivery?.address ? null : bookDefault?.address_id ?? null)
       setAddress(saved ?? defaultAddress); setAddressOpen(!saved)
       setShippingId(next?.delivery?.shippingId ?? available.shippingOptions[0]?.id ?? '')
       setMethod(next?.receipt?.method ?? 'wallet')
@@ -108,12 +117,21 @@ export function PaymentPage() {
     finally { lock.current = false; setBusy(false) }
   }
 
+  function selectSavedAddress(row: SavedAddress) {
+    setSelectedAddressId(row.address_id); setAddress(savedToDelivery(row)); setAddressOpen(false); setAccepted(false); setAddressMessage('')
+  }
+  function useNewAddress() {
+    setSelectedAddressId(null); setAddress(defaultAddress); setAddressOpen(true); setAccepted(false); setAddressMessage('')
+  }
+
   async function saveAddress() {
     if (lock.current) return
     lock.current = true; setBusy(true)
     try {
-      await saveDeliveryAddress(address)
-      setAddressMessage('Address saved to your account for your next checkout.')
+      const created = await addressService.createAddress(deliveryToPayload(address, savedAddresses.length === 0))
+      setSavedAddresses(await addressService.listAddresses())
+      setSelectedAddressId(created.address_id)
+      setAddressMessage('Address saved to your address book.')
       setAddressOpen(false)
     } catch (e) { setAddressMessage(getErrorMessage(e)) }
     finally { lock.current = false; setBusy(false) }
@@ -163,9 +181,9 @@ export function PaymentPage() {
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_370px]">
             <div className="min-w-0 space-y-6">
               <section className={panel}><SectionTitle number="A" title="Selected products" subtitle={`${session.items.length} selected lots · Prices carried over from your cart`} /><div className="space-y-3">{session.items.map(item => <PaymentLot key={item.cart_product_id} item={item} />)}</div><Link to="/buyer/cart" className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-[#f6cf78]"><Icon name="arrow_back" className="text-base" />Review selection in cart</Link></section>
-              <section className={panel}><SectionTitle number="1" title="Delivery address" subtitle="One delivery address for all selected lots." /><div className="rounded-xl border border-[#8f3b22]/60 bg-[#cf8f1f]/5 p-4"><div className="flex items-start justify-between gap-3"><div className="flex gap-3"><Icon name="location_on" className="text-[#f6cf78]" /><div><p className="text-sm font-semibold">{address.name || 'Recipient name'}</p><p className="mt-2 text-sm leading-relaxed text-stone-400">{address.street}<br />{[address.ward, address.district, address.city].filter(Boolean).join(', ')}<br />{address.phone}</p></div></div><button className="text-xs font-semibold text-[#f6cf78] underline underline-offset-4" aria-expanded={addressOpen} onClick={() => setAddressOpen(!addressOpen)}>{addressOpen ? 'Done' : 'Edit address'}</button></div><p className="mt-4 text-xs uppercase tracking-wider text-[#f6cf78]">Please review your delivery address before confirming</p></div>
-                {addressOpen && <div className="mt-5 grid gap-4 sm:grid-cols-2">{([{ key: 'name', label: 'Recipient name', auto: 'name' }, { key: 'phone', label: 'Phone number', auto: 'tel' }, { key: 'street', label: 'Street address', auto: 'street-address' }] as const).map(field => <label key={field.key} className="text-xs text-stone-300">{field.label}<input className={inputStyle} type={field.key === 'phone' ? 'tel' : 'text'} autoComplete={field.auto} value={address[field.key] ?? ''} onChange={e => { setAddress({ ...address, [field.key]: e.target.value }); setAccepted(false); setAddressMessage('') }} required /></label>)}<GhnAddressFields address={address} onChange={next => { setAddress(next); setAccepted(false); setAddressMessage('') }} /></div>}
-                <button type="button" disabled={!addressValid || busy} onClick={() => void saveAddress()} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#cf8f1f]/50 px-4 py-3 text-xs font-semibold text-[#f6cf78] hover:bg-[#cf8f1f]/10 disabled:opacity-40"><Icon name="save" className="text-base" />Save address for next checkout</button>
+              <section className={panel}><SectionTitle number="1" title="Delivery address" subtitle="One delivery address for all selected lots." />{savedAddresses.length > 0 && <fieldset className="mb-4 space-y-3"><legend className="sr-only">Choose a saved address</legend>{savedAddresses.map(row => <label key={row.address_id} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${row.address_id === selectedAddressId ? 'border-[#8f3b22] bg-[#cf8f1f]/5' : 'border-white/10 hover:border-white/25'}`}><input type="radio" name="saved-address" checked={row.address_id === selectedAddressId} onChange={() => selectSavedAddress(row)} className="mt-1 accent-[#cf8f1f]" /><span className="min-w-0 flex-1 text-sm"><span className="block font-semibold">{row.receiver_name}{row.is_default && <span className="ml-2 rounded bg-[#cf8f1f]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#f6cf78]">Default</span>}</span><span className="mt-1 block break-words text-xs leading-relaxed text-stone-400">{[row.street_detail, row.ward, row.district, row.province].filter(Boolean).join(', ')} · {row.receiver_phone}</span></span></label>)}<div className="flex flex-wrap gap-4 text-xs"><button type="button" onClick={useNewAddress} className="font-semibold text-[#f6cf78] underline underline-offset-4">+ Use a different address</button><Link to="/buyer/profile" className="font-semibold text-stone-300 underline underline-offset-4">Manage address book</Link></div></fieldset>}<div className="rounded-xl border border-[#8f3b22]/60 bg-[#cf8f1f]/5 p-4"><div className="flex items-start justify-between gap-3"><div className="flex gap-3"><Icon name="location_on" className="text-[#f6cf78]" /><div><p className="text-sm font-semibold">{address.name || 'Recipient name'}</p><p className="mt-2 text-sm leading-relaxed text-stone-400">{address.street}<br />{[address.ward, address.district, address.city].filter(Boolean).join(', ')}<br />{address.phone}</p></div></div><button className="text-xs font-semibold text-[#f6cf78] underline underline-offset-4" aria-expanded={addressOpen} onClick={() => setAddressOpen(!addressOpen)}>{addressOpen ? 'Done' : 'Edit address'}</button></div><p className="mt-4 text-xs uppercase tracking-wider text-[#f6cf78]">Please review your delivery address before confirming</p></div>
+                {addressOpen && <div className="mt-5 grid gap-4 sm:grid-cols-2">{([{ key: 'name', label: 'Recipient name', auto: 'name' }, { key: 'phone', label: 'Phone number', auto: 'tel' }, { key: 'street', label: 'Street address', auto: 'street-address' }] as const).map(field => <label key={field.key} className="text-xs text-stone-300">{field.label}<input className={inputStyle} type={field.key === 'phone' ? 'tel' : 'text'} autoComplete={field.auto} value={address[field.key] ?? ''} onChange={e => { setAddress({ ...address, [field.key]: e.target.value }); setSelectedAddressId(null); setAccepted(false); setAddressMessage('') }} required /></label>)}<GhnAddressFields address={address} onChange={next => { setAddress(next); setSelectedAddressId(null); setAccepted(false); setAddressMessage('') }} /></div>}
+                {selectedAddressId === null && <button type="button" disabled={!canSaveToBook(address) || busy || savedAddresses.length >= 10} onClick={() => void saveAddress()} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#cf8f1f]/50 px-4 py-3 text-xs font-semibold text-[#f6cf78] hover:bg-[#cf8f1f]/10 disabled:opacity-40"><Icon name="save" className="text-base" />Save to my address book</button>}
                 {addressMessage && <p role="status" className="mt-3 text-xs text-[#f6cf78]">{addressMessage}</p>}
                 {!addressValid && <p className="mt-3 text-xs text-red-300">Enter a recipient, valid phone number and complete address.</p>}
               </section>

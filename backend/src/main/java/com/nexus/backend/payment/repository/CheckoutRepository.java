@@ -36,13 +36,13 @@ public class CheckoutRepository {
         jdbc.update("update commerce.checkout_session set snapshot=?::jsonb,request_hash=? where checkout_id=?",
             json.writeValueAsString(session), hash, session.id());
     }
+    /** Địa chỉ mặc định trong sổ địa chỉ (identity.user_address); chưa có mặc định thì lấy địa chỉ ACTIVE mới nhất. */
     public Address address(long user) {
-        return jdbc.query("select address::text from commerce.checkout_address where user_id=?",
-            (r,n) -> json.readValue(r.getString(1), Address.class), user).stream().findFirst().orElse(null);
-    }
-    public void saveAddress(long user, Address address) {
-        jdbc.update("insert into commerce.checkout_address(user_id,address) values (?,?::jsonb) on conflict(user_id) do update set address=excluded.address",
-            user, json.writeValueAsString(address));
+        return jdbc.query("""
+            select receiver_name,receiver_phone,street_detail,province,district,ward from identity.user_address
+            where user_id=? and status='ACTIVE' order by is_default desc,address_id desc limit 1
+            """, (r,n) -> new Address(r.getString(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5),r.getString(6)),
+            user).stream().findFirst().orElse(null);
     }
     public Optional<Wallet> wallet(long user, boolean lock) {
         return jdbc.query("select wallet_id,balance,held_balance,currency,status from commerce.wallet where user_id=?" + (lock ? " for update" : ""),

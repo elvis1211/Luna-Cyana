@@ -31,12 +31,4 @@ export interface UpdateProfilePayload {
   phone_number: string
   gender: 'MALE' | 'FEMALE' | 'OTHER' | null
   date_of_birth: string | null
-  receiver_name?: string
-  receiver_phone?: string
-  province?: string
-  district?: string
-  ward?: string
-  street_detail?: string
-  address_type?: string
-  is_default?: boolean
 }

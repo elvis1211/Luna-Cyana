@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent } from 'react'
+import { AddressBook } from '../components/profile/AddressBook'
+import { ProfileModal, TextField } from '../components/profile/ProfileFormParts'
+import { fieldClass, labelClass } from '../components/profile/profileStyles'
 import { Footer } from '../components/layout/Footer'
 import { Navbar } from '../components/layout/Navbar'
 import { getErrorMessage } from '../services/apiError'
@@ -15,19 +18,7 @@ type PersonalInfo = {
   birthDate: string
 }
 
-type AddressInfo = {
-  receiverName: string
-  receiverPhone: string
-  province: string
-  district: string
-  ward: string
-  street: string
-  type: string
-  isDefault: boolean
-}
-
 const EMPTY_PERSONAL: PersonalInfo = { userName: '', fullName: '', gender: '', email: '', phone: '', birthDate: '' }
-const EMPTY_ADDRESS: AddressInfo = { receiverName: '', receiverPhone: '', province: '', district: '', ward: '', street: '', type: '', isDefault: true }
 
 function profileToPersonal(profile: UserProfile): PersonalInfo {
   return {
@@ -36,57 +27,13 @@ function profileToPersonal(profile: UserProfile): PersonalInfo {
   }
 }
 
-function profileToAddress(profile: UserProfile): AddressInfo {
-  const address = profile.address
-  return address ? {
-    receiverName: address.receiver_name ?? '', receiverPhone: address.receiver_phone ?? '',
-    province: address.province ?? '', district: address.district ?? '', ward: address.ward ?? '',
-    street: address.street_detail ?? '', type: address.address_type ?? '', isDefault: address.is_default ?? false,
-  } : EMPTY_ADDRESS
-}
-
-function toUpdatePayload(personal: PersonalInfo, address?: AddressInfo): UpdateProfilePayload {
+function toUpdatePayload(personal: PersonalInfo): UpdateProfilePayload {
   const payload: UpdateProfilePayload = {
     full_name: personal.fullName.trim(), phone_number: personal.phone.trim(),
     gender: personal.gender ? personal.gender.toUpperCase() as 'MALE' | 'FEMALE' | 'OTHER' : null,
     date_of_birth: personal.birthDate || null,
   }
-  if (address) Object.assign(payload, {
-    receiver_name: address.receiverName.trim(), receiver_phone: address.receiverPhone.trim(),
-    province: address.province.trim(), district: address.district.trim(), ward: address.ward.trim(),
-    street_detail: address.street.trim(), address_type: address.type.trim(), is_default: address.isDefault,
-  })
   return payload
-}
-
-const fieldClass = 'mt-2 w-full rounded-md border border-[#2b3a58] bg-[#0e172a] px-3.5 py-3 text-sm text-stone-100 outline-none transition placeholder:text-stone-600 focus:border-[#cf8f1f] focus:ring-1 focus:ring-[#cf8f1f]/30'
-const labelClass = 'text-xs font-medium uppercase tracking-[.16em] text-stone-400'
-
-function ProfileModal({ title, eyebrow, onClose, onSubmit, children, error, isSaving }: {
-  title: string; eyebrow: string; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; children: ReactNode; error: string; isSaving: boolean
-}) {
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" className="my-auto w-full max-w-2xl overflow-hidden rounded-xl border border-[#2b3a58] bg-[#0e172a] shadow-2xl shadow-black/60">
-        <header className="flex items-start justify-between border-b border-[#2b3a58] px-6 py-5 sm:px-8">
-          <div><p className="text-xs tracking-[.2em] text-[#cf8f1f]">{eyebrow}</p><h2 id="profile-modal-title" className="mt-1 font-serif text-2xl text-stone-100">{title}</h2><p className="mt-1 text-sm text-stone-400">Your details are used for account records and secure delivery.</p></div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-2 text-stone-400 transition hover:bg-white/5 hover:text-white"><span className="text-xl leading-none">×</span></button>
-        </header>
-        <form onSubmit={onSubmit}>
-          {error && <p role="alert" className="mx-6 mt-5 rounded border border-red-900/60 bg-red-950/30 px-4 py-3 text-sm text-red-200 sm:mx-8">{error}</p>}
-          <div className="grid max-h-[65vh] grid-cols-1 gap-4 overflow-y-auto px-6 py-6 sm:grid-cols-2 sm:px-8">{children}</div>
-          <footer className="flex flex-col-reverse gap-3 border-t border-[#2b3a58] px-6 py-5 sm:flex-row sm:justify-end sm:px-8">
-            <button type="button" onClick={onClose} disabled={isSaving} className="rounded-md border border-[#2b3a58] px-5 py-3 text-xs font-semibold tracking-[.12em] text-stone-300 transition hover:border-stone-400 disabled:opacity-50">CANCEL</button>
-            <button type="submit" disabled={isSaving} className="nx-gold rounded-md bg-[#e8a92e] px-6 py-3 text-xs font-bold tracking-[.12em] text-[#0e172a] transition hover:bg-[#f6cf78] disabled:cursor-wait disabled:opacity-70">{isSaving ? 'SAVING…' : 'SAVE CHANGES'}</button>
-          </footer>
-        </form>
-      </section>
-    </div>
-  )
-}
-
-function TextField({ label, value, onChange, type = 'text', required = true, readOnly = false }: { label: string; value: string; onChange?: (value: string) => void; type?: string; required?: boolean; readOnly?: boolean }) {
-  return <label className="block"><span className={labelClass}>{label}</span><input className={`${fieldClass} ${readOnly ? 'cursor-not-allowed opacity-70' : ''}`} type={type} value={value} onChange={(event) => onChange?.(event.target.value)} required={required} readOnly={readOnly} /></label>
 }
 
 function DisplayField({ label, value, className = '' }: { label: string; value: string; className?: string }) {
@@ -96,10 +43,8 @@ function DisplayField({ label, value, className = '' }: { label: string; value: 
 export function BuyerProfilePage() {
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [personal, setPersonal] = useState<PersonalInfo>(EMPTY_PERSONAL)
-  const [address, setAddress] = useState<AddressInfo>(EMPTY_ADDRESS)
   const [personalDraft, setPersonalDraft] = useState<PersonalInfo>(EMPTY_PERSONAL)
-  const [addressDraft, setAddressDraft] = useState<AddressInfo>(EMPTY_ADDRESS)
-  const [modal, setModal] = useState<'personal' | 'address' | null>(null)
+  const [modal, setModal] = useState<'personal' | null>(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
@@ -111,7 +56,6 @@ export function BuyerProfilePage() {
       if (!active) return
       setProfile(data)
       setPersonal(profileToPersonal(data))
-      setAddress(profileToAddress(data))
     }).catch((cause: unknown) => {
       if (active) setError(getErrorMessage(cause))
     }).finally(() => { if (active) setIsLoading(false) })
@@ -119,7 +63,6 @@ export function BuyerProfilePage() {
   }, [])
 
   const openPersonal = () => { setPersonalDraft(personal); setError(''); setModal('personal') }
-  const openAddress = () => { setAddressDraft(address); setError(''); setModal('address') }
   const savePersonal = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setIsSaving(true)
@@ -128,23 +71,8 @@ export function BuyerProfilePage() {
       const updated = await updateMyProfile(toUpdatePayload(personalDraft))
       setProfile(updated)
       setPersonal(profileToPersonal(updated))
-      setAddress(profileToAddress(updated))
       setModal(null)
       setNotice('Profile information saved.')
-    } catch (cause) { setError(getErrorMessage(cause)) }
-    finally { setIsSaving(false) }
-  }
-  const saveAddress = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setIsSaving(true)
-    setError('')
-    try {
-      const updated = await updateMyProfile(toUpdatePayload(personal, addressDraft))
-      setProfile(updated)
-      setPersonal(profileToPersonal(updated))
-      setAddress(profileToAddress(updated))
-      setModal(null)
-      setNotice('Address information saved.')
     } catch (cause) { setError(getErrorMessage(cause)) }
     finally { setIsSaving(false) }
   }
@@ -202,12 +130,7 @@ export function BuyerProfilePage() {
             </div>
           </section>
 
-          <section className="flex flex-col"><div className="mb-5"><p className="mb-1 text-xs tracking-[.2em] text-[#cf8f1f]">02 — LOGISTICS</p><h2 className="font-serif text-2xl text-stone-100">Address Information</h2><p className="mt-1 text-sm text-stone-400">Default delivery and courier location.</p></div>
-            <div className="flex min-h-[400px] flex-1 flex-col rounded-lg bg-[#111a2e] p-6 sm:p-8">
-              <div className="grid flex-1 grid-cols-1 gap-x-8 gap-y-7 sm:grid-cols-2"><DisplayField label="RECEIVER NAME" value={address.receiverName} /><DisplayField label="RECEIVER PHONE" value={address.receiverPhone} /><DisplayField className="sm:col-span-2" label="STREET DETAIL" value={address.street} /><DisplayField className="sm:col-span-2" label="WARD / DISTRICT / PROVINCE" value={[address.ward, address.district, address.province].filter(Boolean).join(', ')} /><DisplayField label="ADDRESS TYPE" value={address.type} /><div><p className={labelClass}>DEFAULT ADDRESS</p><p className="mt-2 text-sm text-stone-200"><span className={address.isDefault ? 'text-[#cf8f1f]' : 'text-stone-500'}>●</span> &nbsp;{address.isDefault ? 'Yes' : 'No'}</p></div></div>
-              <div className="mt-auto flex justify-end border-t border-[#2b3a58] pt-5"><button onClick={openAddress} disabled={isLoading || !profile} className="inline-flex min-h-10 items-center gap-2 rounded px-2 text-xs font-semibold tracking-[.12em] text-[#cf8f1f] transition-colors duration-200 hover:bg-[#cf8f1f]/10 hover:text-[#f5d978] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#cf8f1f] disabled:cursor-not-allowed disabled:opacity-50"><span className="text-base">⊕</span> EDIT ADDRESS</button></div>
-            </div>
-          </section>
+          <AddressBook />
         </div>
       </main>
       <Footer />
@@ -222,16 +145,6 @@ export function BuyerProfilePage() {
         <p className="text-xs leading-relaxed text-stone-500 sm:col-span-2">Username and email are managed by account credentials and cannot be changed from this profile form.</p>
       </ProfileModal>}
 
-      {modal === 'address' && <ProfileModal title="Edit address" eyebrow="DELIVERY DETAILS" onClose={() => setModal(null)} onSubmit={saveAddress} error={error} isSaving={isSaving}>
-        <TextField label="Receiver name" value={addressDraft.receiverName} onChange={(receiverName) => setAddressDraft({ ...addressDraft, receiverName })} />
-        <TextField label="Receiver phone" type="tel" value={addressDraft.receiverPhone} onChange={(receiverPhone) => setAddressDraft({ ...addressDraft, receiverPhone })} />
-        <TextField label="Province" value={addressDraft.province} onChange={(province) => setAddressDraft({ ...addressDraft, province })} />
-        <TextField label="District" value={addressDraft.district} onChange={(district) => setAddressDraft({ ...addressDraft, district })} />
-        <TextField label="Ward" value={addressDraft.ward} onChange={(ward) => setAddressDraft({ ...addressDraft, ward })} />
-        <TextField label="Street / detail address" value={addressDraft.street} onChange={(street) => setAddressDraft({ ...addressDraft, street })} />
-        <label className="block"><span className={labelClass}>Address type</span><select className={fieldClass} value={addressDraft.type} onChange={(event) => setAddressDraft({ ...addressDraft, type: event.target.value })}><option>Residential</option><option>Business</option><option>Vault delivery</option><option>Residential / Vault delivery</option></select></label>
-        <label className="flex cursor-pointer items-center gap-3 self-end rounded-md border border-[#2b3a58] bg-[#0e172a] px-4 py-3"><input type="checkbox" checked={addressDraft.isDefault} onChange={(event) => setAddressDraft({ ...addressDraft, isDefault: event.target.checked })} className="h-4 w-4 accent-[#cf8f1f]" /><span className="text-sm text-stone-200">Set as default address</span></label>
-      </ProfileModal>}
     </div>
   )
 }

@@ -18,10 +18,6 @@ public class CheckoutController {
     public CheckoutController(CheckoutService service, com.nexus.backend.wallet.service.WalletTopupService topups) { this.service=service; this.topups=topups; }
     @GetMapping("/options")
     public Options options(@AuthenticationPrincipal AuthenticatedUser user) { return service.options(user.userId()); }
-    @PutMapping("/address")
-    public Address saveAddress(@AuthenticationPrincipal AuthenticatedUser user, @Valid @RequestBody Address address) {
-        return service.saveAddress(user.userId(),address);
-    }
     @PostMapping("/checkouts")
     public Session start(@AuthenticationPrincipal AuthenticatedUser user, @RequestHeader("Idempotency-Key") UUID key) {
         return service.start(user.userId(),key);
