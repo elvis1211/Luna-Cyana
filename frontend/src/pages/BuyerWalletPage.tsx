@@ -16,7 +16,7 @@ export function BuyerWalletPage() {
   const [amount, setAmount] = useState('100000')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [returnedReference, setReturnedReference] = useState('')
+  const [returnedReference] = useState(() => new URLSearchParams(window.location.search).get('vnp_TxnRef') ?? '')
   const [busy, setBusy] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const { hidden: balanceHidden } = useBalanceHidden()
@@ -33,7 +33,6 @@ export function BuyerWalletPage() {
     let active = true
     const params = new URLSearchParams(window.location.search)
     const reference = params.get('vnp_TxnRef') ?? ''
-    if (reference) setReturnedReference(reference)
     const refresh = () => { void getWallet().then(next => {
       if (active) { setWallet(next); setNow(Date.now()); window.dispatchEvent(new CustomEvent('nexus:wallet-changed')) }
     }).catch(e => { if (active) setError(getErrorMessage(e)) }) }

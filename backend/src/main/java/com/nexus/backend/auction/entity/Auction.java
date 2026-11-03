@@ -3,6 +3,7 @@ package com.nexus.backend.auction.entity;
 import com.nexus.backend.bid.entity.Bid;
 import com.nexus.backend.product.entity.Product;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -18,6 +19,10 @@ import org.hibernate.annotations.DynamicInsert;
 @Setter
 @NoArgsConstructor
 public class Auction {
+
+    public static final int MAX_EXTENSIONS = 7;
+    private static final Duration SNIPING_WINDOW = Duration.ofMinutes(5);
+    private static final Duration EXTENSION = Duration.ofMinutes(5);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -84,6 +89,25 @@ public class Auction {
 
     @Column(name = "reviewed_at")
     private OffsetDateTime reviewedAt;
+
+    /** Số lần phiên đã được gia hạn anti-sniping. */
+    @Column(name = "extension_count", nullable = false)
+    private int extensionCount;
+
+    /**
+     * Anti-sniping: phiên bật extended_bidding mà bid rơi vào 5 phút cuối thì gia hạn thêm 5 phút,
+     * tối đa {@link #MAX_EXTENSIONS} lần mỗi phiên.
+     *
+     * @return true nếu phiên vừa được gia hạn
+     */
+    public boolean extendIfSniping(OffsetDateTime bidTime) {
+        if (!Boolean.TRUE.equals(extendedBidding) || extensionCount >= MAX_EXTENSIONS || Duration.between(bidTime, endTime).compareTo(SNIPING_WINDOW) > 0) {
+            return false;
+        }
+        endTime = endTime.plus(EXTENSION);
+        extensionCount++;
+        return true;
+    }
 
     /** Bản nháp, phiên đang chờ duyệt và phiên bị từ chối không hiển thị cho người mua. */
     public boolean isHiddenFromBuyers() {

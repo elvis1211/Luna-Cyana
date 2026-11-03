@@ -17,6 +17,7 @@ public record MyBidResponse(
         @JsonProperty("start_price") BigDecimal startPrice,
         @JsonProperty("status") String status,
         @JsonProperty("end_time") Instant endTime,
+        @JsonProperty("extended_bidding") boolean extendedBidding,
         @JsonProperty("hammer_price") BigDecimal hammerPrice,
         @JsonProperty("deposit") Deposit deposit,
         @JsonProperty("auto_bid") AutoBidInfo autoBid) {

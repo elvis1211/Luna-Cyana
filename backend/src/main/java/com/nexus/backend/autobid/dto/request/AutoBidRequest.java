@@ -12,5 +12,9 @@ public record AutoBidRequest(
         @NotNull(message = "Invalid data")
         @Positive(message = "Invalid data")
         @DecimalMax(value = "9999999999999999.99", message = "Invalid data")   // vừa khít NUMERIC(18,2)
-        BigDecimal maxBidAmount) {
+        BigDecimal maxBidAmount,
+
+        /** Bắt buộc = true khi max_bid_amount quá 5 lần giá hiện tại (xem HighBidGuard). */
+        @JsonProperty("confirm_high_amount")
+        Boolean confirmHighAmount) {
 }

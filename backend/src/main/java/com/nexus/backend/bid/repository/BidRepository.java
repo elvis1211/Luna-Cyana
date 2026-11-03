@@ -53,6 +53,9 @@ public interface BidRepository extends JpaRepository<Bid, Long> {
     /** Bid cao nhất của một user trên auction. */
     Optional<Bid> findFirstByAuction_AuctionIdAndUser_UserIdAndStatusOrderByBidAmountDesc(Long auctionId, Long userId, String status);
 
+    /** Bid đã đặt trước đó với cùng Idempotency-Key. */
+    Optional<Bid> findByUser_UserIdAndAuction_AuctionIdAndIdempotencyKey(Long userId, Long auctionId, String idempotencyKey);
+
     /** Bid dẫn đầu của auction: giá cao nhất, bằng giá thì ai đặt trước thắng. */
     Optional<Bid> findFirstByAuction_AuctionIdAndStatusOrderByBidAmountDescBidIdAsc(Long auctionId, String status);
 }

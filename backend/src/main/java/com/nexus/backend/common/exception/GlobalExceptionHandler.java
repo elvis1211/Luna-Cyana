@@ -2,6 +2,7 @@ package com.nexus.backend.common.exception;
 
 import com.nexus.backend.common.response.MessageResponse;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -18,7 +19,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<MessageResponse> handleApi(ApiException ex) {
-        return ResponseEntity.status(ex.getStatus()).body(new MessageResponse(ex.getMessage()));
+        // Ghi rõ JSON: request SSE gửi Accept: text/event-stream, không thì không chọn được converter cho body lỗi
+        return ResponseEntity.status(ex.getStatus()).contentType(MediaType.APPLICATION_JSON).body(new MessageResponse(ex.getMessage()));
     }
 
     /** @Valid thất bại -> 400, lấy message của lỗi đầu tiên (đặt trong annotation của DTO). */

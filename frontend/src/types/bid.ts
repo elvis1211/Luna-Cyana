@@ -16,6 +16,7 @@ export interface MyBid {
   start_price: number
   status: BidStatus
   end_time: string
+  extended_bidding: boolean
   hammer_price: number | null
   deposit: { required_amount: number; status: DepositStatus }
   auto_bid: { is_active: boolean; max_bid_amount: number; bid_increment: number } | null
@@ -50,6 +51,8 @@ export interface PlaceBidPayload {
   auction_id: string
   bid_amount: number
   confirm_binding: true
+  /** Bắt buộc khi bid_amount quá 5 lần giá hiện tại */
+  confirm_high_amount?: boolean
 }
 
 export interface PlaceBidResponse {
@@ -84,6 +87,7 @@ export interface AuctionBid {
   bid_time: string
   status: AuctionBidStatus
   is_mine: boolean
+  is_auto_bid: boolean
 }
 
 export interface AuctionBidsParams {

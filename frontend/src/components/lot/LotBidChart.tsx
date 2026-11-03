@@ -335,7 +335,10 @@ export function LotBidChart({
                 <span className={`mt-1.5 size-2 shrink-0 self-start rounded-full ${isLead ? 'bg-(--nx-secondary)' : hover === idx ? 'bg-(--nx-text-muted)' : 'bg-white/25'}`} aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className={`wrap-anywhere ${b.is_mine ? 'text-emerald-400' : 'text-(--nx-text)'}`}>{who(b)}</span>
+                    <span className={`wrap-anywhere ${b.is_mine ? 'text-emerald-400' : 'text-(--nx-text)'}`}>
+                      {who(b)}
+                      {b.is_auto_bid && <span className="ml-1.5 text-xs text-(--nx-text-subtle)">Auto</span>}
+                    </span>
                     {/* Giờ chính xác nằm ở tooltip của biểu đồ khi rê vào dòng này */}
                     <time dateTime={b.bid_time} title={dayClock(b.bid_time)} className="text-xs whitespace-nowrap text-(--nx-text-subtle)">
                       {ago(b.bid_time, now)}

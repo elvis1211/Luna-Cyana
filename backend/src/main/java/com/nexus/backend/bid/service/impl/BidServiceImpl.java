@@ -222,6 +222,7 @@ public class BidServiceImpl implements BidService {
                     a.getStartPrice(),
                     status,
                     a.getEndTime().toInstant(),
+                    Boolean.TRUE.equals(a.getExtendedBidding()),
                     finished ? r.topAmount() : null,   // hammer price chỉ có khi auction đã chốt
                     deposit,
                     autoBid);

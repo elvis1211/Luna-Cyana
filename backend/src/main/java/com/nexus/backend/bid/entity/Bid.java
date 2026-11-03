@@ -40,4 +40,12 @@ public class Bid {
 
     @Column(name = "status", nullable = false, length = 30)
     private String status;
+
+    /** true nếu bid do AutoBidEngine đặt thay người dùng. */
+    @Column(name = "is_auto_bid", nullable = false)
+    private boolean autoBid;
+
+    /** Khoá chống gửi trùng do client gửi kèm khi đặt giá thủ công. */
+    @Column(name = "idempotency_key", length = 100)
+    private String idempotencyKey;
 }

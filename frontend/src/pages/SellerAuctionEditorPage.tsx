@@ -168,12 +168,10 @@ export function SellerAuctionEditorPage() {
     return local.toISOString().slice(11, 16)
   }, [])
 
-  const isStartTimePast = useMemo(() => {
-    if (!form?.startDate || !form?.startClock) return false
-    if (form.startDate < todayStr) return true
-    if (form.startDate === todayStr && form.startClock < currentClockStr) return true
-    return false
-  }, [form?.startDate, form?.startClock, todayStr, currentClockStr])
+  const isStartTimePast =
+    !!form?.startDate &&
+    !!form.startClock &&
+    (form.startDate < todayStr || (form.startDate === todayStr && form.startClock < currentClockStr))
 
   const isEndTimeInvalid = useMemo(() => {
     if (!form?.startDate || !form?.startClock || !form?.endDate || !form?.endClock) return false

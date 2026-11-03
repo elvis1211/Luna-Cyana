@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Alert } from '../components/common/Alert'
 import { Icon } from '../components/common/Icon'
@@ -9,18 +9,16 @@ import { LotBiddingPanel, type LotLiveData } from '../components/lot/LotBiddingP
 import { LotBidChart } from '../components/lot/LotBidChart'
 import { LotGallery } from '../components/lot/LotGallery'
 import { SellerCard } from '../components/lot/SellerCard'
+import { useAuctionRoomStream } from '../hooks/useAuctionRoomStream'
 import { ApiError, getErrorMessage } from '../services/apiError'
+import { auctionRoomService } from '../services/auctionRoomService'
 import { auctionService } from '../services/auctionService'
 import { autoBidService } from '../services/autoBidService'
-import { bidService } from '../services/bidService'
-import { depositService } from '../services/depositService'
 import { productService } from '../services/productService'
 import type { AuctionDetail, AuctionStatus } from '../types/auction'
+import type { AuctionRoomUpdate } from '../types/auctionRoom'
 import type { AuctionBidsResponse } from '../types/bid'
 import type { ProductDetail } from '../types/product'
-
-/** Tần suất làm mới giá khi phiên đang mở (chưa có WebSocket /ws/auctions/{id}) */
-const POLL_MS = 10_000
 
 const STATUS_BADGE: Record<AuctionStatus, string> = {
   ACTIVE: 'Live',
@@ -62,42 +60,41 @@ function AuctionRoom({ auctionId }: { auctionId: string }) {
   /** Popup đặt cọc: chỉ bật khi tải trang lần đầu mà chưa cọc; tắt khi buyer bấm vào phòng hoặc rời đi */
   const [showDeposit, setShowDeposit] = useState(false)
 
-  /** next-minimum trả 410 khi phiên chưa mở / đã đóng, auto-bid trả 404 khi chưa bật -> coi là null */
-  const fetchLive = useCallback(async () => {
-    const [a, bids, next, deposit, autoBid] = await Promise.all([
-      auctionService.detail(auctionId),
-      bidService.history(auctionId, { page: 1, size: 50 }).catch(() => null),
-      bidService.nextMinimum(auctionId).catch(() => null),
-      depositService.requirement(auctionId).catch(() => null),
-      autoBidService.get(auctionId).catch(() => null),
-    ])
-    return { auction: a, live: { bids, next, deposit, autoBid } }
-  }, [auctionId])
+  /** Dữ liệu từ SSE và từ request có thể về lệch thứ tự: chỉ nhận bản có version mới hơn */
+  const versionRef = useRef(0)
+  const applyPublic = useCallback((update: AuctionRoomUpdate) => {
+    if (update.version < versionRef.current) return
+    versionRef.current = update.version
+    setAuction(update.auction)
+    setLive((prev) => ({ ...prev, bids: update.bids, next: update.next_minimum }))
+  }, [])
 
   const refresh = useCallback(
     () =>
-      fetchLive()
-        .then((snap) => {
-          setAuction(snap.auction)
-          setLive(snap.live)
+      auctionRoomService
+        .room(auctionId)
+        .then((room) => {
+          applyPublic(room)
+          setLive((prev) => ({ ...prev, deposit: room.deposit, autoBid: room.auto_bid }))
         })
         .catch(() => undefined), // lỗi khi làm mới -> giữ dữ liệu cũ, lần sau thử lại
-    [fetchLive],
+    [auctionId, applyPublic],
   )
 
   useEffect(() => {
     let alive = true
-    fetchLive()
-      .then(async (snap) => {
-        const p = await productService.detail(snap.auction.product_id)
+    auctionRoomService
+      .room(auctionId)
+      .then(async (room) => {
+        const p = await productService.detail(room.auction.product_id)
         if (!alive) return
-        setAuction(snap.auction)
-        setLive(snap.live)
+        applyPublic(room)
+        setLive((prev) => ({ ...prev, deposit: room.deposit, autoBid: room.auto_bid }))
         setProduct(p)
         setShowDeposit(
-          (snap.auction.status === 'ACTIVE' || snap.auction.status === 'SCHEDULED') &&
-            snap.live.deposit !== null &&
-            !snap.live.deposit.is_registered,
+          (room.auction.status === 'ACTIVE' || room.auction.status === 'SCHEDULED') &&
+            room.deposit !== null &&
+            !room.deposit.is_registered,
         )
       })
       .catch((err: unknown) => {
@@ -109,14 +106,29 @@ function AuctionRoom({ auctionId }: { auctionId: string }) {
     return () => {
       alive = false
     }
-  }, [fetchLive])
+  }, [auctionId, applyPublic])
 
   const isActive = auction?.status === 'ACTIVE'
+
+  // SSE chỉ mang dữ liệu công khai. Auto-bid của tôi chỉ đổi trạng thái khi tôi vừa mất vị trí dẫn đầu nên hỏi riêng lúc đó.
+  const autoBidActive = useRef(false)
   useEffect(() => {
-    if (!isActive) return
-    const id = setInterval(() => void refresh(), POLL_MS)
-    return () => clearInterval(id)
-  }, [isActive, refresh])
+    autoBidActive.current = live.autoBid?.status === 'ACTIVE'
+  }, [live.autoBid])
+  const onStreamUpdate = useCallback(
+    (update: AuctionRoomUpdate) => {
+      applyPublic(update)
+      if (autoBidActive.current && !update.bids.data[0]?.is_mine) {
+        autoBidService
+          .get(auctionId)
+          .then((autoBid) => setLive((prev) => ({ ...prev, autoBid })))
+          .catch(() => undefined)
+      }
+    },
+    [auctionId, applyPublic],
+  )
+  const resync = useCallback(() => void refresh(), [refresh])
+  useAuctionRoomStream(auctionId, isActive, onStreamUpdate, resync)
 
   // Có trang trước trong app -> quay lại đúng trang đó; mở thẳng link (key === 'default') -> về danh sách đấu giá
   const leaveRoom = useCallback(() => {

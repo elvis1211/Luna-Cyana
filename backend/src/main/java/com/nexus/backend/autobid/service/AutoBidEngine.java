@@ -7,8 +7,8 @@ import com.nexus.backend.autobid.entity.AutoBid;
 import com.nexus.backend.bid.entity.Bid;
 import com.nexus.backend.common.util.BidIncrements;
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -23,23 +23,22 @@ import org.springframework.transaction.annotation.Transactional;
  *     giá mới = giá hiện tại + bước giá theo giá hiện tại
  *     (auction chưa có bid nào: đặt đúng giá khởi điểm)
  *
- * Lặp lại cho tới khi không còn ai đặt tiếp được. Auto-bid không thể theo nổi nữa -> LIMIT_EXCEEDED.
+ * Trong cuộc đua giữa các auto-bid, người xếp hạng cao hơn người đang dẫn đầu mà trần không đủ bước kế tiếp
+ * vẫn thắng ở đúng mức trần của mình. Auto-bid không thể theo nổi nữa -> LIMIT_EXCEEDED.
  *
- * Hàm {@link #resolve(Auction)} dùng chung cho mọi nơi làm giá thay đổi: gọi sau khi user bật/sửa auto-bid,
- * và NÊN gọi thêm ngay sau khi lưu một bid thủ công (place-bid) để các auto-bid khác phản ứng lại.
+ * Cuộc đua được tính trong bộ nhớ rồi chỉ ghi 2 dòng: lượt cuối của người thắng và lượt cao nhất của người thua
+ * ngay trước đó (để người thua vẫn thấy phiên trong My Bids). Nhờ vậy transaction giữ khoá auction rất ngắn,
+ * dù khoảng cách giữa các trần lớn hay có nhiều người cùng bật auto-bid.
+ *
+ * Hàm {@link #resolve(Auction)} dùng chung cho mọi nơi làm giá thay đổi: gọi sau khi user bật/sửa auto-bid
+ * và ngay sau khi lưu một bid thủ công (place-bid) để các auto-bid khác phản ứng lại.
+ * Việc gia hạn anti-sniping do nơi gọi xử lý (Auction#extendIfSniping).
  */
 @Component
 public class AutoBidEngine {
 
     private static final String BID_VALID = "VALID";
     private static final String AUCTION_ACTIVE = "ACTIVE";
-
-    /** Chặn vòng lặp quá dài khi bước giá quá nhỏ so với khoảng cách giữa các trần (phần còn lại chạy ở lần kích hoạt sau). */
-    private static final int MAX_BIDS_PER_RUN = 1000;
-
-    /** Anti-sniping: bid rơi vào 5 phút cuối thì gia hạn thêm 5 phút (tối đa 1 lần cho mỗi lần chạy). */
-    private static final Duration SNIPING_WINDOW = Duration.ofMinutes(5);
-    private static final Duration EXTENSION = Duration.ofMinutes(5);
 
     private final BidRepository bidRepository;
     private final AutoBidRepository autoBidRepository;
@@ -49,11 +48,15 @@ public class AutoBidEngine {
         this.autoBidRepository = autoBidRepository;
     }
 
+    /** Một lượt đặt giá trong cuộc đua, chưa ghi DB. */
+    private record PlannedBid(AutoBid autoBid, BigDecimal amount) {
+    }
+
     /**
      * Chạy các auto-bid của một auction. BẮT BUỘC gọi trong transaction đang giữ khoá auction
-     * (AuctionRepository#findByIdForUpdate) để hai luồng không đặt giá chồng lên nhau.
+     * (AuctionBidLock#acquire) để hai luồng không đặt giá chồng lên nhau.
      *
-     * @return số bid tự động đã được đặt
+     * @return số bid tự động đã ghi vào DB (tối đa 2)
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public int resolve(Auction auction) {
@@ -69,50 +72,80 @@ public class AutoBidEngine {
         Long leaderId = top == null ? null : top.getUser().getUserId();
 
         List<AutoBid> autoBids = autoBidRepository.findActiveByAuctionId(auction.getAuctionId());
-        boolean extended = false;
-        int placed = 0;
+        List<PlannedBid> race = new ArrayList<>();
 
         while (true) {
             BigDecimal minNext = price == null ? auction.getStartPrice() : price.add(BidIncrements.of(price));
 
-            // Auto-bid không phải người dẫn đầu mà trần < bid tối thiểu kế tiếp thì không bao giờ theo nổi nữa
             AutoBid challenger = null;
+            BigDecimal amount = minNext;
+            boolean passedLeader = false; // danh sách đã sắp theo hạng: chưa gặp người dẫn đầu = đang xếp hạng cao hơn họ
             for (AutoBid ab : autoBids) {
-                if (!ab.isActive() || ab.getUser().getUserId().equals(leaderId)) {
+                if (!ab.isActive()) {
                     continue;
                 }
-                if (ab.getMaxBidAmount().compareTo(minNext) < 0) {
+                if (ab.getUser().getUserId().equals(leaderId)) {
+                    passedLeader = true;
+                    continue;
+                }
+                if (ab.getMaxBidAmount().compareTo(minNext) >= 0) {
+                    if (challenger == null) {
+                        challenger = ab;
+                    }
+                } else if (challenger == null && !race.isEmpty() && !passedLeader
+                        && ab.getMaxBidAmount().compareTo(price) >= 0) {
+                    // Không đủ bước kế tiếp nhưng xếp hạng cao hơn đối thủ trong cuộc đua: thắng ở đúng mức trần
+                    challenger = ab;
+                    amount = ab.getMaxBidAmount();
+                } else {
+                    // Auto-bid không phải người dẫn đầu mà trần < bid tối thiểu kế tiếp thì không bao giờ theo nổi nữa
                     ab.setStatus(AutoBid.LIMIT_EXCEEDED);
                     ab.setUpdatedAt(OffsetDateTime.now());
-                } else if (challenger == null) {
-                    challenger = ab; // danh sách đã sắp trần cao nhất trước
                 }
             }
-            if (challenger == null || placed >= MAX_BIDS_PER_RUN) {
+            if (challenger == null) {
                 break;
             }
 
-            BigDecimal amount = minNext;
-
-            OffsetDateTime bidTime = OffsetDateTime.now();
-            Bid bid = new Bid();
-            bid.setUser(challenger.getUser());
-            bid.setAuction(auction);
-            bid.setBidAmount(amount);
-            bid.setBidTime(bidTime);
-            bid.setStatus(BID_VALID);
-            bidRepository.save(bid);
-
+            race.add(new PlannedBid(challenger, amount));
             price = amount;
             leaderId = challenger.getUser().getUserId();
-            placed++;
+        }
+        return save(auction, race, now);
+    }
 
-            if (!extended && Duration.between(bidTime, auction.getEndTime()).compareTo(SNIPING_WINDOW) <= 0) {
-                auction.setEndTime(auction.getEndTime().plus(EXTENSION));
-                extended = true;
+    /** Ghi người thua trước người thắng để bid log (mới nhất trước) luôn có người dẫn đầu ở dòng đầu tiên. */
+    private int save(Auction auction, List<PlannedBid> race, OffsetDateTime bidTime) {
+        if (race.isEmpty()) {
+            return 0;
+        }
+        PlannedBid winner = race.getLast();
+        Long winnerId = winner.autoBid().getUser().getUserId();
+        PlannedBid loser = null;
+        for (int i = race.size() - 2; i >= 0 && loser == null; i--) {
+            PlannedBid candidate = race.get(i);
+            // Bằng giá người thắng thì bỏ qua: dòng đặt trước sẽ được tính là dẫn đầu (xem findFirst...BidIdAsc)
+            if (!candidate.autoBid().getUser().getUserId().equals(winnerId)
+                    && candidate.amount().compareTo(winner.amount()) < 0) {
+                loser = candidate;
             }
         }
-        return placed;
+        if (loser != null) {
+            bidRepository.save(toBid(auction, loser, bidTime));
+        }
+        bidRepository.save(toBid(auction, winner, bidTime));
+        return loser != null ? 2 : 1;
+    }
+
+    private static Bid toBid(Auction auction, PlannedBid planned, OffsetDateTime bidTime) {
+        Bid bid = new Bid();
+        bid.setUser(planned.autoBid().getUser());
+        bid.setAuction(auction);
+        bid.setBidAmount(planned.amount());
+        bid.setBidTime(bidTime);
+        bid.setStatus(BID_VALID);
+        bid.setAutoBid(true);
+        return bid;
     }
 
     private static boolean isOpen(Auction auction, OffsetDateTime now) {

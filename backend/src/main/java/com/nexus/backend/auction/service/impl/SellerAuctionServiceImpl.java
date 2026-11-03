@@ -7,6 +7,7 @@ import com.nexus.backend.auction.dto.response.SellerAuctionItemResponse;
 import com.nexus.backend.auction.dto.response.SellerAuctionListResponse;
 import com.nexus.backend.auction.dto.response.SellerAuctionResponse;
 import com.nexus.backend.auction.dto.response.SellerAuctionSummaryResponse;
+import com.nexus.backend.auction.event.AuctionChangedEvent;
 import com.nexus.backend.auction.repository.AuctionRepository;
 import com.nexus.backend.auction.repository.AuctionRepository.AuctionBidStatView;
 import com.nexus.backend.auction.repository.AuctionRepository.AuctionDepositCountView;
@@ -37,6 +38,7 @@ import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -56,13 +58,16 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
     private final AuctionRepository auctionRepository;
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public SellerAuctionServiceImpl(AuctionRepository auctionRepository,
                                    ProductRepository productRepository,
-                                   ProductImageRepository productImageRepository) {
+                                   ProductImageRepository productImageRepository,
+                                   ApplicationEventPublisher eventPublisher) {
         this.auctionRepository = auctionRepository;
         this.productRepository = productRepository;
         this.productImageRepository = productImageRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     // ------------------------------------------------- Act-01 & Act-02
@@ -485,6 +490,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
 
         auction.setStatus("CANCELLED");
         Auction cancelled = auctionRepository.save(auction);
+        eventPublisher.publishEvent(new AuctionChangedEvent(auctionId));
         Map<Long, List<String>> productImagesMap = loadProductImages(List.of(productId));
         return buildAuctionResponse(cancelled, productImagesMap, Collections.emptyMap(), Collections.emptyMap(), null);
     }
