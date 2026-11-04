@@ -51,3 +51,10 @@ export function isValidAddress(value: DeliveryAddress) {
 
 /** Sổ địa chỉ yêu cầu đủ tỉnh / quận / phường, chặt hơn checkout. */
 export const canSaveToBook = (d: DeliveryAddress) => isValidAddress(d) && !!d.district?.trim() && !!d.ward?.trim()
+
+/** So khớp hai địa chỉ giao hàng theo nội dung (bỏ khác biệt hoa/thường và khoảng trắng thừa). */
+export function sameDeliveryAddress(a: DeliveryAddress, b: DeliveryAddress) {
+  const norm = (v?: string) => (v ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
+  return norm(a.name) === norm(b.name) && norm(a.phone) === norm(b.phone) && norm(a.street) === norm(b.street)
+    && norm(a.city) === norm(b.city) && norm(a.district) === norm(b.district) && norm(a.ward) === norm(b.ward)
+}
