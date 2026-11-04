@@ -1,6 +1,6 @@
 # Business Rules của Nexus
 
-Cập nhật: 2026-11-02. Phần "Hiện tại" được đọc từ mã nguồn trên nhánh `staff`, gồm cả các thay đổi chưa commit. Phần kiểm duyệt đấu giá, sửa sản phẩm và phân quyền Staff/Admin đã được chạy thử trên database tạm; các phần còn lại chưa được kiểm chứng bằng cách chạy ứng dụng.
+Cập nhật: 2026-11-04 (bổ sung các quy tắc tương lai nhãn **Đã chốt**). Phần "Hiện tại" được đọc từ mã nguồn trên nhánh `staff`, gồm cả các thay đổi chưa commit. Phần kiểm duyệt đấu giá, sửa sản phẩm và phân quyền Staff/Admin đã được chạy thử trên database tạm; các phần còn lại chưa được kiểm chứng bằng cách chạy ứng dụng.
 
 ## Cách đọc
 
@@ -16,6 +16,7 @@ Nguồn của quy tắc tương lai:
 | Nhãn | Ý nghĩa |
 | --- | --- |
 | **Đã dự kiến** | Đã có trong [API_LIST_FULL.md](../API_LIST_FULL.md) |
+| **Đã chốt** | Nhóm đã quyết định, chưa xây dựng |
 | **Đề xuất** | Đề xuất khi viết tài liệu này, nhóm chưa chốt |
 
 Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi điểm để nhóm thảo luận.
@@ -25,13 +26,18 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 | Mã | Mức độ | Vấn đề | Hậu quả |
 | --- | --- | --- | --- |
 | [GAP-SHIP-01](#10-vận-chuyển) | Chặn luồng chính | GHN từ chối đơn trên 5.000.000 VND và chưa có cách giao hàng khác | Đơn trên 5.000.000 VND không thanh toán được |
-| [GAP-SHIP-02](#10-vận-chuyển) | Chặn luồng chính | Người bán không có chỗ nhập cân nặng và kích thước | GHN không báo được phí giao hàng |
-| [GAP-AUC-03](#4-phiên-đấu-giá) | Mất tiền | Huỷ phiên không hoàn cọc đã khoá | Tiền người mua bị giữ vô thời hạn |
-| [GAP-CLOSE-03](#7-chốt-phiên) | Mất tiền | Người thắng không thanh toán thì cọc vẫn `HELD` | Tiền bị kẹt, lô không được xử lý tiếp |
+| [GAP-CLOSE-03](#7-chốt-phiên) | Mất tiền | Người thắng không thanh toán thì cọc vẫn `HELD` | Tiền bị kẹt, lô không được xử lý tiếp. Hướng xử lý: FR-CLOSE-01, FR-CLOSE-04 |
 | [GAP-ORD-02](#11-đơn-hàng-và-quyết-toán) | Thiếu nghiệp vụ | Người bán không nhận được tiền | Luồng tiền chưa khép kín |
 | [GAP-CLOSE-01](#7-chốt-phiên) | Sai nghiệp vụ | Giá sàn không được áp dụng khi chốt phiên | Lô vẫn bán dưới giá sàn |
 | [GAP-BID-01](#6-đặt-giá-và-đấu-giá-tự-động) | Sai nghiệp vụ | Tắt gia hạn nhưng phiên vẫn gia hạn | Tuỳ chọn của người bán không có tác dụng |
 | [GAP-AUC-04](#4-phiên-đấu-giá) | Bảo mật | API xem chi tiết phiên của người bán không kiểm tra chủ sở hữu | Mọi tài khoản đã đăng nhập xem được phiên của người khác, kể cả phiên chưa duyệt |
+
+## Việc cần xử lý sau
+
+| Mã | Mức độ | Vấn đề | Hậu quả |
+| --- | --- | --- | --- |
+| [GAP-SHIP-02](#10-vận-chuyển) | Chặn luồng chính | Người bán không có chỗ nhập cân nặng và kích thước | GHN không báo được phí giao hàng |
+| [GAP-AUC-03](#4-phiên-đấu-giá) | Mất tiền | Huỷ phiên không hoàn cọc đã khoá | Tiền người mua bị giữ vô thời hạn |
 
 ---
 
@@ -120,6 +126,9 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 | FR-PROD-03 | Đã dự kiến | Giữ chỗ có thời hạn và đi qua `RESERVED`, `COMMITTED`, `RELEASED`, `EXPIRED`. Mọi biến động ghi vào sổ cái không sửa được. |
 | FR-PROD-04 | Đề xuất | Bắt buộc nhập cân nặng và kích thước đóng gói trước khi đưa sản phẩm vào phiên đấu giá. |
 | FR-PROD-05 | Đề xuất | Lưu người bán ngay trên sản phẩm, thay vì suy ra từ tồn kho. |
+| FR-PROD-06 | Đã chốt | Khi thêm sản phẩm vào tồn kho, người bán bắt buộc chọn kênh bán: `AUCTION` (đem đấu giá) hoặc `MARKET` (bán giá cố định, như một cửa hàng bán nhiều mặt hàng thông thường). |
+| FR-PROD-07 | Đã chốt | Sản phẩm `AUCTION` chỉ được đưa vào phiên đấu giá, không hiện ở cửa hàng. Sản phẩm `MARKET` không được đưa vào phiên đấu giá; người mua thêm vào giỏ với số lượng tuỳ chọn (không vượt tồn kho khả dụng) và thanh toán theo giá người bán niêm yết. |
+| FR-PROD-08 | Đề xuất | Chỉ đổi kênh bán khi sản phẩm không có phiên `PENDING_REVIEW`, `SCHEDULED`, `ACTIVE`, không có tồn kho giữ chỗ và không nằm trong giỏ hay đơn đang xử lý. |
 
 ---
 
@@ -170,7 +179,8 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 | --- | --- | --- |
 | FR-AUC-01 | Đề xuất | Huỷ phiên phải hoàn toàn bộ cọc trong cùng giao dịch, lưu lý do và thông báo cho người đã cọc. |
 | FR-AUC-02 | Đề xuất | Mọi thao tác xem, sửa, huỷ của người bán đều kiểm tra chủ sở hữu. |
-| FR-AUC-03 | Đề xuất | Mua ngay kết thúc phiên ngay lập tức, tạo đơn và hoàn cọc cho những người còn lại. Nhóm cần chốt việc nút này có biến mất sau giá đầu tiên hay không. |
+| FR-AUC-03 | Đã chốt | **Mua ngay có thời gian chờ 10 phút.** Phiên có giá mua ngay thì người mua có cọc `LOCKED` bấm được "Mua ngay" khi giá hiện tại còn thấp hơn giá mua ngay. Lượt bấm được ghi như một lượt đặt giá bằng đúng giá mua ngay, và phiên luôn kết thúc 10 phút sau thời điểm bấm, thay cho giờ kết thúc cũ: phiên còn nhiều hơn 10 phút thì rút ngắn, còn ít hơn 10 phút thì kéo dài. Nút "Mua ngay" ẩn từ lúc đó. |
+| FR-AUC-08 | Đã chốt | Trong 10 phút chờ, người khác vẫn đặt giá được (tối thiểu giá mua ngay + bước giá theo BR-BID-07) và phiên tiếp tục như đấu giá thường, kể cả gia hạn theo BR-BID-04 và đấu giá tự động. Hết 10 phút mà không ai đặt giá cao hơn thì người bấm mua ngay thắng với giá mua ngay. |
 | FR-AUC-04 | Đề xuất | Phiên kéo dài từ 1 giờ đến 30 ngày. |
 | FR-AUC-05 | Đề xuất | Tạo phiên yêu cầu sản phẩm `ACTIVE`, còn tồn kho khả dụng, và giữ chỗ tồn kho ngay khi phiên được lên lịch. |
 | FR-AUC-06 | Đã dự kiến | Quản trị viên có thể huỷ phiên vi phạm. Danh sách có lọc theo tab, danh mục, giá, tình trạng và từ khoá. |
@@ -204,6 +214,7 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 | FR-DEP-01 | Đã dự kiến | Mức cọc do người bán đặt theo từng phiên (`required_deposit_amount`). |
 | FR-DEP-02 | Đề xuất | Tạo ví ngay khi xác thực tài khoản. |
 | FR-DEP-03 | Đề xuất | Mức cọc tuỳ chỉnh không được thấp hơn mức tối thiểu của sàn. |
+| FR-DEP-04 | Đã chốt | Người mua phải thanh toán đủ số tiền trước hạn thanh toán. Hết hạn mà đơn chưa `PAID` (chưa trả, hoặc trả thiếu) thì mất toàn bộ tiền cọc: cọc chuyển từ `HELD` sang tịch thu với giao dịch `DEPOSIT_FORFEIT`, không hoàn về ví. |
 
 ---
 
@@ -238,6 +249,8 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 | Mã | Nguồn | Quy tắc |
 | --- | --- | --- |
 | FR-BID-03 | Đề xuất | Dùng một mã paddle ngẫu nhiên, ổn định theo từng phiên, không suy ra được ID người dùng. |
+| FR-BID-04 | Đã chốt | **Nút đặt giá nhanh.** Phòng đấu giá có 5 nút: +10%, +13%, +15%, +17%, +20%. Mỗi nút điền sẵn giá = giá hiện tại × (1 + tỉ lệ), để người mua không phải gõ số. Giá hiện tại hiểu như BR-BID-07. |
+| FR-BID-05 | Đề xuất | Giá của nút đặt giá nhanh làm tròn lên đến 1.000đ. Nếu thấp hơn giá tối thiểu kế tiếp (ví dụ khi bước giá tối thiểu 10.000đ lớn hơn 10% giá hiện tại) thì dùng giá tối thiểu kế tiếp. Bấm nút chỉ điền giá; người mua vẫn xác nhận cam kết và lượt đặt giá đi qua mọi quy tắc của BR-BID. Giá hiện tại thay đổi qua SSE thì giá trên các nút cập nhật theo. |
 
 ---
 
@@ -263,10 +276,11 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 
 | Mã | Nguồn | Quy tắc |
 | --- | --- | --- |
-| FR-CLOSE-01 | Đã dự kiến | Quá hạn thanh toán: huỷ đơn, nhả tồn kho, tịch thu cọc (`DEPOSIT_FORFEIT`) và chuyển lô cho người kế tiếp. |
+| FR-CLOSE-01 | Đã chốt | Quá hạn thanh toán: huỷ đơn, nhả tồn kho, tịch thu cọc theo FR-DEP-04 và chuyển lô cho người kế tiếp theo FR-CLOSE-04. |
 | FR-CLOSE-02 | Đề xuất | Giá búa dưới giá sàn: phiên kết thúc với kết quả `RESERVE_NOT_MET`, không có người thắng, hoàn toàn bộ cọc. |
 | FR-CLOSE-03 | Đề xuất | Hoàn cọc lỗi được đưa vào hàng đợi thử lại và báo cho quản trị viên. |
-| FR-CLOSE-04 | Đề xuất | Khi chuyển cho người kế tiếp: chỉ áp dụng nếu giá của họ đạt giá sàn, họ có 24 giờ để nhận, và cọc của họ đã được hoàn nên phải cọc lại. Nhóm cần chốt: giữ cọc người xếp thứ hai lâu hơn, hoặc không chuyển lô mà để người bán mở phiên mới. |
+| FR-CLOSE-04 | Đã chốt | **Chuyển lô lần lượt cho người kế tiếp.** Người thắng không thanh toán thì lô được chuyển cho người có giá cao thứ 2; người thứ 2 không thanh toán thì chuyển cho người thứ 3, và cứ thế tiếp tục. Xếp hạng theo giá cao nhất của mỗi người (mỗi người chỉ một suất), bằng giá thì người đặt trước xếp trên. |
+| FR-CLOSE-06 | Đề xuất | Người kế tiếp mua ở đúng giá cao nhất mà họ đã đặt, có 24 giờ để thanh toán, và được thông báo khi lô chuyển sang họ. Bỏ qua người có giá dưới giá sàn hoặc tài khoản bị khoá. Hết người hợp lệ thì phiên kết thúc không có người mua và sản phẩm được nhả lại cho người bán. |
 | FR-CLOSE-05 | Đề xuất | Chia tiền cọc bị tịch thu giữa sàn và người bán. Nhóm cần chốt tỉ lệ. |
 
 ---
@@ -295,6 +309,7 @@ Mọi con số trong các dòng **Đề xuất** chỉ là giá trị khởi đi
 | FR-CART-01 | Đề xuất | Khi chốt phiên, lô thắng tự vào giỏ và hiển thị đồng hồ đếm ngược hạn thanh toán. |
 | FR-CART-02 | Đề xuất | Không cho xoá lô đã thắng khỏi giỏ, vì đó là nghĩa vụ thanh toán. Thay vào đó có thao tác từ chối mua, kèm hậu quả mất cọc. |
 | FR-CART-03 | Đề xuất | Gửi nhắc nhở thanh toán trước hạn 12 giờ và 1 giờ. |
+| FR-CART-04 | Đã chốt | Giỏ hàng chứa thêm sản phẩm `MARKET` (FR-PROD-07): người mua tự thêm, sửa số lượng và xoá. Sản phẩm `MARKET` không có hạn thanh toán và không trừ cọc. |
 
 ---
 
@@ -451,6 +466,8 @@ Chưa xây dựng. Module `review` chưa có controller. Cột `rating` của ng
 | FR-REV-01 | Đã dự kiến | Chỉ đánh giá sau khi đơn hoàn tất. Mỗi bên đánh giá một lần cho mỗi đơn. |
 | FR-REV-02 | Đã dự kiến | Lưu điểm trung bình và số lượt đánh giá. Quản trị viên gỡ được đánh giá vi phạm và điểm được tính lại. |
 | FR-REV-03 | Đề xuất | Người bỏ thanh toán nhiều lần bị đánh dấu, và bị khoá đặt giá sau 3 lần. |
+| FR-REV-04 | Đã chốt | Người mua đánh giá từng sản phẩm mà người bán đăng bán, cả `AUCTION` lẫn `MARKET`, và chỉ sau khi đã nhận hàng (đơn `COMPLETED`). |
+| FR-REV-05 | Đề xuất | Mỗi dòng sản phẩm trong đơn được đánh giá một lần, gồm 1–5 sao và nhận xét tuỳ chọn. Trang sản phẩm hiện điểm trung bình và số lượt đánh giá; điểm của người bán tính từ đánh giá các sản phẩm của họ. |
 
 ---
 
@@ -515,11 +532,12 @@ Chưa xây dựng. Module `review` chưa có controller. Cột `rating` của ng
 ## Việc nhóm cần chốt
 
 1. Cách xử lý đơn trên 5.000.000 VND: giao hàng thủ công (FR-SHIP-01) hay giới hạn giá trị lô.
-2. Người xếp thứ hai có được nhận lô khi người thắng bỏ thanh toán không (FR-CLOSE-04).
+2. Cọc của người xếp thứ 2 trở đi (FR-CLOSE-04): hiện cọc của họ được hoàn ngay khi chốt phiên (BR-CLOSE-03), nên họ bỏ thanh toán thì không mất gì. Nếu muốn họ cũng mất cọc thì phải giữ cọc lâu hơn, hoặc bắt họ cọc lại khi nhận lô.
 3. Tỉ lệ phí sàn và cách chia tiền cọc bị tịch thu (FR-ORD-07, FR-CLOSE-05).
 4. Tài khoản `SELLER` có được mua và đặt giá không (GAP-DEP-01).
 5. Người bán có cần được duyệt không (FR-AUTH-04).
-6. Có giữ tính năng mua ngay không (FR-AUC-03).
-7. Có chặn Staff ở 3 API xem lượt đặt giá không (GAP-ADM-02).
-8. Admin có cần dùng hàng chờ kiểm duyệt trên giao diện không (GAP-REVW-04).
-9. Cách chia việc cho Staff và thời hạn tự trả phiên về hàng chờ (FR-REVW-01, FR-REVW-02).
+6. Lượt đặt giá thường bằng hoặc cao hơn giá mua ngay có được tính là mua ngay không (FR-AUC-03).
+7. Sản phẩm `MARKET` có cần Staff duyệt như phiên đấu giá không, và có tính phí sàn khác không (FR-PROD-07).
+8. Có chặn Staff ở 3 API xem lượt đặt giá không (GAP-ADM-02).
+9. Admin có cần dùng hàng chờ kiểm duyệt trên giao diện không (GAP-REVW-04).
+10. Cách chia việc cho Staff và thời hạn tự trả phiên về hàng chờ (FR-REVW-01, FR-REVW-02).
