@@ -1,5 +1,5 @@
 import { CART_IMAGES } from '../../utils/cartImages'
-import type { Cart, CartItem, CartValidation, Voucher } from '../../types/cart'
+import type { Cart, CartItem, CartRemoveResult, CartValidation, Voucher } from '../../types/cart'
 import { ApiError } from '../apiError'
 import { mockDelay } from './mockUtils'
 
@@ -97,14 +97,24 @@ export async function update(id: string, quantity: number) {
   await mockDelay(); const state = read(); const item = find(state, id)
   checkQuantity(item, quantity); item.quantity = quantity; save(state)
 }
-export async function remove(id: string) {
+// The mock has no wallet, so nothing is really forfeited; totals are recomputed exactly like the backend does.
+function removalResult(state: StoredCart, removed: number): CartRemoveResult {
+  const cart = snapshot(state)
+  return { message: 'Removed from cart', removed_count: removed, forfeited_amount: 0,
+    total_items: cart.total_items, selected_count: cart.selected_count, summary: cart.summary }
+}
+export async function remove(id: string): Promise<CartRemoveResult> {
   await mockDelay(); const state = read(); find(state, id)
   state.items = state.items.filter(i => i.cart_product_id !== id); save(state)
+  return removalResult(state, 1)
 }
-export async function removeSelected() {
+export async function removeSelected(): Promise<CartRemoveResult> {
   await mockDelay(); const state = read()
-  if (!state.items.some(i => i.is_selected)) throw new ApiError(400, 'No item selected.')
-  state.items = state.items.filter(i => !i.is_selected); save(state)
+  const selected = state.items.filter(i => i.is_selected && available(i))
+  if (!selected.length) throw new ApiError(400, 'No item selected')
+  const ids = new Set(selected.map(i => i.cart_product_id))
+  state.items = state.items.filter(i => !ids.has(i.cart_product_id)); save(state)
+  return removalResult(state, selected.length)
 }
 export async function select(is_selected: boolean, cart_product_ids?: string[]) {
   await mockDelay(); const state = read()
