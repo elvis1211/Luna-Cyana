@@ -133,4 +133,58 @@ public class CartRepository {
             where cp.cart_id=c.cart_id and c.user_id=? and cp.cart_product_id=?
             """, selected, userId, itemId);
     }
+
+    /** Deletes one item, only if it belongs to this buyer's cart. Returns the number of rows removed (0 or 1). */
+    public int delete(long userId, long itemId) {
+        return jdbc.update("""
+            delete from trading.cart_product cp using commerce.cart c
+            where cp.cart_id=c.cart_id and c.user_id=? and cp.cart_product_id=?
+            """, userId, itemId);
+    }
+
+    /**
+     * A VNPay payment for this lot is still unconfirmed. Its cart row is kept until the payment settles
+     * (CheckoutService.pay keeps the row for external payments), so the lot must not be removed meanwhile.
+     */
+    public boolean paymentPending(long productId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+            select exists(select 1 from trading.order_product op join commerce.payment p on p.order_id=op.order_id
+                          where op.product_id=? and p.status='PENDING')
+            """, Boolean.class, productId));
+    }
+
+    /** The buyer declined this auction's lot (deposit forfeited), so it can never become payable again. */
+    public boolean forfeited(long userId, long auctionId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+            "select exists(select 1 from auction.auction_deposit where user_id=? and auction_id=? and status='FORFEITED')",
+            Boolean.class, userId, auctionId));
+    }
+
+    // Lock order matches checkout and auction closing: auction -> deposit -> wallet.
+    public void lockLot(long auctionId) {
+        jdbc.queryForList("select auction_id from auction.auction where auction_id=? for update", Long.class, auctionId);
+    }
+
+    public record HeldDeposit(long id, BigDecimal amount, String status) {}
+
+    public Optional<HeldDeposit> deposit(long userId, long auctionId) {
+        return jdbc.query("select deposit_id,required_amount,status from auction.auction_deposit where user_id=? and auction_id=? for update",
+                (rs, n) -> new HeldDeposit(rs.getLong(1), rs.getBigDecimal(2), rs.getString(3)), userId, auctionId)
+                .stream().findFirst();
+    }
+
+    public record WalletHold(long id, BigDecimal held) {}
+
+    public Optional<WalletHold> walletForUpdate(long userId) {
+        return jdbc.query("select wallet_id,held_balance from commerce.wallet where user_id=? for update",
+                (rs, n) -> new WalletHold(rs.getLong(1), rs.getBigDecimal(2)), userId).stream().findFirst();
+    }
+
+    /** The deposit leaves the buyer's held balance for good (no refund) and the ledger records DEPOSIT_FORFEIT. */
+    public void forfeit(WalletHold wallet, HeldDeposit deposit) {
+        jdbc.update("update commerce.wallet set held_balance=held_balance-? where wallet_id=?", deposit.amount(), wallet.id());
+        jdbc.update("insert into commerce.wallet_transaction(wallet_id,transaction_type,amount,status) values (?,'DEPOSIT_FORFEIT',?,'SUCCESS')",
+                wallet.id(), deposit.amount());
+        jdbc.update("update auction.auction_deposit set status='FORFEITED' where deposit_id=?", deposit.id());
+    }
 }

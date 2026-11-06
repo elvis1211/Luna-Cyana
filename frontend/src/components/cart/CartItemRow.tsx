@@ -3,8 +3,8 @@ import { Icon } from '../common/Icon'
 import { useCountdown } from '../../hooks/useCountdown'
 import type { CartItem } from '../../types/cart'
 
-export function CartItemRow({ item, busy, onSelect }: {
-  item: CartItem; busy: boolean; onSelect: () => void;
+export function CartItemRow({ item, busy, onSelect, onRemove }: {
+  item: CartItem; busy: boolean; onSelect: () => void; onRemove: () => void;
 }) {
   const time = useCountdown(item.deadline?.expires_at)
   const unavailable = item.item_status !== 'AVAILABLE' || time?.done
@@ -25,6 +25,9 @@ export function CartItemRow({ item, busy, onSelect }: {
           </strong>
         </div>
         <div className={cartClass('cart-item-controls')}><span className={cartClass('cart-lot')}>{unavailable ? 'DEPLETED / EXPIRED' : `LOT ${item.lot_number}`}</span>
+          <button type="button" aria-label={`Remove ${item.product_name} from cart`} disabled={busy} onClick={onRemove}
+            className="inline-flex items-center gap-1 text-xs text-red-300 underline-offset-2 hover:underline disabled:opacity-40">
+            <Icon name="delete" className="text-[16px]" />Remove</button>
         </div>
         {unavailable && <p className="mt-2 text-xs text-amber-200">{item.item_status === 'EXPIRED' || time?.done ? 'This lot has expired and cannot be selected. It will be removed from your cart 24 hours after its payment deadline.' : 'This lot is unavailable and cannot be selected.'}</p>}
       </div>

@@ -26,6 +26,16 @@ export interface Cart {
   voucher: { code: string; discount_amount: number } | null
   summary: { subtotal: number; discount_amount: number; tax_amount: number; shipping_fee: number; total_amount: number }
 }
+/** Response of DELETE /carts/items/{id} and DELETE /carts/items?selected=true: the cart totals after the removal. */
+export interface CartRemoveResult {
+  message: string
+  removed_count: number
+  /** Total deposit forfeited for the won lots that were removed (0 for expired/unavailable lots). */
+  forfeited_amount: number
+  total_items: number
+  selected_count: number
+  summary: Cart['summary']
+}
 export interface Voucher {
   code: string
   description: string

@@ -34,6 +34,16 @@ public class CartController {
     public Map<String,Object> add(@AuthenticationPrincipal AuthenticatedUser user, @Valid @RequestBody AddRequest request) {
         return service.add(user.userId(), request.productId(), request.quantity());
     }
+    @DeleteMapping("/items/{cartProductId}")
+    public Map<String,Object> remove(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String cartProductId) {
+        return service.remove(user.userId(), cartProductId);
+    }
+    @DeleteMapping("/items")
+    public Map<String,Object> removeSelected(@AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam(name = "selected", defaultValue = "false") boolean selected) {
+        if (!selected) throw new ApiException(HttpStatus.BAD_REQUEST, "Only selected=true is supported");
+        return service.removeSelected(user.userId());
+    }
     @PatchMapping("/selection")
     public Map<String,String> select(@AuthenticationPrincipal AuthenticatedUser user, @Valid @RequestBody SelectionRequest request) {
         service.select(user.userId(), request.selected(), request.ids());

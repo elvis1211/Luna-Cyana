@@ -82,6 +82,7 @@ class StaffBuyerEndpointSecurityTest {
     @CsvSource({
             "GET, /api/v1/carts/cart_list", "GET, /api/v1/carts/count", "POST, /api/v1/carts/items",
             "PATCH, /api/v1/carts/selection", "POST, /api/v1/carts/validate",
+            "DELETE, /api/v1/carts/items/CP-1", "DELETE, /api/v1/carts/items",
             "GET, /api/v1/carts/vouchers", "POST, /api/v1/carts/vouchers",
             "GET, /api/v1/payments/options",
             "GET, /api/v1/user/addresses", "POST, /api/v1/user/addresses", "GET, /api/v1/user/addresses/ADDR-001",

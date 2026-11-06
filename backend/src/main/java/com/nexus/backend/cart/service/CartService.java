@@ -67,6 +67,7 @@ public class CartService {
         if (!repository.productAvailable(lot.productId())) return "UNAVAILABLE";
         if (!"ENDED".equals(lot.status()) || lot.endTime().isAfter(now)
                 || !Objects.equals(lot.winnerId(), userId)) return "UNAVAILABLE";
+        if (repository.forfeited(userId, lot.auctionId())) return "UNAVAILABLE"; // declined: cannot come back to the cart
         if (!lot.endTime().plusHours(paymentHours).isAfter(now)) return "EXPIRED";
         if (repository.ordered(lot.productId())) return "UNAVAILABLE";
         return "AVAILABLE";
@@ -104,8 +105,6 @@ public class CartService {
         long cartId = repository.getOrCreate(userId);
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         List<Map<String, Object>> rows = repository.items(userId).stream().map(i -> response(i, userId, now)).toList();
-        BigDecimal subtotal = rows.stream().filter(r -> Boolean.TRUE.equals(r.get("is_selected")) && "AVAILABLE".equals(r.get("item_status")))
-                .map(r -> (BigDecimal) r.get("line_total")).reduce(BigDecimal.ZERO, BigDecimal::add);
         int totalPages = Math.max(1, (rows.size() + size - 1) / size);
         page = Math.min(page, totalPages);
         int from = (page - 1) * size;
@@ -118,15 +117,85 @@ public class CartService {
         result.put("items", rows.subList(from, Math.min(from + size, rows.size())));
         result.put("pagination", Map.of("page", page, "size", size, "total_items", rows.size(), "total_pages", totalPages));
         result.put("voucher", null);
-        BigDecimal tax=subtotal.multiply(new BigDecimal("0.10")).setScale(0,java.math.RoundingMode.HALF_UP);
-        result.put("summary", Map.of("subtotal", subtotal, "discount_amount", BigDecimal.ZERO,
-                "tax_amount", tax, "shipping_fee", BigDecimal.ZERO, "total_amount", subtotal.add(tax)));
+        result.put("summary", summary(rows));
         return result;
+    }
+
+    /** Totals over every selected, payable lot in the cart (all pages). */
+    private Map<String, Object> summary(List<Map<String, Object>> rows) {
+        BigDecimal subtotal = rows.stream().filter(r -> Boolean.TRUE.equals(r.get("is_selected")) && "AVAILABLE".equals(r.get("item_status")))
+                .map(r -> (BigDecimal) r.get("line_total")).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal tax = subtotal.multiply(new BigDecimal("0.10")).setScale(0, java.math.RoundingMode.HALF_UP);
+        return Map.of("subtotal", subtotal, "discount_amount", BigDecimal.ZERO,
+                "tax_amount", tax, "shipping_fee", BigDecimal.ZERO, "total_amount", subtotal.add(tax));
     }
 
     public Map<String, Object> count(long userId) {
         buyer(userId);
         return Map.of("total_items", repository.items(userId).size());
+    }
+
+    private static final String LOT_BEING_PAID = "This lot is being paid and cannot be removed";
+
+    private String statusOf(Item item, long userId, OffsetDateTime now) {
+        return (String) response(item, userId, now).get("item_status");
+    }
+
+    private static ApiException conflict(String message) { return new ApiException(HttpStatus.CONFLICT, message); }
+
+    /**
+     * Removing a won lot that can still be paid means declining to pay (FR-CART-02): the buyer's deposit for that
+     * auction is forfeited. Expired or unavailable lots carry no payment obligation, so nothing is forfeited.
+     * Same lock order as checkout and auction closing: auction -> deposit -> wallet.
+     */
+    private BigDecimal forfeitDeposit(long userId, Item item) {
+        if (item.auctionId() == null) return BigDecimal.ZERO;
+        repository.lockLot(item.auctionId());
+        var deposit = repository.deposit(userId, item.auctionId()).filter(d -> Set.of("HELD", "LOCKED").contains(d.status()));
+        if (deposit.isEmpty()) return BigDecimal.ZERO; // nothing held for this lot: nothing to forfeit
+        var wallet = repository.walletForUpdate(userId).orElseThrow(() -> conflict("Your Nexus wallet has not been created"));
+        if (wallet.held().compareTo(deposit.get().amount()) < 0) throw conflict("Held deposit balance is inconsistent. Contact support");
+        repository.forfeit(wallet, deposit.get());
+        return deposit.get().amount();
+    }
+
+    /** Removes the lots all-or-nothing (one transaction); returns the cart as it is afterwards. */
+    private Map<String, Object> removeLots(long userId, List<Item> targets) {
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        // A lot with an unconfirmed payment is checked first: its cart row is kept and it already reads as UNAVAILABLE.
+        for (Item item : targets) if (repository.paymentPending(item.productId())) throw conflict(LOT_BEING_PAID);
+        BigDecimal forfeited = BigDecimal.ZERO;
+        for (Item item : targets.stream().sorted(Comparator.comparing(i -> i.auctionId() == null ? 0L : i.auctionId())).toList()) {
+            if ("AVAILABLE".equals(statusOf(item, userId, now))) forfeited = forfeited.add(forfeitDeposit(userId, item));
+            repository.delete(userId, item.id());
+        }
+        List<Map<String, Object>> rows = repository.items(userId).stream().map(i -> response(i, userId, now)).toList();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("message", "Removed from cart");
+        result.put("removed_count", targets.size());
+        result.put("forfeited_amount", forfeited);
+        result.put("total_items", rows.size());
+        result.put("selected_count", rows.stream().filter(r -> Boolean.TRUE.equals(r.get("is_selected"))).count());
+        result.put("summary", summary(rows));
+        return result;
+    }
+
+    public Map<String, Object> remove(long userId, String cartProductId) {
+        buyer(userId);
+        long id = parseId("CP", cartProductId);
+        Item item = repository.items(userId).stream().filter(i -> i.id() == id).findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Cart item not found"));
+        return removeLots(userId, List.of(item));
+    }
+
+    /** Removes the lots the buyer sees as selected (selected and still payable), i.e. a decline of each one. */
+    public Map<String, Object> removeSelected(long userId) {
+        buyer(userId);
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        List<Item> selected = repository.items(userId).stream()
+                .filter(i -> Boolean.TRUE.equals(response(i, userId, now).get("is_selected"))).toList();
+        if (selected.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "No item selected");
+        return removeLots(userId, selected);
     }
 
     public void select(long userId, boolean selected, List<String> ids) {
