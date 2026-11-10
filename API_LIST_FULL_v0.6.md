@@ -1,25 +1,25 @@
 # API List – Full (bản v0.6, sprint Staff 5 nhóm)
 
-> File này là bản sao của `API_LIST_FULL.md`, được cập nhật theo tài liệu "Sprint Staff 5 nhóm (backend): ticket Jira, mục tiêu và cảnh báo cho Dev" (10/11/2026). `API_LIST_FULL.md` giữ nguyên làm bản gốc.
+> File này là bản sao của `API_LIST_FULL.md`, được cập nhật theo tài liệu "Sprint Staff 5 nhóm (backend): ticket Jira, mục tiêu và cảnh báo cho Dev" (10/11/2026, bản đã chốt sau khi đối chiếu code thật). Khi file này và ticket Jira khác nhau thì **ticket Jira là bản đúng**. `API_LIST_FULL.md` giữ nguyên làm bản gốc.
 > Chỗ nào có nhãn **[v0.6]** là chỗ đã sửa hoặc thêm mới. Các dòng không có nhãn giữ nguyên như bản gốc.
 
 ## Thay đổi so với bản gốc
 
 | # | Nhóm API | Thay đổi | Ticket |
 | --- | --- | --- | --- |
-| 1 | Auth | `register` nhận đúng 1 role: `BUYER` (mặc định) hoặc `SELLER`. `/me` trả thêm `staff_groups` | S-01, ACC-01 |
+| 1 | Auth | `/me` trả thêm `staff_groups`. `register` giữ như bản gốc (không thuộc sprint này) | S-01 |
 | 2 | User | `/create` chỉ tạo tài khoản STAFF và bắt buộc có `staff_groups` | S-01 |
-| 3 | Product | Seller tạo, sửa và nộp duyệt sản phẩm qua `/api/v1/seller/products` (mục **Seller Product** mới). API công khai chỉ trả sản phẩm `review_status=APPROVED`. Ảnh: tối đa 10, nộp duyệt cần tối thiểu 3 | S-04a, S-04b |
-| 4 | Category | Cố định 15 danh mục. Chỉ ADMIN tạo/sửa. Không xoá danh mục, chỉ ẩn bằng `INACTIVE` | S-01, S-14 |
+| 3 | Product | Seller tạo, sửa và nộp duyệt sản phẩm bằng cách **mở rộng API sẵn có** `/api/v1/product/create_product`, `PUT /api/v1/product/{id}` và thêm `POST /api/v1/product/{id}/submit-review` (mục **Seller Product**). API công khai chỉ trả sản phẩm `review_status=APPROVED`. Ảnh: tối đa 10, nộp duyệt cần tối thiểu 3 | S-04a, S-04b |
+| 4 | Category | Cố định 15 danh mục. Chỉ ADMIN tạo/sửa. API không xoá danh mục, chỉ ẩn bằng `INACTIVE`; việc xoá danh mục cũ làm một lần ở migration V23_1 | S-01, S-14 |
 | 5 | Auction | Chỉ tạo phiên cho sản phẩm đã `APPROVED`. Huỷ phiên bắt buộc có lý do và ghi audit | S-04a, S-02 |
-| 6 | Cart, Payment, Bid, AutoBid, Deposit, Wallet, Address, Watchlist | Chỉ role BUYER. SELLER, STAFF, ADMIN nhận 403 | S-14 |
-| 7 | Seller | Bỏ `POST /seller/register` (một tài khoản một vai trò) | ACC-01 |
-| 8 | Role | Gán role: mỗi tài khoản đúng 1 role | ACC-01 |
+| 6 | Cart, Payment, Bid, AutoBid, Deposit, Wallet, Address, Watchlist | SELLER gọi nhận 403 (S-14). STAFF đã bị chặn từ SCRUM-491. ADMIN không bị chặn (quyết định BA) | S-14 |
+| 7 | Seller | `POST /seller/register` giữ như bản gốc, không thuộc sprint này | – |
+| 8 | Role | Gán role giữ như bản gốc. Quy tắc một tài khoản một vai trò (ACC-01) chưa ép bằng code trong sprint này | – |
 | 9 | **Mới** | Staff Task, Admin Task, Staff Product Review, Seller Product, Admin Staff, Admin Audit Log, Staff Auction Review (API đã có trong code nhưng chưa có trong danh sách) | S-01, S-02, S-03, S-04b, S-05 |
 
 ## Quy ước chung [v0.6]
 
-**Vai trò.** Mỗi tài khoản có đúng 1 role: `BUYER`, `SELLER`, `STAFF` hoặc `ADMIN` (ACC-01). Muốn vừa mua vừa bán thì đăng ký 2 tài khoản với 2 email khác nhau. Phân quyền đi theo 3 lớp: Role → Nhóm Staff → Permission kèm Scope (`ASSIGNED` hoặc `ALL`). Code kiểm tra theo **permission**, không kiểm tra theo tên nhóm.
+**Vai trò.** Quy tắc nghiệp vụ: mỗi tài khoản có đúng 1 role (`BUYER`, `SELLER`, `STAFF` hoặc `ADMIN`, ACC-01); muốn vừa mua vừa bán thì dùng 2 email. Sprint này chưa ép quy tắc đó bằng code. Phân quyền đi theo 3 lớp: Role → Nhóm Staff → Permission kèm Scope (`ASSIGNED` hoặc `ALL`). Code kiểm tra theo **permission**, không kiểm tra theo tên nhóm.
 
 **Nhóm Staff và quyền (S-01):**
 
@@ -36,8 +36,8 @@
 
 | Phạm vi | Ai được gọi | Sai vai trò |
 | --- | --- | --- |
-| `/carts/**`, `/payments/**` (trừ IPN VNPAY), `/bids/place-bid`, `/bids/me`, `/bids/me/summary`, `/bids/next-minimum`, `/auto-bids/**`, `/deposits/**`, `/wallet/**`, `/user/addresses/**`, `/watchlist/**` | BUYER | 403 |
-| `/seller/**`, `/product/my_products`, `/product/{id}/images` (POST), tạo/sửa/huỷ phiên của Seller | SELLER | 403 |
+| `/carts/**`, `/payments/**` (trừ IPN VNPAY), `/bids/place-bid`, `/bids/me`, `/bids/me/summary`, `/bids/next-minimum`, `/auto-bids/**`, `/deposits/**`, `/wallet/**`, `/user/addresses/**`, `/watchlist/**` | BUYER và ADMIN (Admin không bị chặn) | SELLER nhận 403 (S-14); STAFF đã 403 từ SCRUM-491 |
+| `/seller/**`, `/product/create_product`, `PUT /product/{id}`, `/product/{id}/submit-review`, `/product/{id}/review-history`, `/product/my_products`, `/product/{id}/images` (POST), tạo/sửa/huỷ phiên của Seller | SELLER | 403 |
 | `/staff/**` | STAFF (theo permission) và ADMIN | 403 |
 | `/admin/**` | ADMIN | 403 |
 
@@ -54,7 +54,7 @@
 
 Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Riêng lỗi 422 khi nộp duyệt có thêm `errors` theo từng trường.
 
-**Phân trang.** Tài liệu sprint đề xuất `page=0`, `size=20`, tối đa 100 [ĐỀ XUẤT]. Nhưng mọi API hiện có bắt đầu từ `page=1` (`StaffAuctionService`, `CartService`...), nên các API mới trong file này **cũng dùng `page=1`** để thống nhất. BA cần xác nhận.
+**Phân trang.** Mọi API, kể cả API mới, bắt đầu từ `page=1` (như `StaffAuctionService`, `CartService`), `size` mặc định 20, tối đa 100.
 
 **Khác.**
 - Thời gian dạng UTC, ISO-8601. Lease do server tính.
@@ -72,7 +72,7 @@ Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Ri
 | Endpoint: /api/v1/auth | Column 2 | Column 3 | Column 4 | Column 5 | Column 6 | Column 7 | Column 8 | Column 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | STT | Chức năng | Endpoint Path | Method | Error code + responses | Mô tả ngắn | JSON Body | BE | FE |
-| 1 | Register | /register | POST | 201 {"message":"Registration successful. Please verify your OTP"}<br>400 Invalid input data<br>409 Email already exists / Username already exists<br>429 Too many requests | **[v0.6]** Tạo tài khoản mới với **đúng 1 role**: `BUYER` (mặc định) hoặc `SELLER`. Gửi `STAFF`/`ADMIN` trả 400 vì 2 role này không đăng ký công khai được. Muốn vừa mua vừa bán thì dùng 2 email khác nhau (ACC-01). Gửi OTP qua email | {<br>  "role": "BUYER",<br>  "user_name": "gnouhk",<br>  "user_mail": "a@gmail.com",<br>  "password": "Abc@1234",<br>  "confirm_password": "Abc@1234",<br>  "phone_number": "0901234567",<br>  "gender": "MALE",<br>  "date_of_birth": "2004-01-31"<br>} | To Do | To Do |
+| 1 | Register | /register | POST | 201 {"message":"Registration successful. Please verify your OTP"}<br>400 Invalid input data<br>409 Email already exists / Username already exists<br>429 Too many requests | Tạo tài khoản mới và gửi OTP qua email. **[v0.6]** Không đổi trong sprint này | {<br>  "role": "BUYER",<br>  "user_name": "gnouhk",<br>  "user_mail": "a@gmail.com",<br>  "password": "Abc@1234",<br>  "confirm_password": "Abc@1234",<br>  "phone_number": "0901234567",<br>  "gender": "MALE",<br>  "date_of_birth": "2004-01-31"<br>} | To Do | To Do |
 | 2 | Verify OTP | /verify-otp | POST | 200 {"message":"Verification successful"}<br>400 Invalid or expired OTP<br>404 Account not found<br>429 Too many failed attempts | Xác thực email sau đăng ký (hoặc OTP quên mật khẩu theo purpose) | {<br>  "user_mail": "a@gmail.com",<br>  "otp": "123456",<br>  "purpose": "REGISTER"<br>} | To Do | To Do |
 | 3 | Resend OTP | /resend-otp | POST | 200 {"message":"OTP has been resent"}<br>404 Account not found<br>429 Please wait 60s / 24-hour limit exceeded | Gửi lại OTP, có cooldown và giới hạn theo cửa sổ 24h | {<br>  "user_mail": "a@gmail.com",<br>  "purpose": "REGISTER"<br>} | To Do | To Do |
 | 4 | Login | /login | POST | 200 Set-Cookie access_token, refresh_token + {"user":{"user_id":1,"user_name":"gnouhk","user_mail":"a@gmail.com","roles":["BUYER"]}}<br>400 Missing required fields<br>401 Incorrect email or password<br>403 Account not verified / locked<br>429 Too many failed login attempts | Đăng nhập, server set JWT vào HttpOnly cookie | {<br>  "user_mail": "a@gmail.com",<br>  "password": "Abc@1234"<br>} | To Do | To Do |
@@ -123,10 +123,10 @@ Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Ri
 | Endpoint: /api/v1/product/ | Column 2 | Column 3 | Column 4 | Column 5 | Column 6 | Column 7 | Column 8 | Column 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | STT | Chức năng | Endpoint Path | Method | Error code + responses | Mô tả ngắn | Response Body | BE | FE |
-| 1 | Create product | /create_product | POST | 201 Created<br>400 Invalid data (missing productName, price ≤ 0, invalid status)<br>401 Invalid/expired token<br>403 Insufficient privileges (PRODUCT.CREATE)<br>404 categoryId / discountId does not exist<br>409 Category is INACTIVE | **[v0.6] Thay bằng `POST /api/v1/seller/products` (mục Seller Product, S-04b).** Sản phẩm mới có `review_status=DRAFT`, phải nộp duyệt và được Review Staff duyệt mới hiện công khai. Endpoint này giữ cho luồng cũ đến khi FE chuyển sang API mới; nếu giữ thì phải áp cùng quy tắc với S-04b. Body: { categoryId, discountId, productName, description, price } | {<br>  "productId": "string",<br>  "categoryId": "string",<br>  "discountId": "string \| null",<br>  "productName": "string",<br>  "description": "string",<br>  "price": 150000,<br>  "currency": "VND",<br>  "status": "DRAFT \| ACTIVE \| INACTIVE",<br>  "createdAt": "2026-01-01T00:00:00Z"<br>} | To Do | To Do |
+| 1 | Create product | /create_product | POST | 201 Created<br>400 Invalid data (missing productName, price ≤ 0, invalid status)<br>401 Invalid/expired token<br>403 Insufficient privileges (PRODUCT.CREATE)<br>404 categoryId / discountId does not exist<br>409 Category is INACTIVE | **[v0.6] Mở rộng, không tạo API song song (S-04b; chi tiết ở mục Seller Product).** Sản phẩm mới có `review_status=DRAFT`, phải nộp duyệt và được Review Staff duyệt mới hiện công khai. Body thêm `sales_channel` (`DIRECT_SALE` hoặc `CONSIGNMENT`). Body: { categoryId, discountId, productName, description, price, sales_channel } | {<br>  "productId": "string",<br>  "categoryId": "string",<br>  "discountId": "string \| null",<br>  "productName": "string",<br>  "description": "string",<br>  "price": 150000,<br>  "currency": "VND",<br>  "status": "DRAFT \| ACTIVE \| INACTIVE",<br>  "createdAt": "2026-01-01T00:00:00Z"<br>} | To Do | To Do |
 | 2 | Product list | /product_list | GET | 200 OK (empty → 'No Data')<br>400 Invalid data (invalid parameters) | Danh sách sản phẩm có search/filter/sort/paging. Query: keyword, categoryId, status, minPrice, maxPrice, sortBy (mặc định createdAt DESC), order, page, size. **[v0.6]** Khách/Buyer chỉ thấy sản phẩm `review_status=APPROVED` (S-04a); sản phẩm `DRAFT`, `PENDING_REVIEW`, `REJECTED` không hiện. | {<br>  "page": 1,<br>  "size": 20,<br>  "total": 0,<br>  "items": [<br>    {<br>      "productId": "string",<br>      "categoryId": "string",<br>      "discountId": "string \| null",<br>      "productName": "string",<br>      "description": "string",<br>      "price": 150000,<br>      "currency": "VND",<br>      "status": "DRAFT \| ACTIVE \| INACTIVE",<br>      "createdAt": "2026-01-01T00:00:00Z"<br>    }<br>  ]<br>} | To Do | To Do |
 | 3 | View product details | /{productId} | GET | 200 OK<br>404 Product does not exist / no longer on sale | Xem chi tiết sản phẩm (PRODUCT.VIEW) kèm tên danh mục. **[v0.6]** Người không phải chủ chỉ xem được sản phẩm `review_status=APPROVED`, còn lại trả 404 (S-04a). Chủ sản phẩm xem được mọi trạng thái, có thêm `sales_channel`, `review_status`, `reject_reason`, `pending_revision`. | {<br>  "productId": "string",<br>  "categoryId": "string",<br>  "discountId": "string \| null",<br>  "productName": "string",<br>  "description": "string",<br>  "price": 150000,<br>  "currency": "VND",<br>  "categoryName": "string",<br>  "status": "DRAFT \| ACTIVE \| INACTIVE",<br>  "createdAt": "2026-01-01T00:00:00Z"<br>} | To Do | To Do |
-| 4 | Update product | /{productId} | PUT | 200 OK<br>400 Invalid data<br>401 Invalid/expired token<br>403 Insufficient privileges (PRODUCT.UPDATE / not product owner)<br>404 Not found (product/category/discount) | **[v0.6] Thay bằng `PUT /api/v1/seller/products/{id}` (S-04b).** Sản phẩm đã `APPROVED` không bị ghi đè: hệ thống tạo `product_revision` chờ duyệt. Sản phẩm `PENDING_REVIEW` không sửa được (409). Không đổi được `sales_channel` (409). Body như tạo sản phẩm. | {<br>  "productId": "string",<br>  "categoryId": "string",<br>  "discountId": "string \| null",<br>  "productName": "string",<br>  "description": "string",<br>  "price": 150000,<br>  "currency": "VND",<br>  "status": "DRAFT \| ACTIVE \| INACTIVE",<br>  "createdAt": "2026-01-01T00:00:00Z"<br>} | To Do | To Do |
+| 4 | Update product | /{productId} | PUT | 200 OK<br>400 Invalid data<br>401 Invalid/expired token<br>403 Insufficient privileges (PRODUCT.UPDATE / not product owner)<br>404 Not found (product/category/discount) | **[v0.6] Mở rộng, không tạo API song song (S-04b).** Sản phẩm đã `APPROVED` không bị ghi đè: hệ thống tạo `product_revision` chờ duyệt. Sản phẩm `PENDING_REVIEW` không sửa được (409). Không đổi được `sales_channel` (409). Body như tạo sản phẩm. | {<br>  "productId": "string",<br>  "categoryId": "string",<br>  "discountId": "string \| null",<br>  "productName": "string",<br>  "description": "string",<br>  "price": 150000,<br>  "currency": "VND",<br>  "status": "DRAFT \| ACTIVE \| INACTIVE",<br>  "createdAt": "2026-01-01T00:00:00Z"<br>} | To Do | To Do |
 | 5 | Change product status | /{productId}/status | PATCH | 200 OK<br>400 Invalid data (status not in DRAFT/ACTIVE/INACTIVE)<br>401 Invalid/expired token<br>403 Insufficient privileges<br>404 Not found<br>409 Invalid status transition / no inventory when ACTIVE | Đổi status sản phẩm; phát ProductStatusChanged. Body: { status }. **[v0.6]** Chỉ đổi cột `status` (đang bán hay ngừng bán). `review_status` không đổi qua API này: chỉ đổi qua nộp duyệt (S-04b) và duyệt/từ chối (S-05). Gửi `APPROVED` trả 400. | {<br>  "productId": "string",<br>  "status": "ACTIVE"<br>} | To Do | To Do |
 | 6 | Delete product | /{productId} | DELETE | 200 OK<br>401 Invalid/expired token<br>403 Insufficient privileges (PRODUCT.DELETE)<br>404 Not found<br>409 Product is in an order (ALLOW_PRODUCT_DELETE_WITH_ORDER=false) / in auction / has reserved inventory | Xóa sản phẩm nếu đủ điều kiện; phát ProductDeleted. | {<br>  "message": "Product deleted",<br>  "productId": "string"<br>} | To Do | To Do |
 
@@ -148,7 +148,7 @@ Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Ri
 
 ## Cart
 
-> **[v0.6]** Chỉ role BUYER (S-14). SELLER, STAFF, ADMIN gọi nhận 403.
+> **[v0.6]** S-14: Seller gọi nhận 403. STAFF đã bị chặn từ SCRUM-491; ADMIN không bị chặn.
 
 | Endpoint: /api/v1/carts/ | Column 2 | Column 3 | Column 4 | Column 5 | Column 6 | Column 7 | Column 8 | Column 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -173,7 +173,7 @@ Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Ri
 
 ## Payment
 
-> **[v0.6]** API thanh toán của người mua chỉ dành cho role BUYER (S-14). Callback và IPN của cổng thanh toán vẫn công khai và xác thực bằng chữ ký. Các API admin (refund, payment method) giữ theo quyền như bản gốc. Phí ký gửi của Seller trả qua VNPAY (D1) làm ở sprint sau, chưa có trong file này.
+> **[v0.6]** API thanh toán của người mua: Seller gọi nhận 403 (S-14); Admin không bị chặn. Callback và IPN của cổng thanh toán vẫn công khai và xác thực bằng chữ ký. Các API admin (refund, payment method) giữ theo quyền như bản gốc. Phí ký gửi của Seller trả qua VNPAY (D1) làm ở sprint sau, chưa có trong file này.
 
 | Endpoint: /api/v1/payments/ | Column 2 | Column 3 | Column 4 | Column 5 | Column 6 | Column 7 | Column 8 | Column 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -235,7 +235,7 @@ Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Ri
 
 ## Bid
 
-> **[v0.6]** `place-bid`, `/me`, `/me/summary`, `/next-minimum` chỉ dành cho role BUYER (S-14; gỡ GAP-ADM-02, GAP-DEP-01). Xem phòng đấu giá (`/room/...`) giữ như bản gốc.
+> **[v0.6]** `place-bid`, `/me`, `/me/summary`, `/next-minimum` Seller gọi nhận 403 (S-14; gỡ GAP-ADM-02, GAP-DEP-01 chỉ áp cho Seller); Admin không bị chặn. Xem phòng đấu giá (`/room/...`) giữ như bản gốc.
 
 | Endpoint: /api/v1/bids/ | Column 2 | Column 3 | Column 4 | Column 5 | Column 6 | Column 7 | Column 8 | Column 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -254,7 +254,7 @@ Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Ri
 
 ## AutoBid
 
-> **[v0.6]** Chỉ role BUYER (S-14). **Giữ nguyên Auto-bid**, không gỡ code (bảng chốt BR-AUC-01; Spec v0.6 ghi bỏ Auto-bid là bản cũ).
+> **[v0.6]** Seller gọi nhận 403 (S-14); Admin không bị chặn. **Giữ nguyên Auto-bid**, không gỡ code (bảng chốt BR-AUC-01; Spec v0.6 ghi bỏ Auto-bid là bản cũ).
 
 | Endpoint: /api/v1/auto-bids/ | Column 2 | Column 3 | Column 4 | Column 5 | Column 6 | Column 7 | Column 8 | Column 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -268,7 +268,7 @@ Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Ri
 
 ## Deposit
 
-> **[v0.6]** API của người mua (`/requirement`, `/register`, `/me`, xem cọc) chỉ dành cho role BUYER (S-14). Hoàn, tịch thu và cấn trừ cọc là API nội bộ hoặc admin, giữ như bản gốc.
+> **[v0.6]** API của người mua (`/requirement`, `/register`, `/me`, xem cọc): Seller gọi nhận 403 (S-14); Admin không bị chặn. Hoàn, tịch thu và cấn trừ cọc là API nội bộ hoặc admin, giữ như bản gốc.
 
 | Endpoint: /api/v1/deposits/ | Column 2 | Column 3 | Column 4 | Column 5 | Column 6 | Column 7 | Column 8 | Column 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -285,7 +285,7 @@ Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Ri
 
 ## Wallet
 
-> **[v0.6]** API ví của người dùng chỉ dành cho role BUYER (S-14). Seller không có ví trong MVP (D1): phí ký gửi trả qua VNPAY. API admin (`/admin/{user_id}`, `/withdrawals/...`) giữ như bản gốc.
+> **[v0.6]** API ví của người dùng: Seller gọi nhận 403 (S-14); Admin không bị chặn. Seller không có ví trong MVP (D1): phí ký gửi trả qua VNPAY. API admin (`/admin/{user_id}`, `/withdrawals/...`) giữ như bản gốc.
 
 | Endpoint: /api/v1/wallet/ | Column 2 | Column 3 | Column 4 | Column 5 | Column 6 | Column 7 | Column 8 | Column 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -304,7 +304,7 @@ Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Ri
 
 ## Address
 
-> **[v0.6]** Chỉ role BUYER (S-14). Trang hồ sơ dùng chung cho Seller không được gọi các API này (phần sửa `BuyerProfilePage` làm ở sprint sau).
+> **[v0.6]** Seller gọi nhận 403 (S-14); Admin không bị chặn. Trang hồ sơ dùng chung cho Seller không được gọi các API này (phần sửa `BuyerProfilePage` làm ở sprint sau).
 
 | Endpoint: /api/v1/user/addresses/ | Column 2 | Column 3 | Column 4 | Column 5 | Column 6 | Column 7 | Column 8 | Column 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -357,7 +357,7 @@ Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Ri
 | 7 | Create permission | /permissions | POST | 201 {"message":"Permission created","permission_id":"PERM-010","code":"BID.CANCEL"}<br>400 Invalid input data<br>401 Invalid or expired token<br>403 Insufficient privileges<br>409 code already exists | Tạo permission mới. | {<br>  "permission_name": "Cancel Bid",<br>  "code": "BID.CANCEL"<br>} | To Do | To Do |
 | 8 | Set permissions of a role | /{roleId}/permissions | PUT | 200 {"message":"Role permissions updated","role_id":"ROLE-001","permission_ids":["PERM-001","PERM-002"]}<br>400 Invalid input data<br>401 Invalid or expired token<br>403 Insufficient privileges (ROLE.UPDATE)<br>404 Role or permission not found | Ghi đè danh sách permission của role (Role_Permission). | {<br>  "permission_ids": [<br>    "PERM-001",<br>    "PERM-002"<br>  ]<br>} | To Do | To Do |
 | 9 | Get roles and permissions of a user | /users/{userId} | GET | 200 {"user_id":"USR-001","roles":["BUYER","SELLER"],"direct_permissions":["BID.CANCEL"],"effective_permissions":["BID_CREATE","PRODUCT.CREATE","BID.CANCEL"]}<br>401 Invalid or expired token<br>403 Insufficient privileges<br>404 User not found | Xem role, permission gán trực tiếp và permission hiệu lực của một user. |  | To Do | To Do |
-| 10 | Assign roles to a user | /users/{userId}/roles | PUT | 200 {"message":"User roles updated","user_id":"USR-001","roles":["BUYER","SELLER"]}<br>400 Invalid input data<br>401 Invalid or expired token<br>403 Insufficient privileges (ROLE.ASSIGN)<br>404 User or role not found<br>409 Cannot remove the last ADMIN | **[v0.6]** Mỗi tài khoản chỉ có **đúng 1 role** (ACC-01). Gửi nhiều hơn 1 role trả 400; gán role cho tài khoản đã có role khác trả 409. DB có unique index trên `identity.role_user(user_id)`. Nhóm Staff đổi qua `PUT /api/v1/admin/staff/{userId}/groups`, không qua API này. Ghi đè danh sách role của user (Role_User). | {<br>  "role_ids": [<br>    "ROLE-001",<br>    "ROLE-002"<br>  ]<br>} | To Do | To Do |
+| 10 | Assign roles to a user | /users/{userId}/roles | PUT | 200 {"message":"User roles updated","user_id":"USR-001","roles":["BUYER","SELLER"]}<br>400 Invalid input data<br>401 Invalid or expired token<br>403 Insufficient privileges (ROLE.ASSIGN)<br>404 User or role not found<br>409 Cannot remove the last ADMIN | **[v0.6]** Giữ nguyên trong sprint này (quy tắc một role, ACC-01, chưa ép bằng code). Nhóm Staff đổi qua `PUT /api/v1/admin/staff/{userId}/groups`, không qua API này. Ghi đè danh sách role của user (Role_User). | {<br>  "role_ids": [<br>    "ROLE-001",<br>    "ROLE-002"<br>  ]<br>} | To Do | To Do |
 | 11 | Assign direct permissions to a user | /users/{userId}/permissions | PUT | 200 {"message":"User permissions updated","user_id":"USR-001","permission_ids":["PERM-010"]}<br>400 Invalid input data<br>401 Invalid or expired token<br>403 Insufficient privileges (ROLE.ASSIGN)<br>404 User or permission not found | Gán permission riêng cho user ngoài role (Permission_User). | {<br>  "permission_ids": [<br>    "PERM-010"<br>  ]<br>} | To Do | To Do |
 
 ---
@@ -440,7 +440,7 @@ Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Ri
 | Endpoint: /api/v1/seller/ | Column 2 | Column 3 | Column 4 | Column 5 | Column 6 | Column 7 | Column 8 | Column 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | STT | Chức năng | Endpoint Path | Method | Error code + responses | Mô tả ngắn | JSON Body | BE | FE |
-| 1 | Register as seller | /register | POST | 201 {"message":"Seller registration submitted","status":"PENDING_REVIEW"}<br>400 Invalid input data<br>401 Invalid or expired token<br>409 Already a seller / Registration already pending | **[v0.6] BỎ.** Một tài khoản chỉ có một vai trò (ACC-01): muốn bán thì đăng ký tài khoản SELLER mới bằng `/auth/register` với `role=SELLER` và email khác. ~~Người dùng đăng ký trở thành Seller (consignor); admin duyệt xong thì gán role SELLER.~~ | {<br>  "business_name": "Cabinet Prive Geneva",<br>  "tax_code": "CHE-123.456.789",<br>  "bank_account_number": "0123456789",<br>  "agree_terms": true<br>} | To Do | To Do |
+| 1 | Register as seller | /register | POST | 201 {"message":"Seller registration submitted","status":"PENDING_REVIEW"}<br>400 Invalid input data<br>401 Invalid or expired token<br>409 Already a seller / Registration already pending | Người dùng đăng ký trở thành Seller (consignor); admin duyệt xong thì gán role SELLER. **[v0.6]** Giữ nguyên, không thuộc sprint này. | {<br>  "business_name": "Cabinet Prive Geneva",<br>  "tax_code": "CHE-123.456.789",<br>  "bank_account_number": "0123456789",<br>  "agree_terms": true<br>} | To Do | To Do |
 | 2 | Seller dashboard summary | /dashboard | GET | 200 {"active_auctions":6,"catalog_holdings":{"total":24,"verified":18,"pending_appraisal":6},"realized_and_inflight_amount":8450000,"completed_sales":42,"currency":"VND"}<br>401 Invalid or expired token<br>403 Seller role required | Số liệu 4 thẻ thống kê của Seller Dashboard: Active Consigned Auctions, Cataloged Holdings, Realized & In-flight Bids, Completed Sales. |  | To Do | To Do |
 | 3 | Get my active auctions | /auctions?status=ACTIVE&page=1&size=10 | GET | 200 {"data":[{"auction_id":"AUC-018","lot_number":"18","product_name":"1971 Rolex Cosmograph Daytona Ref. 6263","image_url":"https://cdn.nexus.com/PRD-8820-1.jpg","current_price":410000,"reserve_price":350000,"reserve_met":true,"estimate_low":320000,"estimate_high":450000,"bid_count":34,"next_minimum_bid":425000,"end_time":"2026-10-14T09:30:00Z","last_bid":{"bidder_alias":"Zurich Private Client","bid_time":"2026-10-14T07:50:00Z"}}],"pagination":{"page":1,"size":10,"total_items":1,"total_pages":1}}<br>400 Invalid filter<br>401 Invalid or expired token<br>403 Seller role required | Khối Your Active Auctions: các auction của seller đang chạy kèm giá dẫn đầu, số bid, trạng thái reserve và bid gần nhất. |  | To Do | To Do |
 | 4 | Get upcoming consignments | /consignments?status=CATALOG_PROOF_APPROVED&page=1&size=10 | GET | 200 {"data":[{"product_id":"PRD-CJ-1928","product_name":"Cartier Art Deco Emerald & Platinum Brooch c. 1928","category_name":"High Jewelry","assigned_session":"Geneva Marquee Jewelry","session_time":"2026-10-28T18:00:00Z","estimate_low":350000,"estimate_high":480000,"reserve_price":320000,"review_status":"CATALOG_PROOF_APPROVED"}],"pagination":{"page":1,"size":10,"total_items":1,"total_pages":1}}<br>400 Invalid filter<br>401 Invalid or expired token<br>403 Seller role required | Khối Upcoming Consignments & Cataloged Sales: lô hàng chờ lên sàn, phiên được gán, giá ước tính, trạng thái thẩm định. |  | To Do | To Do |
@@ -465,7 +465,7 @@ Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Ri
 
 ## Watchlist
 
-> **[v0.6]** Chỉ role BUYER (S-14). SELLER, STAFF, ADMIN gọi nhận 403.
+> **[v0.6]** S-14: Seller gọi nhận 403. STAFF đã bị chặn từ SCRUM-491; ADMIN không bị chặn.
 
 | Endpoint: /api/v1/watchlist/ | Column 2 | Column 3 | Column 4 | Column 5 | Column 6 | Column 7 | Column 8 | Column 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -476,18 +476,18 @@ Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Ri
 
 ---
 
-## Seller Product [v0.6]
+## Seller Product (mở rộng API sẵn có) [v0.6]
 
 > Ticket S-04b. Chỉ role SELLER, và chỉ thao tác trên sản phẩm của chính mình: sản phẩm của Seller khác trả 404. Đổi trạng thái và mở task REVIEW chạy trong cùng một transaction.
-> Lưu ý trùng chức năng: `POST /product/create_product` và `PUT /product/{productId}` đang có làm cùng việc. Khi API mới xong thì FE chuyển sang dùng API mới; hai API cũ hoặc bỏ, hoặc gọi chung một service để quy tắc không bị lệch.
+> Không tạo controller hay API song song: mở rộng `SellerInventoryController` (`POST /product/create_product`, `PUT /product/{id}`) và thêm `POST /product/{id}/submit-review`, `GET /product/{id}/review-history`. `SecurityConfig` đã khoá các đường dẫn này cho SELLER.
 
-| Endpoint: /api/v1/seller/products | Column 2 | Column 3 | Column 4 | Column 5 | Column 6 | Column 7 | Column 8 | Column 9 |
+| Endpoint: /api/v1/product | Column 2 | Column 3 | Column 4 | Column 5 | Column 6 | Column 7 | Column 8 | Column 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | STT | Chức năng | Endpoint Path | Method | Error code + responses | Mô tả ngắn | JSON Body | BE | FE |
-| 1 | Create product (draft) | / | POST | 201 {"product_id":"PRD-120","sales_channel":"CONSIGNMENT","review_status":"DRAFT","product_name":"Rolex Daytona 116500LN","category_id":"CAT-1","price":350000000,"total_quantity":1,"created_at":"2026-11-10T08:00:00Z"}<br>400 Invalid input data (thiếu `sales_channel`, `product_name`, `category_id`, `price` ≤ 0, sai định dạng)<br>401 Invalid or expired token<br>403 Seller role required<br>404 Category not found<br>409 Category is INACTIVE | Seller tạo sản phẩm ở `DRAFT`, bắt buộc chọn kênh: `DIRECT_SALE` (Kho Bày Bán) hoặc `CONSIGNMENT` (Kho Ký Gửi). Kênh không đổi được sau khi tạo (BR-INV-01). `price` vẫn bắt buộc với cả hai kênh trong sprint này (D9; với kênh ký gửi là "Giá mong muốn"). Quy tắc nghiệp vụ đầy đủ kiểm tra lúc nộp duyệt. Ảnh tải qua `POST /api/v1/product/{productId}/images`. | {<br>  "sales_channel": "CONSIGNMENT",<br>  "category_id": "CAT-1",<br>  "product_name": "Rolex Daytona 116500LN",<br>  "description": "Fullbox 2021, đủ giấy tờ, máy chạy chuẩn.",<br>  "product_condition": "Like new",<br>  "product_branch": "Rolex",<br>  "serial_number": "R1234567",<br>  "price": 350000000,<br>  "total_quantity": 1,<br>  "warehouse_id": null,<br>  "sku": null<br>} | To Do | To Do |
+| 1 | Create product (draft) | /create_product | POST | 201 {"product_id":"PRD-120","sales_channel":"CONSIGNMENT","review_status":"DRAFT","product_name":"Rolex Daytona 116500LN","category_id":"CAT-1","price":350000000,"total_quantity":1,"created_at":"2026-11-10T08:00:00Z"}<br>400 Invalid input data (thiếu `sales_channel`, `product_name`, `category_id`, `price` ≤ 0, sai định dạng)<br>401 Invalid or expired token<br>403 Seller role required<br>404 Category not found<br>409 Category is INACTIVE | Seller tạo sản phẩm ở `DRAFT`, bắt buộc chọn kênh: `DIRECT_SALE` (Kho Bày Bán) hoặc `CONSIGNMENT` (Kho Ký Gửi). Kênh không đổi được sau khi tạo (BR-INV-01). `price` vẫn bắt buộc với cả hai kênh trong sprint này (D9; với kênh ký gửi là "Giá mong muốn"). Quy tắc nghiệp vụ đầy đủ kiểm tra lúc nộp duyệt. Ảnh tải qua `POST /api/v1/product/{productId}/images`. | {<br>  "sales_channel": "CONSIGNMENT",<br>  "category_id": "CAT-1",<br>  "product_name": "Rolex Daytona 116500LN",<br>  "description": "Fullbox 2021, đủ giấy tờ, máy chạy chuẩn.",<br>  "product_condition": "Like new",<br>  "product_branch": "Rolex",<br>  "serial_number": "R1234567",<br>  "price": 350000000,<br>  "total_quantity": 1,<br>  "warehouse_id": null,<br>  "sku": null<br>} | To Do | To Do |
 | 2 | Update product | /{product_id} | PUT | 200 (DRAFT/REJECTED) {"product_id":"PRD-120","review_status":"DRAFT","pending_revision":null}<br>200 (APPROVED) {"product_id":"PRD-120","review_status":"APPROVED","pending_revision":{"revision_id":"REV-8","status":"PENDING_REVIEW","submitted_at":"2026-11-10T09:00:00Z"},"task_id":"TSK-41"}<br>400 Invalid input data<br>401 Invalid or expired token<br>403 Seller role required<br>404 Product not found (hoặc không phải của mình)<br>409 Product is PENDING_REVIEW / A revision is already pending / sales_channel cannot be changed / Product is in an active auction | `DRAFT` hoặc `REJECTED`: sửa trực tiếp. Sửa sản phẩm `REJECTED` không tự đưa về `DRAFT`, Seller nộp lại bằng API Submit. `APPROVED`: không ghi đè mà tạo `product_revision` (PENDING_REVIEW) và mở task `REVIEW/PRODUCT_REVISION_REVIEW`; bản đang bán giữ nguyên đến khi được duyệt (BR-MOD-02). | Giống body Create, không có `sales_channel` | To Do | To Do |
-| 3 | Submit for review | /{product_id}/submit | POST | 200 {"product_id":"PRD-120","review_status":"PENDING_REVIEW","submitted_at":"2026-11-10T09:00:00Z","task_id":"TSK-40"}<br>401 Invalid or expired token<br>403 Seller role required<br>404 Product not found<br>409 Product is not DRAFT or REJECTED (đã nộp, đang chờ duyệt, hoặc đã duyệt)<br>422 {"message":"Product is not ready for review","errors":[{"field":"images","message":"At least 3 images are required"},{"field":"product_condition","message":"Condition is required for consignment"}]} | Nộp `DRAFT` hoặc `REJECTED` lên duyệt. Kiểm tra: ảnh 3–10, mỗi ảnh ≤ 2 MB, JPEG/PNG/WebP/TIFF; `DIRECT_SALE` mô tả 25–250 ký tự; `CONSIGNMENT` bắt buộc `product_condition`; có `serial_number` thì `total_quantity = 1`; danh mục đang `ACTIVE`. Thành công: `review_status=PENDING_REVIEW` và mở đúng 1 task `REVIEW/PRODUCT_REVIEW` (`StaffTaskService.open`). Nộp lại không giới hạn số lần, mỗi lần sinh 1 task mới. |  | To Do | To Do |
-| 4 | Get review history | /{product_id}/review-history | GET | 200 {"product_id":"PRD-120","data":[{"decision":"REJECTED","reason":"Ảnh mờ, thiếu ảnh mặt sau","reviewer":"Review Staff","decided_at":"2026-11-10T10:00:00Z","revision_id":null},{"decision":"APPROVED","reason":null,"reviewer":"Review Staff","decided_at":"2026-11-11T08:00:00Z","revision_id":null}]}<br>401 Invalid or expired token<br>403 Seller role required<br>404 Product not found | Seller xem toàn bộ lịch sử duyệt và lý do từ chối (bảng `product_review_history`, S-04a và S-05). Tên người duyệt hiển thị chung là "Review Staff", không lộ tài khoản Staff. Tài liệu sprint chỉ nêu yêu cầu mà chưa đặt đường dẫn; đường dẫn này là đề xuất. |  | To Do | To Do |
+| 3 | Submit for review | /{product_id}/submit-review | POST | 200 {"product_id":"PRD-120","review_status":"PENDING_REVIEW","submitted_at":"2026-11-10T09:00:00Z","task_id":"TSK-40"}<br>401 Invalid or expired token<br>403 Seller role required<br>404 Product not found<br>409 Product is not DRAFT or REJECTED (đã nộp, đang chờ duyệt, hoặc đã duyệt)<br>422 {"message":"Product is not ready for review","errors":[{"field":"images","message":"At least 3 images are required"},{"field":"product_condition","message":"Condition is required for consignment"}]} | Nộp `DRAFT` hoặc `REJECTED` lên duyệt. Kiểm tra: ảnh 3–10, mỗi ảnh ≤ 2 MB, JPEG/PNG/WebP/TIFF; `DIRECT_SALE` mô tả 25–250 ký tự; `CONSIGNMENT` bắt buộc `product_condition`; có `serial_number` thì `total_quantity = 1`; danh mục đang `ACTIVE`. Thành công: `review_status=PENDING_REVIEW` và mở đúng 1 task `REVIEW/PRODUCT_REVIEW` (`StaffTaskService.open`). Nộp lại không giới hạn số lần, mỗi lần sinh 1 task mới. |  | To Do | To Do |
+| 4 | Get review history | /{product_id}/review-history | GET | 200 {"product_id":"PRD-120","data":[{"decision":"REJECTED","reason":"Ảnh mờ, thiếu ảnh mặt sau","reviewer":"Review Staff","decided_at":"2026-11-10T10:00:00Z","revision_id":null},{"decision":"APPROVED","reason":null,"reviewer":"Review Staff","decided_at":"2026-11-11T08:00:00Z","revision_id":null}]}<br>401 Invalid or expired token<br>403 Seller role required<br>404 Product not found | Seller xem toàn bộ lịch sử duyệt và lý do từ chối (bảng `product_review_history`, S-04a và S-05). Tên người duyệt hiển thị chung là "Review Staff", không lộ tài khoản Staff. Đường dẫn này đã ghi trong ticket S-05. |  | To Do | To Do |
 
 ---
 
@@ -607,5 +607,5 @@ Body lỗi dùng cấu trúc hiện có của dự án: `{"message": "..."}`. Ri
 | 21 | New table [v0.6] | ops.staff_task | V25 (S-03). task_id, queue, task_type, ref_type, ref_id, status (OPEN/IN_PROGRESS/DONE/CANCELLED), assignee_id, claimed_at, lease_expires_at, sla_due_at, created_at, closed_at, result. Unique partial index (task_type, ref_id) khi OPEN/IN_PROGRESS; index (queue, status, created_at). |
 | 22 | ERD change [v0.6] | catalog.product | V26 (S-04a). Thêm review_status (DRAFT/PENDING_REVIEW/APPROVED/REJECTED, mặc định DRAFT; dữ liệu cũ thành APPROVED), sales_channel (DIRECT_SALE/CONSIGNMENT), reviewed_by, reviewed_at, reject_reason, submitted_at. `price` vẫn NOT NULL (D9). |
 | 23 | New table [v0.6] | catalog.product_revision, catalog.product_review_history | V26 (S-04a). `product_revision`: bản sửa của sản phẩm đã duyệt (status, payload JSONB, submitted_at); mỗi sản phẩm tối đa 1 bản đang chờ. `product_review_history`: mỗi lần duyệt/từ chối một dòng (product_id, decision, reason, reviewer_id, decided_at, revision_id). |
-| 24 | ERD change [v0.6] | identity.role_user | V27 (S-14). Unique index trên `user_id`: mỗi tài khoản đúng 1 role (ACC-01). Migration báo lỗi kèm danh sách user_id nếu DB đang có user mang nhiều role. |
-| 25 | Existing API [v0.6] | Seed data | Các file trong `seed data/` chạy tay sau Flyway, nên phải cập nhật: sản phẩm seed có `review_status='APPROVED'`, `sales_channel='CONSIGNMENT'`; bỏ phần INSERT danh mục cũ, chọn danh mục theo tên trong 15 danh mục. 6 tài khoản Staff/Admin mẫu do `DevStaffSeeder` (S-16) tạo, mặc định tắt ở production. |
+| 24 | ERD note [v0.6] | identity.role_user | Chưa làm trong sprint này. Ý định sau này: unique index trên `user_id` (ACC-01); V27 hiện chỉ chứa unique tên danh mục. |
+| 25 | Existing API [v0.6] | Seed data | Các file trong `seed data/` chạy tay sau Flyway, nên phải cập nhật: sản phẩm seed có `review_status='APPROVED'`, `sales_channel='CONSIGNMENT'`; bỏ phần INSERT danh mục cũ, chọn danh mục theo tên trong 15 danh mục. 6 tài khoản Staff/Admin mẫu do `DevStaffSeeder` (S-16) tạo, chỉ chạy khi `app.seed.staff.enabled=true` (mặc định tắt). Phần seed danh mục là sub-task `[Seed]` của S-14; phần seed sản phẩm (D2) chờ BA đối chiếu. |
