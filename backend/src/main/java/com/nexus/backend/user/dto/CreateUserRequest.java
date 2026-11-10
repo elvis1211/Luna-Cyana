@@ -8,11 +8,13 @@ import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Body của POST /api/v1/user/create — quy tắc validate giữ khớp với RegisterRequest.
  * - Không có field role: role do server quyết định (STAFF), client gửi kèm role cũng bị bỏ qua.
  * - Độ mạnh mật khẩu kiểm tra ở service để trả 422 theo API_LIST_FULL.md (không phải 400 như @Valid).
+ * - staff_groups bắt buộc (ít nhất 1 mã trong identity.staff_group); thiếu/sai mã kiểm tra ở service => 400 "Invalid staff group".
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record CreateUserRequest(
@@ -52,5 +54,8 @@ public record CreateUserRequest(
         @JsonProperty("date_of_birth")
         @NotNull(message = "Invalid input data")
         @Past(message = "Birth date must be in the past")
-        LocalDate dateOfBirth) {
+        LocalDate dateOfBirth,
+
+        @JsonProperty("staff_groups")
+        List<String> staffGroups) {
 }

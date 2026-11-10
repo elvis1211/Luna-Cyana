@@ -50,7 +50,8 @@ class StaffAccessSecurityTest {
     private static final String CREATE_PATH = "/api/v1/user/create";
     private static final String VALID_BODY = """
             {"user_name":"staff01","user_mail":"staff01@gmail.com","password":"Abc@1234","confirm_password":"Abc@1234",
-             "phone_number":"0901234567","gender":"MALE","date_of_birth":"2000-01-01","role":"ADMIN"}
+             "phone_number":"0901234567","gender":"MALE","date_of_birth":"2000-01-01","role":"ADMIN",
+             "staff_groups":["REVIEW"]}
             """;
 
     @Autowired
@@ -62,11 +63,19 @@ class StaffAccessSecurityTest {
     @MockitoBean
     private UserAccountService userAccountService;
 
-    /** Permission lấy đúng theo mapping: chỉ ADMIN có USER.CREATE. */
+    /**
+     * Permission lấy đúng theo mapping sau V23: chỉ ADMIN có USER.CREATE; role STAFF chỉ còn AUTH.* và PROFILE.*,
+     * quyền nghiệp vụ đến từ nhóm (Staff ở đây thuộc SUPPORT nên có USER.VIEW).
+     */
     private Cookie tokenOf(String role) {
-        List<String> permissions = "ADMIN".equals(role) ? List.of("USER.CREATE") : List.of("USER.VIEW");
+        List<String> permissions = switch (role) {
+            case "ADMIN" -> List.of("USER.CREATE");
+            case "STAFF" -> List.of("AUTH.LOGIN", "PROFILE.VIEW", "TASK.VIEW", "USER.VIEW");
+            default -> List.of("USER.VIEW");
+        };
+        List<String> groups = "STAFF".equals(role) ? List.of("SUPPORT") : List.of();
         return new Cookie(AuthCookieFactory.ACCESS_COOKIE,
-                jwtService.createAccessToken(1L, List.of(role), permissions));
+                jwtService.createAccessToken(1L, List.of(role), groups, permissions));
     }
 
     private MockHttpServletRequestBuilder createRequest() {
@@ -132,9 +141,9 @@ class StaffAccessSecurityTest {
     @Test
     @DisplayName("Tạo user: Admin nhận 201 đúng dạng API_LIST_FULL.md")
     void createUserAsAdmin() throws Exception {
-        when(userAccountService.createStaff(any())).thenReturn(new CreateUserResponse(true,
+        when(userAccountService.createStaff(any(), any())).thenReturn(new CreateUserResponse(true,
                 new CreateUserResponse.Data(7L, "staff01", "staff01@gmail.com", "0901234567", "MALE", null,
-                        LocalDate.of(2000, 1, 1), BigDecimal.ZERO, List.of("STAFF"))));
+                        LocalDate.of(2000, 1, 1), BigDecimal.ZERO, List.of("STAFF"), List.of("REVIEW"))));
 
         mockMvc.perform(createRequest().cookie(tokenOf("ADMIN")))
                 .andExpect(status().isCreated())
@@ -144,7 +153,8 @@ class StaffAccessSecurityTest {
                 .andExpect(jsonPath("$.data.dateOfBirth").value("2000-01-01"))
                 .andExpect(jsonPath("$.data.address").isEmpty())
                 .andExpect(jsonPath("$.data.rating").value(0))
-                .andExpect(jsonPath("$.data.roles[0]").value("STAFF"));
+                .andExpect(jsonPath("$.data.roles[0]").value("STAFF"))
+                .andExpect(jsonPath("$.data.staff_groups[0]").value("REVIEW"));
     }
 
     @Test
@@ -154,7 +164,7 @@ class StaffAccessSecurityTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").exists());
 
-        when(userAccountService.createStaff(any()))
+        when(userAccountService.createStaff(any(), any()))
                 .thenThrow(new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "weak"));
         mockMvc.perform(createRequest().cookie(tokenOf("ADMIN")))
                 .andExpect(status().isUnprocessableContent())
