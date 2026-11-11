@@ -77,7 +77,16 @@ class StaffGroupQueryTest {
     @Test
     @DisplayName("PUT groups: thay toàn bộ nhóm")
     void replaceGroups() {
-        service.setGroups(null, staffId, List.of("AUCTION"));
+        // S-02: actor_id của audit bắt buộc, nên cần một Admin thật (assigned_by cũng là FK tới users)
+        Long adminId = jdbc.queryForObject("""
+                insert into identity.users (user_name, password, user_mail, is_verified)
+                values ('s01.query.admin', 'x', 's01.query.admin@nexus.local', true) returning user_id
+                """, Long.class);
+        service.setGroups(adminId, staffId, List.of("AUCTION"));
         assertEquals(List.of("AUCTION"), memberRepository.findGroupCodesByUserId(staffId));
+        assertEquals(1, jdbc.queryForObject("""
+                select count(*) from audit.audit_log
+                where action = 'STAFF_GROUPS_CHANGED' and actor_id = ? and target_type = 'USER' and target_id = ?
+                """, Integer.class, adminId, PublicId.format(PublicId.USER, staffId)));
     }
 }

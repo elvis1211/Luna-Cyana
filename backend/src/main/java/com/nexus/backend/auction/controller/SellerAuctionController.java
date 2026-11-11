@@ -12,6 +12,7 @@ import com.nexus.backend.common.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -108,7 +109,8 @@ public class SellerAuctionController {
     }
 
     @Operation(summary = "Hủy auction của seller",
-            description = "Hủy phiên đấu giá khi còn ở trạng thái DRAFT hoặc SCHEDULED, hoặc chưa có bid hợp lệ nào.")
+            description = "Hủy phiên đấu giá khi còn ở trạng thái DRAFT hoặc SCHEDULED, hoặc chưa có bid hợp lệ nào. "
+                    + "Body { reason (bắt buộc, ≤ 500 ký tự), evidence (tuỳ chọn, ≤ 10 URL) }; thiếu reason trả 400. Ghi audit AUCTION_CANCELLED.")
     @PatchMapping({"/cancel_auction/{auctionId}", "/auction_cancel/{auctionId}"})
     public SellerAuctionResponse cancelAuction(
             @AuthenticationPrincipal AuthenticatedUser user,
@@ -118,7 +120,8 @@ public class SellerAuctionController {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Not authenticated");
         }
         String reason = body != null ? body.reason() : null;
-        return sellerAuctionService.cancelAuction(user.userId(), parseAuctionId(auctionId), reason);
+        List<String> evidence = body != null ? body.evidence() : null;
+        return sellerAuctionService.cancelAuction(user.userId(), parseAuctionId(auctionId), reason, evidence);
     }
 
     private Long parseAuctionId(String rawId) {

@@ -5,6 +5,7 @@ import com.nexus.backend.auction.dto.request.UpdateAuctionRequest;
 import com.nexus.backend.auction.dto.response.SellerAuctionListResponse;
 import com.nexus.backend.auction.dto.response.SellerAuctionResponse;
 import com.nexus.backend.auction.dto.response.SellerAuctionSummaryResponse;
+import java.util.List;
 
 public interface SellerAuctionService {
 
@@ -37,6 +38,7 @@ public interface SellerAuctionService {
 
     /**
      * Hủy auction (khi auction còn ở trạng thái DRAFT hoặc SCHEDULED, hoặc chưa có bid).
+     * reason bắt buộc (thiếu => 400); lưu reason, evidence và ghi audit AUCTION_CANCELLED cùng transaction (BR-STA-05).
      */
-    SellerAuctionResponse cancelAuction(Long userId, Long auctionId, String reason);
+    SellerAuctionResponse cancelAuction(Long userId, Long auctionId, String reason, List<String> evidence);
 }

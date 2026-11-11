@@ -13,9 +13,12 @@ import com.nexus.backend.auction.repository.AuctionRepository.AuctionBidStatView
 import com.nexus.backend.auction.repository.AuctionRepository.AuctionDepositCountView;
 import com.nexus.backend.auction.repository.AuctionRepository.StatusCountView;
 import com.nexus.backend.auction.service.SellerAuctionService;
+import com.nexus.backend.audit.AuditAction;
+import com.nexus.backend.audit.service.AuditService;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.response.PaginationResponse;
 import com.nexus.backend.common.util.BidIncrements;
+import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.auction.entity.Auction;
 import com.nexus.backend.bid.entity.Bid;
 import com.nexus.backend.category.entity.Category;
@@ -44,6 +47,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class SellerAuctionServiceImpl implements SellerAuctionService {
@@ -54,20 +59,30 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
     private static final Set<String> VALID_AUCTION_STATUSES = Set.of("DRAFT", "PENDING_REVIEW", "REJECTED", "SCHEDULED", "ACTIVE", "ENDED", "CANCELLED");
     /** Seller xuất bản thì phiên chờ Staff duyệt; chỉ Staff mới chuyển được sang SCHEDULED. */
     private static final String PENDING_REVIEW = "PENDING_REVIEW";
+    private static final int MAX_CANCEL_REASON_LENGTH = 500;
+    private static final int MAX_CANCEL_EVIDENCE = 10;
+    private static final int MAX_EVIDENCE_URL_LENGTH = 2048;
+    private static final String AUDIT_TARGET_AUCTION = "AUCTION";
 
     private final AuctionRepository auctionRepository;
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditService auditService;
+    private final ObjectMapper json;
 
     public SellerAuctionServiceImpl(AuctionRepository auctionRepository,
                                    ProductRepository productRepository,
                                    ProductImageRepository productImageRepository,
-                                   ApplicationEventPublisher eventPublisher) {
+                                   ApplicationEventPublisher eventPublisher,
+                                   AuditService auditService,
+                                   ObjectMapper json) {
         this.auctionRepository = auctionRepository;
         this.productRepository = productRepository;
         this.productImageRepository = productImageRepository;
         this.eventPublisher = eventPublisher;
+        this.auditService = auditService;
+        this.json = json;
     }
 
     // ------------------------------------------------- Act-01 & Act-02
@@ -464,8 +479,10 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
 
     @Override
     @Transactional
-    public SellerAuctionResponse cancelAuction(Long userId, Long auctionId, String reason) {
+    public SellerAuctionResponse cancelAuction(Long userId, Long auctionId, String reason, List<String> evidence) {
         verifySellerRole();
+        String cancelReason = requireCancelReason(reason);
+        List<String> cancelEvidence = normalizeEvidence(evidence);
         Auction auction = auctionRepository.findById(auctionId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
 
@@ -488,14 +505,55 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             }
         }
 
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         auction.setStatus("CANCELLED");
+        auction.setCancelReason(cancelReason);
+        auction.setCancelEvidence(cancelEvidence == null ? null : json.writeValueAsString(cancelEvidence));
+        auction.setCancelledBy(userId);
+        auction.setCancelledAt(now);
         Auction cancelled = auctionRepository.save(auction);
+        // BR-STA-05: cùng transaction với việc đổi trạng thái, rollback thì audit cũng mất.
+        auditService.record(userId, AuditAction.AUCTION_CANCELLED, AUDIT_TARGET_AUCTION,
+                PublicId.format(PublicId.AUCTION, auctionId), cancelReason, cancelEvidence,
+                Map.of("status", status), Map.of("status", "CANCELLED", "cancelled_at", now.toString()));
         eventPublisher.publishEvent(new AuctionChangedEvent(auctionId));
         Map<Long, List<String>> productImagesMap = loadProductImages(List.of(productId));
         return buildAuctionResponse(cancelled, productImagesMap, Collections.emptyMap(), Collections.emptyMap(), null);
     }
 
     // ------------------------------------------------- Helper methods
+
+    /** reason bắt buộc, 1–500 ký tự sau khi trim (BR-STA-05). */
+    private static String requireCancelReason(String reason) {
+        String r = reason == null ? "" : reason.trim();
+        if (r.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Reason is required");
+        }
+        if (r.length() > MAX_CANCEL_REASON_LENGTH) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Reason must be at most " + MAX_CANCEL_REASON_LENGTH + " characters");
+        }
+        return r;
+    }
+
+    /** evidence tuỳ chọn: tối đa 10 URL http/https, mỗi URL ≤ 2048 ký tự. Rỗng => null. */
+    private static List<String> normalizeEvidence(List<String> evidence) {
+        if (evidence == null || evidence.isEmpty()) {
+            return null;
+        }
+        if (evidence.size() > MAX_CANCEL_EVIDENCE) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "At most " + MAX_CANCEL_EVIDENCE + " evidence items are allowed");
+        }
+        List<String> urls = new ArrayList<>(evidence.size());
+        for (String item : evidence) {
+            String url = item == null ? "" : item.trim();
+            String lower = url.toLowerCase(Locale.ROOT);
+            if (url.length() > MAX_EVIDENCE_URL_LENGTH || !(lower.startsWith("http://") || lower.startsWith("https://"))) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid evidence URL");
+            }
+            urls.add(url);
+        }
+        return urls;
+    }
 
     /** Giá khởi điểm = giá seller nhập khi thêm sản phẩm vào inventory. */
     private static BigDecimal startingPriceOf(Product product) {
@@ -678,6 +736,10 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 .settlementStatus(settlementStatus)
                 .winnerId(a.getWinnerId())
                 .rejectReason(a.getRejectReason())
+                .cancelReason(a.getCancelReason())
+                .cancelEvidence(a.getCancelEvidence() == null ? null
+                        : json.readValue(a.getCancelEvidence(), new TypeReference<List<String>>() { }))
+                .cancelledAt(a.getCancelledAt())
                 .build();
     }
 }

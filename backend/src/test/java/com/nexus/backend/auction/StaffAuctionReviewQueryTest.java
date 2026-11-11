@@ -147,7 +147,8 @@ class StaffAuctionReviewQueryTest {
         assertEquals(expected(r2), ids("REJECTED", "omegaax", null, SELLER, null, null));
         assertEquals(expected(a1), ids(null, "%", null, SELLER, null, null), "chỉ khớp tên có dấu % thật");
         assertEquals(expected(), ids("REJECTED", "100%", null, SELLER, null, null), "100% không được khớp 'Rejected 1000'");
-        assertEquals(expected(r1), ids("REJECTED", "1000", null, SELLER, null, null));
+        // Không dùng "1000" trơn: từ khoá toàn số còn khớp theo ID, nên sẽ khớp nhầm r2 khi sequence cấp đúng auction_id 1000
+        assertEquals(expected(r1), ids("REJECTED", "rejected 1000", null, SELLER, null, null));
     }
 
     @Test
