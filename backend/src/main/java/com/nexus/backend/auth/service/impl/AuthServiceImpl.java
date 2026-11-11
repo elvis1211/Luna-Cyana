@@ -18,11 +18,13 @@ import com.nexus.backend.auth.service.OtpService;
 import com.nexus.backend.auth.service.RegisterRateLimiter;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.security.JwtService;
+import com.nexus.backend.common.security.StaffScope;
 import com.nexus.backend.auth.entity.OtpPurpose;
 import com.nexus.backend.user.entity.Profile;
 import com.nexus.backend.auth.entity.RefreshToken;
 import com.nexus.backend.role.entity.Role;
 import com.nexus.backend.role.entity.RoleUser;
+import com.nexus.backend.staffgroup.repository.StaffGroupMemberRepository;
 import com.nexus.backend.user.entity.User;
 import java.nio.charset.StandardCharsets;
 import java.math.BigDecimal;
@@ -58,6 +60,7 @@ public class AuthServiceImpl implements AuthService {
     private final RoleUserRepository roleUserRepository;
     private final ProfileRepository profileRepository;
     private final OtpService otpService;
+    private final StaffGroupMemberRepository staffGroupMemberRepository;
 
     /**
      * Hash giả dùng khi email không tồn tại: vẫn chạy bcrypt một lần để thời gian phản hồi
@@ -74,7 +77,8 @@ public class AuthServiceImpl implements AuthService {
                            RoleRepository roleRepository,
                            RoleUserRepository roleUserRepository,
                            ProfileRepository profileRepository,
-                           OtpService otpService) {
+                           OtpService otpService,
+                           StaffGroupMemberRepository staffGroupMemberRepository) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.jwtService = jwtService;
@@ -85,6 +89,7 @@ public class AuthServiceImpl implements AuthService {
         this.roleUserRepository = roleUserRepository;
         this.profileRepository = profileRepository;
         this.otpService = otpService;
+        this.staffGroupMemberRepository = staffGroupMemberRepository;
         this.dummyHash = passwordEncoder.encode("nexus-dummy-password");
     }
 
@@ -292,7 +297,7 @@ public class AuthServiceImpl implements AuthService {
     public UserResponse me(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> ApiException.unauthorized("Not authenticated"));
-        return toResponse(user, loadRoles(userId), loadPermissions(userId));
+        return toResponse(user, loadRoles(userId), loadStaffGroups(userId), loadPermissions(userId));
     }
 
     // ---------------------------------------------------------------- helpers
@@ -301,9 +306,11 @@ public class AuthServiceImpl implements AuthService {
     private AuthResult issueTokens(User user) {
         Long userId = user.getUserId();
         List<String> roles = loadRoles(userId);
-        List<String> permissions = loadPermissions(userId);
+        List<String> staffGroups = loadStaffGroups(userId);
+        List<String> authorities = new ArrayList<>(loadPermissions(userId));
+        authorities.addAll(loadAllScopeAuthorities(userId));
 
-        String accessToken = jwtService.createAccessToken(userId, roles, permissions);
+        String accessToken = jwtService.createAccessToken(userId, roles, staffGroups, authorities);
         JwtService.IssuedToken refresh = jwtService.createRefreshToken(userId);
 
         RefreshToken entity = new RefreshToken();
@@ -314,22 +321,43 @@ public class AuthServiceImpl implements AuthService {
         refreshTokenRepository.save(entity);
 
         // Response của login/refresh không kèm permissions (FE lấy qua /me) => truyền null để ẩn khỏi JSON
-        return new AuthResult(toResponse(user, roles, null), accessToken, refresh.value());
+        return new AuthResult(toResponse(user, roles, staffGroups, null), accessToken, refresh.value());
     }
 
     private List<String> loadRoles(Long userId) {
         return userRepository.findRoleNamesByUserId(userId);
     }
 
-    /** Permission từ role + permission gán trực tiếp, loại trùng và sắp xếp ổn định. */
+    private List<String> loadStaffGroups(Long userId) {
+        return staffGroupMemberRepository.findGroupCodesByUserId(userId);
+    }
+
+    /** Permission từ role + permission gán trực tiếp + các nhóm Staff, loại trùng và sắp xếp ổn định. */
     private List<String> loadPermissions(Long userId) {
         TreeSet<String> codes = new TreeSet<>(userRepository.findRolePermissionCodesByUserId(userId));
         codes.addAll(userRepository.findDirectPermissionCodesByUserId(userId));
+        for (Object[] row : staffGroupMemberRepository.findGroupPermissionScopesByUserId(userId)) {
+            codes.add((String) row[0]);
+        }
         return new ArrayList<>(codes);
     }
 
-    private UserResponse toResponse(User user, List<String> roles, List<String> permissions) {
-        return new UserResponse(user.getUserId(), user.getUserName(), user.getUserMail(), roles, permissions);
+    /**
+     * Authority "<CODE>:ALL" cho quyền có phạm vi ALL: từ nhóm có scope ALL, hoặc từ role
+     * (quyền cấp qua role không bị giới hạn theo nhóm, vd: ADMIN). Chỉ đưa vào token, /me không trả.
+     */
+    private List<String> loadAllScopeAuthorities(Long userId) {
+        TreeSet<String> codes = new TreeSet<>(staffGroupMemberRepository.findScopedRolePermissionCodesByUserId(userId));
+        for (Object[] row : staffGroupMemberRepository.findGroupPermissionScopesByUserId(userId)) {
+            if (StaffScope.ALL.equals(row[1])) {
+                codes.add((String) row[0]);
+            }
+        }
+        return codes.stream().map(StaffScope::allAuthority).toList();
+    }
+
+    private UserResponse toResponse(User user, List<String> roles, List<String> staffGroups, List<String> permissions) {
+        return new UserResponse(user.getUserId(), user.getUserName(), user.getUserMail(), roles, staffGroups, permissions);
     }
 
     private boolean passwordMatches(String rawPassword, String hash) {

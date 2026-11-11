@@ -8,6 +8,9 @@ spring:
     password: ${DB_PASSWORD:12345}
     driver-class-name: org.postgresql.Driver
 
+  flyway:
+    out-of-order: true             # S-01: V23-V27 của các ticket có thể merge không theo thứ tự số; chỉ bật ở dev
+
   jpa:
     open-in-view: false
     hibernate:

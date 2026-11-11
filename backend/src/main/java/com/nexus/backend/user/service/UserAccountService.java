@@ -7,6 +7,7 @@ import com.nexus.backend.auth.repository.UserRepository;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.role.entity.Role;
 import com.nexus.backend.role.entity.RoleUser;
+import com.nexus.backend.staffgroup.service.StaffGroupService;
 import com.nexus.backend.user.dto.CreateUserRequest;
 import com.nexus.backend.user.dto.CreateUserResponse;
 import com.nexus.backend.user.entity.Profile;
@@ -39,23 +40,27 @@ public class UserAccountService {
     private final RoleUserRepository roleUserRepository;
     private final ProfileRepository profileRepository;
     private final PasswordEncoder passwordEncoder;
+    private final StaffGroupService staffGroupService;
 
     public UserAccountService(UserRepository userRepository, RoleRepository roleRepository,
                               RoleUserRepository roleUserRepository, ProfileRepository profileRepository,
-                              PasswordEncoder passwordEncoder) {
+                              PasswordEncoder passwordEncoder, StaffGroupService staffGroupService) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.roleUserRepository = roleUserRepository;
         this.profileRepository = profileRepository;
         this.passwordEncoder = passwordEncoder;
+        this.staffGroupService = staffGroupService;
     }
 
     /**
-     * Tạo tài khoản STAFF dùng được ngay, không cần OTP vì do Admin tạo.
-     * Lỗi: 400 dữ liệu sai, 409 email/username/số điện thoại đã tồn tại, 422 mật khẩu yếu.
+     * Tạo tài khoản STAFF dùng được ngay, không cần OTP vì do Admin tạo, và ghi các nhóm vào staff_group_member.
+     * actorId là Admin đang gọi (lưu vào assigned_by).
+     * Lỗi: 400 dữ liệu sai hoặc "Invalid staff group", 409 email/username/số điện thoại đã tồn tại, 422 mật khẩu yếu.
      */
     @Transactional
-    public CreateUserResponse createStaff(CreateUserRequest request) {
+    public CreateUserResponse createStaff(Long actorId, CreateUserRequest request) {
+        List<String> groups = staffGroupService.validateGroupCodes(request.staffGroups());
         if (!request.password().equals(request.confirmPassword())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Passwords do not match");
         }
@@ -120,9 +125,12 @@ public class UserAccountService {
         roleUser.setUser(user);
         roleUserRepository.save(roleUser);
 
+        // replaceGroups ghi audit STAFF_GROUPS_CHANGED trong cùng transaction
+        List<String> savedGroups = staffGroupService.replaceGroups(user.getUserId(), groups, actorId);
+
         return new CreateUserResponse(true, new CreateUserResponse.Data(
                 user.getUserId(), user.getUserName(), user.getUserMail(), user.getPhoneNumber(), user.getGender(),
-                null, user.getDateOfBirth(), user.getRating(), List.of(CREATED_ROLE)));
+                null, user.getDateOfBirth(), user.getRating(), List.of(CREATED_ROLE), savedGroups));
     }
 
     private static List<String> phoneVariants(String phone) {
