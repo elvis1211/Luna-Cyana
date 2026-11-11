@@ -15,6 +15,7 @@ import com.nexus.backend.common.security.AuthenticatedUser;
 import com.nexus.backend.auction.entity.Auction;
 import com.nexus.backend.category.entity.Category;
 import com.nexus.backend.product.entity.Product;
+import com.nexus.backend.product.enums.ReviewStatus;
 import com.nexus.backend.product.repository.ProductImageRepository;
 import com.nexus.backend.product.repository.ProductRepository;
 import java.math.BigDecimal;
@@ -97,6 +98,7 @@ class SellerAuctionServiceTest {
         p.setProductBranch("Rolex");
         p.setPrice(BigDecimal.valueOf(1000000));
         p.setDescription("A luxury watch");
+        p.setReviewStatus(ReviewStatus.APPROVED); // BR-MOD-01: chỉ sản phẩm đã duyệt mới được mở phiên
         Category c = new Category();
         c.setCategoryId(1L);
         c.setCategoryName("Watches");
@@ -251,6 +253,46 @@ class SellerAuctionServiceTest {
                 sellerAuctionService.createAuction(SELLER_ID, request)
         );
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+    }
+
+    @Test
+    @DisplayName("BR-MOD-01 / AC-03: createAuction trả 409 với sản phẩm DRAFT, PENDING_REVIEW, REJECTED")
+    void testCreateAuction_ProductNotApproved() {
+        for (ReviewStatus notApproved : List.of(ReviewStatus.DRAFT, ReviewStatus.PENDING_REVIEW, ReviewStatus.REJECTED)) {
+            Product product = mockProduct(5L, "Unapproved " + notApproved);
+            product.setReviewStatus(notApproved);
+            when(productRepository.findById(5L)).thenReturn(Optional.of(product));
+            when(auctionRepository.countInventoryByProductAndUser(5L, SELLER_ID)).thenReturn(1L);
+
+            CreateAuctionRequest request = new CreateAuctionRequest(
+                    "5", null, null, null, 1, null, null, null,
+                    OffsetDateTime.now().plusDays(1), OffsetDateTime.now().plusDays(2),
+                    null, null, true, null, "DRAFT"
+            );
+
+            ApiException ex = assertThrows(ApiException.class,
+                    () -> sellerAuctionService.createAuction(SELLER_ID, request), notApproved.name());
+            assertEquals(HttpStatus.CONFLICT, ex.getStatus(), notApproved.name());
+        }
+        verify(auctionRepository, never()).save(any(Auction.class));
+    }
+
+    @Test
+    @DisplayName("BR-MOD-01: createAuction chặn sản phẩm chưa duyệt trước cả kiểm tra 'đã có phiên' (không chạm countActiveOrScheduled)")
+    void testCreateAuction_NotApprovedChecksBeforeActiveAuctionCount() {
+        Product product = mockProduct(6L, "Draft piece");
+        product.setReviewStatus(ReviewStatus.DRAFT);
+        when(productRepository.findById(6L)).thenReturn(Optional.of(product));
+        when(auctionRepository.countInventoryByProductAndUser(6L, SELLER_ID)).thenReturn(1L);
+
+        CreateAuctionRequest request = new CreateAuctionRequest(
+                "6", null, null, null, 1, null, null, null,
+                OffsetDateTime.now().plusDays(1), OffsetDateTime.now().plusDays(2),
+                null, null, true, null, "DRAFT"
+        );
+
+        assertThrows(ApiException.class, () -> sellerAuctionService.createAuction(SELLER_ID, request));
+        verify(auctionRepository, never()).countActiveOrScheduledByProductId(anyLong());
     }
 
     // ------------------------------------------------- Act-04 Tests

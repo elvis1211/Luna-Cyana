@@ -56,7 +56,10 @@ public class ProductServiceImpl implements ProductService {
         boolean owner = !mine.isEmpty();
 
         Product p = productRepository.findById(id)
-                .filter(x -> owner || PRODUCT_ACTIVE.equals(x.getStatus()) || productRepository.hasPublicAuction(id))
+                // Người không phải chủ chỉ thấy sản phẩm đã duyệt (review_status = APPROVED, BR-MOD-01); chủ xem được mọi trạng thái.
+                .filter(x -> owner
+                        || (x.isApproved()
+                                && (PRODUCT_ACTIVE.equals(x.getStatus()) || productRepository.hasPublicAuction(id))))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product does not exist or is no longer on sale"));
 
         AtomicInteger n = new AtomicInteger();
