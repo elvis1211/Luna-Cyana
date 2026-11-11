@@ -32,6 +32,7 @@ public class JwtService {
     public static final String TYPE_REFRESH = "refresh";
     public static final String CLAIM_ROLES = "roles";
     public static final String CLAIM_PERMISSIONS = "permissions";
+    public static final String CLAIM_STAFF_GROUPS = "staff_groups";
 
     /** Token vừa phát hành kèm thời điểm hết hạn (để lưu vào identity.refresh_token). */
     public record IssuedToken(String value, Instant expiresAt) {
@@ -47,12 +48,23 @@ public class JwtService {
         this.props = props;
     }
 
-    /** Access token chứa roles + permissions để mỗi request không phải truy vấn DB. */
+    /** Access token không có nhóm Staff (Buyer/Seller/Admin, và test). */
     public String createAccessToken(Long userId, Collection<String> roles, Collection<String> permissions) {
+        return createAccessToken(userId, roles, List.of(), permissions);
+    }
+
+    /**
+     * Access token chứa roles + staff_groups + permissions để mỗi request không phải truy vấn DB.
+     * permissions gồm cả authority "<CODE>:ALL" cho quyền phạm vi ALL (xem StaffScope).
+     * Đổi nhóm chỉ có hiệu lực khi token được cấp lại.
+     */
+    public String createAccessToken(Long userId, Collection<String> roles, Collection<String> staffGroups,
+                                    Collection<String> permissions) {
         Instant now = Instant.now();
         JwtClaimsSet claims = baseClaims(userId, now, props.jwt().accessTokenTtl().getSeconds())
                 .claim(CLAIM_TOKEN_TYPE, TYPE_ACCESS)
                 .claim(CLAIM_ROLES, List.copyOf(roles))
+                .claim(CLAIM_STAFF_GROUPS, List.copyOf(staffGroups))
                 .claim(CLAIM_PERMISSIONS, List.copyOf(permissions))
                 .build();
         return encode(claims);

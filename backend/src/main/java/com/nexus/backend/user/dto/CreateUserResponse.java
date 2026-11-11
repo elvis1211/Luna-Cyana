@@ -1,5 +1,6 @@
 package com.nexus.backend.user.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -17,6 +18,7 @@ public record CreateUserResponse(boolean success, Data data) {
             String address,
             LocalDate dateOfBirth,
             BigDecimal rating,
-            List<String> roles) {
+            List<String> roles,
+            @JsonProperty("staff_groups") List<String> staffGroups) {
     }
 }

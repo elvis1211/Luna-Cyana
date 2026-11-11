@@ -147,9 +147,9 @@ class SellerAuctionControllerTest {
                 .status("CANCELLED")
                 .build();
 
-        when(sellerAuctionService.cancelAuction(100L, 5L, "Test reason")).thenReturn(cancelled);
+        when(sellerAuctionService.cancelAuction(100L, 5L, "Test reason", List.of("https://e.x/1.jpg"))).thenReturn(cancelled);
 
-        SellerAuctionResponse res = sellerAuctionController.cancelAuction(USER, "5", new CancelAuctionRequest("Test reason"));
+        SellerAuctionResponse res = sellerAuctionController.cancelAuction(USER, "5", new CancelAuctionRequest("Test reason", List.of("https://e.x/1.jpg")));
 
         assertNotNull(res);
         assertEquals("CANCELLED", res.getStatus());

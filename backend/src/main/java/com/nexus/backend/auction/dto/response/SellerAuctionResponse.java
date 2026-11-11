@@ -117,4 +117,13 @@ public class SellerAuctionResponse {
 
     @JsonProperty("reject_reason")
     private String rejectReason;
+
+    @JsonProperty("cancel_reason")
+    private String cancelReason;
+
+    @JsonProperty("cancel_evidence")
+    private List<String> cancelEvidence;
+
+    @JsonProperty("cancelled_at")
+    private OffsetDateTime cancelledAt;
 }

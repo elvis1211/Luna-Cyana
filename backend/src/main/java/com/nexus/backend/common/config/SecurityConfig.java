@@ -16,6 +16,7 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -35,8 +36,11 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 /**
  * Cấu hình Spring Security: stateless, xác thực bằng JWT trong HttpOnly cookie.
+ * Phân quyền 3 lớp (S-01): Role -> Nhóm Staff -> Quyền kèm phạm vi. Rule ở đây và @PreAuthorize kiểm tra theo quyền,
+ * không theo tên nhóm; phạm vi ALL kiểm tra bằng StaffScope.hasAllScope.
  */
 @Configuration
+@EnableMethodSecurity
 @EnableConfigurationProperties(AuthProperties.class)
 public class SecurityConfig {
 
@@ -106,7 +110,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/product/*/images").hasRole("SELLER")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/product/*").hasRole("SELLER")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/product/*").hasRole("SELLER")
-                        // Kiểm duyệt đấu giá: theo quyền AUCTION.* trong SRS (STAFF và ADMIN)
+                        // Kiểm duyệt đấu giá: theo quyền AUCTION.* — Staff có qua nhóm AUCTION, Admin qua role
                         .requestMatchers(HttpMethod.POST, "/api/v1/staff/auctions/*/approve").hasAuthority("AUCTION.APPROVE")
                         .requestMatchers(HttpMethod.POST, "/api/v1/staff/auctions/*/reject").hasAuthority("AUCTION.REJECT")
                         .requestMatchers(HttpMethod.GET, "/api/v1/staff/auctions", "/api/v1/staff/auctions/**").hasAuthority("AUCTION.REVIEW")
