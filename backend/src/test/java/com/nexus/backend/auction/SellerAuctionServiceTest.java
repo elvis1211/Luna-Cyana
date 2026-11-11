@@ -8,6 +8,8 @@ import com.nexus.backend.auction.dto.response.SellerAuctionSummaryResponse;
 import com.nexus.backend.auction.repository.AuctionRepository;
 import com.nexus.backend.auction.repository.AuctionRepository.StatusCountView;
 import com.nexus.backend.auction.service.impl.SellerAuctionServiceImpl;
+import com.nexus.backend.audit.AuditAction;
+import com.nexus.backend.audit.service.AuditService;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.security.AuthenticatedUser;
 import com.nexus.backend.auction.entity.Auction;
@@ -19,6 +21,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +31,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -36,6 +40,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -55,6 +61,12 @@ class SellerAuctionServiceTest {
 
     @Mock
     private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    private AuditService auditService;
+
+    @Spy
+    private ObjectMapper json = JsonMapper.builder().build();
 
     @InjectMocks
     private SellerAuctionServiceImpl sellerAuctionService;
@@ -318,9 +330,64 @@ class SellerAuctionServiceTest {
         when(auctionRepository.save(any(Auction.class))).thenReturn(auction);
         when(productImageRepository.findByProductIds(anyCollection())).thenReturn(Collections.emptyList());
 
-        SellerAuctionResponse res = sellerAuctionService.cancelAuction(SELLER_ID, 10L, "Seller requested");
+        SellerAuctionResponse res = sellerAuctionService.cancelAuction(SELLER_ID, 10L, "Seller requested", null);
         assertNotNull(res);
         assertEquals("CANCELLED", res.getStatus());
+    }
+
+    @Test
+    @DisplayName("cancelAuction lưu reason, evidence, người huỷ, thời điểm huỷ và ghi audit AUCTION_CANCELLED (AC-05)")
+    void testCancelAuction_SavesReasonEvidenceAndAudits() {
+        Product product = mockProduct(1L, "Rolex Submariner");
+        Auction auction = mockAuction(10L, product, "SCHEDULED");
+        when(auctionRepository.findById(10L)).thenReturn(Optional.of(auction));
+        when(auctionRepository.countInventoryByProductAndUser(1L, SELLER_ID)).thenReturn(1L);
+        when(auctionRepository.save(any(Auction.class))).thenAnswer(call -> call.getArgument(0));
+        when(productImageRepository.findByProductIds(anyCollection())).thenReturn(Collections.emptyList());
+        List<String> evidence = List.of("https://img.example.com/a.jpg", " http://img.example.com/b.jpg ");
+
+        SellerAuctionResponse res = sellerAuctionService.cancelAuction(SELLER_ID, 10L, "  Hàng bị lỗi  ", evidence);
+
+        List<String> cleaned = List.of("https://img.example.com/a.jpg", "http://img.example.com/b.jpg");
+        assertEquals("CANCELLED", auction.getStatus());
+        assertEquals("Hàng bị lỗi", auction.getCancelReason());
+        assertEquals("[\"https://img.example.com/a.jpg\",\"http://img.example.com/b.jpg\"]", auction.getCancelEvidence());
+        assertEquals(SELLER_ID, auction.getCancelledBy());
+        assertNotNull(auction.getCancelledAt());
+        assertEquals("Hàng bị lỗi", res.getCancelReason());
+        assertEquals(cleaned, res.getCancelEvidence());
+        assertEquals(auction.getCancelledAt(), res.getCancelledAt());
+        verify(auditService).record(eq(SELLER_ID), eq(AuditAction.AUCTION_CANCELLED), eq("AUCTION"), eq("AUC-010"),
+                eq("Hàng bị lỗi"), eq(cleaned), eq(Map.of("status", "SCHEDULED")), any());
+    }
+
+    @Test
+    @DisplayName("cancelAuction thiếu hoặc rỗng reason: 400, không đổi trạng thái, không ghi audit (AC-05)")
+    void testCancelAuction_ReasonRequired() {
+        for (String reason : new String[] {null, "", "   "}) {
+            ApiException ex = assertThrows(ApiException.class,
+                    () -> sellerAuctionService.cancelAuction(SELLER_ID, 10L, reason, null));
+            assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+        }
+        ApiException tooLong = assertThrows(ApiException.class,
+                () -> sellerAuctionService.cancelAuction(SELLER_ID, 10L, "x".repeat(501), null));
+        assertEquals(HttpStatus.BAD_REQUEST, tooLong.getStatus());
+        verify(auctionRepository, never()).save(any());
+        verifyNoInteractions(auditService);
+    }
+
+    @Test
+    @DisplayName("cancelAuction evidence không phải URL http/https hoặc quá 10 mục: 400")
+    void testCancelAuction_InvalidEvidence() {
+        ApiException notUrl = assertThrows(ApiException.class,
+                () -> sellerAuctionService.cancelAuction(SELLER_ID, 10L, "ok", List.of("javascript:alert(1)")));
+        assertEquals(HttpStatus.BAD_REQUEST, notUrl.getStatus());
+        List<String> eleven = Collections.nCopies(11, "https://img.example.com/a.jpg");
+        ApiException tooMany = assertThrows(ApiException.class,
+                () -> sellerAuctionService.cancelAuction(SELLER_ID, 10L, "ok", eleven));
+        assertEquals(HttpStatus.BAD_REQUEST, tooMany.getStatus());
+        verify(auctionRepository, never()).save(any());
+        verifyNoInteractions(auditService);
     }
 
     // ------------------------------------------------- submitted_at (hàng chờ duyệt)

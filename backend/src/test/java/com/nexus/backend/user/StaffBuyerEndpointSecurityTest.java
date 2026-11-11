@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -13,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.nexus.backend.bid.controller.BidController;
 import com.nexus.backend.bid.service.BidPlacementService;
+import com.nexus.backend.bid.service.BidRateLimiter;
 import com.nexus.backend.bid.service.BidService;
 import com.nexus.backend.common.config.SecurityConfig;
 import com.nexus.backend.common.security.AuthCookieFactory;
@@ -59,6 +61,10 @@ class StaffBuyerEndpointSecurityTest {
 
     @MockitoBean
     private BidPlacementService bidPlacementService;
+
+    /** BidController cần bean này; mock (check() không làm gì) để test chỉ đo phân quyền, không dính giới hạn 5 bid/10s. */
+    @MockitoBean
+    private BidRateLimiter bidRateLimiter;
 
     private Cookie tokenOf(String... roles) {
         return new Cookie(AuthCookieFactory.ACCESS_COOKIE,
@@ -144,6 +150,8 @@ class StaffBuyerEndpointSecurityTest {
     @Test
     @DisplayName("BUYER và STAFF + BUYER đặt giá: tới được service")
     void buyerBidReachesService() throws Exception {
+        // placeBid trả PlaceResult (201 khi bid mới); mock mặc định trả null sẽ NPE trong controller
+        when(bidPlacementService.placeBid(any(), any(), any())).thenReturn(new BidPlacementService.PlaceResult(null, true));
         mockMvc.perform(post("/api/v1/bids/place-bid").cookie(tokenOf("BUYER"))
                         .contentType(MediaType.APPLICATION_JSON).content(BID_BODY))
                 .andExpect(status().isCreated());

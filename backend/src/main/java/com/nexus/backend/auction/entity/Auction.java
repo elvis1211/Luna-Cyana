@@ -90,6 +90,21 @@ public class Auction {
     @Column(name = "reviewed_at")
     private OffsetDateTime reviewedAt;
 
+    /** Lý do huỷ — bắt buộc khi status = CANCELLED qua API huỷ (V24, GAP-AUC-05). */
+    @Column(name = "cancel_reason", columnDefinition = "TEXT")
+    private String cancelReason;
+
+    /** Bằng chứng huỷ: mảng URL dạng JSON (JSONB), null nếu không gửi. */
+    @org.hibernate.annotations.ColumnTransformer(write = "?::jsonb")
+    @Column(name = "cancel_evidence", columnDefinition = "jsonb")
+    private String cancelEvidence;
+
+    @Column(name = "cancelled_by")
+    private Long cancelledBy;
+
+    @Column(name = "cancelled_at")
+    private OffsetDateTime cancelledAt;
+
     /** Số lần phiên đã được gia hạn anti-sniping. */
     @Column(name = "extension_count", nullable = false)
     private int extensionCount;
