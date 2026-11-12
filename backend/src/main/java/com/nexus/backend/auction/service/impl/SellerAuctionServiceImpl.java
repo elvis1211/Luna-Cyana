@@ -166,6 +166,9 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             throw new ApiException(HttpStatus.FORBIDDEN, "Seller permission denied: Product does not belong to your inventory");
         }
 
+        // BR-MOD-01: sản phẩm chưa được duyệt (DRAFT / PENDING_REVIEW / REJECTED) không được mở phiên đấu giá
+        requireApprovedProduct(product);
+
         // Kiểm tra xem product đã có phiên đấu giá nào đang SCHEDULED hoặc ACTIVE chưa
         if (auctionRepository.countActiveOrScheduledByProductId(productId) > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "Product already has an active or scheduled auction");
@@ -381,6 +384,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             if (auctionRepository.countInventoryByProductAndUser(newProductId, userId) == 0) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "Seller permission denied: New product does not belong to your inventory");
             }
+            requireApprovedProduct(newProduct);
             if (auctionRepository.countActiveOrScheduledByProductIdExcluding(newProductId, auctionId) > 0) {
                 throw new ApiException(HttpStatus.CONFLICT, "New product already has an active or scheduled auction");
             }
@@ -553,6 +557,13 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             urls.add(url);
         }
         return urls;
+    }
+
+    /** 409 nếu sản phẩm chưa APPROVED (BR-MOD-01) — áp cho luồng tạo/đổi sản phẩm của phiên đấu giá (luồng cũ). */
+    private static void requireApprovedProduct(Product product) {
+        if (!product.isApproved()) {
+            throw new ApiException(HttpStatus.CONFLICT, "Product has not been approved yet and cannot be auctioned");
+        }
     }
 
     /** Giá khởi điểm = giá seller nhập khi thêm sản phẩm vào inventory. */

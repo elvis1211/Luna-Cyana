@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Ảnh upload khi chạy local (app.storage.image-dir mặc định ./uploads/images)
+uploads/

@@ -23,7 +23,7 @@ export function imageFileProblem(file: File): string | null {
 /** Kiểm tra toàn bộ dữ liệu; `imageCount` là số ảnh sẽ có sau khi lưu. */
 export function validateProduct(input: Omit<ProductInput, 'image_urls'>, imageCount: number): ProductFieldErrors {
   const errors: ProductFieldErrors = {}
-  const direct = input.inventory_type === 'DIRECT'
+  const direct = input.inventory_type === 'DIRECT_SALE'
   const name = input.name.trim()
   const description = input.description.trim()
 

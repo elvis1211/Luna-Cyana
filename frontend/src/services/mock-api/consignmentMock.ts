@@ -150,7 +150,7 @@ export async function createConsignment(body: CreateConsignmentInput): Promise<C
   await mockDelay()
   const product = getMockSellerProduct(body.product_id)
   if (!product) throw new ApiError(404, 'Không tìm thấy sản phẩm')
-  if (product.inventory_type !== 'CONSIGN' || product.status !== 'APPROVED') {
+  if (product.inventory_type !== 'CONSIGNMENT' || product.status !== 'APPROVED') {
     throw new ApiError(422, 'Chỉ sản phẩm đã được duyệt trong Kho Ký Gửi mới đăng ký được dịch vụ ký gửi.')
   }
   if (items.some((c) => c.product_id === product.product_id && c.status !== 'WITHDRAWN')) {

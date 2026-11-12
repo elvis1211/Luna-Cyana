@@ -32,7 +32,7 @@ export function SellerInventoryPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [params, setParams] = useSearchParams()
-  const inventory: InventoryType = params.get('kho') === 'CONSIGN' ? 'CONSIGN' : 'DIRECT'
+  const inventory: InventoryType = params.get('kho') === 'CONSIGNMENT' ? 'CONSIGNMENT' : 'DIRECT_SALE'
   const statusParam = params.get('status')
   const status = STATUS_OPTIONS.some((o) => o.value && o.value === statusParam) ? (statusParam as SellerProductStatus) : undefined
   const keyword = params.get('q') ?? ''
@@ -41,7 +41,7 @@ export function SellerInventoryPage() {
   const [draft, setDraft] = useState(keyword)
   const [rows, setRows] = useState<SellerProductSummary[]>([])
   const [totalPages, setTotalPages] = useState(1)
-  const [counts, setCounts] = useState<Record<InventoryType, number | null>>({ DIRECT: null, CONSIGN: null })
+  const [counts, setCounts] = useState<Record<InventoryType, number | null>>({ DIRECT_SALE: null, CONSIGNMENT: null })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -55,14 +55,14 @@ export function SellerInventoryPage() {
     let active = true
     Promise.all([
       sellerProductService.listMyProducts({ inventory_type: inventory, status, keyword: keyword || undefined, page, size: PAGE_SIZE }),
-      sellerProductService.listMyProducts({ inventory_type: 'DIRECT', size: 1 }),
-      sellerProductService.listMyProducts({ inventory_type: 'CONSIGN', size: 1 }),
+      sellerProductService.listMyProducts({ inventory_type: 'DIRECT_SALE', size: 1 }),
+      sellerProductService.listMyProducts({ inventory_type: 'CONSIGNMENT', size: 1 }),
     ])
       .then(([list, direct, consign]) => {
         if (!active) return
         setRows(list.data)
         setTotalPages(list.pagination.total_pages)
-        setCounts({ DIRECT: direct.pagination.total_items, CONSIGN: consign.pagination.total_items })
+        setCounts({ DIRECT_SALE: direct.pagination.total_items, CONSIGNMENT: consign.pagination.total_items })
         setError(null)
         setLoading(false)
       })
@@ -114,13 +114,13 @@ export function SellerInventoryPage() {
 
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div role="tablist" aria-label="Loại kho" className="flex gap-1 rounded-xl border border-white/5 bg-[#061b2a] p-1">
-            {(['DIRECT', 'CONSIGN'] as InventoryType[]).map((key) => (
+            {(['DIRECT_SALE', 'CONSIGNMENT'] as InventoryType[]).map((key) => (
               <button
                 key={key}
                 type="button"
                 role="tab"
                 aria-selected={inventory === key}
-                onClick={() => update({ kho: key === 'DIRECT' ? undefined : key, status: undefined })}
+                onClick={() => update({ kho: key === 'DIRECT_SALE' ? undefined : key, status: undefined })}
                 className={`flex min-h-9 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition ${
                   inventory === key ? 'bg-amber-300/10 text-amber-300' : 'text-stone-400 hover:text-stone-100'
                 }`}
@@ -153,7 +153,7 @@ export function SellerInventoryPage() {
           </div>
         </div>
 
-        {inventory === 'CONSIGN' && (
+        {inventory === 'CONSIGNMENT' && (
           <p className="rounded-xl border border-white/5 bg-[#061b2a] px-4 py-3 text-xs leading-5 text-stone-400">
             Sản phẩm đã duyệt trong Kho Ký Gửi chưa phải là đang đấu giá. Để đưa ra đấu giá, bạn cần đăng ký dịch vụ ký gửi Online hoặc Premium
             (sẽ có ở bản sau).

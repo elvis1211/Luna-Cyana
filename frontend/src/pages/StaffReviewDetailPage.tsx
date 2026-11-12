@@ -302,7 +302,7 @@ function ReviewView({
             ? 'Tài khoản của bạn không có quyền phê duyệt hoặc từ chối sản phẩm.'
             : null
 
-  const consign = request.inventory_type === 'CONSIGN'
+  const consign = request.inventory_type === 'CONSIGNMENT'
   const description = product.description.trim()
   const imageCount = product.image_urls.length
   const serialQtyInvalid = product.serial != null && product.quantity !== 1

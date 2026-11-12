@@ -281,7 +281,7 @@ function CurrentTask({ task, detail, onReleased }: { task: ReviewQueueTask; deta
   const kind =
     detail.type === 'EDIT'
       ? 'CHỈNH SỬA SẢN PHẨM'
-      : detail.inventory_type === 'CONSIGN'
+      : detail.inventory_type === 'CONSIGNMENT'
         ? 'THÊM VÀO KHO KÝ GỬI'
         : 'ĐĂNG BÁN MỚI'
   const seller = detail.seller

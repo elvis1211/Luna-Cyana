@@ -59,7 +59,7 @@ const CONSIGN_CRITERIA: ReviewCriterion[] = [
 ]
 
 export function criteriaFor(inventory: InventoryType): ReviewCriterion[] {
-  return inventory === 'CONSIGN' ? CONSIGN_CRITERIA : DIRECT_CRITERIA
+  return inventory === 'CONSIGNMENT' ? CONSIGN_CRITERIA : DIRECT_CRITERIA
 }
 
 /**
@@ -85,8 +85,8 @@ export const FIELD_LABEL: Record<ProductField, string> = {
 }
 
 export const INVENTORY_LABEL: Record<InventoryType, string> = {
-  DIRECT: 'Kho Bày Bán',
-  CONSIGN: 'Kho Ký Gửi',
+  DIRECT_SALE: 'Kho Bày Bán',
+  CONSIGNMENT: 'Kho Ký Gửi',
 }
 
 export const REQUEST_TYPE_LABEL = {

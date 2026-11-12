@@ -29,7 +29,7 @@ function readParams(params: URLSearchParams) {
   return {
     tab,
     q: params.get('q') ?? '',
-    inventory: inventory === 'DIRECT' || inventory === 'CONSIGN' ? (inventory as InventoryType) : undefined,
+    inventory: inventory === 'DIRECT_SALE' || inventory === 'CONSIGNMENT' ? (inventory as InventoryType) : undefined,
     type: type === 'CREATE' || type === 'EDIT' ? (type as ReviewRequestType) : undefined,
     page: Math.max(1, Number(params.get('page')) || 1),
   }
@@ -204,8 +204,8 @@ function ReviewQueue() {
           </form>
           <select aria-label="Lọc theo kho" value={inventory ?? ''} onChange={(e) => update({ kho: e.target.value || undefined })} className={selectCls}>
             <option value="">Mọi kho</option>
-            <option value="DIRECT">{INVENTORY_LABEL.DIRECT}</option>
-            <option value="CONSIGN">{INVENTORY_LABEL.CONSIGN}</option>
+            <option value="DIRECT_SALE">{INVENTORY_LABEL.DIRECT_SALE}</option>
+            <option value="CONSIGNMENT">{INVENTORY_LABEL.CONSIGNMENT}</option>
           </select>
           <select aria-label="Lọc theo loại yêu cầu" value={type ?? ''} onChange={(e) => update({ loai: e.target.value || undefined })} className={selectCls}>
             <option value="">Mọi loại</option>

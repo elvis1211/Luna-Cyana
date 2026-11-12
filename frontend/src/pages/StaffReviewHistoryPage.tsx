@@ -35,7 +35,7 @@ function readFilters(params: URLSearchParams) {
     q: params.get('q') ?? '',
     result: result === 'APPROVED' || result === 'REJECTED' ? (result as 'APPROVED' | 'REJECTED') : undefined,
     type: type === 'CREATE' || type === 'EDIT' ? (type as ReviewRequestType) : undefined,
-    inventory: kho === 'DIRECT' || kho === 'CONSIGN' ? (kho as InventoryType) : undefined,
+    inventory: kho === 'DIRECT_SALE' || kho === 'CONSIGNMENT' ? (kho as InventoryType) : undefined,
     page: Math.max(1, Number(params.get('page')) || 1),
   }
 }
@@ -168,8 +168,8 @@ export function StaffReviewHistoryPage() {
           <Field label="Kho" htmlFor="hist-kho" className="lg:col-span-3">
             <select id="hist-kho" value={filters.inventory ?? ''} onChange={(e) => update({ kho: e.target.value || undefined })} className={fieldCls}>
               <option value="">Mọi kho</option>
-              <option value="DIRECT">{INVENTORY_LABEL.DIRECT}</option>
-              <option value="CONSIGN">{INVENTORY_LABEL.CONSIGN}</option>
+              <option value="DIRECT_SALE">{INVENTORY_LABEL.DIRECT_SALE}</option>
+              <option value="CONSIGNMENT">{INVENTORY_LABEL.CONSIGNMENT}</option>
             </select>
           </Field>
           <div className="flex items-end lg:col-span-3">

@@ -27,7 +27,7 @@ export const uploadProductImages = (files: File[]) => {
   return request<UploadImagesResponse>('POST', '/seller/products/images', form)
 }
 
-/** POST /seller/products — tạo sản phẩm vào kho DIRECT hoặc CONSIGN và sinh yêu cầu REVIEW loại CREATE */
+/** POST /seller/products — tạo sản phẩm vào kho DIRECT_SALE hoặc CONSIGNMENT và sinh yêu cầu REVIEW loại CREATE */
 export const createProduct = (body: ProductInput) =>
   request<SaveProductResponse>('POST', '/seller/products', body)
 
