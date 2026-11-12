@@ -1,0 +1,261 @@
+package com.nexus.backend.staff.product.service;
+
+import com.nexus.backend.audit.AuditAction;
+import com.nexus.backend.audit.service.AuditService;
+import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.util.PublicId;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+@Service
+public class StaffProductReviewService {
+    private final JdbcTemplate jdbc;
+    private final ProductReviewLease tasks;
+    private final AuditService audit;
+    private final ObjectMapper json;
+
+    public StaffProductReviewService(JdbcTemplate jdbc, ProductReviewLease tasks, AuditService audit, ObjectMapper json) {
+        this.jdbc = jdbc;
+        this.tasks = tasks;
+        this.audit = audit;
+        this.json = json;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getForReview(long actorId, String productId) {
+        long id = parseProduct(productId);
+        var lease = tasks.requireLease(id, actorId, false);
+        var product = product(id, false);
+        var revision = pendingRevision(lease, product);
+        var result = new LinkedHashMap<>(product);
+        result.put("product_id", publicProduct(id));
+        result.put("images", jdbc.queryForList("""
+                select image_url from catalog.product_image where product_id = ?
+                order by is_primary desc, display_order, image_id
+                """, String.class, id));
+        var sellers = jdbc.queryForList("""
+                select u.user_id, u.user_name, count(distinct other.product_id) as total_products
+                from catalog.inventory i join identity.users u on u.user_id = i.user_id
+                join catalog.inventory other on other.user_id = u.user_id
+                where i.product_id = ? group by u.user_id, u.user_name order by u.user_id limit 1
+                """, id);
+        if (!sellers.isEmpty()) {
+            var seller = sellers.getFirst();
+            var summary = new LinkedHashMap<String, Object>();
+            summary.put("seller_id", PublicId.format(PublicId.USER, ((Number) seller.get("user_id")).longValue()));
+            summary.put("seller_name", seller.get("user_name"));
+            summary.put("total_products", seller.get("total_products"));
+            summary.put("rating_score", null);
+            result.put("seller", summary);
+        } else {
+            result.put("seller", null);
+        }
+        result.put("task", Map.of("task_id", PublicId.format("TSK", lease.id()), "task_type", lease.type(),
+                "status", "IN_PROGRESS", "assignee_id", PublicId.format(PublicId.USER, lease.assignee()),
+                "lease_expires_at", lease.expiresAt()));
+        result.put("revision", revision == null ? null : Map.of(
+                "revision_id", PublicId.format("REV", lease.revisionId()), "current", product, "proposed", revision));
+        result.put("history", history(id));
+        return result;
+    }
+
+    @Transactional
+    public Map<String, Object> approve(long actorId, String productId) {
+        return decide(actorId, parseProduct(productId), true, null);
+    }
+
+    @Transactional
+    public Map<String, Object> reject(long actorId, String productId, String reason) {
+        return decide(actorId, parseProduct(productId), false, reason);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> sellerHistory(long sellerId, String productId) {
+        long id = parseProduct(productId);
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists(select 1 from catalog.inventory where product_id = ? and user_id = ?)
+                """, Boolean.class, id, sellerId))) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Product not found");
+        }
+        if (jdbc.queryForObject("select to_regclass('catalog.product_review_history')::text", String.class) == null) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Product review history requires migration V26");
+        }
+        return Map.of("product_id", publicProduct(id), "data", history(id));
+    }
+
+    private Map<String, Object> decide(long actorId, long id, boolean approve, String reason) {
+        var lease = tasks.requireLease(id, actorId, true);
+        var before = product(id, true);
+        var revision = pendingRevision(lease, before);
+        String explanation = approve || reason == null ? null : reason.strip();
+        if (!approve && (explanation == null || explanation.isEmpty() || explanation.codePointCount(0, explanation.length()) > 500)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Reason is required (1–500 characters)");
+        }
+
+        String decision = approve ? "APPROVED" : "REJECTED";
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        if (revision != null) {
+            if (approve) {
+                applyRevision(id, revision);
+            }
+            jdbc.update("update catalog.product_revision set status = ? where revision_id = ?", decision, lease.revisionId());
+        }
+        if (revision == null || approve) {
+            jdbc.update("""
+                    update catalog.product set review_status = ?, reviewed_by = ?, reviewed_at = ?, reject_reason = ?,
+                        status = case when ? and status = 'DRAFT' then 'ACTIVE' else status end
+                    where product_id = ?
+                    """, decision, actorId, now, explanation, approve, id);
+        }
+        tasks.complete(lease);
+        var after = product(id, false);
+        var auditState = new LinkedHashMap<>(after);
+        if (revision != null) {
+            auditState.put("revision_id", PublicId.format("REV", lease.revisionId()));
+            auditState.put("revision_status", decision);
+        }
+        audit.record(actorId, approve ? AuditAction.PRODUCT_APPROVED : AuditAction.PRODUCT_REJECTED,
+                "PRODUCT", publicProduct(id), explanation, null, before, auditState);
+        jdbc.update("""
+                insert into catalog.product_review_history(product_id, decision, reason, reviewer_id, decided_at, revision_id)
+                values (?, ?, ?, ?, ?, ?)
+                """, id, decision, explanation, actorId, now, lease.revisionId());
+
+        var response = new LinkedHashMap<String, Object>();
+        response.put("product_id", publicProduct(id));
+        response.put("review_status", after.get("review_status"));
+        response.put("reviewed_by", PublicId.format(PublicId.USER, actorId));
+        response.put("reviewed_at", now);
+        response.put("reject_reason", explanation);
+        response.put("task_id", PublicId.format("TSK", lease.id()));
+        response.put("task_status", "DONE");
+        if (revision != null) {
+            response.put("revision_id", PublicId.format("REV", lease.revisionId()));
+            response.put("revision_status", decision);
+        }
+        return response;
+    }
+
+    private JsonNode pendingRevision(ProductReviewLease.Lease lease, Map<String, Object> product) {
+        if ("PRODUCT_REVIEW".equals(lease.type()) && "PENDING_REVIEW".equals(product.get("review_status"))) {
+            return null;
+        }
+        if (lease.revisionId() != null && "APPROVED".equals(product.get("review_status"))) {
+            var rows = jdbc.queryForList("""
+                    select payload::text from catalog.product_revision
+                    where revision_id = ? and status = 'PENDING_REVIEW'
+                    """, String.class, lease.revisionId());
+            if (!rows.isEmpty()) {
+                return json.readTree(rows.getFirst());
+            }
+        }
+        throw new ApiException(HttpStatus.CONFLICT, "Product or revision is not pending review");
+    }
+
+    private Map<String, Object> product(long id, boolean lock) {
+        var rows = jdbc.queryForList("""
+                select p.product_id, p.category_id, c.category_name, p.product_name, p.description,
+                    p.product_condition, p.product_branch, to_jsonb(p)->>'serial_number' as serial_number,
+                    p.price, p.sales_channel, p.review_status, p.status, p.reject_reason,
+                    coalesce((select sum(i.total_quantity) from catalog.inventory i where i.product_id = p.product_id), 0)
+                        as total_quantity
+                from catalog.product p join catalog.category c on c.category_id = p.category_id
+                where p.product_id = ?
+                """ + (lock ? " for update of p" : ""), id);
+        if (rows.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Product not found");
+        }
+        return rows.getFirst();
+    }
+
+    private List<Map<String, Object>> history(long id) {
+        return jdbc.query("""
+                select decision, reason, decided_at, revision_id
+                from catalog.product_review_history where product_id = ?
+                order by decided_at desc, history_id desc
+                """, (rs, index) -> {
+            var row = new LinkedHashMap<String, Object>();
+            row.put("decision", rs.getString("decision"));
+            row.put("reason", rs.getString("reason"));
+            row.put("reviewer", "Review Staff");
+            row.put("decided_at", rs.getObject("decided_at", OffsetDateTime.class));
+            row.put("revision_id", PublicId.format("REV", rs.getObject("revision_id", Long.class)));
+            return row;
+        }, id);
+    }
+
+    private void applyRevision(long id, JsonNode revision) {
+        var current = product(id, false);
+        if (!revision.isObject() || revision.isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "Invalid product revision payload");
+        }
+        String category = field(revision, "category_id", "categoryId", current.get("category_id").toString());
+        Long categoryId = PublicId.parse(PublicId.CATEGORY, category);
+        if (categoryId == null || !Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists(select 1 from catalog.category where category_id = ? and status = 'ACTIVE')
+                """, Boolean.class, categoryId))) {
+            throw new ApiException(HttpStatus.CONFLICT, "Revision category is not active");
+        }
+        jdbc.update("""
+                update catalog.product set category_id = ?, product_name = ?, description = ?,
+                    product_condition = ?, product_branch = ?, price = cast(? as numeric)
+                where product_id = ?
+                """, categoryId,
+                field(revision, "product_name", "productName", current.get("product_name")),
+                field(revision, "description", "description", current.get("description")),
+                field(revision, "product_condition", "productCondition", current.get("product_condition")),
+                field(revision, "product_branch", "productBranch", current.get("product_branch")),
+                field(revision, "price", "price", current.get("price")), id);
+        String quantity = field(revision, "total_quantity", "totalQuantity", null);
+        if (quantity != null) {
+            updateQuantity(id, quantity);
+        }
+    }
+
+    private void updateQuantity(long id, String quantity) {
+        int value;
+        try {
+            value = Integer.parseInt(quantity);
+        } catch (NumberFormatException ex) {
+            throw new ApiException(HttpStatus.CONFLICT, "Invalid revision quantity");
+        }
+        var inventory = jdbc.queryForList("""
+                select inventory_id from catalog.inventory where product_id = ? order by inventory_id for update
+                """, Long.class, id);
+        if (value < 0 || value > 1_000_000 || inventory.size() != 1 || jdbc.update("""
+                update catalog.inventory set total_quantity = ?
+                where inventory_id = ? and ? >= reserved_quantity + unavailable_quantity
+                """, value, inventory.getFirst(), value) != 1) {
+            throw new ApiException(HttpStatus.CONFLICT, "Revision quantity conflicts with current inventory");
+        }
+    }
+
+    private String field(JsonNode object, String snake, String camel, Object fallback) {
+        JsonNode node = object.get(snake);
+        if (node == null) {
+            node = object.get(camel);
+        }
+        return node == null ? (fallback == null ? null : fallback.toString()) : node.asText(null);
+    }
+
+    private long parseProduct(String value) {
+        Long id = PublicId.parse(PublicId.PRODUCT, value);
+        if (id == null || id <= 0) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Product not found");
+        }
+        return id;
+    }
+
+    private String publicProduct(long id) {
+        return PublicId.format(PublicId.PRODUCT, id);
+    }
+}

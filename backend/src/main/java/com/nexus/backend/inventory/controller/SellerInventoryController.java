@@ -9,7 +9,10 @@ import com.nexus.backend.inventory.dto.response.MyProductsResponse;
 import com.nexus.backend.inventory.service.SellerInventoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import com.nexus.backend.staff.product.service.StaffProductReviewService;
 import jakarta.validation.Valid;
+import java.util.Map;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -34,8 +37,18 @@ public class SellerInventoryController {
 
     private final SellerInventoryService inventoryService;
 
-    public SellerInventoryController(SellerInventoryService inventoryService) {
+    private final StaffProductReviewService productReviews;
+
+    public SellerInventoryController(SellerInventoryService inventoryService, StaffProductReviewService productReviews) {
+        this.productReviews = productReviews;
         this.inventoryService = inventoryService;
+    }
+
+    @GetMapping("/{productId}/review-history")
+    @PreAuthorize("hasRole('SELLER')")
+    public Map<String, Object> reviewHistory(@AuthenticationPrincipal AuthenticatedUser user,
+                                             @PathVariable String productId) {
+        return productReviews.sellerHistory(user.userId(), productId);
     }
 
     @Operation(summary = "Danh sách sản phẩm trong inventory của tôi — lọc/tìm/sắp xếp/phân trang",
