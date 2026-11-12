@@ -1,6 +1,7 @@
 package com.nexus.backend.product.repository;
 
 import com.nexus.backend.product.entity.Product;
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -10,6 +11,27 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
+    String PUBLIC_PRODUCT_FILTER = """
+            where p.reviewStatus = com.nexus.backend.product.enums.ReviewStatus.APPROVED
+              and (lower(p.productName) like :pattern escape '!'
+                   or lower(coalesce(p.description, '')) like :pattern escape '!'
+                   or lower(coalesce(p.productBranch, '')) like :pattern escape '!'
+                   or lower(c.categoryName) like :pattern escape '!')
+              and (:categoryId = 0L or c.categoryId = :categoryId)
+              and (:status = '' or p.status = :status)
+              and p.price >= :minPrice
+              and p.price <= :maxPrice
+            """;
+
+    @Query(value = "select p from Product p join fetch p.category c " + PUBLIC_PRODUCT_FILTER,
+            countQuery = "select count(p) from Product p join p.category c " + PUBLIC_PRODUCT_FILTER)
+    Page<Product> searchPublicProducts(@Param("pattern") String pattern,
+                                       @Param("categoryId") long categoryId,
+                                       @Param("status") String status,
+                                       @Param("minPrice") BigDecimal minPrice,
+                                       @Param("maxPrice") BigDecimal maxPrice,
+                                       Pageable pageable);
+
 
     /**
      * Điều kiện lọc "sản phẩm của seller": bảng product không có cột chủ sở hữu, nên sản phẩm thuộc về

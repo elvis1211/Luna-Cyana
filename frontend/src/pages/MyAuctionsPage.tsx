@@ -25,7 +25,7 @@ const TABS: { key: SellerAuctionTab; label: string; count: (s: SellerAuctionSumm
   { key: 'ALL', label: 'All', count: (s) => s.total },
   { key: 'LIVE', label: 'Live', count: (s) => s.live },
   { key: 'UPCOMING', label: 'Upcoming', count: (s) => s.upcoming },
-  { key: 'PENDING_REVIEW', label: 'In Review', count: (s) => s.pending_review ?? 0 },
+  { key: 'PENDING_REVIEW', label: 'Chờ duyệt', count: (s) => s.pending_review ?? 0 },
   { key: 'REJECTED', label: 'Rejected', count: (s) => s.rejected ?? 0 },
   { key: 'DRAFT', label: 'Draft', count: (s) => s.draft },
   { key: 'ENDED', label: 'Ended', count: (s) => s.ended },
@@ -33,8 +33,8 @@ const TABS: { key: SellerAuctionTab; label: string; count: (s: SellerAuctionSumm
 ]
 
 const SORTS: { key: SellerAuctionSort; label: string }[] = [
-  { key: 'UPCOMING_TIME', label: 'Upcoming time' },
-  { key: 'ADDED_TIME', label: 'Added time' },
+  { key: 'UPCOMING_TIME', label: 'Giờ mở' },
+  { key: 'ADDED_TIME', label: 'Ngày tạo' },
 ]
 
 export function MyAuctionsPage() {
@@ -103,25 +103,25 @@ export function MyAuctionsPage() {
         {/* Tiêu đề & Nút Create */}
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="flex flex-col gap-1">
-            <Eyebrow>AUCTIONEER CONSOLE</Eyebrow>
-            <h1 className="font-display text-4xl font-normal leading-tight text-stone-200 sm:text-5xl">My Auctions</h1>
+            <Eyebrow>PHIÊN ĐẤU GIÁ</Eyebrow>
+            <h1 className="font-display text-4xl font-normal leading-tight text-stone-200 sm:text-5xl">Phiên đấu giá của tôi</h1>
             <p className="mt-1 max-w-xl text-sm leading-relaxed text-stone-400">
-              Track and manage every auction you run — live bidding, values, schedules, and drafts in one place.
+              Theo dõi các phiên được lập từ yêu cầu ký gửi của bạn: đang diễn ra, sắp mở và đã kết thúc.
             </p>
           </div>
           <div className="flex gap-3">
             <Link
-              to="/seller/auction/create"
+              to="/seller/consignments"
               className="nx-gold flex items-center gap-2 rounded-xs bg-amber-300 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-yellow-950 shadow-md transition hover:bg-amber-200"
             >
               <Icon name="add" className="text-sm" />
-              Create Auction
+              Đăng ký ký gửi
             </Link>
           </div>
         </div>
 
         {/* 4 Thẻ Thống Kê (Clickable Quick Filters) */}
-        <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Quick status filters">
+        <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Lọc nhanh theo trạng thái">
           {/* Card: Total */}
           <button
             type="button"
@@ -129,19 +129,19 @@ export function MyAuctionsPage() {
             className={`relative overflow-hidden rounded-xl border p-6 text-left transition duration-200 ${
               tab === 'ALL'
                 ? 'border-amber-300/80 bg-amber-400/5 ring-1 ring-amber-300/30'
-                : 'border-zinc-800/60 bg-[#111a2e] hover:border-zinc-700'
+                : 'border-zinc-800/60 bg-[#0a2537] hover:border-zinc-700'
             }`}
           >
             <div className="relative flex items-start justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Total Auctions</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Tổng số phiên</p>
                 <p className="mt-3 font-display text-5xl font-medium text-stone-100">{summary?.total ?? dash}</p>
               </div>
               <span
                 className={`grid size-11 place-items-center rounded-xl border ${
                   tab === 'ALL'
                     ? 'border-amber-300/60 bg-amber-300/10 text-amber-300'
-                    : 'border-zinc-800/60 bg-white/5 text-[#e8a92e]'
+                    : 'border-zinc-800/60 bg-white/5 text-[#74dce5]'
                 }`}
               >
                 <Icon name="bar_chart" className="text-xl" />
@@ -151,7 +151,7 @@ export function MyAuctionsPage() {
               <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 font-semibold text-emerald-400">
                 ▲ {summary?.new_this_month ?? dash} new
               </span>
-              <span className="text-stone-500">added this month</span>
+              <span className="text-stone-500">thêm trong tháng</span>
             </div>
           </button>
 
@@ -162,26 +162,26 @@ export function MyAuctionsPage() {
             className={`relative overflow-hidden rounded-xl border p-6 text-left transition duration-200 ${
               tab === 'LIVE'
                 ? 'border-red-500/80 bg-red-500/5 ring-1 ring-red-500/30'
-                : 'border-zinc-800/60 bg-[#111a2e] hover:border-zinc-700'
+                : 'border-zinc-800/60 bg-[#0a2537] hover:border-zinc-700'
             }`}
           >
             <div className="relative flex items-start justify-between">
               <div>
                 <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-stone-400">
-                  Live Now
+                  Đang diễn ra
                   <span className="relative flex size-2">
                     <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-500 opacity-75" />
                     <span className="relative inline-flex size-2 rounded-full bg-red-500" />
                   </span>
                 </p>
                 <p className="mt-3 font-display text-5xl font-medium text-stone-100">{summary?.live ?? dash}</p>
-                <p className="mt-2 text-xs text-stone-500">auctions accepting bids</p>
+                <p className="mt-2 text-xs text-stone-500">phiên đang nhận giá</p>
               </div>
               <span
                 className={`grid size-11 place-items-center rounded-xl border ${
                   tab === 'LIVE'
                     ? 'border-red-500/60 bg-red-500/10 text-red-400'
-                    : 'border-zinc-800/60 bg-white/5 text-[#e8a92e]'
+                    : 'border-zinc-800/60 bg-white/5 text-[#74dce5]'
                 }`}
               >
                 <Icon name="schedule" className="text-xl" />
@@ -196,12 +196,12 @@ export function MyAuctionsPage() {
             className={`relative overflow-hidden rounded-xl border p-6 text-left transition duration-200 ${
               tab === 'UPCOMING'
                 ? 'border-sky-400/80 bg-sky-500/5 ring-1 ring-sky-400/30'
-                : 'border-zinc-800/60 bg-[#111a2e] hover:border-zinc-700'
+                : 'border-zinc-800/60 bg-[#0a2537] hover:border-zinc-700'
             }`}
           >
             <div className="relative flex items-start justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Upcoming</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Sắp mở</p>
                 <p className="mt-3 font-display text-5xl font-medium text-stone-100">{summary?.upcoming ?? dash}</p>
                 <p className="mt-2 text-xs text-stone-500">
                   next opens{' '}
@@ -214,7 +214,7 @@ export function MyAuctionsPage() {
                 className={`grid size-11 place-items-center rounded-xl border ${
                   tab === 'UPCOMING'
                     ? 'border-sky-400/60 bg-sky-500/10 text-sky-300'
-                    : 'border-zinc-800/60 bg-white/5 text-[#e8a92e]'
+                    : 'border-zinc-800/60 bg-white/5 text-[#74dce5]'
                 }`}
               >
                 <Icon name="calendar_month" className="text-xl" />
@@ -229,20 +229,20 @@ export function MyAuctionsPage() {
             className={`relative overflow-hidden rounded-xl border p-6 text-left transition duration-200 ${
               tab === 'DRAFT'
                 ? 'border-amber-300/80 bg-amber-400/5 ring-1 ring-amber-300/30'
-                : 'border-zinc-800/60 bg-[#111a2e] hover:border-zinc-700'
+                : 'border-zinc-800/60 bg-[#0a2537] hover:border-zinc-700'
             }`}
           >
             <div className="relative flex items-start justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Drafts</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Bản nháp</p>
                 <p className="mt-3 font-display text-5xl font-medium text-stone-100">{summary?.draft ?? dash}</p>
-                <p className="mt-2 text-xs text-stone-500">Auctions in preparation</p>
+                <p className="mt-2 text-xs text-stone-500">Phiên đang chuẩn bị</p>
               </div>
               <span
                 className={`grid size-11 place-items-center rounded-xl border ${
                   tab === 'DRAFT'
                     ? 'border-amber-300/60 bg-amber-300/10 text-amber-300'
-                    : 'border-zinc-800/60 bg-white/5 text-[#e8a92e]'
+                    : 'border-zinc-800/60 bg-white/5 text-[#74dce5]'
                 }`}
               >
                 <Icon name="edit_note" className="text-xl" />
@@ -262,7 +262,7 @@ export function MyAuctionsPage() {
                 setSearch(event.target.value)
                 setPage(1)
               }}
-              placeholder="Search by product, category, or ID..."
+              placeholder="Tìm theo sản phẩm, danh mục hoặc mã…"
               className="min-w-0 flex-1 bg-transparent text-sm text-stone-100 outline-none placeholder:text-stone-500"
             />
             {search && (
@@ -273,7 +273,7 @@ export function MyAuctionsPage() {
                   setPage(1)
                 }}
                 className="text-stone-500 transition hover:text-stone-300"
-                title="Clear search"
+                title="Xoá tìm kiếm"
               >
                 <Icon name="close" className="text-sm" />
               </button>
@@ -283,7 +283,7 @@ export function MyAuctionsPage() {
           {/* Dải nút Tab Filter */}
           <div
             role="tablist"
-            aria-label="Filter auctions"
+            aria-label="Lọc phiên"
             className="flex min-w-0 gap-1.5 overflow-x-auto py-0.5 xl:overflow-visible"
           >
             {TABS.map((t) => {
@@ -308,7 +308,7 @@ export function MyAuctionsPage() {
 
           {/* Sắp xếp */}
           <select
-            aria-label="Sort auctions"
+            aria-label="Sắp xếp phiên"
             value={sort}
             onChange={(e) => changeSort(e.target.value as SellerAuctionSort)}
             className="w-full rounded-lg border border-zinc-800/60 bg-stone-950 px-4 py-3 text-sm font-medium text-stone-300 outline-none focus:border-amber-300/50 xl:w-[168px]"
@@ -337,7 +337,7 @@ export function MyAuctionsPage() {
                   <div className="grid size-12 place-items-center rounded-full bg-stone-900 text-stone-400">
                     <Icon name="search_off" className="text-2xl" />
                   </div>
-                  <p className="text-base font-medium text-stone-200">No Matching Auctions</p>
+                  <p className="text-base font-medium text-stone-200">Không có phiên nào khớp</p>
                   <p className="max-w-md text-xs text-stone-400">
                     No auctions found matching &quot;{search}&quot;. Try adjusting your search keyword or clearing the filter.
                   </p>
@@ -346,7 +346,7 @@ export function MyAuctionsPage() {
                     onClick={() => setSearch('')}
                     className="mt-2 rounded-xs border border-zinc-700 px-4 py-2 text-xs font-semibold text-stone-300 hover:border-amber-300 hover:text-amber-300"
                   >
-                    Clear Search
+                    Xoá tìm kiếm
                   </button>
                 </>
               ) : tab === 'DRAFT' ? (
@@ -354,17 +354,16 @@ export function MyAuctionsPage() {
                   <div className="grid size-12 place-items-center rounded-full bg-stone-900 text-amber-300/70">
                     <Icon name="edit_note" className="text-2xl" />
                   </div>
-                  <p className="text-base font-medium text-stone-200">No Draft Auctions</p>
+                  <p className="text-base font-medium text-stone-200">Chưa có bản nháp</p>
                   <p className="max-w-md text-xs text-stone-400">
-                    You don&apos;t have any draft auctions. You can start setting up an auction from your inventory and save it
-                    as a draft to finalize later.
+                    Phiên đấu giá do bộ phận đấu giá lập từ yêu cầu ký gửi của bạn. Hãy đăng ký dịch vụ ký gửi cho sản phẩm đã duyệt trong Kho Ký Gửi.
                   </p>
                   <Link
-                    to="/seller/auction/create"
+                    to="/seller/consignments"
                     className="nx-gold mt-3 inline-flex items-center gap-2 rounded-xs bg-amber-300 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-yellow-950 transition hover:bg-amber-200"
                   >
                     <Icon name="add" className="text-sm" />
-                    Create Draft Auction
+                    Đăng ký ký gửi
                   </Link>
                 </>
               ) : tab === 'LIVE' ? (
@@ -372,9 +371,9 @@ export function MyAuctionsPage() {
                   <div className="grid size-12 place-items-center rounded-full bg-stone-900 text-red-400/70">
                     <Icon name="schedule" className="text-2xl" />
                   </div>
-                  <p className="text-base font-medium text-stone-200">No Live Auctions</p>
+                  <p className="text-base font-medium text-stone-200">Chưa có phiên đang diễn ra</p>
                   <p className="max-w-md text-xs text-stone-400">
-                    There are no auctions currently active and accepting bids.
+                    Hiện không có phiên nào đang nhận giá.
                   </p>
                 </>
               ) : tab === 'UPCOMING' ? (
@@ -382,16 +381,16 @@ export function MyAuctionsPage() {
                   <div className="grid size-12 place-items-center rounded-full bg-stone-900 text-sky-400/70">
                     <Icon name="calendar_month" className="text-2xl" />
                   </div>
-                  <p className="text-base font-medium text-stone-200">No Scheduled Auctions</p>
+                  <p className="text-base font-medium text-stone-200">Chưa có phiên sắp mở</p>
                   <p className="max-w-md text-xs text-stone-400">
-                    You have no upcoming scheduled auctions waiting to open.
+                    Bạn chưa có phiên nào được lên lịch.
                   </p>
                   <Link
-                    to="/seller/auction/create"
+                    to="/seller/consignments"
                     className="nx-gold mt-3 inline-flex items-center gap-2 rounded-xs bg-amber-300 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-yellow-950 transition hover:bg-amber-200"
                   >
                     <Icon name="add" className="text-sm" />
-                    Schedule an Auction
+                    Đăng ký ký gửi
                   </Link>
                 </>
               ) : tab === 'ENDED' ? (
@@ -399,14 +398,14 @@ export function MyAuctionsPage() {
                   <div className="grid size-12 place-items-center rounded-full bg-stone-900 text-stone-400">
                     <Icon name="history" className="text-2xl" />
                   </div>
-                  <p className="text-base font-medium text-stone-200">No Ended Auctions</p>
+                  <p className="text-base font-medium text-stone-200">Chưa có phiên đã kết thúc</p>
                   <p className="max-w-md text-xs text-stone-400">
-                    Closed auctions will appear here with final hammer prices and settlement details.
+                    Phiên đã kết thúc sẽ hiện ở đây kèm giá chốt và thanh toán.
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-stone-300">No auctions in this view yet.</p>
+                  <p className="text-sm text-stone-300">Chưa có phiên nào.</p>
                 </>
               )}
             </div>

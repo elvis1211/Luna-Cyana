@@ -30,21 +30,21 @@ const EMPTY_FORM: StaffForm = {
   full_name: '', user_name: '', user_mail: '', phone_number: '', gender: '', date_of_birth: '', password: '', confirm_password: '', staff_groups: [],
 }
 
-const PASSWORD_RULE = 'Min 8 chars with upper, lower, number and special character.'
+const PASSWORD_RULE = 'Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.'
 
 // Lỗi server gắn được vào một ô cụ thể; các lỗi khác hiện ở Alert cuối form
 const SERVER_ERROR_FIELD: Record<string, keyof StaffForm> = {
-  'Email already exists': 'user_mail',
-  'Username already exists': 'user_name',
-  'Phone number already exists': 'phone_number',
-  'Passwords do not match': 'confirm_password',
-  'Password is too long (max 72 bytes)': 'password',
-  'Username must be 3-100 characters with no spaces': 'user_name',
-  'Enter a valid email address': 'user_mail',
-  'Enter a valid phone number (e.g. 0901234567)': 'phone_number',
-  'Full name must not exceed 150 characters': 'full_name',
-  'Gender must be MALE, FEMALE or OTHER': 'gender',
-  'Birth date must be in the past': 'date_of_birth',
+  'Email đã tồn tại': 'user_mail',
+  'Tên đăng nhập đã tồn tại': 'user_name',
+  'Số điện thoại đã tồn tại': 'phone_number',
+  'Mật khẩu nhập lại không khớp': 'confirm_password',
+  'Mật khẩu quá dài (tối đa 72 byte)': 'password',
+  'Tên đăng nhập 3–100 ký tự, không có khoảng trắng': 'user_name',
+  'Nhập email hợp lệ': 'user_mail',
+  'Nhập số điện thoại hợp lệ (vd. 0901234567)': 'phone_number',
+  'Họ tên tối đa 150 ký tự': 'full_name',
+  'Giới tính phải là Nam, Nữ hoặc Khác': 'gender',
+  'Ngày sinh phải ở quá khứ': 'date_of_birth',
   'Invalid staff group': 'staff_groups',
 }
 
@@ -57,17 +57,17 @@ function toLocalDate(date: Date): string {
 function validate(f: StaffForm, today: string): StaffFormErrors {
   const e: StaffFormErrors = {}
   const mail = f.user_mail.trim()
-  if (f.full_name.trim().length > 150) e.full_name = 'Full name must not exceed 150 characters.'
-  if (!/^\S{3,100}$/.test(f.user_name.trim())) e.user_name = 'Username must be 3-100 characters with no spaces.'
-  if (!EMAIL_RE.test(mail) || mail.length > 255) e.user_mail = 'Enter a valid email address.'
-  if (!PHONE_RE.test(f.phone_number.trim())) e.phone_number = 'Enter a valid phone number (e.g. 0901234567).'
-  if (!f.gender) e.gender = 'Select a gender.'
-  if (!f.date_of_birth) e.date_of_birth = 'Select a birth date.'
-  else if (f.date_of_birth >= today) e.date_of_birth = 'Birth date must be in the past.'
+  if (f.full_name.trim().length > 150) e.full_name = 'Họ tên tối đa 150 ký tự.'
+  if (!/^\S{3,100}$/.test(f.user_name.trim())) e.user_name = 'Tên đăng nhập 3–100 ký tự, không có khoảng trắng.'
+  if (!EMAIL_RE.test(mail) || mail.length > 255) e.user_mail = 'Nhập email hợp lệ.'
+  if (!PHONE_RE.test(f.phone_number.trim())) e.phone_number = 'Nhập số điện thoại hợp lệ (vd. 0901234567).'
+  if (!f.gender) e.gender = 'Chọn giới tính.'
+  if (!f.date_of_birth) e.date_of_birth = 'Chọn ngày sinh.'
+  else if (f.date_of_birth >= today) e.date_of_birth = 'Ngày sinh phải ở quá khứ.'
   if (!PASSWORD_RE.test(f.password)) e.password = PASSWORD_RULE
-  else if (new TextEncoder().encode(f.password).length > 72) e.password = 'Password is too long (max 72 bytes).'
-  if (f.confirm_password !== f.password) e.confirm_password = 'Passwords do not match.'
-  if (f.staff_groups.length === 0) e.staff_groups = 'Select at least one staff group.'
+  else if (new TextEncoder().encode(f.password).length > 72) e.password = 'Mật khẩu quá dài (tối đa 72 byte).'
+  if (f.confirm_password !== f.password) e.confirm_password = 'Mật khẩu nhập lại không khớp.'
+  if (f.staff_groups.length === 0) e.staff_groups = 'Chọn ít nhất một nhóm nhân viên.'
   return e
 }
 
@@ -118,8 +118,8 @@ export function CreateStaffForm() {
         staff_groups: form.staff_groups,
       })
       setForm(EMPTY_FORM)
-      const groups = data.staff_groups?.length ? ` Groups: ${data.staff_groups.join(', ')}.` : ''
-      setSuccess(`Staff account ${data.userName} (${data.userMail}) was created. It can sign in right away.${groups}`)
+      const groups = data.staff_groups?.length ? ` Nhóm: ${data.staff_groups.join(', ')}.` : ''
+      setSuccess(`Đã tạo tài khoản nhân viên ${data.userName} (${data.userMail}). Tài khoản đăng nhập được ngay.${groups}`)
     } catch (err) {
       const message = getErrorMessage(err)
       const status = err instanceof ApiError ? err.status : undefined
@@ -137,32 +137,32 @@ export function CreateStaffForm() {
   return (
     <section aria-labelledby="create-staff-title" className="nx-plate flex max-w-3xl flex-col gap-5 p-5 sm:p-8">
       <div className="flex flex-col gap-1">
-        <h2 id="create-staff-title" className="font-display text-2xl font-normal text-stone-200">Create Staff Account</h2>
-        <p className="text-sm leading-5 text-stone-300">The new account always gets the Staff role. Pick the staff groups that decide what it can do.</p>
+        <h2 id="create-staff-title" className="font-display text-2xl font-normal text-stone-200">Tạo tài khoản nhân viên</h2>
+        <p className="text-sm leading-5 text-stone-300">Tài khoản mới luôn có vai trò Nhân viên. Chọn nhóm nhân viên để quyết định tài khoản được làm gì.</p>
       </div>
 
       <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="FULL NAME (OPTIONAL)" icon="badge" name="full_name" autoComplete="off" maxLength={150} value={form.full_name} onChange={set('full_name')} error={errors.full_name} />
-          <Field label="USERNAME" icon="alternate_email" name="user_name" autoComplete="off" maxLength={100} value={form.user_name} onChange={set('user_name')} error={errors.user_name} />
+          <Field label="HỌ TÊN (TUỲ CHỌN)" icon="badge" name="full_name" autoComplete="off" maxLength={150} value={form.full_name} onChange={set('full_name')} error={errors.full_name} />
+          <Field label="TÊN ĐĂNG NHẬP" icon="alternate_email" name="user_name" autoComplete="off" maxLength={100} value={form.user_name} onChange={set('user_name')} error={errors.user_name} />
         </div>
 
-        <Field label="EMAIL ADDRESS" icon="mail" name="user_mail" type="email" autoComplete="off" maxLength={255} placeholder="name@example.com" value={form.user_mail} onChange={set('user_mail')} error={errors.user_mail} />
+        <Field label="EMAIL" icon="mail" name="user_mail" type="email" autoComplete="off" maxLength={255} placeholder="name@example.com" value={form.user_mail} onChange={set('user_mail')} error={errors.user_mail} />
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="PHONE NUMBER" icon="call" name="phone_number" type="tel" autoComplete="off" placeholder="0901234567" value={form.phone_number} onChange={set('phone_number')} error={errors.phone_number} />
-          <Field label="BIRTH DATE" icon="cake" name="date_of_birth" type="date" max={toLocalDate(yesterday)} value={form.date_of_birth} onChange={set('date_of_birth')} error={errors.date_of_birth} />
+          <Field label="SỐ ĐIỆN THOẠI" icon="call" name="phone_number" type="tel" autoComplete="off" placeholder="0901234567" value={form.phone_number} onChange={set('phone_number')} error={errors.phone_number} />
+          <Field label="NGÀY SINH" icon="cake" name="date_of_birth" type="date" max={toLocalDate(yesterday)} value={form.date_of_birth} onChange={set('date_of_birth')} error={errors.date_of_birth} />
         </div>
 
         <div className="flex flex-col gap-1">
-          <label htmlFor="gender" className={labelCls}>GENDER</label>
+          <label htmlFor="gender" className={labelCls}>GIỚI TÍNH</label>
           <div className="relative">
             <Icon name="wc" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base text-stone-400" />
             <select id="gender" name="gender" aria-invalid={!!errors.gender} value={form.gender} onChange={set('gender')} className={`${inputCls} appearance-none`}>
-              <option value="">Select gender</option>
-              <option value="MALE">Male</option>
-              <option value="FEMALE">Female</option>
-              <option value="OTHER">Other</option>
+              <option value="">Chọn giới tính</option>
+              <option value="MALE">Nam</option>
+              <option value="FEMALE">Nữ</option>
+              <option value="OTHER">Khác</option>
             </select>
             <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-base text-stone-400" />
           </div>
@@ -170,12 +170,12 @@ export function CreateStaffForm() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <PasswordField label="PASSWORD" name="password" autoComplete="new-password" placeholder="••••••••" value={form.password} onChange={set('password')} error={errors.password} />
-          <PasswordField label="CONFIRM PASSWORD" name="confirm_password" autoComplete="new-password" placeholder="••••••••" value={form.confirm_password} onChange={set('confirm_password')} error={errors.confirm_password} />
+          <PasswordField label="MẬT KHẨU" name="password" autoComplete="new-password" placeholder="••••••••" value={form.password} onChange={set('password')} error={errors.password} />
+          <PasswordField label="NHẬP LẠI MẬT KHẨU" name="confirm_password" autoComplete="new-password" placeholder="••••••••" value={form.confirm_password} onChange={set('confirm_password')} error={errors.confirm_password} />
         </div>
 
         <fieldset className="flex flex-col gap-2" aria-describedby={errors.staff_groups ? 'staff-groups-error' : undefined}>
-          <legend className={`${labelCls} mb-1`}>STAFF GROUPS</legend>
+          <legend className={`${labelCls} mb-1`}>NHÓM NHÂN VIÊN</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {STAFF_GROUP_OPTIONS.map((g) => {
               const checked = form.staff_groups.includes(g.code)
@@ -209,7 +209,7 @@ export function CreateStaffForm() {
         {serverError && <Alert>{serverError}</Alert>}
         {success && <Alert kind="success">{success}</Alert>}
 
-        <SubmitButton busy={busy}>CREATE STAFF ACCOUNT</SubmitButton>
+        <SubmitButton busy={busy}>TẠO TÀI KHOẢN NHÂN VIÊN</SubmitButton>
       </form>
     </section>
   )

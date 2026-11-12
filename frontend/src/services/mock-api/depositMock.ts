@@ -7,17 +7,20 @@ import { mockDelay } from './mockUtils'
 
 const CURRENCY = 'VND'
 /** Ví người dùng mock (giữ trong bộ nhớ trong suốt phiên) */
-const WALLET = { balance: 250_000, held_balance: 0 }
+// Đủ để đặt cọc 10% cho các lot mẫu (lot lớn nhất có giá khởi điểm 12 tỷ → cọc 1,2 tỷ)
+const WALLET = { balance: 2_000_000_000, held_balance: 0 }
 /** auction_id -> deposit đã khóa */
 const DEPOSITS = new Map<string, RegisterDepositResponse>()
 const IDEMPOTENCY = new Map<string, RegisterDepositResponse>()
 
 export const isMockDepositRegistered = (auctionId: string) => DEPOSITS.has(auctionId)
+/** Số tiền cọc đã khoá của một phiên (0 nếu chưa đặt cọc) */
+export const mockDepositAmount = (auctionId: string) => DEPOSITS.get(auctionId)?.required_amount ?? 0
 
 function lotOrThrow(auctionId: string) {
-  if (!auctionId) throw new ApiError(400, 'auction_id is required')
+  if (!auctionId) throw new ApiError(400, 'Thiếu mã phiên đấu giá')
   const lot = findMockLot(auctionId)
-  if (!lot) throw new ApiError(404, 'Auction not found')
+  if (!lot) throw new ApiError(404, 'Không tìm thấy phiên đấu giá')
   return lot
 }
 
@@ -44,10 +47,10 @@ export async function register(auction_id: string, idempotencyKey: string): Prom
   const existing = DEPOSITS.get(auction_id)
   if (existing) return { ...existing, message: 'Already registered' }
   if (lot.status === 'ENDED' || lot.status === 'CANCELLED' || Date.parse(lot.end_time) <= Date.now())
-    throw new ApiError(409, 'Auction has ended')
+    throw new ApiError(409, 'Phiên đã kết thúc')
 
   const required_amount = mockRequiredDeposit(lot.starting_price)
-  if (WALLET.balance - WALLET.held_balance < required_amount) throw new ApiError(402, 'Insufficient wallet balance')
+  if (WALLET.balance - WALLET.held_balance < required_amount) throw new ApiError(402, 'Số dư ví không đủ')
 
   WALLET.held_balance += required_amount
   const res: RegisterDepositResponse = {

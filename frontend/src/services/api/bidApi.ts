@@ -3,6 +3,7 @@ import type {
   AuctionBidsParams,
   AuctionBidsResponse,
   BidSummary,
+  BuyNowResponse,
   MyBidsParams,
   MyBidsResponse,
   NextMinimumBid,
@@ -25,6 +26,10 @@ export const nextMinimum = (auction_id: string) =>
 /** POST /bids/place-bid — Idempotency-Key giữ nguyên khi retry để BE trả lại bid gốc */
 export const placeBid = (payload: PlaceBidPayload, idempotencyKey: string) =>
   request<PlaceBidResponse>('POST', '/bids/place-bid', payload, { 'Idempotency-Key': idempotencyKey })
+
+/** POST /auctions/{auction_id}/buy-now — đóng phiên ngay tại giá Mua ngay (BR-BID-03); cần cọc đã khoá */
+export const buyNow = (auctionId: string, idempotencyKey: string) =>
+  request<BuyNowResponse>('POST', `/auctions/${encodeURIComponent(auctionId)}/buy-now`, undefined, { 'Idempotency-Key': idempotencyKey })
 
 /** GET /bids/?auction_id=&page=&size= — Bid log của một auction, mới nhất trước */
 export const history = (auction_id: string, params?: AuctionBidsParams) =>

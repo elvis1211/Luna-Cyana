@@ -23,14 +23,14 @@ export function RemoveLotsDialog({ won, count, busy, onCancel, onConfirm }: {
 
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4" onClick={() => { if (!busy) onCancel() }}>
     <div role="alertdialog" aria-modal="true" aria-labelledby="remove-lots-title" aria-describedby="remove-lots-message" onClick={e => e.stopPropagation()}
-      className="w-full max-w-md rounded-xl border border-white/10 bg-[#111a2e] p-6 shadow-xl">
+      className="w-full max-w-md rounded-xl border border-white/10 bg-[#0a2537] p-6 shadow-xl">
       <h2 id="remove-lots-title" className="font-display text-xl text-stone-100">Remove from cart</h2>
       <p id="remove-lots-message" className="mt-3 text-sm text-stone-300">{message}</p>
       <div className="mt-6 flex justify-end gap-3">
         <button type="button" onClick={onCancel} disabled={busy}
-          className="rounded-lg border border-white/10 px-4 py-2 text-sm text-stone-300 transition hover:border-[#f6cf78]/60 disabled:opacity-50">Cancel</button>
+          className="rounded-lg border border-white/10 px-4 py-2 text-sm text-stone-300 transition hover:border-[#a3e9ef]/60 disabled:opacity-50">Cancel</button>
         <button type="button" onClick={onConfirm} disabled={busy}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-60 ${won ? 'bg-red-400 text-red-950 hover:bg-red-300' : 'bg-[#cf8f1f] text-neutral-950 hover:bg-[#f6cf78]'}`}>{busy ? 'Removing…' : won ? 'Continue' : 'Remove'}</button>
+          className={`rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-60 ${won ? 'bg-red-400 text-red-950 hover:bg-red-300' : 'bg-[#5fcbd6] text-neutral-950 hover:bg-[#a3e9ef]'}`}>{busy ? 'Removing…' : won ? 'Continue' : 'Remove'}</button>
       </div>
     </div>
   </div>

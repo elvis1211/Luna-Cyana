@@ -102,7 +102,7 @@ export function TrendChart({ title, labels, series, format, formatAxis = format,
             </defs>
             {ticks.map((tick) => (
               <g key={tick}>
-                <line x1={PADDING.left} x2={width - PADDING.right} y1={y(tick)} y2={y(tick)} stroke="#2b3a58" strokeOpacity={0.55} />
+                <line x1={PADDING.left} x2={width - PADDING.right} y1={y(tick)} y2={y(tick)} stroke="#1d4155" strokeOpacity={0.55} />
                 <text x={PADDING.left - 8} y={y(tick) + 4} textAnchor="end" className="fill-stone-400 text-[11px] tabular-nums">
                   {formatAxis(tick)}
                 </text>
@@ -129,9 +129,9 @@ export function TrendChart({ title, labels, series, format, formatAxis = format,
             </g>
             {active !== null && (
               <g pointerEvents="none">
-                <line x1={x(active)} x2={x(active)} y1={PADDING.top} y2={PADDING.top + plotHeight} stroke="#cdbd9e" strokeOpacity={0.45} />
+                <line x1={x(active)} x2={x(active)} y1={PADDING.top} y2={PADDING.top + plotHeight} stroke="#c4d2da" strokeOpacity={0.45} />
                 {series.map((item) => (
-                  <circle key={item.name} cx={x(active)} cy={y(item.values[active])} r={4} fill={item.color} stroke="#101a2e" strokeWidth={2} />
+                  <circle key={item.name} cx={x(active)} cy={y(item.values[active])} r={4} fill={item.color} stroke="#0a2537" strokeWidth={2} />
                 ))}
               </g>
             )}
@@ -156,13 +156,13 @@ export function TrendChart({ title, labels, series, format, formatAxis = format,
         )}
       </div>
       <details className="mt-2 text-xs text-stone-400">
-        <summary className="w-fit cursor-pointer hover:text-stone-200">View as table</summary>
+        <summary className="w-fit cursor-pointer hover:text-stone-200">Xem dạng bảng</summary>
         <div className="mt-2 max-h-52 overflow-auto">
           <table className="w-full text-left tabular-nums">
             <caption className="sr-only">{title}</caption>
             <thead className="sticky top-0 bg-stone-900 text-stone-400">
               <tr>
-                <th scope="col" className="py-1 pr-3 font-normal">Date</th>
+                <th scope="col" className="py-1 pr-3 font-normal">Ngày</th>
                 {series.map((item) => <th key={item.name} scope="col" className="py-1 pr-3 text-right font-normal">{item.name}</th>)}
               </tr>
             </thead>

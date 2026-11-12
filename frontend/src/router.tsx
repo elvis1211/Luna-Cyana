@@ -11,24 +11,28 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { VerifyOtpPage } from './pages/VerifyOtpPage'
 import { SellerDashboardPage } from './pages/SellerDashboardPage'
-import { MyInventoryPage } from './pages/MyInventoryPage'
-import { AddInventoryItemPage } from './pages/AddInventoryItemPage'
-import { InventoryItemDetailPage } from './pages/InventoryItemDetailPage'
+import { SellerInventoryPage } from './pages/SellerInventoryPage'
+import { SellerProductFormPage } from './pages/SellerProductFormPage'
+import { SellerProductDetailPage } from './pages/SellerProductDetailPage'
 import { BlockConsoleRoles, RoleGuard, RoleHomeRoute } from './components/layout/RoleHomeRoutes'
 import { ConsoleLayout } from './components/layout/ConsoleLayout'
 import { StaffHomePage } from './pages/StaffHomePage'
 import { AdminDashboardPage } from './pages/AdminDashboardPage'
 import { AdminCreateStaffPage } from './pages/AdminCreateStaffPage'
-import { StaffAuctionReviewPage } from './pages/StaffAuctionReviewPage'
-import { StaffAuctionDetailPage } from './pages/StaffAuctionDetailPage'
+import { StaffReviewQueuePage } from './pages/StaffReviewQueuePage'
+import { StaffReviewDetailPage } from './pages/StaffReviewDetailPage'
+import { StaffReviewHistoryPage } from './pages/StaffReviewHistoryPage'
+import { FEATURES } from './utils/constants'
 import { STAFF_REVIEW_PATH } from './utils/staffPaths'
 import { BidHistoryPage } from './pages/BidHistoryPage'
 import { MyAuctionsPage } from './pages/MyAuctionsPage'
 import { SellerAuctionDetailPage } from './pages/SellerAuctionDetailPage'
-import { SellerAuctionEditorPage } from './pages/SellerAuctionEditorPage'
+import { SellerConsignmentsPage } from './pages/SellerConsignmentsPage'
+import { SellerConsignmentDetailPage } from './pages/SellerConsignmentDetailPage'
 import { BuyerProfilePage } from './pages/BuyerProfilePage'
 import { LiveAuctionsPage } from './pages/LiveAuctionsPage'
 import { AuctionLotPage } from './pages/AuctionLotPage'
+import { WinnerPaymentPage } from './pages/WinnerPaymentPage'
 import { AboutPage } from './pages/guest/AboutPage'
 import { GuidePage } from './pages/guest/GuidePage'
 import { CategoriesPage } from './pages/guest/CategoriesPage'
@@ -79,31 +83,41 @@ export const router = createBrowserRouter([
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
     ],
   },
-  { path: '/cart', element: <Navigate to="/buyer/cart" replace /> },
+  // Giỏ hàng tạm ngưng (FEATURES.cart): các đường dẫn giỏ/thanh toán giỏ chuyển về lịch sử đấu giá, nơi có nút Thanh toán cho phiên đã thắng
+  { path: '/cart', element: <Navigate to={FEATURES.cart ? '/buyer/cart' : '/buyer/history'} replace /> },
   { path: '/buyer/products', element: <BlockConsoleRoles><ComingSoonPage /></BlockConsoleRoles> },
-  { path: '/buyer/payment', element: <RoleGuard role="BUYER"><PaymentPage /></RoleGuard> },
-  { path: '/buyer/cart', element: <RoleGuard role="BUYER"><CartPage /></RoleGuard> },
+  { path: '/buyer/payment', element: FEATURES.cart ? <RoleGuard role="BUYER"><PaymentPage /></RoleGuard> : <Navigate to="/buyer/history" replace /> },
+  { path: '/buyer/cart', element: FEATURES.cart ? <RoleGuard role="BUYER"><CartPage /></RoleGuard> : <Navigate to="/buyer/history" replace /> },
   { path: '/buyer/wallet', element: <RoleGuard role="BUYER"><BuyerWalletPage /></RoleGuard> },
   { path: '/auction/:auctionId', element: <RoleGuard role="BUYER"><AuctionLotPage /></RoleGuard> },
+  { path: '/auction/:auctionId/pay', element: <RoleGuard role="BUYER"><WinnerPaymentPage /></RoleGuard> },
   {
     path: '/seller/dashboard',
     element: <RoleGuard role="SELLER"><SellerDashboardPage /></RoleGuard>,
   },
   {
     path: '/seller/inventory',
-    element: <RoleGuard role="SELLER"><MyInventoryPage /></RoleGuard>,
+    element: <RoleGuard role="SELLER"><SellerInventoryPage /></RoleGuard>,
   },
   {
     path: '/seller/inventory/new',
-    element: <RoleGuard role="SELLER"><AddInventoryItemPage /></RoleGuard>,
+    element: <RoleGuard role="SELLER"><SellerProductFormPage /></RoleGuard>,
   },
   {
     path: '/seller/inventory/:productId/edit',
-    element: <RoleGuard role="SELLER"><AddInventoryItemPage /></RoleGuard>,
+    element: <RoleGuard role="SELLER"><SellerProductFormPage /></RoleGuard>,
   },
   {
     path: '/seller/inventory/:productId',
-    element: <RoleGuard role="SELLER"><InventoryItemDetailPage /></RoleGuard>,
+    element: <RoleGuard role="SELLER"><SellerProductDetailPage /></RoleGuard>,
+  },
+  {
+    path: '/seller/consignments',
+    element: <RoleGuard role="SELLER"><SellerConsignmentsPage /></RoleGuard>,
+  },
+  {
+    path: '/seller/consignments/:consignmentId',
+    element: <RoleGuard role="SELLER"><SellerConsignmentDetailPage /></RoleGuard>,
   },
   {
     path: '/seller/auctions',
@@ -114,12 +128,13 @@ export const router = createBrowserRouter([
     element: <RoleGuard role="SELLER"><SellerAuctionDetailPage /></RoleGuard>,
   },
   {
+    // Seller không tự tạo phiên (BR-INV-06, §9): đăng ký dịch vụ ký gửi thay thế
     path: '/seller/auction/create',
-    element: <RoleGuard role="SELLER"><SellerAuctionEditorPage /></RoleGuard>,
+    element: <Navigate to="/seller/consignments" replace />,
   },
   {
     path: '/seller/auction/:auctionId/edit',
-    element: <RoleGuard role="SELLER"><SellerAuctionEditorPage /></RoleGuard>,
+    element: <Navigate to="/seller/consignments" replace />,
   },
   {
     path: '/staff',
@@ -127,10 +142,13 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/staff/home" replace /> },
       { path: 'home', element: <StaffHomePage /> },
-      // Đường dẫn cũ của hàng đợi; 'review' là route tĩnh nên không bị nhầm với :auctionId
+      // REVIEW: hàng đợi chung và chi tiết yêu cầu kiểm duyệt sản phẩm
+      { path: 'review', element: <StaffReviewQueuePage /> },
+      { path: 'review/history', element: <StaffReviewHistoryPage /> },
+      { path: 'review/:requestId', element: <StaffReviewDetailPage /> },
+      // Đường dẫn cũ (kiểm duyệt phiên đấu giá đã bỏ theo đặc tả v0.7) chuyển về hàng đợi REVIEW
+      { path: 'auctions/*', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },
       { path: 'auctions', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },
-      { path: 'auctions/review', element: <StaffAuctionReviewPage /> },
-      { path: 'auctions/:auctionId', element: <StaffAuctionDetailPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

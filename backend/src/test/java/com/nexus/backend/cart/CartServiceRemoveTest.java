@@ -56,6 +56,7 @@ class CartServiceRemoveTest {
         when(repository.isBuyer(USER)).thenReturn(true);
         when(repository.items(USER)).thenAnswer(inv -> List.copyOf(cart));
         when(repository.productAvailable(anyLong())).thenReturn(true);
+        when(repository.productApproved(anyLong())).thenReturn(true);
         when(repository.ordered(anyLong())).thenReturn(false);
         when(repository.paymentPending(anyLong())).thenReturn(false);
         when(repository.forfeited(anyLong(), anyLong())).thenReturn(false);

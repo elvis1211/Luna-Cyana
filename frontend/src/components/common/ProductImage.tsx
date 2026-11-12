@@ -9,7 +9,7 @@ export function ProductImage({ src, alt = '' }: { src?: string | null; alt?: str
   const [failed, setFailed] = useState(false)
   if (!src || failed) {
     return (
-      <span className="absolute inset-0 grid place-items-center bg-[radial-gradient(closest-side,rgb(232_169_46/0.1),transparent)]" aria-hidden="true">
+      <span className="absolute inset-0 grid place-items-center bg-[radial-gradient(closest-side,rgb(116_220_229/0.1),transparent)]" aria-hidden="true">
         <Lantern className="h-16 w-auto text-amber-700" />
       </span>
     )

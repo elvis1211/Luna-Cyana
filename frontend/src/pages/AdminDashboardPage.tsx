@@ -14,15 +14,15 @@ import type { AdminDashboard, DashboardPeriod } from '../types/adminDashboard'
 import { formatCount, formatRate } from '../utils/format'
 
 const PERIODS: { id: DashboardPeriod; label: string; name: string }[] = [
-  { id: '7D', label: '7D', name: 'Last 7 days' },
-  { id: '30D', label: '30D', name: 'Last 30 days' },
-  { id: '90D', label: '90D', name: 'Last 90 days' },
-  { id: 'YTD', label: 'YTD', name: 'Year to date' },
+  { id: '7D', label: '7D', name: '7 ngày qua' },
+  { id: '30D', label: '30D', name: '30 ngày qua' },
+  { id: '90D', label: '90D', name: '90 ngày qua' },
+  { id: 'YTD', label: 'YTD', name: 'Từ đầu năm' },
 ]
 
 function DashboardSkeleton() {
   return (
-    <div role="status" aria-label="Loading dashboard" className="flex flex-col gap-3">
+    <div role="status" aria-label="Đang tải" className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 min-[1500px]:grid-cols-6">
         {PERIODS.concat(PERIODS).slice(0, 6).map((_, index) => <div key={index} className="h-30 animate-pulse rounded-lg bg-stone-900" />)}
       </div>
@@ -39,22 +39,22 @@ function Marketplace({ data }: { data: AdminDashboard }) {
   const { auctions, users } = data
   return (
     <section>
-      <SectionHeading>Auctions and users</SectionHeading>
+      <SectionHeading>Đấu giá và người dùng</SectionHeading>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-lg bg-stone-900 p-4 sm:grid-cols-4 sm:p-5 min-[1500px]:grid-cols-7">
-        <Figure label="Live auctions" value={formatCount(auctions.live)} note="Right now" />
-        <Figure label="Auctions closed" value={formatCount(auctions.closed)} />
+        <Figure label="Phiên đang diễn ra" value={formatCount(auctions.live)} note="Right now" />
+        <Figure label="Phiên đã đóng" value={formatCount(auctions.closed)} />
         <Figure
-          label="Sell-through"
+          label="Tỉ lệ bán được"
           value={auctions.sell_through_rate === null ? '—' : formatRate(auctions.sell_through_rate)}
-          note={auctions.previous_sell_through_rate === null ? 'Paid lots only' : `Was ${formatRate(auctions.previous_sell_through_rate)}`}
+          note={auctions.previous_sell_through_rate === null ? 'Chỉ tính phiên đã thanh toán' : `Kỳ trước ${formatRate(auctions.previous_sell_through_rate)}`}
         />
         <Figure
-          label="Avg. bids per lot"
+          label="Lượt đặt TB mỗi phiên"
           value={auctions.average_bids === null ? '—' : auctions.average_bids.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}
         />
-        <Figure label="Active bidders" value={formatCount(users.active_bidders)} note={`Was ${formatCount(users.previous_active_bidders)}`} />
-        <Figure label="New bidders" value={formatCount(users.new_buyers)} note="First bid this period" />
-        <Figure label="New sellers" value={formatCount(users.new_sellers)} note="First auction this period" />
+        <Figure label="Người đặt giá" value={formatCount(users.active_bidders)} note={`Kỳ trước ${formatCount(users.previous_active_bidders)}`} />
+        <Figure label="Người đặt giá mới" value={formatCount(users.new_buyers)} note="First bid this period" />
+        <Figure label="Người bán mới" value={formatCount(users.new_sellers)} note="First auction this period" />
       </dl>
     </section>
   )
@@ -87,10 +87,10 @@ export function AdminDashboardPage() {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-4xl font-normal text-stone-100">Admin Dashboard</h1>
-            {USE_MOCK && <span className="nx-tag nx-tag-rust">Demo data</span>}
+            <h1 className="font-display text-4xl font-normal text-stone-100">Bảng điều khiển quản trị</h1>
+            {USE_MOCK && <span className="nx-tag nx-tag-rust">Dữ liệu mẫu</span>}
           </div>
-          <div role="group" aria-label="Reporting period" className="flex gap-1.5">
+          <div role="group" aria-label="Kỳ báo cáo" className="flex gap-1.5">
             {PERIODS.map((item) => (
               <button
                 key={item.id}
@@ -108,15 +108,15 @@ export function AdminDashboardPage() {
         </div>
         <p className="max-w-3xl text-sm text-stone-300">
           {USE_MOCK
-            ? 'Illustrative figures that assume 8% commission, shown because the app is running on mock data.'
-            : 'Live figures from paid orders, auctions and bids, in Vietnam time. Anything marked "Not tracked yet" depends on fees, settlements or carrier data that Nexus does not record.'}
+            ? 'Số liệu minh hoạ vì ứng dụng đang chạy dữ liệu mẫu.'
+            : 'Số liệu thật từ đơn đã thanh toán, phiên đấu giá và lượt đặt giá, theo giờ Việt Nam. Mục "Chưa ghi nhận" cần dữ liệu phí, giải ngân hoặc vận chuyển mà hệ thống chưa lưu.'}
         </p>
       </header>
 
       {error && (
         <Alert>
           Could not load the dashboard. {error}{' '}
-          <button type="button" onClick={() => setAttempt((count) => count + 1)} className="font-semibold underline">Try again</button>
+          <button type="button" onClick={() => setAttempt((count) => count + 1)} className="font-semibold underline">Thử lại</button>
         </Alert>
       )}
 
@@ -134,7 +134,7 @@ export function AdminDashboardPage() {
       )}
 
       <section>
-        <SectionHeading>Auction review</SectionHeading>
+        <SectionHeading>Kiểm duyệt sản phẩm</SectionHeading>
         <ReviewSummaryCards />
       </section>
 

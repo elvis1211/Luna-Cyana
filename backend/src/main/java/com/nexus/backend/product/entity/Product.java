@@ -1,6 +1,8 @@
 package com.nexus.backend.product.entity;
 
 import com.nexus.backend.category.entity.Category;
+import com.nexus.backend.product.enums.ReviewStatus;
+import com.nexus.backend.product.enums.SalesChannel;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import jakarta.persistence.*;
@@ -47,4 +49,30 @@ public class Product {
 
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
+
+    /** Mặc định DRAFT giống DB; sản phẩm tạo trước V26 đã được migration gán APPROVED. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "review_status", nullable = false, length = 20)
+    private ReviewStatus reviewStatus = ReviewStatus.DRAFT;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sales_channel", length = 20)
+    private SalesChannel salesChannel;
+
+    @Column(name = "reviewed_by")
+    private Long reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private OffsetDateTime reviewedAt;
+
+    @Column(name = "reject_reason", columnDefinition = "TEXT")
+    private String rejectReason;
+
+    @Column(name = "submitted_at")
+    private OffsetDateTime submittedAt;
+
+    /** Sản phẩm đã được duyệt -> được phép hiện công khai / mở phiên đấu giá. */
+    public boolean isApproved() {
+        return reviewStatus == ReviewStatus.APPROVED;
+    }
 }

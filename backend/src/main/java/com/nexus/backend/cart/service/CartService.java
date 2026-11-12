@@ -54,13 +54,17 @@ public class CartService {
     public Map<String, Object> add(long userId, String productId, Integer quantity) {
         buyer(userId);
         if (quantity == null || quantity != 1) throw new ApiException(HttpStatus.BAD_REQUEST, "Auction lots must have quantity 1");
-        Lot lot = repository.latestLot(parseId("PRD", productId))
+        long productPk = parseId("PRD", productId);
+        // BR-MOD-01 / AC-02: sản phẩm chưa duyệt (DRAFT, PENDING_REVIEW, REJECTED) coi như không tồn tại với người mua,
+        // dù họ biết product_id. Trả 404 giống chi tiết sản phẩm để không lộ sự tồn tại của sản phẩm.
+        if (!repository.productApproved(productPk)) throw new ApiException(HttpStatus.NOT_FOUND, "Auction product not found");
+        Lot lot = repository.latestLot(productPk)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction product not found"));
         String status = lotStatus(lot, userId, OffsetDateTime.now(ZoneOffset.UTC));
         if (!"AVAILABLE".equals(status)) throw new ApiException(HttpStatus.CONFLICT,
                 "Only your won, unpaid lots within the payment deadline can be added");
-        long id = repository.add(repository.getOrCreate(userId), lot);
-        return Map.of("cart_product_id", PublicId.format("CP", id), "quantity", 1);
+        long cartProductId = repository.add(repository.getOrCreate(userId), lot);
+        return Map.of("cart_product_id", PublicId.format("CP", cartProductId), "quantity", 1);
     }
 
     private String lotStatus(Lot lot, long userId, OffsetDateTime now) {

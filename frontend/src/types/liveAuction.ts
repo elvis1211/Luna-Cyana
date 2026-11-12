@@ -54,6 +54,8 @@ export interface LiveAuctionItem extends AuctionSummary {
   pre_registrations: number
   /** Chỉ có khi ENDED */
   hammer_price: number | null
+  /** Giá Mua ngay (tuỳ chọn, BR-AUC-01); null nếu phiên không có */
+  buy_now_price?: number | null
   is_watchlisted: boolean
 }
 

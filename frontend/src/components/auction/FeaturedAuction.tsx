@@ -55,10 +55,10 @@ export function FeaturedAuction({
 
         {count > 1 && (
           <>
-            <button type="button" aria-label="Previous auction" onClick={() => go(current - 1)} className={`${arrowCls} left-1`}>
+            <button type="button" aria-label="Phiên trước" onClick={() => go(current - 1)} className={`${arrowCls} left-1`}>
               <Icon name="chevron_left" className="text-xl" />
             </button>
-            <button type="button" aria-label="Next auction" onClick={() => go(current + 1)} className={`${arrowCls} right-1`}>
+            <button type="button" aria-label="Phiên sau" onClick={() => go(current + 1)} className={`${arrowCls} right-1`}>
               <Icon name="chevron_right" className="text-xl" />
             </button>
           </>
@@ -73,7 +73,7 @@ export function FeaturedAuction({
               <button
                 key={it.auction.auction_id}
                 type="button"
-                aria-label={`Show auction ${i + 1} of ${count}`}
+                aria-label={`Xem phiên ${i + 1}/${count}`}
                 aria-current={i === current}
                 onClick={() => go(i)}
                 className="group p-1"
@@ -109,12 +109,12 @@ function FeaturedSlide({ data, onJoin }: { data: FeaturedItem; onJoin: () => voi
   return (
     <div className="relative grid animate-slide-in gap-10 lg:grid-cols-2">
       <div className="relative flex min-h-80 flex-col justify-between overflow-hidden rounded-sm bg-stone-950">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,rgb(232_169_46/0.3),transparent_70%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,rgb(116_220_229/0.3),transparent_70%)]" />
         <ProductImage src={lot.image_url} alt={lot.product_name} />
         <div className="relative flex items-center justify-between gap-2 p-4">
           <span className="nx-tag nx-tag-rust">
             <span className="size-2 rounded-full bg-amber-200" />
-            {live ? 'LIVE BIDDING ACTIVE' : auction.status}
+            {live ? 'ĐANG ĐẤU GIÁ' : auction.status}
           </span>
           <span className="nx-tag nx-tag-ink">
             GENEVA SALEROOM <span className="text-amber-300">• Hall A</span>
@@ -123,7 +123,7 @@ function FeaturedSlide({ data, onJoin }: { data: FeaturedItem; onJoin: () => voi
         <div className="relative m-4 flex items-center gap-4 rounded-xs bg-stone-900/95 p-4 backdrop-blur-sm">
           <Icon name="graphic_eq" className="text-amber-300" />
           <div className="flex flex-col">
-            <span className="text-xs font-semibold uppercase tracking-wider text-stone-300">AUDIO STREAM ACTIVE</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-stone-300">TRỰC TIẾP</span>
             <span className="text-xs text-stone-200">Auction #{auction.auction_id}</span>
           </div>
         </div>
@@ -143,7 +143,7 @@ function FeaturedSlide({ data, onJoin }: { data: FeaturedItem; onJoin: () => voi
             <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-red-300">
               <span className="size-1.5 rounded-full bg-red-300" /> CLOSING IMMINENT
             </span>
-            <span className="text-xs text-stone-300">Lot closes when time runs out</span>
+            <span className="text-xs text-stone-300">Phiên đóng khi hết giờ</span>
           </div>
           <div className="mt-2 flex items-start gap-5">
             {unit(c?.h, 'HOURS')}
@@ -156,17 +156,17 @@ function FeaturedSlide({ data, onJoin }: { data: FeaturedItem; onJoin: () => voi
 
         <div className="grid grid-cols-2 gap-4 rounded-xs bg-stone-900 p-4">
           <div className="col-span-2">
-            <div className={labelCls}>CURRENT HIGHEST BID</div>
+            <div className={labelCls}>GIÁ CAO NHẤT HIỆN TẠI</div>
             <div className="font-display text-3xl font-semibold leading-9 text-amber-300">
               {formatVnd(auction.current_price)}
             </div>
           </div>
           <div>
-            <div className={labelCls}>STARTING BID</div>
+            <div className={labelCls}>GIÁ KHỞI ĐIỂM</div>
             <div className="font-display text-xl text-stone-200">{formatVnd(auction.starting_price)}</div>
           </div>
           <div>
-            <div className={labelCls}>STANDARD INCREMENT</div>
+            <div className={labelCls}>BƯỚC GIÁ</div>
             <div className="text-base text-stone-200">{formatVnd(auction.bid_increment)}</div>
           </div>
         </div>

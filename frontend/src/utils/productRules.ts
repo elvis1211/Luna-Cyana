@@ -1,0 +1,52 @@
+// Quy tắc dữ liệu khi Seller thêm/sửa sản phẩm (BR-INV-02, BR-INV-03, BR-INV-04, BR-CAT-01).
+// Dùng chung cho form và mock để thông báo lỗi giống nhau; backend vẫn là nơi kiểm tra cuối cùng.
+import type { ProductInput } from '../types/sellerProduct'
+import { DIRECT_DESCRIPTION_MAX, DIRECT_DESCRIPTION_MIN, IMAGE_MAX, IMAGE_MIN } from './reviewCriteria'
+
+export const IMAGE_MAX_MB = 2
+export const IMAGE_ACCEPT = '.jpg,.jpeg,.png,.webp,.tif,.tiff'
+const IMAGE_EXT = ['jpg', 'jpeg', 'png', 'webp', 'tif', 'tiff']
+/** Giới hạn độ dài cột ở backend */
+export const NAME_MAX = 150
+export const CONDITION_MAX = 50
+
+export type ProductFieldErrors = Partial<Record<keyof ProductInput, string>>
+
+/** Lý do một file ảnh bị từ chối, hoặc null nếu hợp lệ (JPEG/PNG/WebP/TIFF, ≤ 2MB). */
+export function imageFileProblem(file: File): string | null {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+  if (!IMAGE_EXT.includes(ext)) return `${file.name}: chỉ nhận JPEG, PNG, WebP hoặc TIFF.`
+  if (file.size > IMAGE_MAX_MB * 1024 * 1024) return `${file.name}: vượt quá ${IMAGE_MAX_MB}MB.`
+  return null
+}
+
+/** Kiểm tra toàn bộ dữ liệu; `imageCount` là số ảnh sẽ có sau khi lưu. */
+export function validateProduct(input: Omit<ProductInput, 'image_urls'>, imageCount: number): ProductFieldErrors {
+  const errors: ProductFieldErrors = {}
+  const direct = input.inventory_type === 'DIRECT_SALE'
+  const name = input.name.trim()
+  const description = input.description.trim()
+
+  if (!input.category_id) errors.category_id = 'Chọn một danh mục.'
+  if (!name) errors.name = 'Nhập tên sản phẩm.'
+  else if (name.length > NAME_MAX) errors.name = `Tên tối đa ${NAME_MAX} ký tự.`
+
+  if (!Number.isInteger(input.quantity) || input.quantity < 1) errors.quantity = 'Số lượng phải là số nguyên từ 1.'
+  else if (input.serial?.trim() && input.quantity !== 1) errors.quantity = 'Sản phẩm có Serial thì số lượng phải bằng 1.'
+
+  const condition = input.condition?.trim() ?? ''
+  if (!direct && !condition) errors.condition = 'Hàng Kho Ký Gửi bắt buộc khai báo tình trạng.'
+  else if (condition.length > CONDITION_MAX) errors.condition = `Tình trạng tối đa ${CONDITION_MAX} ký tự.`
+
+  if (!description) errors.description = 'Nhập mô tả sản phẩm.'
+  else if (direct && (description.length < DIRECT_DESCRIPTION_MIN || description.length > DIRECT_DESCRIPTION_MAX)) {
+    errors.description = `Mô tả hàng bán trực tiếp dài ${DIRECT_DESCRIPTION_MIN}–${DIRECT_DESCRIPTION_MAX} ký tự.`
+  }
+
+  if (direct) {
+    if (input.price == null || !Number.isInteger(input.price) || input.price <= 0) errors.price = 'Nhập giá bán (VND, số nguyên lớn hơn 0).'
+  }
+
+  if (imageCount < IMAGE_MIN || imageCount > IMAGE_MAX) errors.image_urls = `Cần từ ${IMAGE_MIN} đến ${IMAGE_MAX} ảnh.`
+  return errors
+}

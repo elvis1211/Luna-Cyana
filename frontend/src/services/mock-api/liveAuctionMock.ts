@@ -142,6 +142,8 @@ function buildLots(): LiveAuctionItem[] {
       estimate_high: scheduled ? (seed.estimate?.[1] ?? Math.round(price * 1.9)) : null,
       pre_registrations: scheduled ? bids : 0,
       hammer_price: ended ? price : null,
+      // Một phần ba số lot có giá Mua ngay ≈ 1,6 lần giá hiện tại (làm tròn lên bội 10.000đ)
+      buy_now_price: !ended && i % 3 === 0 ? Math.ceil((price * 1.6) / 10_000) * 10_000 : null,
       is_watchlisted: false,
     })
   }
@@ -191,7 +193,7 @@ const STATUS_ORDER: Record<AuctionStatus, number> = { ACTIVE: 0, SCHEDULED: 1, E
 export async function list(params: LiveAuctionListParams = {}): Promise<LiveAuctionListResponse> {
   await mockDelay()
   const { tab, sort = 'ENDING_SOONEST', page = 1, page_size = 12, ...filters } = params
-  if (page < 1 || page_size < 1) throw new ApiError(400, 'Invalid filter')
+  if (page < 1 || page_size < 1) throw new ApiError(400, 'Bộ lọc không hợp lệ')
   const now = Date.now()
   const items = LOTS.filter((a) => matchFilters(a, filters) && (!tab || matchTab(a, tab, now)))
 
@@ -227,7 +229,7 @@ export async function list(params: LiveAuctionListParams = {}): Promise<LiveAuct
 /** Trending Lots (mock): lot ACTIVE nhiều bid nhất — xấp xỉ Trending Score của BE */
 export async function trendingLots(limit = 6): Promise<LiveAuctionListResponse> {
   await mockDelay()
-  if (limit < 1 || limit > 12) throw new ApiError(400, 'Invalid limit')
+  if (limit < 1 || limit > 12) throw new ApiError(400, 'Tham số không hợp lệ')
   const items = LOTS.filter((a) => a.status === 'ACTIVE')
     .sort((a, b) => b.bid_count - a.bid_count)
     .slice(0, limit)
@@ -252,8 +254,8 @@ export async function tabCounts(filters: LiveAuctionFilters = {}): Promise<Aucti
 export async function result(auctionId: string): Promise<AuctionResult> {
   await mockDelay()
   const a = LOTS.find((x) => x.auction_id === auctionId)
-  if (!a) throw new ApiError(404, 'Auction not found')
-  if (a.status !== 'ENDED' || a.hammer_price === null) throw new ApiError(409, 'Auction has not ended yet')
+  if (!a) throw new ApiError(404, 'Không tìm thấy phiên đấu giá')
+  if (a.status !== 'ENDED' || a.hammer_price === null) throw new ApiError(409, 'Phiên chưa kết thúc')
   return {
     auction_id: a.auction_id,
     status: 'ENDED',
@@ -290,7 +292,7 @@ export async function watchlist(params: { status?: string; page?: number; size?:
 
 export async function addToWatchlist(auctionId: string): Promise<WatchlistMutationResponse> {
   await mockDelay()
-  if (!LOTS.some((a) => a.auction_id === auctionId)) throw new ApiError(404, 'Auction not found')
+  if (!LOTS.some((a) => a.auction_id === auctionId)) throw new ApiError(404, 'Không tìm thấy phiên đấu giá')
   const existed = WATCHLIST.has(auctionId)
   WATCHLIST.add(auctionId)
   return { message: existed ? 'Already in watchlist' : 'Added to watchlist', auction_id: auctionId }
@@ -298,7 +300,7 @@ export async function addToWatchlist(auctionId: string): Promise<WatchlistMutati
 
 export async function removeFromWatchlist(auctionId: string): Promise<WatchlistMutationResponse> {
   await mockDelay()
-  if (!WATCHLIST.delete(auctionId)) throw new ApiError(404, 'Auction is not in watchlist')
+  if (!WATCHLIST.delete(auctionId)) throw new ApiError(404, 'Phiên không nằm trong danh sách theo dõi')
   return { message: 'Removed from watchlist', auction_id: auctionId }
 }
 
@@ -310,11 +312,10 @@ export const findMockLot = (auctionId: string) => LOTS.find((a) => a.auction_id 
 /** Lot chứa sản phẩm này (mỗi sản phẩm chỉ thuộc một lot) */
 export const findMockLotByProduct = (productId: string) => LOTS.find((a) => a.product_id === productId)
 
-/** Bước giá theo bậc giá hiện tại */
-export function mockBidIncrement(price: number): number {
-  return bidIncrementFor(price)
+/** Bước giá của lot: 5% giá khởi điểm (BR-BID-01), cố định suốt phiên */
+export function mockBidIncrement(lot: { starting_price: number }): number {
+  return bidIncrementFor(lot.starting_price)
 }
 
-/** Tiền cọc ≈ 1.5% giá khởi điểm, làm tròn xuống bội số 500 (VD: 350,000 -> 5,000) */
-export const mockRequiredDeposit = (startingPrice: number) =>
-  Math.max(500, Math.floor((startingPrice * 0.015) / 500) * 500)
+/** Tiền cọc = 10% giá khởi điểm (BR-DEP-01). Quy tắc làm tròn còn chờ chốt (OPEN-06) nên chỉ làm tròn tới đồng. */
+export const mockRequiredDeposit = (startingPrice: number) => Math.round(startingPrice * 0.1)

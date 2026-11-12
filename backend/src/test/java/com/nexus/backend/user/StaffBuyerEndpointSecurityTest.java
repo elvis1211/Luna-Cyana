@@ -16,6 +16,7 @@ import com.nexus.backend.bid.controller.BidController;
 import com.nexus.backend.bid.service.BidPlacementService;
 import com.nexus.backend.bid.service.BidRateLimiter;
 import com.nexus.backend.bid.service.BidService;
+import com.nexus.backend.common.config.ProductImageResourceResolver;
 import com.nexus.backend.common.config.SecurityConfig;
 import com.nexus.backend.common.security.AuthCookieFactory;
 import com.nexus.backend.common.security.JwtService;
@@ -65,6 +66,10 @@ class StaffBuyerEndpointSecurityTest {
     /** BidController cần bean này; mock (check() không làm gì) để test chỉ đo phân quyền, không dính giới hạn 5 bid/10s. */
     @MockitoBean
     private BidRateLimiter bidRateLimiter;
+
+    /** WebConfig cần bean này (kiểm tra quyền xem ảnh /images/**); web slice không tự nạp nên mock. */
+    @MockitoBean
+    private ProductImageResourceResolver productImageResourceResolver;
 
     private Cookie tokenOf(String... roles) {
         return new Cookie(AuthCookieFactory.ACCESS_COOKIE,

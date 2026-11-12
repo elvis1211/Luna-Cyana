@@ -3,7 +3,7 @@ import { Icon } from './Icon'
 
 export function BalanceToggle({ className = '' }: { className?: string }) {
   const { hidden, toggle } = useBalanceHidden()
-  const label = hidden ? 'Show balance' : 'Hide balance'
+  const label = hidden ? 'Hiện số dư' : 'Ẩn số dư'
   return (
     <button
       type="button"

@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.Duration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.CacheControl;
@@ -12,7 +11,7 @@ import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Public thư mục ảnh trên máy thành URL: {app.storage.image-url-path}/** => file trong {app.storage.image-dir}.
+ * Phục vụ ảnh trong app.storage.image-dir, có kiểm tra quyền với ảnh sản phẩm.
  * Vd: file D:/nexus-images/abc.jpg => http://localhost:5000/images/abc.jpg
  */
 @Configuration
@@ -20,9 +19,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebConfig implements WebMvcConfigurer {
 
     private final StorageProperties storage;
+    private final ProductImageResourceResolver imageResolver;
 
-    public WebConfig(StorageProperties storage) {
+    public WebConfig(StorageProperties storage, ProductImageResourceResolver imageResolver) {
         this.storage = storage;
+        this.imageResolver = imageResolver;
     }
 
     @Override
@@ -38,6 +39,8 @@ public class WebConfig implements WebMvcConfigurer {
 
         registry.addResourceHandler(storage.imageUrlPath() + "/**")
                 .addResourceLocations(location)
-                .setCacheControl(CacheControl.maxAge(Duration.ofDays(7)).cachePublic());
+                .setCacheControl(CacheControl.noStore())
+                .resourceChain(false)
+                .addResolver(imageResolver);
     }
 }
