@@ -4,7 +4,7 @@ import { getErrorMessage } from '../../services/apiError'
 import type { DeliveryAddress } from '../../types/payment'
 
 type Location = { id: string; name: string }
-const style = 'mt-2 w-full rounded-lg border border-white/15 bg-neutral-950 px-3 py-3 text-sm text-stone-100 outline-none focus:border-[#cf8f1f] disabled:opacity-50'
+const style = 'mt-2 w-full rounded-lg border border-white/15 bg-neutral-950 px-3 py-3 text-sm text-stone-100 outline-none focus:border-[#5fcbd6] disabled:opacity-50'
 
 export function GhnAddressFields({ address, onChange }: { address: DeliveryAddress; onChange: (next: DeliveryAddress) => void }) {
   const [provinces, setProvinces] = useState<Location[]>([])
@@ -34,7 +34,7 @@ export function GhnAddressFields({ address, onChange }: { address: DeliveryAddre
     return () => { active = false }
   }, [district, retry])
   const fields = [
-    { key: 'city', label: 'City / province', rows: provinces, disabled: !provinces.length },
+    { key: 'city', label: 'Tỉnh / thành phố', rows: provinces, disabled: !provinces.length },
     { key: 'district', label: 'District', rows: districtRows, disabled: !province || !districtRows.length },
     { key: 'ward', label: 'Ward', rows: wardRows, disabled: !district || !wardRows.length },
   ] as const
@@ -46,6 +46,6 @@ export function GhnAddressFields({ address, onChange }: { address: DeliveryAddre
       if (field.key === 'district') next.ward = ''
       onChange(next)
     }} required><option value="">Select {field.label.toLowerCase()}</option>{address[field.key] && !field.rows.some(r => r.name === address[field.key]) && <option value={address[field.key]}>{address[field.key]} — select from GHN list</option>}{field.rows.map(row => <option key={row.id} value={row.name}>{row.name}</option>)}</select></label>)}
-    {error && <p role="alert" className="text-xs text-red-300 sm:col-span-2">{error} <button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Retry address list</button></p>}
+    {error && <p role="alert" className="text-xs text-red-300 sm:col-span-2">{error} <button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Tải lại danh sách địa chỉ</button></p>}
   </>
 }

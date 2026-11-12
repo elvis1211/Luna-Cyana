@@ -2,8 +2,8 @@ import type { KpiUnit } from '../../types/adminDashboard'
 import { formatRate, formatVnd, formatVndCompact } from '../../utils/format'
 
 /** Bảng màu biểu đồ đã kiểm tra mù màu trên nền navy; vàng cổ được giữ theo thương hiệu. */
-export const CHART_COLORS = { gold: '#cf8f1f', blue: '#5b86d8', rust: '#c0563a', teal: '#2fa08f' }
-export const PREVIOUS_LINE = '#8f8674'
+export const CHART_COLORS = { gold: '#5fcbd6', blue: '#5b86d8', rust: '#e85454', teal: '#2fa08f' }
+export const PREVIOUS_LINE = '#7f94a1'
 
 export const formatKpiValue = (unit: KpiUnit, value: number) =>
   unit === 'percent' ? formatRate(value) : formatVndCompact(value)

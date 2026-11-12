@@ -27,7 +27,7 @@ export function TrendingLotCard({ item, rank, onEnter }: { item: LiveAuctionItem
       <div className="flex flex-1 flex-col gap-4 border-x border-b border-amber-300/20 bg-stone-950/85 p-4">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <div className="text-xs text-stone-400">Current hammer</div>
+            <div className="text-xs text-stone-400">Giá hiện tại</div>
             <div className="text-lg font-semibold tabular-nums text-amber-300">{formatVnd(item.current_price)}</div>
           </div>
           <span className="flex items-center gap-1 text-xs text-stone-300">
@@ -36,7 +36,7 @@ export function TrendingLotCard({ item, rank, onEnter }: { item: LiveAuctionItem
           </span>
         </div>
         <button onClick={onEnter} className={`mt-auto ${btnPrimary}`}>
-          ENTER AUCTION ROOM
+          VÀO PHÒNG ĐẤU GIÁ
           <Icon name="arrow_forward" className="text-sm" />
         </button>
       </div>

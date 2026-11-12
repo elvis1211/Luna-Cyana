@@ -5,8 +5,8 @@ export function NotFoundPage() {
  <div className="grid min-h-screen place-items-center p-6 text-center">
       <div className="flex flex-col items-center gap-4">
         <h1 className="font-display text-6xl text-amber-300">404</h1>
-        <p className="text-stone-300">This page could not be found.</p>
-        <Link to="/" className="text-xs font-semibold uppercase tracking-wide text-amber-300 underline">Back to home</Link>
+        <p className="text-stone-300">Không tìm thấy trang này.</p>
+        <Link to="/" className="text-xs font-semibold uppercase tracking-wide text-amber-300 underline">Về trang chủ</Link>
       </div>
     </div>
   )

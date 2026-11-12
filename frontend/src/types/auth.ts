@@ -6,6 +6,8 @@ export interface User {
   user_mail: string
   roles: string[]
   permissions?: string[]
+  /** Họ tên hiển thị (tuỳ chọn; thiếu thì dùng user_name) */
+  full_name?: string
 }
 
 export interface RegisterPayload {

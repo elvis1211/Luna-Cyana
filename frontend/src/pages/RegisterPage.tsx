@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BRAND, EMAIL_RE, PHONE_RE, PASSWORD_RE } from '../utils/constants'
+import { EMAIL_RE, PHONE_RE, PASSWORD_RE } from '../utils/constants'
 import { labelCls, inputCls } from '../utils/styles'
 import { Icon } from '../components/common/Icon'
 import { Alert } from '../components/common/Alert'
@@ -29,16 +29,16 @@ interface RegisterForm {
 
 function validateRegister(f: RegisterForm, agree: boolean): Partial<Record<keyof RegisterForm | 'agree', string>> {
   const e: Partial<Record<keyof RegisterForm | 'agree', string>> = {}
-  if (f.full_name.trim().length < 2) e.full_name = 'Full name must be at least 2 characters.'
-  if (f.user_name.trim().length < 3) e.user_name = 'Username must be at least 3 characters.'
-  if (!EMAIL_RE.test(f.user_mail.trim())) e.user_mail = 'Enter a valid email address.'
-  if (!PHONE_RE.test(f.phone_number.trim())) e.phone_number = 'Enter a valid phone number (e.g. 0901234567).'
-  if (!f.gender) e.gender = 'Select a gender.'
-  if (!f.date_of_birth) e.date_of_birth = 'Select your birth date.'
-  else if (new Date(f.date_of_birth) > new Date()) e.date_of_birth = 'Birth date cannot be in the future.'
-  if (!PASSWORD_RE.test(f.password)) e.password = 'Min 8 chars with upper, lower, number and special character.'
-  if (f.confirm_password !== f.password) e.confirm_password = 'Passwords do not match.'
-  if (!agree) e.agree = 'You must accept the Terms of Service and Privacy Policy.'
+  if (f.full_name.trim().length < 2) e.full_name = 'Họ tên tối thiểu 2 ký tự.'
+  if (f.user_name.trim().length < 3) e.user_name = 'Tên đăng nhập tối thiểu 3 ký tự.'
+  if (!EMAIL_RE.test(f.user_mail.trim())) e.user_mail = 'Nhập email hợp lệ.'
+  if (!PHONE_RE.test(f.phone_number.trim())) e.phone_number = 'Nhập số điện thoại hợp lệ (vd. 0901234567).'
+  if (!f.gender) e.gender = 'Chọn giới tính.'
+  if (!f.date_of_birth) e.date_of_birth = 'Chọn ngày sinh.'
+  else if (new Date(f.date_of_birth) > new Date()) e.date_of_birth = 'Ngày sinh không được ở tương lai.'
+  if (!PASSWORD_RE.test(f.password)) e.password = 'Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.'
+  if (f.confirm_password !== f.password) e.confirm_password = 'Mật khẩu nhập lại không khớp.'
+  if (!agree) e.agree = 'Bạn cần đồng ý Điều khoản dịch vụ và Chính sách bảo mật.'
   return e
 }
 
@@ -92,23 +92,23 @@ export function RegisterPage() {
   const isSeller = role === 'SELLER'
 
   const heroBody = isSeller
-    ? 'List your masterpieces, reach elite collectors worldwide and manage your auctions with ease.'
-    : 'Register to discover, acquire, and consign premier luxury masterpieces from around the globe.'
+    ? 'Đưa sản phẩm lên sàn, tiếp cận người mua và ký gửi đấu giá dễ dàng.'
+    : 'Đăng ký để khám phá, đấu giá và sở hữu hàng hiệu, đồ sưu tầm.'
 
   const formSubtitle = isSeller
-    ? 'Join as a Seller to list and auction your luxury pieces.'
-    : 'Register to discover and acquire premier luxury masterpieces.'
+    ? 'Đăng ký làm Người bán để đưa sản phẩm vào kho và ký gửi đấu giá.'
+    : 'Đăng ký để mua và đấu giá hàng hiệu, đồ sưu tầm.'
 
   return (
     <AuthLayout
       badge="CREATE ACCOUNT"
-      title={<>Begin Your Journey</>}
+      title={<>Bắt đầu cùng BLUEMOON</>}
       body={heroBody}
       footnote="Secure & Confidential Platform"
     >
       <FormHeader
-        eyebrow="CREATE ACCOUNT"
-        title="Begin Your Journey"
+        eyebrow="TẠO TÀI KHOẢN"
+        title="Tạo tài khoản"
         subtitle={formSubtitle}
       />
 
@@ -125,7 +125,7 @@ export function RegisterPage() {
           }`}
         >
           <Icon name="shopping_bag" className="text-sm" />
-          Buyer
+          Người mua
         </button>
         <button
           id="tab-seller"
@@ -138,7 +138,7 @@ export function RegisterPage() {
           }`}
         >
           <Icon name="sell" className="text-sm" />
-          Seller
+          Người bán
         </button>
       </div>
 
@@ -152,8 +152,8 @@ export function RegisterPage() {
         />
         <span className={isSeller ? 'text-violet-300' : 'text-amber-200'}>
           {isSeller
-            ? 'Seller account — you can list products and run auctions.'
-            : 'Buyer account — you can browse, bid and purchase items.'}
+            ? 'Tài khoản Người bán: thêm sản phẩm vào kho, bán trực tiếp và ký gửi đấu giá.'
+            : 'Tài khoản Người mua: xem, đặt giá và mua sản phẩm.'}
         </span>
       </div>
 
@@ -161,21 +161,21 @@ export function RegisterPage() {
         {/* Full name + Username */}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
-            label="FULL NAME"
+            label="HỌ TÊN"
             icon="badge"
             name="full_name"
             autoComplete="name"
-            placeholder="e.g. Alistair Sterling-Vane"
+            placeholder="vd. Nguyễn Văn An"
             value={form.full_name}
             onChange={set('full_name')}
             error={errors.full_name}
           />
           <Field
-            label="USERNAME"
+            label="TÊN ĐĂNG NHẬP"
             icon="alternate_email"
             name="user_name"
             autoComplete="username"
-            placeholder="e.g. sterling_collector"
+            placeholder="vd. an_nguyen"
             value={form.user_name}
             onChange={set('user_name')}
             error={errors.user_name}
@@ -184,7 +184,7 @@ export function RegisterPage() {
 
         {/* Email */}
         <Field
-          label="EMAIL ADDRESS"
+          label="EMAIL"
           icon="mail"
           name="user_mail"
           type="email"
@@ -198,7 +198,7 @@ export function RegisterPage() {
         {/* Phone + Birth date */}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
-            label="PHONE NUMBER"
+            label="SỐ ĐIỆN THOẠI"
             icon="call"
             name="phone_number"
             type="tel"
@@ -209,7 +209,7 @@ export function RegisterPage() {
             error={errors.phone_number}
           />
           <Field
-            label="BIRTH DATE"
+            label="NGÀY SINH"
             icon="cake"
             name="date_of_birth"
             type="date"
@@ -222,7 +222,7 @@ export function RegisterPage() {
 
         {/* Gender */}
         <div className="flex flex-col gap-1">
-          <label htmlFor="gender" className={labelCls}>GENDER</label>
+          <label htmlFor="gender" className={labelCls}>GIỚI TÍNH</label>
           <div className="relative">
             <Icon name="wc" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base text-stone-400" />
             <select
@@ -232,10 +232,10 @@ export function RegisterPage() {
               onChange={set('gender')}
               className={`${inputCls} appearance-none`}
             >
-              <option value="">Select gender</option>
-              <option value="MALE">Male</option>
-              <option value="FEMALE">Female</option>
-              <option value="OTHER">Other</option>
+              <option value="">Chọn giới tính</option>
+              <option value="MALE">Nam</option>
+              <option value="FEMALE">Nữ</option>
+              <option value="OTHER">Khác</option>
             </select>
             <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-base text-stone-400" />
           </div>
@@ -245,7 +245,7 @@ export function RegisterPage() {
         {/* Password + Confirm */}
         <div className="grid gap-4 sm:grid-cols-2">
           <PasswordField
-            label="PASSWORD"
+            label="MẬT KHẨU"
             name="password"
             autoComplete="new-password"
             placeholder="••••••••"
@@ -254,7 +254,7 @@ export function RegisterPage() {
             error={errors.password}
           />
           <PasswordField
-            label="CONFIRM PASSWORD"
+            label="NHẬP LẠI MẬT KHẨU"
             name="confirm_password"
             autoComplete="new-password"
             placeholder="••••••••"
@@ -273,10 +273,10 @@ export function RegisterPage() {
             className="mt-0.5 size-4 accent-amber-300"
           />
           <span>
-            I agree to {BRAND}&apos;s{' '}
-            <span className="cursor-pointer text-amber-300 hover:underline">Terms of Service</span>{' '}
-            and{' '}
-            <span className="cursor-pointer text-amber-300 hover:underline">Privacy Policy</span>.
+            Tôi đồng ý với{' '}
+            <span className="cursor-pointer text-amber-300 hover:underline">Điều khoản dịch vụ</span>{' '}
+            và{' '}
+            <span className="cursor-pointer text-amber-300 hover:underline">Chính sách bảo mật</span>.
           </span>
         </label>
         {errors.agree && <p className="-mt-2 text-xs text-red-300">{errors.agree}</p>}
@@ -284,14 +284,14 @@ export function RegisterPage() {
         {serverError && <Alert>{serverError}</Alert>}
 
         <SubmitButton busy={busy}>
-          CREATE {role} ACCOUNT
+          TẠO TÀI KHOẢN {role === 'SELLER' ? 'NGƯỜI BÁN' : 'NGƯỜI MUA'}
         </SubmitButton>
       </form>
 
       <p className="flex items-center justify-between border-t border-zinc-800/40 pt-4 text-xs text-stone-300">
-        Already have an account?
+        Đã có tài khoản?
         <Link to="/login" className="font-semibold uppercase tracking-wide text-amber-300 hover:text-amber-200 transition-colors">
-          SIGN IN →
+          ĐĂNG NHẬP →
         </Link>
       </p>
     </AuthLayout>

@@ -16,7 +16,7 @@ type Result = { page: number; status: BidStatus | ''; keyword: string; data?: My
 
 /** Các lựa chọn trong dropdown lọc theo trạng thái ('' = tất cả) */
 const FILTERS: { value: BidStatus | ''; label: string }[] = [
-  { value: '', label: 'All statuses' },
+  { value: '', label: 'Mọi trạng thái' },
   { value: 'LEADING', label: 'Leading' },
   { value: 'OUTBID', label: 'Outbid' },
   { value: 'WON', label: 'Won' },
@@ -138,13 +138,13 @@ export function BidHistoryPage() {
       <main className="mx-auto w-full max-w-6xl px-6 py-10">
         {/* Tiêu đề */}
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-4xl font-normal leading-tight text-stone-200 text-balance">Bidding History</h1>
+          <h1 className="font-display text-4xl font-normal leading-tight text-stone-200 text-balance">Lịch sử đặt giá</h1>
           {user && <p className="text-sm text-stone-400">Signed in as {user.user_name}</p>}
         </div>
 
         {/* Thống kê */}
         <section
-          aria-label="Bid summary"
+          aria-label="Tổng quan"
           className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-zinc-800/60 py-5 md:grid-cols-4"
         >
           {STATS.map((s) => (
@@ -162,7 +162,7 @@ export function BidHistoryPage() {
 
         {/* Thanh lọc + tìm kiếm */}
         <nav
-          aria-label="Bid filters"
+          aria-label="Bộ lọc"
           className="mt-7 flex w-full flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center"
         >
           <div ref={filterRef} className="relative w-full shrink-0 sm:w-auto">
@@ -209,7 +209,7 @@ export function BidHistoryPage() {
             {filterOpen && (
               <ul
                 role="listbox"
-                aria-label="Filter by status"
+                aria-label="Lọc theo trạng thái"
                 className="absolute left-0 top-full z-20 mt-2 w-full min-w-44 overflow-hidden rounded-xl border border-zinc-800/80 bg-stone-900 py-1.5 shadow-xl shadow-black/40"
               >
                 {FILTERS.map((f) => {
@@ -264,12 +264,12 @@ export function BidHistoryPage() {
             </svg>
             <input
               id="lot-search"
-              aria-label="Search bids by lot number or title"
+              aria-label="Tìm theo mã phiên hoặc tên sản phẩm"
               type="search"
               autoComplete="off"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search by lot number or title"
+              placeholder="Mã phiên hoặc tên sản phẩm"
               className="w-full rounded-xl border border-zinc-800/80 bg-stone-900 py-2.5 pl-10 pr-4 text-sm text-stone-100 outline-none transition placeholder:text-stone-500 focus:border-amber-300/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300/60"
             />
           </div>
@@ -292,7 +292,7 @@ export function BidHistoryPage() {
                 }}
                 className="mt-4 rounded-lg border border-zinc-700 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-stone-200 transition hover:border-amber-300/60 hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
               >
-                Try again
+                Thử lại
               </button>
             </div>
           ) : !result ? (
@@ -300,7 +300,7 @@ export function BidHistoryPage() {
           ) : bids.length === 0 && !loading ? (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-zinc-800/60 bg-stone-950 px-6 py-16 text-center">
               <p className="text-sm text-stone-300">
-                {filtered ? 'No bids match these filters.' : <>You haven&apos;t placed any bids yet.</>}
+                {filtered ? 'Không có lượt đặt giá nào khớp bộ lọc.' : <>Bạn chưa đặt giá phiên nào.</>}
               </p>
               {filtered ? (
                 <button
@@ -308,14 +308,14 @@ export function BidHistoryPage() {
                   onClick={clearFilters}
                   className="text-xs font-semibold uppercase tracking-wide text-amber-300 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
                 >
-                  Clear filters
+                  Xoá bộ lọc
                 </button>
               ) : (
                 <Link
                   to="/buyer/home#trending"
                   className="text-xs font-semibold uppercase tracking-wide text-amber-300 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
                 >
-                  Browse live auctions
+                  Xem các phiên đang diễn ra
                 </Link>
               )}
             </div>

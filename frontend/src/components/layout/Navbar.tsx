@@ -4,40 +4,42 @@ import { useAuth } from '../../state/authStore'
 import { Logo } from '../common/Logo'
 import { useBalanceHidden, MASKED_AMOUNT } from '../../hooks/useBalanceHidden'
 import { BalanceToggle } from '../common/BalanceToggle'
+import { FEATURES } from '../../utils/constants'
 import { Icon } from '../common/Icon'
 import { getPaymentOptions } from '../../services/paymentService'
 import { getPrimaryRole, isConsoleRole } from '../../utils/roles'
 import type { AppRole } from '../../utils/roles'
-import { STAFF_AUCTIONS_PREFIX, STAFF_REVIEW_PATH } from '../../utils/staffPaths'
+import { STAFF_REVIEW_PATH, STAFF_REVIEW_PREFIX } from '../../utils/staffPaths'
 
 // ─── Types & link config ─────────────────────────────────────────────────────
 
 interface NavItem { label: string; to: string; /** Tiền tố đường dẫn cũng tính là active (vd. trang chi tiết) */ match?: string }
 
 const BUYER_LINKS: NavItem[] = [
-  { label: 'Home', to: '/buyer/home' },
-  { label: 'Auctions', to: '/buyer/auctions' },
-  { label: 'History', to: '/buyer/history' },
+  { label: 'Trang chủ', to: '/buyer/home' },
+  { label: 'Đấu giá', to: '/buyer/auctions' },
+  { label: 'Lịch sử', to: '/buyer/history' },
 ]
 
 const SELLER_LINKS: NavItem[] = [
-  { label: 'Dashboard', to: '/seller/dashboard' },
-  { label: 'Inventory', to: '/seller/inventory' },
-  { label: 'Auctions', to: '/seller/auctions' },
-  { label: 'History', to: '#settlements' },
+  { label: 'Tổng quan', to: '/seller/dashboard' },
+  { label: 'Kho', to: '/seller/inventory' },
+  { label: 'Ký gửi', to: '/seller/consignments' },
+  { label: 'Phiên đấu giá', to: '/seller/auctions' },
+  { label: 'Lịch sử', to: '#settlements' },
 ]
 
 const STAFF_LINKS: NavItem[] = [
   { label: 'Dashboard', to: '/staff/home' },
-  { label: 'Auction Review', to: STAFF_REVIEW_PATH, match: STAFF_AUCTIONS_PREFIX },
+  { label: 'Hàng đợi chung', to: STAFF_REVIEW_PATH, match: STAFF_REVIEW_PREFIX },
 ]
 
 const ADMIN_LINKS: NavItem[] = [
   { label: 'Dashboard', to: '/admin/dashboard' },
-  { label: 'Create Staff', to: '/admin/staff/new' },
+  { label: 'Tạo nhân viên', to: '/admin/staff/new' },
 ]
 
-const ROLE_LABEL: Record<AppRole, string> = { ADMIN: 'Admin', STAFF: 'Staff', SELLER: 'Seller', BUYER: 'Buyer' }
+const ROLE_LABEL: Record<AppRole, string> = { ADMIN: 'Quản trị viên', STAFF: 'Nhân viên', SELLER: 'Người bán', BUYER: 'Người mua' }
 
 function useIsActive(to: string, match: string = to) {
   const location = useLocation()
@@ -148,8 +150,8 @@ function BalanceChip() {
     <div className="hidden items-center border border-amber-300/30 bg-stone-950/70 pr-1 transition hover:bg-amber-300/10 md:flex">
     <Link
       to="/buyer/wallet"
-      aria-label="My wallet / Top up"
-      title="My wallet / Top up"
+      aria-label="Ví của tôi / Nạp tiền"
+      title="Ví của tôi / Nạp tiền"
       className="flex items-center gap-2.5 rounded-full py-1.5 pl-2 pr-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300/60"
     >
       <span className="grid size-7 place-items-center rounded-full bg-amber-300/15 text-amber-300">
@@ -157,7 +159,7 @@ function BalanceChip() {
       </span>
       <div className="flex flex-col leading-none">
         <span className="font-hand text-sm text-stone-300">
-          Balance
+          Số dư
         </span>
         <span className="mt-1 text-sm font-bold tabular-nums text-amber-300">
           {hidden ? MASKED_AMOUNT : wallet?.userId === userId ? wallet?.balance.toLocaleString('en-US') : '—'}{' '}
@@ -252,7 +254,7 @@ function UserMenu({ role }: { role: AppRole }) {
                 className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-stone-300 transition hover:bg-white/5 hover:text-amber-300"
               >
                 <Icon name="person" className="text-lg" />
-                Profile
+                Hồ sơ
               </Link>
             )}
             {role === 'SELLER' && (
@@ -263,7 +265,7 @@ function UserMenu({ role }: { role: AppRole }) {
                 className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-stone-300 transition hover:bg-white/5 hover:text-amber-300"
               >
                 <Icon name="dashboard" className="text-lg" />
-                Dashboard
+                Tổng quan
               </Link>
             )}
             <button
@@ -272,7 +274,7 @@ function UserMenu({ role }: { role: AppRole }) {
               className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-stone-300 transition hover:bg-red-500/10 hover:text-red-400"
             >
               <Icon name="logout" className="text-lg" />
-              Logout
+              Đăng xuất
             </button>
           </div>
         </div>
@@ -288,13 +290,13 @@ function GuestActions() {
         to="/login"
         className="px-4 py-2 font-hand text-lg text-stone-200 transition hover:text-amber-300"
       >
-        Login
+        Đăng nhập
       </Link>
       <Link
         to="/register"
         className="nx-gold rounded-full bg-amber-300 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-yellow-950 shadow-lg shadow-amber-300/10 transition hover:bg-amber-200"
       >
-        Register
+        Đăng ký
       </Link>
     </div>
   )
@@ -324,7 +326,7 @@ function Shell({
         {/* Mobile toggle */}
         <button
           onClick={() => setMobileOpen((v) => !v)}
-          aria-label="Toggle menu"
+          aria-label="Mở/đóng menu"
           aria-expanded={mobileOpen}
           className="grid size-10 place-items-center rounded-full text-stone-300 transition hover:bg-white/5 md:hidden"
         >
@@ -373,8 +375,8 @@ function BuyerNavbar() {
       actions={
         <>
           <BalanceChip />
-          <IconButton id="buyer-cart-btn" label="Shopping cart" icon="shopping_cart" onClick={() => navigate('/buyer/cart')} />
-          <IconButton id="buyer-notif-btn" label="Notifications" icon="notifications" badge={2} />
+          {FEATURES.cart && <IconButton id="buyer-cart-btn" label="Giỏ hàng" icon="shopping_cart" onClick={() => navigate('/buyer/cart')} />}
+          <IconButton id="buyer-notif-btn" label="Thông báo" icon="notifications" badge={2} />
           <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
           <UserMenu role="BUYER" />
         </>
@@ -393,7 +395,7 @@ function SellerNavbar() {
       guestActions={<GuestActions />}
       actions={
         <>
-          <IconButton id="seller-notif-btn" label="Notifications" icon="notifications" dot />
+          <IconButton id="seller-notif-btn" label="Thông báo" icon="notifications" dot />
           <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
           <UserMenu role="SELLER" />
         </>

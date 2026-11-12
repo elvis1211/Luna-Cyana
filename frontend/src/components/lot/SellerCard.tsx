@@ -24,18 +24,19 @@ function Stars({ value }: { value: number }) {
  * Hồ sơ seller: uy tín và độ tin cậy nằm cạnh thông tin lot.
  * Chỉ hiện các số liệu mà BE trả về — không có thì bỏ qua, không bịa.
  */
-export function SellerCard({ seller, sellerId }: { seller?: SellerProfile; sellerId: string }) {
-  const name = seller?.name ?? `Seller ${sellerId}`
+export function SellerCard({ seller }: { seller?: SellerProfile }) {
+  // Không hiện mã người dùng khi thiếu tên
+  const name = seller?.name ?? 'Người bán'
   const stats = [
-    seller?.reputation_score !== undefined && { label: 'Reputation', value: `${seller.reputation_score}/100` },
-    seller?.rating !== undefined && { label: 'Rating', value: seller.rating.toFixed(1), stars: seller.rating },
-    seller?.completed_sales !== undefined && { label: 'Completed sales', value: seller.completed_sales.toLocaleString('en-US') },
+    seller?.reputation_score !== undefined && { label: 'Điểm uy tín', value: `${seller.reputation_score}/100` },
+    seller?.rating !== undefined && { label: 'Đánh giá', value: seller.rating.toFixed(1), stars: seller.rating },
+    seller?.completed_sales !== undefined && { label: 'Giao dịch thành công', value: seller.completed_sales.toLocaleString('en-US') },
     seller?.review_count !== undefined && { label: 'Reviews', value: seller.review_count.toLocaleString('en-US') },
   ].filter(Boolean) as { label: string; value: string; stars?: number }[]
   const reviews = seller?.reviews ?? []
 
   return (
-    <section aria-label="Seller" className="rounded-xl border border-white/10 bg-[#0e172a] p-5">
+    <section aria-label="Người bán" className="rounded-xl border border-white/10 bg-[#061b2a] p-5">
       <div className="flex items-center gap-4">
         {seller?.avatar_url ? (
           <img src={seller.avatar_url} alt="" className="size-14 shrink-0 rounded-full border border-(--nx-primary)/50 object-cover" />
@@ -52,7 +53,7 @@ export function SellerCard({ seller, sellerId }: { seller?: SellerProfile; selle
                 <Icon name="verified" className="text-sm!" /> Verified seller
               </span>
             ) : (
-              <span>Seller identity not verified yet</span>
+              <span>Người bán chưa xác minh danh tính</span>
             )}
             {seller?.member_since && <span>Member since {formatAddedDate(seller.member_since)}</span>}
           </p>
@@ -62,7 +63,7 @@ export function SellerCard({ seller, sellerId }: { seller?: SellerProfile; selle
       {stats.length > 0 ? (
         <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-white/10 sm:grid-cols-4">
           {stats.map((s) => (
-            <div key={s.label} className="bg-[#111a2e] px-3 py-2.5">
+            <div key={s.label} className="bg-[#0a2537] px-3 py-2.5">
               <dt className="text-xs text-(--nx-text-subtle)">{s.label}</dt>
               <dd className="mt-0.5 flex items-center gap-1.5 text-base font-semibold tabular-nums text-(--nx-text)">
                 {s.value}
@@ -72,11 +73,11 @@ export function SellerCard({ seller, sellerId }: { seller?: SellerProfile; selle
           ))}
         </dl>
       ) : (
-        <p className="mt-3 text-sm text-(--nx-text-muted)">This seller has not published reputation details yet.</p>
+        <p className="mt-3 text-sm text-(--nx-text-muted)">Người bán chưa có thông tin uy tín.</p>
       )}
 
       {reviews.length > 0 && (
-        <ul aria-label="Seller reviews" className="mt-4 grid gap-3 md:grid-cols-3">
+        <ul aria-label="Đánh giá người bán" className="mt-4 grid gap-3 md:grid-cols-3">
           {reviews.slice(0, 3).map((r, i) => (
             <li key={i} className="flex flex-col gap-1.5 rounded-lg border border-white/10 p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
