@@ -1,27 +1,81 @@
-import { Link } from 'react-router-dom'
-import { Lantern } from '../common/Lantern'
+import { useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Icon } from '../common/Icon'
+import { LunaLogo } from '../guest/LunaUi'
+import { NAV_LINKS } from '../guest/lunaHomeData'
 
-/** Header riêng cho trang khách (chưa đăng nhập). Sau khi đăng nhập vẫn dùng <Navbar /> cũ. */
+const linkCls = ({ isActive }: { isActive: boolean }) =>
+  `transition-colors duration-200 hover:text-luna-cyan ${isActive ? 'text-luna-cyan' : 'text-luna-mist'}`
+
+/**
+ * Header cố định của các trang khách Luna Cyana (giữ nguyên giao diện của guest home ở mọi trang).
+ * Sau khi đăng nhập vẫn dùng <Navbar /> cũ ở các trang buyer/seller.
+ */
 export function GuestNavbar() {
+  const { pathname } = useLocation()
+  // Menu mobile nhớ nó được mở ở trang nào: đổi trang là tự đóng, không cần effect
+  const [openAt, setOpenAt] = useState<string | null>(null)
+  const open = openAt === pathname
+  const setOpen = (fn: (v: boolean) => boolean) => setOpenAt(fn(open) ? pathname : null)
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-amber-300/15 bg-neutral-950/85 backdrop-blur-md">
-      <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between px-5 md:px-10">
-        <Link to="/" className="group flex items-center gap-2.5 text-amber-300 transition-colors hover:text-amber-200">
-          <Lantern className="h-11 w-auto" />
-          <span className="flex flex-col">
-            <span className="font-brush text-2xl leading-none whitespace-nowrap sm:text-[1.75rem]">Nexus<span className="hidden sm:inline"> Auctions</span></span>
-            <span className="hidden font-hand text-sm leading-tight text-stone-400 sm:block">Est. 2026</span>
-          </span>
-        </Link>
-        <nav className="flex items-center gap-3 sm:gap-5">
-          <Link to="/login" className="whitespace-nowrap font-hand text-lg text-stone-200 transition-colors hover:text-amber-300">
-            Sign In
-          </Link>
-          <Link to="/register" className="nx-ghost whitespace-nowrap px-4 py-1.5">
-            Register
-          </Link>
+    <header className="fixed left-0 top-0 z-50 w-full border-b border-luna-line/60 bg-luna-deep/85 shadow-[0_12px_32px_-8px_rgb(3_17_28/0.75)] backdrop-blur-md">
+      <div className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-12">
+        <LunaLogo />
+        <nav aria-label="Điều hướng chính" className="hidden items-center gap-6 text-sm font-medium lg:flex">
+          {NAV_LINKS.map((l) => (
+            <NavLink key={l.to} to={l.to} end={l.to === '/'} className={linkCls}>
+              {l.label}
+            </NavLink>
+          ))}
         </nav>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+          <Link
+            to="/login"
+            aria-label="Đăng nhập"
+            className="flex size-9 items-center justify-center rounded-full border border-luna-line text-luna-mist transition-colors hover:text-luna-cyan sm:size-auto sm:border-0 sm:px-3 sm:py-1.5"
+          >
+            {/* Bọc span: .material-symbols-outlined đặt display ngoài @layer nên sm:hidden đặt thẳng lên Icon không ăn */}
+            <span className="flex sm:hidden"><Icon name="login" className="text-lg" /></span>
+            <span className="hidden text-xs uppercase tracking-wider sm:inline">Đăng nhập</span>
+          </Link>
+          <Link
+            to="/register"
+            className="inline-flex items-center justify-center rounded-full bg-luna-cyan px-4 py-2 text-xs font-semibold uppercase tracking-wider text-luna-deep shadow-[0_0_16px_rgb(116_220_229/0.35)] transition-colors hover:bg-luna-cyan-hi"
+          >
+            Đăng ký
+          </Link>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="luna-mobile-nav"
+            aria-label={open ? 'Đóng menu' : 'Mở menu'}
+            onClick={() => setOpen((v) => !v)}
+            className="flex size-9 items-center justify-center rounded-full border border-luna-line text-luna-mist transition-colors hover:text-luna-cyan lg:hidden"
+          >
+            <Icon name={open ? 'close' : 'menu'} className="text-xl" />
+          </button>
+        </div>
       </div>
+      {open && (
+        <nav id="luna-mobile-nav" aria-label="Điều hướng chính" className="border-t border-luna-line/60 bg-luna-deep/95 px-4 py-3 lg:hidden">
+          <ul className="mx-auto flex max-w-7xl flex-col">
+            {NAV_LINKS.map((l) => (
+              <li key={l.to}>
+                <NavLink
+                  to={l.to}
+                  end={l.to === '/'}
+                  className={({ isActive }) =>
+                    `block rounded-luna-sm px-3 py-3 text-sm font-medium transition-colors hover:bg-luna-high ${isActive ? 'text-luna-cyan' : 'text-luna-mist'}`
+                  }
+                >
+                  {l.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </header>
   )
 }

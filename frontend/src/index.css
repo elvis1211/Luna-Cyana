@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Vollkorn:ital,wght@0,500;0,600;0,700;1,500&family=Knewave&family=Patrick+Hand&family=Material+Symbols+Outlined&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Vollkorn:ital,wght@0,500;0,600;0,700;1,500&family=Knewave&family=Patrick+Hand&family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Material+Symbols+Outlined&display=swap');
 @import 'tailwindcss';
 
 @theme {
@@ -80,6 +80,27 @@
   --color-sky-400: #8eb1e0;
   --color-sky-300: #b0caec;
 
+  /* Luna Cyana (trang chủ khách, theo docs/stitch/guest_home.html): đêm biển sâu + ánh trăng cyan.
+     Tên riêng "luna-*" để không đụng thang màu NEXUS đã ghi đè ở trên. */
+  --color-luna-abyss: #03111c;
+  --color-luna-deep: #061b2a;
+  --color-luna-low: #082133;
+  --color-luna-mid: #0b3045;
+  --color-luna-high: #102d40;
+  --color-luna-line: #1e3d52;
+  --color-luna-cyan: #74dce5;
+  --color-luna-cyan-hi: #a1ebf2;
+  --color-luna-teal: #167c8b;
+  --color-luna-mist: #c5d4dd;
+  --color-luna-ink: #f4f7f8;
+  --color-luna-alert: #ff6b6b;
+  --color-luna-alert-hi: #ff8585;
+  --color-luna-alert-deep: #52161a;
+  --font-luna-display: 'Playfair Display', Georgia, serif;
+  --font-luna-num: 'Inter', 'Be Vietnam Pro', system-ui, sans-serif;
+  --radius-luna-sm: 0.75rem;
+  --radius-luna: 1rem;
+
   --animate-slide-in: slide-in 0.45s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-flicker: flicker 7s ease-in-out infinite;
   @keyframes flicker {
@@ -158,6 +179,51 @@ h3.nx-title {
   font-family: var(--font-serif);
   font-weight: 600;
   line-height: 1.2;
+}
+
+/* ── Luna Cyana: chỉ áp dụng bên trong .luna (trang chủ khách) ── */
+.luna {
+  background-color: var(--color-luna-deep);
+  color: var(--color-luna-ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+/* Thắng rule h1/h2 font cọ ở trên (cùng tầng unlayered, specificity cao hơn) */
+.luna h1,
+.luna h2,
+.luna h3,
+.luna h4 {
+  font-family: var(--font-luna-display);
+  letter-spacing: 0;
+}
+.luna h1 {
+  line-height: 1.1;
+}
+.luna ::selection {
+  background: var(--color-luna-cyan);
+  color: var(--color-luna-deep);
+}
+.luna :focus-visible {
+  outline-color: var(--color-luna-cyan);
+}
+.luna input {
+  caret-color: var(--color-luna-cyan);
+}
+/* Số tiền, mã lot, đồng hồ: chữ số cùng độ rộng để không nhảy khi đếm */
+.luna-num {
+  font-family: var(--font-luna-num);
+  font-variant-numeric: tabular-nums;
+}
+.luna-moonlight {
+  background: linear-gradient(135deg, #ffffff 0%, #e2eef5 45%, #92b2c2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  /* background-clip: text chỉ tô trong khung thẻ — chữ hoa có dấu chồng (Ẫ, Ấ, Ổ…) vượt lên trên khung
+     sẽ bị mất dấu, nét cuối của chữ nghiêng chìa ra phải cũng bị cắt. Nới khung bằng padding rồi bù lại bằng margin âm để không lệch bố cục. */
+  line-height: 1.15;
+  padding: 0.2em 0.15em;
+  margin: -0.2em -0.15em;
 }
 
 @utility no-scrollbar {

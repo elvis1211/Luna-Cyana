@@ -1,0 +1,250 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Icon } from '../../components/common/Icon'
+import { AuctionCard, CardSkeletons } from '../../components/guest/LunaCards'
+import { LunaLayout } from '../../components/guest/LunaLayout'
+import { TRENDING, sortByDesignOrder } from '../../components/guest/lunaHomeData'
+import { EmptyBlock, LunaSection, PageHero, Pager, SectionHeading } from '../../components/guest/LunaUi'
+import { useAsync } from '../../components/guest/useAsync'
+import { useNow } from '../../hooks/useNow'
+import { liveAuctionService } from '../../services/liveAuctionService'
+import { formatCount } from '../../utils/format'
+import type { AuctionSort, AuctionTab } from '../../types/liveAuction'
+
+const PAGE_SIZE = 9
+
+const TABS: { key: string; tab: AuctionTab; label: string; count: 'live_now' | 'upcoming' | 'ended' }[] = [
+  { key: 'dang-dien-ra', tab: 'LIVE_NOW', label: 'Đang diễn ra', count: 'live_now' },
+  { key: 'sap-dien-ra', tab: 'UPCOMING', label: 'Sắp diễn ra', count: 'upcoming' },
+  { key: 'da-ket-thuc', tab: 'ENDED', label: 'Đã kết thúc', count: 'ended' },
+]
+
+const SORTS: { value: AuctionSort; label: string }[] = [
+  { value: 'ENDING_SOONEST', label: 'Sắp kết thúc trước' },
+  { value: 'PRICE_DESC', label: 'Giá cao nhất' },
+  { value: 'MOST_BIDS', label: 'Nhiều lượt đặt giá' },
+  { value: 'NEWLY_LISTED', label: 'Mới niêm yết' },
+]
+
+const RULES = [
+  { icon: 'account_balance_wallet', title: '01. Tiền cọc tham gia',
+    body: 'Bằng 10% giá khởi điểm, làm tròn theo bội số 1.000.000 ₫, tối thiểu 5.000.000 ₫. Cọc phải được khóa ký quỹ trước khi được quyền đặt giá hoặc bấm mua ngay.' },
+  { icon: 'trending_up', title: '02. Bước giá & Đặt giá',
+    body: 'Bước giá tối thiểu 5% giá khởi điểm (phiên có thể cấu hình 5%, 10%, 15%). Chỉ hỗ trợ đặt giá thủ công nhằm tôn trọng cảm xúc và tính xác thực của người tham gia.' },
+  { icon: 'update', title: '03. Gia hạn chống phút chót',
+    body: 'Bất kỳ lệnh đặt giá hợp lệ nào xuất hiện trong 10 phút cuối → thời gian phiên đấu sẽ tự động kéo dài thêm 3 phút để chống bắn tỉa (sniping).' },
+  { icon: 'shopping_cart_checkout', title: '04. Cơ chế Mua ngay (Buy Now)',
+    body: 'Nếu phiên được chủ sở hữu thiết lập giá Buy Now, đấu giá viên có quyền bấm mua ngay ở mức giá này. Phiên sẽ kết thúc tức thì và chuyển sang bước ký gửi thanh toán.' },
+  { icon: 'lock', title: '05. Giá sàn bảo lưu (Reserve)',
+    body: 'Mức giá sàn hoàn toàn được giữ bí mật. Khi kết thúc phiên mà giá cao nhất chưa chạm ngưỡng sàn bảo lưu, phiên không khớp lệnh và Luna Cyana hoàn lại 100% tiền cọc cho các bên.' },
+  { icon: 'verified', title: '06. Nghĩa vụ sau chiến thắng',
+    body: 'Người thắng có nghĩa vụ thanh toán phần còn lại trong vòng 24 giờ. Quá hạn vì lý do chủ quan sẽ bị tịch thu 100% cọc và trừ 20 điểm tín nhiệm hội viên.' },
+]
+
+const selectCls =
+  'w-full cursor-pointer appearance-none rounded-luna-sm border border-luna-line bg-luna-mid py-2.5 pl-4 pr-10 text-sm text-luna-ink focus:border-luna-cyan focus:outline-none'
+
+export function AuctionsPage() {
+  const [params, setParams] = useSearchParams()
+  const tabDef = TABS.find((t) => t.key === params.get('trang-thai')) ?? TABS[0]
+  const category = params.get('danh-muc') ?? ''
+  const keyword = params.get('q') ?? ''
+  const sort = (SORTS.find((s) => s.value === params.get('sap-xep'))?.value ?? 'ENDING_SOONEST') as AuctionSort
+  const page = Math.max(1, Number(params.get('trang')) || 1)
+  const [draft, setDraft] = useState(keyword)
+  const now = useNow(1000)
+
+  /** Đổi một tham số trên URL; mọi thay đổi bộ lọc đưa về trang 1 */
+  const update = (patch: Record<string, string | null>, keepPage = false) => {
+    const next = new URLSearchParams(params)
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) next.set(k, v)
+      else next.delete(k)
+    }
+    if (!keepPage) next.delete('trang')
+    setParams(next, { replace: true })
+  }
+
+  const filters = { keyword: keyword || undefined, category_id: category || undefined }
+  const listKey = JSON.stringify({ t: tabDef.tab, ...filters, sort, page })
+  const list = useAsync(
+    () => liveAuctionService.list({ tab: tabDef.tab, ...filters, sort, page, page_size: PAGE_SIZE }),
+    listKey,
+  )
+  const tabs = useAsync(() => liveAuctionService.tabCounts(filters), JSON.stringify(filters))
+  const categories = useAsync(() => liveAuctionService.categories().then((r) => sortByDesignOrder(r.items)), 'cats')
+
+  const items = list.data?.items ?? []
+  const total = list.data?.total ?? 0
+  const totalPages = Math.ceil(total / PAGE_SIZE)
+  const grid = 'grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3'
+
+  function onSearch(e: FormEvent) {
+    e.preventDefault()
+    update({ q: draft.trim() || null })
+  }
+
+  return (
+    <LunaLayout title="Đấu giá">
+      <PageHero
+        eyebrow="Đấu giá theo thời gian"
+        title="ĐẤU GIÁ"
+        desc="Mỗi phiên là một sản phẩm, do đội ngũ Luna Cyana định giá và lên lịch. Đặt cọc một lần, đặt giá thủ công."
+      >
+        <ul className="mt-1 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-luna-mist">
+          {[['verified_user', 'Thẩm định độc bản'], ['lock_clock', 'Ký quỹ bảo chứng Escrow'], ['gavel', 'Gia hạn tự động chống bắn tỉa']].map(([i, t]) => (
+            <li key={t} className="flex items-center gap-1.5"><Icon name={i} className="text-base text-luna-cyan" />{t}</li>
+          ))}
+        </ul>
+      </PageHero>
+
+      {/* Thanh lọc */}
+      <section aria-label="Bộ lọc phiên đấu giá" className="sticky top-20 z-30 w-full border-y border-luna-line/60 bg-luna-deep/90 px-6 py-4 backdrop-blur-md lg:px-12">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3">
+          <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
+            <div role="tablist" aria-label="Trạng thái phiên" className="flex gap-1 overflow-x-auto rounded-full border border-luna-line bg-luna-low p-1">
+              {TABS.map((t) => {
+                const active = t.key === tabDef.key
+                const count = tabs.data?.[t.count]
+                return (
+                  <button
+                    key={t.key}
+                    role="tab"
+                    type="button"
+                    aria-selected={active}
+                    onClick={() => update({ 'trang-thai': t.key === TABS[0].key ? null : t.key })}
+                    className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${active ? 'bg-luna-cyan text-luna-deep' : 'text-luna-mist hover:text-luna-cyan'}`}
+                  >
+                    {t.label}{count != null && <span className="luna-num"> ({formatCount(count)})</span>}
+                  </button>
+                )
+              })}
+            </div>
+            <form role="search" onSubmit={onSearch} className="relative w-full md:max-w-xs">
+              <label htmlFor="auction-search" className="sr-only">Tìm phiên đấu giá</label>
+              <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-mist" />
+              <input
+                id="auction-search"
+                type="search"
+                value={draft}
+                onChange={(e) => {
+                  setDraft(e.target.value)
+                  if (!e.target.value && keyword) update({ q: null })
+                }}
+                placeholder="Tên, thương hiệu hoặc mã lot…"
+                className="w-full rounded-luna-sm border border-luna-line bg-luna-low py-2.5 pl-10 pr-4 text-sm text-luna-ink placeholder:text-luna-mist/60 focus:border-luna-cyan focus:outline-none"
+              />
+            </form>
+          </div>
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-full sm:w-64">
+                <label htmlFor="auction-category" className="sr-only">Danh mục</label>
+                <select id="auction-category" value={category} onChange={(e) => update({ 'danh-muc': e.target.value || null })} className={selectCls}>
+                  <option value="">Tất cả danh mục{categories.data ? ` (${categories.data.length} danh mục)` : ''}</option>
+                  {(categories.data ?? []).map((c) => <option key={c.categoryId} value={c.categoryId}>{c.categoryName}</option>)}
+                </select>
+                <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-mist" />
+              </div>
+              {TRENDING.slice(0, 3).map((t) => (
+                <button key={t} type="button" onClick={() => { setDraft(t); update({ q: t }) }}
+                  className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${keyword === t ? 'border-luna-cyan text-luna-cyan' : 'border-luna-line text-luna-mist hover:text-luna-cyan'}`}>
+                  #{t.replace(/\s+/g, '')}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <label htmlFor="auction-sort" className="whitespace-nowrap text-xs text-luna-mist">Sắp xếp:</label>
+              <div className="relative w-full sm:w-56">
+                <select id="auction-sort" value={sort} onChange={(e) => update({ 'sap-xep': e.target.value === 'ENDING_SOONEST' ? null : e.target.value })} className={selectCls}>
+                  {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </select>
+                <Icon name="sort" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-mist" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Lưới phiên */}
+      <LunaSection className="pt-10!">
+        <p className="text-xs text-luna-mist" role="status">
+          {list.loading ? 'Đang tải phiên đấu giá…' : `Hiển thị ${items.length} / ${formatCount(total)} phiên ${tabDef.label.toLowerCase()}`}
+          {keyword && <> cho “<span className="text-luna-cyan">{keyword}</span>”</>}
+        </p>
+        {list.loading ? (
+          <CardSkeletons count={6} grid={grid} />
+        ) : list.error ? (
+          <EmptyBlock icon="cloud_off" title="Chưa tải được danh sách phiên" text="Hệ thống đang bận hoặc mất kết nối. Vui lòng thử lại sau ít phút." />
+        ) : items.length === 0 ? (
+          <EmptyBlock
+            icon="gavel"
+            title={keyword || category ? 'Không có phiên phù hợp bộ lọc' : `Chưa có phiên ${tabDef.label.toLowerCase()}`}
+            text="Các phiên mới được Hội đồng Thẩm định lên lịch liên tục. Hãy xem các trạng thái khác hoặc khám phá sản phẩm Mua ngay."
+          >
+            {(keyword || category) && (
+              <button type="button" onClick={() => { setDraft(''); update({ q: null, 'danh-muc': null }) }}
+                className="rounded-full border border-luna-cyan/40 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-luna-cyan hover:bg-luna-high">
+                Xoá bộ lọc
+              </button>
+            )}
+          </EmptyBlock>
+        ) : (
+          <div className={grid}>
+            {items.map((lot) => <AuctionCard key={lot.auction_id} lot={lot} now={now} />)}
+          </div>
+        )}
+        <Pager page={page} totalPages={totalPages} onChange={(p) => { update({ trang: p > 1 ? String(p) : null }, true); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+      </LunaSection>
+
+      {/* Quy định */}
+      <LunaSection id="quy-dinh" tone="abyss">
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <SectionHeading eyebrow="Minh bạch & chuẩn mực" title="QUY ĐỊNH ĐẤU GIÁ" />
+          <p className="max-w-md text-sm text-luna-mist">
+            Các quy tắc được thực thi tự động bằng hợp đồng Escrow kỹ thuật số, đảm bảo sân chơi công bằng cho toàn thể thành viên.
+          </p>
+        </div>
+        <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {RULES.map((r) => (
+            <li key={r.title} className="flex flex-col gap-3 rounded-luna border border-luna-line bg-luna-low p-6 transition-colors hover:border-luna-cyan/50">
+              <span className="flex size-11 items-center justify-center rounded-luna-sm border border-luna-cyan/40 bg-luna-cyan/10 text-luna-cyan">
+                <Icon name={r.icon} className="text-2xl" />
+              </span>
+              <h3 className="text-lg font-bold text-luna-ink">{r.title}</h3>
+              <p className="text-sm leading-relaxed text-luna-mist">{r.body}</p>
+            </li>
+          ))}
+        </ul>
+      </LunaSection>
+
+      {/* Online vs Premium */}
+      <LunaSection>
+        <SectionHeading center eyebrow="Phân định phân hạng phiên" title="ONLINE vs PREMIUM VAULT" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {[
+            { title: 'Phiên Đấu Giá Online', icon: 'local_shipping', intro: 'Mô hình linh hoạt dành cho các tác phẩm độc lập hoặc nhà sưu tập cá nhân uy tín:',
+              points: ['Người bán tự lưu giữ hiện vật trong suốt thời gian diễn ra phiên đấu giá.', 'Gửi bưu tá GHN Express có bảo hiểm sau khi người thắng thanh toán đủ 100%.', 'Luna Cyana đóng vai trò bảo chứng thanh toán Escrow và hỗ trợ tranh chấp.'],
+              pointIcon: 'check', foot: 'Phí dịch vụ ưu đãi 3.5% • Tiện lợi & nhanh chóng' },
+            { title: 'Phiên Đấu Giá Premium Vault', icon: 'shield', intro: 'Chuẩn mực tối thượng của viện di sản và các báu vật giá trị cao:',
+              points: ['Hàng đã lưu kho an toàn tại Luna Cyana Vault với độ bảo mật tuyệt đối.', 'Đội ngũ chuyên gia thẩm định trực tiếp, chụp ảnh macro chuẩn màu & viết giám định.', 'Đóng gói niêm phong chống giả mạo và giao hỏa tốc trực tiếp từ kho lưu trữ.'],
+              pointIcon: 'verified', foot: 'Chứng thư thẩm định độc lập • Bảo hiểm 100% giá trị', premium: true },
+          ].map((c) => (
+            <article key={c.title} className={`flex flex-col gap-4 rounded-luna border p-6 shadow-xl ${c.premium ? 'border-luna-cyan/40 bg-luna-mid/70' : 'border-luna-line bg-luna-low'}`}>
+              <div className="flex items-center justify-between">
+                <h3 className={`rounded-luna-sm px-3 py-1 font-sans text-sm font-bold ${c.premium ? 'bg-luna-cyan text-luna-deep' : 'bg-luna-high text-luna-cyan'}`}>{c.title}</h3>
+                <Icon name={c.icon} className="text-2xl text-luna-cyan" />
+              </div>
+              <p className="text-sm text-luna-mist">{c.intro}</p>
+              <ul className="flex flex-col gap-2 text-sm text-luna-ink">
+                {c.points.map((p) => <li key={p} className="flex items-start gap-2"><Icon name={c.pointIcon} className="mt-0.5 text-base text-luna-cyan" />{p}</li>)}
+              </ul>
+              <p className="mt-auto border-t border-luna-line/60 pt-3 text-xs text-luna-mist">{c.foot}</p>
+            </article>
+          ))}
+        </div>
+      </LunaSection>
+    </LunaLayout>
+  )
+}
