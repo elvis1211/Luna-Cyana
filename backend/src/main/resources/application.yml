@@ -72,3 +72,8 @@ app:
     login:
       max-failed-attempts: 5
       lock-duration: 15m
+
+  # ===== Hàng đợi task Staff (S-03): lease theo từng hàng, tính từ lúc claim; hàng không khai báo = không có lease =====
+  task:
+    lease:
+      REVIEW: 2h
