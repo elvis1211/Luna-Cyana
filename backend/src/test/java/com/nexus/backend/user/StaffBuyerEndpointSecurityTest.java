@@ -137,6 +137,36 @@ class StaffBuyerEndpointSecurityTest {
         assertPassesSecurity(method, path, tokenOf("STAFF"));
     }
 
+    @ParameterizedTest(name = "{0} {1}")
+    @CsvSource({
+            "GET, /api/v1/auction/auction_detail/AUC-001", "GET, /api/v1/auction/auction_detail/1",
+            "GET, /api/v1/product/PRD-001", "GET, /api/v1/product/1"
+    })
+    @DisplayName("Trang khách: anonymous xem được chi tiết phiên đấu giá và sản phẩm")
+    void anonymousReachesPublicDetail(String method, String path) throws Exception {
+        int status = statusOf(method, path);
+        assertTrue(status != 401 && status != 403, method + " " + path + " bị chặn: " + status);
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @CsvSource({
+            "GET, /api/v1/bids",                       // lịch sử trả giá: phải đăng nhập
+            "GET, /api/v1/product/1/images",           // ảnh phía seller
+            "GET, /api/v1/product/my_products",        // khớp cả "/api/v1/product/*" -> rule SELLER phải thắng
+            "PUT, /api/v1/product/1", "DELETE, /api/v1/product/1"
+    })
+    @DisplayName("Trang khách: anonymous vẫn bị chặn ở lịch sử giá, ảnh seller và thao tác ghi sản phẩm")
+    void anonymousStillBlocked(String method, String path) throws Exception {
+        assertEquals(401, statusOf(method, path));
+    }
+
+    @Test
+    @DisplayName("GET /product/my_products: BUYER vẫn 403 dù GET /product/* đã mở cho khách")
+    void myProductsStaysSellerOnly() throws Exception {
+        assertEquals(403, statusOf("GET", "/api/v1/product/my_products", tokenOf("BUYER")));
+        assertPassesSecurity("GET", "/api/v1/product/my_products", tokenOf("SELLER"));
+    }
+
     @Test
     @DisplayName("STAFF đặt giá: 403 và không chạm tới service")
     void staffBidIsRefusedBeforeService() throws Exception {
