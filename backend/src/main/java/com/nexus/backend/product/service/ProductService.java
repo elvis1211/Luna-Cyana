@@ -1,9 +1,13 @@
 package com.nexus.backend.product.service;
 
+import com.nexus.backend.product.dto.request.ProductListFilter;
 import com.nexus.backend.product.dto.response.ProductDetailResponse;
+import com.nexus.backend.product.dto.response.ProductListResponse;
 
 /** Các API đọc sản phẩm. */
 public interface ProductService {
+    ProductListResponse listPublicProducts(ProductListFilter filter);
+
 
     /**
      * Chi tiết sản phẩm cho trang lot; productId dạng "PRD-007" hoặc "7".

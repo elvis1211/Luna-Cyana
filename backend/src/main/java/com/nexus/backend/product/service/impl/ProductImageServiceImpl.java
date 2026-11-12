@@ -139,7 +139,7 @@ public class ProductImageServiceImpl implements ProductImageService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
         // Chủ sản phẩm xem được mọi trạng thái; người khác chỉ thấy sản phẩm ACTIVE và đã duyệt
         // (review_status = APPROVED, BR-MOD-01) — giống GET /product/{id}.
-        boolean owner = inventoryRepository.existsByUserUserIdAndProductProductId(userId, productId);
+        boolean owner = userId != null && inventoryRepository.existsByUserUserIdAndProductProductId(userId, productId);
         if (!owner && (!"ACTIVE".equalsIgnoreCase(product.getStatus()) || !product.isApproved())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Product not found");
         }
