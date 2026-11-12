@@ -66,7 +66,7 @@ function make(
   opts: {
     product_id?: string
     type: 'CREATE' | 'EDIT'
-    inventory: 'DIRECT' | 'CONSIGN'
+    inventory: 'DIRECT_SALE' | 'CONSIGNMENT'
     submittedAgo: number
     submission_no?: number
     product: ProductSnapshot
@@ -152,7 +152,7 @@ const rolexCurrent: ProductSnapshot = {
 let requests: MockRequest[] = [
   make('REV-2026-884', {
     type: 'CREATE',
-    inventory: 'DIRECT',
+    inventory: 'DIRECT_SALE',
     submittedAgo: 30 * H,
     submission_no: 2,
     product: {
@@ -180,7 +180,7 @@ let requests: MockRequest[] = [
   }),
   make('REV-2026-885', {
     type: 'CREATE',
-    inventory: 'CONSIGN',
+    inventory: 'CONSIGNMENT',
     submittedAgo: 20 * H,
     product: {
       name: 'Tượng đồng Quan Âm thời Mạc',
@@ -198,7 +198,7 @@ let requests: MockRequest[] = [
   }),
   make('REV-2026-886', {
     type: 'EDIT',
-    inventory: 'DIRECT',
+    inventory: 'DIRECT_SALE',
     submittedAgo: 8 * H,
     current: rolexCurrent,
     product: {
@@ -211,7 +211,7 @@ let requests: MockRequest[] = [
   }),
   make('REV-2026-887', {
     type: 'CREATE',
-    inventory: 'CONSIGN',
+    inventory: 'CONSIGNMENT',
     submittedAgo: 6 * H,
     product: {
       name: 'Máy ảnh Leica M3 năm 1958',
@@ -230,7 +230,7 @@ let requests: MockRequest[] = [
   }),
   make('REV-2026-890', {
     type: 'CREATE',
-    inventory: 'DIRECT',
+    inventory: 'DIRECT_SALE',
     submittedAgo: 2 * H,
     product: {
       name: 'Hermès Birkin 25 Himalaya',
@@ -247,7 +247,7 @@ let requests: MockRequest[] = [
   }),
   make('REV-2026-892', {
     type: 'CREATE',
-    inventory: 'CONSIGN',
+    inventory: 'CONSIGNMENT',
     submittedAgo: 1 * H,
     product: {
       name: 'Nhẫn kim cương Blue Nile 2.5 carat',
@@ -288,7 +288,7 @@ let requestSeq = 900
 export function enqueueReview(input: {
   product_id: string
   type: 'CREATE' | 'EDIT'
-  inventory: 'DIRECT' | 'CONSIGN'
+  inventory: 'DIRECT_SALE' | 'CONSIGNMENT'
   submission_no: number
   product: ProductSnapshot
   current: ProductSnapshot | null
@@ -332,7 +332,7 @@ const patek: ProductSnapshot = {
 requests.push(
   make('REV-2026-889', {
     type: 'CREATE',
-    inventory: 'DIRECT',
+    inventory: 'DIRECT_SALE',
     submittedAgo: 3 * H,
     product: patek,
     seller: { seller_id: 'USR-9921', name: 'Hoàng Gia Bảo', reputation_score: 98, approved_products: 37 },
@@ -345,7 +345,7 @@ const DONE_SEEDS: {
   name: string
   category: string
   brand: string | null
-  inventory: 'DIRECT' | 'CONSIGN'
+  inventory: 'DIRECT_SALE' | 'CONSIGNMENT'
   type: 'CREATE' | 'EDIT'
   seller: { id: string; name: string }
   result: 'APPROVED' | 'REJECTED'
@@ -355,10 +355,10 @@ const DONE_SEEDS: {
   img: string
   edit?: Partial<ProductSnapshot>
 }[] = [
-  { id: 'REV-2026-882', name: 'Tranh sơn mài Nguyễn Gia Trí', category: 'Tranh nghệ thuật', brand: 'Kiệt tác Hoàng hôn Tây Hồ (1939)', inventory: 'CONSIGN', type: 'CREATE', seller: { id: 'USR-8142', name: 'Phạm Văn Cương' }, result: 'APPROVED', ago: 25, img: G3 },
-  { id: 'REV-2026-879', name: 'Bình gốm thời Minh chạm lam', category: 'Đồ cổ', brand: 'Niên hiệu Vĩnh Lạc Đế', inventory: 'CONSIGN', type: 'EDIT', seller: { id: 'USR-3199', name: 'Lâm Thế Dũng' }, result: 'REJECTED', feedback: 'Thiếu chứng chỉ xuất xứ cho bản mô tả mới.', ago: 120, img: G4, edit: { description: 'Bình gốm thời Minh chạm lam, niên hiệu Vĩnh Lạc, bổ sung thông tin xuất xứ.' } },
-  { id: 'REV-2026-871', name: 'Vòng ngọc bích Jadeite A-Grade', category: 'Trang sức & đá quý', brand: 'Chứng chỉ GIA Myanmar tự nhiên', inventory: 'DIRECT', type: 'EDIT', seller: { id: 'USR-7820', name: 'Võ Thị Thu Hằng' }, result: 'APPROVED', ago: 220, img: ringImg, edit: { image_urls: [ringImg, G1, G2, G3] } },
-  { id: 'REV-2026-865', name: 'Đồng hồ Rolex Daytona Platinum', category: 'Đồng hồ', brand: 'Ice Blue Dial Ref. 126506', inventory: 'DIRECT', type: 'CREATE', seller: { id: 'USR-4519', name: 'Đỗ Minh Khang' }, result: 'APPROVED', ago: 290, img: watchImg },
+  { id: 'REV-2026-882', name: 'Tranh sơn mài Nguyễn Gia Trí', category: 'Tranh nghệ thuật', brand: 'Kiệt tác Hoàng hôn Tây Hồ (1939)', inventory: 'CONSIGNMENT', type: 'CREATE', seller: { id: 'USR-8142', name: 'Phạm Văn Cương' }, result: 'APPROVED', ago: 25, img: G3 },
+  { id: 'REV-2026-879', name: 'Bình gốm thời Minh chạm lam', category: 'Đồ cổ', brand: 'Niên hiệu Vĩnh Lạc Đế', inventory: 'CONSIGNMENT', type: 'EDIT', seller: { id: 'USR-3199', name: 'Lâm Thế Dũng' }, result: 'REJECTED', feedback: 'Thiếu chứng chỉ xuất xứ cho bản mô tả mới.', ago: 120, img: G4, edit: { description: 'Bình gốm thời Minh chạm lam, niên hiệu Vĩnh Lạc, bổ sung thông tin xuất xứ.' } },
+  { id: 'REV-2026-871', name: 'Vòng ngọc bích Jadeite A-Grade', category: 'Trang sức & đá quý', brand: 'Chứng chỉ GIA Myanmar tự nhiên', inventory: 'DIRECT_SALE', type: 'EDIT', seller: { id: 'USR-7820', name: 'Võ Thị Thu Hằng' }, result: 'APPROVED', ago: 220, img: ringImg, edit: { image_urls: [ringImg, G1, G2, G3] } },
+  { id: 'REV-2026-865', name: 'Đồng hồ Rolex Daytona Platinum', category: 'Đồng hồ', brand: 'Ice Blue Dial Ref. 126506', inventory: 'DIRECT_SALE', type: 'CREATE', seller: { id: 'USR-4519', name: 'Đỗ Minh Khang' }, result: 'APPROVED', ago: 290, img: watchImg },
 ]
 const EXTRA_NAMES = [
   'Túi Chanel Classic Flap Medium', 'Nhẫn Cartier Love vàng hồng', 'Sneaker Nike Air Jordan 1 Chicago 1985', 'Thẻ Pokémon Charizard 1st Edition PSA 9',
@@ -372,7 +372,7 @@ EXTRA_NAMES.forEach((name, i) =>
     name,
     category: 'Đồ sưu tầm',
     brand: null,
-    inventory: i % 2 ? 'CONSIGN' : 'DIRECT',
+    inventory: i % 2 ? 'CONSIGNMENT' : 'DIRECT_SALE',
     type: 'CREATE',
     seller: { id: `USR-${5000 + i * 37}`, name: ['Nguyễn An', 'Trần Bình', 'Lê Chi', 'Phạm Dung'][i % 4] },
     result: i % 5 === 3 ? 'REJECTED' : 'APPROVED',
@@ -389,10 +389,10 @@ DONE_SEEDS.forEach((d) => {
     brand: d.brand,
     serial: null,
     quantity: 1,
-    condition: d.inventory === 'CONSIGN' ? 'Đã qua sử dụng, còn tốt' : null,
+    condition: d.inventory === 'CONSIGNMENT' ? 'Đã qua sử dụng, còn tốt' : null,
     description: `${d.name}. Hồ sơ mẫu đã được kiểm duyệt.`,
     image_urls: [d.img, G1, G2],
-    price: d.inventory === 'DIRECT' ? 50_000_000 : null,
+    price: d.inventory === 'DIRECT_SALE' ? 50_000_000 : null,
   }
   const base = make(d.id, {
     type: d.type,

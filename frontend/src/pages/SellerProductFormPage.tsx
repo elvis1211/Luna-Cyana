@@ -38,7 +38,7 @@ interface FormState {
 }
 
 const EMPTY: FormState = {
-  inventory_type: 'DIRECT',
+  inventory_type: 'DIRECT_SALE',
   category_id: '',
   name: '',
   brand: '',
@@ -102,7 +102,7 @@ function ProductForm({ productId }: { productId: string | null }) {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loading, setLoading] = useState(editing)
   const [categories, setCategories] = useState<Category[]>([])
-  const [form, setForm] = useState<FormState>(() => ({ ...EMPTY, inventory_type: params.get('kho') === 'CONSIGN' ? 'CONSIGN' : 'DIRECT' }))
+  const [form, setForm] = useState<FormState>(() => ({ ...EMPTY, inventory_type: params.get('kho') === 'CONSIGNMENT' ? 'CONSIGNMENT' : 'DIRECT_SALE' }))
   const [images, setImages] = useState<PickedImage[]>([])
   const [errors, setErrors] = useState<ProductFieldErrors>({})
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -151,7 +151,7 @@ function ProductForm({ productId }: { productId: string | null }) {
     }
   }, [productId])
 
-  const direct = form.inventory_type === 'DIRECT'
+  const direct = form.inventory_type === 'DIRECT_SALE'
   const hasSerial = form.serial.trim() !== ''
   const descLength = form.description.trim().length
 
@@ -217,7 +217,7 @@ function ProductForm({ productId }: { productId: string | null }) {
     }
   }
 
-  const backTo = editing && productId ? `/seller/inventory/${encodeURIComponent(productId)}` : `/seller/inventory${direct ? '' : '?kho=CONSIGN'}`
+  const backTo = editing && productId ? `/seller/inventory/${encodeURIComponent(productId)}` : `/seller/inventory${direct ? '' : '?kho=CONSIGNMENT'}`
   const approved = detail?.status === 'APPROVED'
   const feedback = detail?.revision?.status === 'REJECTED' ? detail.revision.reject_reason : detail?.status === 'REJECTED' ? detail.reject_reason : null
   const title = !editing ? 'Thêm sản phẩm' : detail?.status === 'REJECTED' ? 'Sửa và gửi lại' : 'Chỉnh sửa sản phẩm'
@@ -283,8 +283,8 @@ function ProductForm({ productId }: { productId: string | null }) {
                 <div role="radiogroup" aria-label="Loại kho" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {(
                     [
-                      { key: 'DIRECT', desc: 'Bán với giá cố định do bạn đặt. Sau khi được duyệt có thể niêm yết ngay.' },
-                      { key: 'CONSIGN', desc: 'Nguồn hàng để đăng ký dịch vụ ký gửi đấu giá. Bắt buộc khai báo tình trạng.' },
+                      { key: 'DIRECT_SALE', desc: 'Bán với giá cố định do bạn đặt. Sau khi được duyệt có thể niêm yết ngay.' },
+                      { key: 'CONSIGNMENT', desc: 'Nguồn hàng để đăng ký dịch vụ ký gửi đấu giá. Bắt buộc khai báo tình trạng.' },
                     ] as { key: InventoryType; desc: string }[]
                   ).map((opt) => (
                     <button

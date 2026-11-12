@@ -81,6 +81,13 @@ public class CartRepository {
             """, Boolean.class, productId));
     }
 
+    /** Chỉ sản phẩm đã duyệt (review_status = APPROVED, BR-MOD-01) mới được thêm vào giỏ qua API. */
+    public boolean productApproved(long productId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+            select exists(select 1 from catalog.product where product_id=? and review_status='APPROVED')
+            """, Boolean.class, productId));
+    }
+
     public boolean ordered(long productId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
             select exists(select 1 from trading.order_product op join commerce.orders o on o.order_id=op.order_id

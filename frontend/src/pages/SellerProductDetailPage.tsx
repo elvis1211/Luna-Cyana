@@ -71,7 +71,7 @@ function ProductDetail({ productId }: { productId: string }) {
     }
   }, [productId])
 
-  const backTo = `/seller/inventory${detail?.inventory_type === 'CONSIGN' ? '?kho=CONSIGN' : ''}`
+  const backTo = `/seller/inventory${detail?.inventory_type === 'CONSIGNMENT' ? '?kho=CONSIGNMENT' : ''}`
   const editTo = `/seller/inventory/${encodeURIComponent(productId)}/edit`
 
   return (
@@ -103,7 +103,7 @@ function DetailView({ detail, notice, editTo }: { detail: SellerProductDetail; n
   const navigate = useNavigate()
   const [consignOpen, setConsignOpen] = useState(false)
   const [consignment, setConsignment] = useState<ConsignmentSummary | null | undefined>(undefined)
-  const consignable = detail.inventory_type === 'CONSIGN' && detail.status === 'APPROVED'
+  const consignable = detail.inventory_type === 'CONSIGNMENT' && detail.status === 'APPROVED'
 
   useEffect(() => {
     if (!consignable) return

@@ -7,8 +7,8 @@ export type StaffQueue = 'REVIEW' | 'AUCTION' | 'OPS' | 'FINANCE' | 'SUPPORT'
 /** Task: OPEN → IN_PROGRESS (claim, lease 2 giờ) → DONE; hết lease thì về OPEN */
 export type TaskStatus = 'OPEN' | 'IN_PROGRESS' | 'DONE'
 
-/** DIRECT = Kho Bày Bán, CONSIGN = Kho Ký Gửi (BR-INV-01) */
-export type InventoryType = 'DIRECT' | 'CONSIGN'
+/** DIRECT_SALE = Kho Bày Bán, CONSIGNMENT = Kho Ký Gửi (BR-INV-01) */
+export type InventoryType = 'DIRECT_SALE' | 'CONSIGNMENT'
 
 /** CREATE = thêm sản phẩm vào kho, EDIT = sửa sản phẩm đã duyệt (BR-MOD-02) */
 export type ReviewRequestType = 'CREATE' | 'EDIT'
