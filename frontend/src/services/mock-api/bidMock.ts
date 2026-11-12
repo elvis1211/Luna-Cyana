@@ -6,6 +6,7 @@ import type {
   AuctionBidsResponse,
   BidStatus,
   BidSummary,
+  BuyNowResponse,
   DepositStatus,
   MyBid,
   MyBidsParams,
@@ -14,9 +15,10 @@ import type {
   PlaceBidPayload,
   PlaceBidResponse,
 } from '../../types/bid'
+import { BUY_NOW_CONFIRM_REQUIRED } from '../../utils/bidIncrement'
 import { needsHighBidConfirm, HIGH_BID_CONFIRM_STATUS } from '../../utils/highBid'
 import { ApiError } from '../apiError'
-import { isMockDepositRegistered } from './depositMock'
+import { isMockDepositRegistered, mockDepositAmount } from './depositMock'
 import { findMockLot, mockBidIncrement } from './liveAuctionMock'
 import { MOCK_PRODUCT_IMAGE } from './mockAssets'
 import { mockDelay } from './mockUtils'
@@ -89,17 +91,17 @@ export function getMockSeedAutoBid(auctionId: string): AutoBidDetail | null {
 export function deactivateMockSeedAutoBid(auctionId: string): boolean {
   const s = state.find((x) => x.auction === auctionId)
   if (!s?.autoMax) return false
-  if (s.status !== 'LEADING' && s.status !== 'OUTBID') throw new ApiError(409, 'Auction has already ended')
+  if (s.status !== 'LEADING' && s.status !== 'OUTBID') throw new ApiError(409, 'Phiên đã kết thúc')
   s.autoMax = undefined
   return true
 }
 
 export function applyMockAutoBid(auctionId: string, max: number, confirmed?: boolean): number {
   const s = state.find((x) => x.auction === auctionId)
-  if (!s) throw new ApiError(404, 'Auction not found')
+  if (!s) throw new ApiError(404, 'Không tìm thấy phiên đấu giá')
   if (s.status !== 'LEADING' && s.status !== 'OUTBID')
-    throw new ApiError(410, 'Auction has not started or has already ended')
-  if (max < s.current + s.inc) throw new ApiError(400, 'max_bid_amount is lower than the next minimum bid')
+    throw new ApiError(410, 'Phiên chưa mở hoặc đã kết thúc')
+  if (max < s.current + s.inc) throw new ApiError(400, 'Mức tối đa thấp hơn giá tối thiểu tiếp theo')
   requireHighBidConfirm(max, s.current, confirmed)
 
   s.autoMax = max
@@ -261,7 +263,7 @@ function recordBid(lot: Lot, amount: number, mine: boolean, auto = false) {
 function runLotAutoBid(lot: Lot) {
   const ab = LOT_AUTO_BIDS.get(lot.auction_id)
   if (!ab || ab.status !== 'ACTIVE' || !isLive(lot) || isMockLeader(lot)) return
-  const inc = mockBidIncrement(lot.current_price)
+  const inc = mockBidIncrement(lot)
   if (lot.current_price + inc > ab.max) {
     ab.status = 'LIMIT_EXCEEDED'
     return
@@ -276,28 +278,28 @@ function simulateRival(lot: Lot) {
   if (!at || !isLive(lot) || !isMockLeader(lot) || rounds >= RIVAL_MAX_ROUNDS || Date.now() - at < RIVAL_DELAY_MS) return
   RIVAL_ROUNDS.set(lot.auction_id, rounds + 1)
   MY_LAST_BID_AT.delete(lot.auction_id)
-  recordBid(lot, lot.current_price + mockBidIncrement(lot.current_price), false)
+  recordBid(lot, lot.current_price + mockBidIncrement(lot), false)
   runLotAutoBid(lot)
 }
 
 function lotOrThrow(auctionId: string) {
-  if (!auctionId) throw new ApiError(400, 'auction_id is required')
+  if (!auctionId) throw new ApiError(400, 'Thiếu mã phiên đấu giá')
   const lot = findMockLot(auctionId)
-  if (!lot) throw new ApiError(404, 'Auction not found')
+  if (!lot) throw new ApiError(404, 'Không tìm thấy phiên đấu giá')
   simulateRival(lot)
   return lot
 }
 
 function activeLotOrThrow(auctionId: string) {
   const lot = lotOrThrow(auctionId)
-  if (!isLive(lot)) throw new ApiError(410, 'Auction has not started or has already ended')
+  if (!isLive(lot)) throw new ApiError(410, 'Phiên chưa mở hoặc đã kết thúc')
   return lot
 }
 
 export async function history(auction_id: string, params: AuctionBidsParams = {}): Promise<AuctionBidsResponse> {
   await mockDelay()
   const { page = 1, size = 20 } = params
-  if (page < 1 || size < 1) throw new ApiError(400, 'Invalid filter')
+  if (page < 1 || size < 1) throw new ApiError(400, 'Bộ lọc không hợp lệ')
   const log = historyOf(lotOrThrow(auction_id))
   const start = (page - 1) * size
   return {
@@ -311,7 +313,7 @@ export async function history(auction_id: string, params: AuctionBidsParams = {}
 export async function nextMinimum(auction_id: string): Promise<NextMinimumBid> {
   await mockDelay()
   const lot = activeLotOrThrow(auction_id)
-  const inc = mockBidIncrement(lot.current_price)
+  const inc = mockBidIncrement(lot)
   const next = lot.current_price + inc
   return {
     auction_id,
@@ -329,13 +331,17 @@ export async function placeBid(payload: PlaceBidPayload, idempotencyKey: string)
   if (replay) return replay
 
   const { auction_id, bid_amount, confirm_binding, confirm_high_amount } = payload
-  if (confirm_binding !== true) throw new ApiError(400, 'confirm_binding must be true')
-  if (!Number.isFinite(bid_amount) || bid_amount <= 0) throw new ApiError(400, 'Invalid input data')
+  if (confirm_binding !== true) throw new ApiError(400, 'Cần xác nhận giá đặt có giá trị ràng buộc')
+  if (!Number.isFinite(bid_amount) || bid_amount <= 0) throw new ApiError(400, 'Dữ liệu không hợp lệ')
   const lot = activeLotOrThrow(auction_id)
-  if (!isMockDepositRegistered(auction_id)) throw new ApiError(409, 'Deposit not registered')
-  if (isMockLeader(lot)) throw new ApiError(409, 'You are already the highest bidder')
-  const min = lot.current_price + mockBidIncrement(lot.current_price)
-  if (bid_amount < min) throw new ApiError(409, 'Bid is lower than current_price + bid_increment')
+  if (!isMockDepositRegistered(auction_id)) throw new ApiError(409, 'Bạn chưa đặt cọc cho phiên này')
+  if (isMockLeader(lot)) throw new ApiError(409, 'Bạn đang trả giá cao nhất rồi')
+  const min = lot.current_price + mockBidIncrement(lot)
+  if (bid_amount < min) throw new ApiError(409, 'Giá đặt thấp hơn giá hiện tại cộng bước giá')
+  // BR-BID-03: bid từ giá Mua ngay trở lên không ghi thành bid thường
+  if (lot.buy_now_price && bid_amount >= lot.buy_now_price) {
+    throw new ApiError(409, 'Giá bạn nhập đạt giá Mua ngay. Hãy xác nhận Mua ngay.', BUY_NOW_CONFIRM_REQUIRED)
+  }
   requireHighBidConfirm(bid_amount, lot.current_price, confirm_high_amount)
 
   const { bid, extended } = recordBid(lot, bid_amount, true)
@@ -346,12 +352,73 @@ export async function placeBid(payload: PlaceBidPayload, idempotencyKey: string)
     bid_amount,
     current_price: bid_amount,
     is_leading: true,
-    next_minimum_bid: bid_amount + mockBidIncrement(bid_amount),
+    next_minimum_bid: bid_amount + mockBidIncrement(lot),
     auction_end_time: lot.end_time,
     extended,
   }
   PLACED.set(idempotencyKey, res)
   return res
+}
+
+const BOUGHT = new Map<string, BuyNowResponse>()
+const WINNER_PAY_MS = 24 * H
+
+/** POST /auctions/{auction_id}/buy-now — đóng phiên ngay tại giá Mua ngay, cấn trừ cọc, hạn trả phần còn lại 24 giờ */
+export async function buyNow(auctionId: string, idempotencyKey: string): Promise<BuyNowResponse> {
+  await mockDelay()
+  const replay = BOUGHT.get(idempotencyKey)
+  if (replay) return replay
+  const lot = activeLotOrThrow(auctionId)
+  const price = lot.buy_now_price
+  if (!price) throw new ApiError(409, 'Phiên này không có giá Mua ngay.')
+  if (lot.current_price >= price) throw new ApiError(409, 'Giá hiện tại đã đạt giá Mua ngay.')
+  if (!isMockDepositRegistered(auctionId)) throw new ApiError(409, 'Bạn cần đặt cọc trước khi Mua ngay.')
+
+  recordBid(lot, price, true)
+  // Phiên đóng ngay: không gia hạn, không cho đặt giá tiếp
+  lot.status = 'ENDED'
+  lot.end_time = new Date().toISOString()
+  lot.hammer_price = price
+  MY_LAST_BID_AT.delete(auctionId)
+  const ab = LOT_AUTO_BIDS.get(auctionId)
+  if (ab && ab.status === 'ACTIVE') ab.status = 'ENDED'
+
+  const deposit = mockDepositAmount(auctionId)
+  const res: BuyNowResponse = {
+    message: 'Bought now',
+    auction_id: auctionId,
+    price,
+    deposit_applied: deposit,
+    remaining_amount: Math.max(0, price - deposit),
+    payment_due_at: new Date(Date.now() + WINNER_PAY_MS).toISOString(),
+  }
+  BOUGHT.set(idempotencyKey, res)
+  return res
+}
+
+/** Phiên mà người dùng mock đã thắng (lot đã đóng và mình dẫn đầu, hoặc dòng My Bids WON) — dùng cho winnerPaymentMock */
+export function getMockWin(auctionId: string): { product_name: string; image_url: string | null; winning_price: number; deposit: number; ended_at: string } | null {
+  const lot = findMockLot(auctionId)
+  if (lot) {
+    if (isLive(lot) || !isMockLeader(lot)) return null
+    return {
+      product_name: lot.product_name,
+      image_url: lot.image_url,
+      winning_price: lot.hammer_price ?? lot.current_price,
+      deposit: mockDepositAmount(auctionId),
+      ended_at: lot.end_time,
+    }
+  }
+  const seed = state.find((x) => x.auction === auctionId && x.status === 'WON')
+  if (!seed) return null
+  return {
+    product_name: seed.name,
+    image_url: MOCK_PRODUCT_IMAGE,
+    winning_price: seed.hammer ?? seed.mine,
+    deposit: Math.round(seed.start * 0.1),
+    // Cho dòng mẫu vừa kết thúc để còn trong hạn 24 giờ
+    ended_at: new Date(Date.now() - 2 * H).toISOString(),
+  }
 }
 
 // ── Auto-bid trên lot (autoBidMock gọi vào đây) ──
@@ -368,7 +435,7 @@ export function getMockLotAutoBid(auctionId: string): AutoBidDetail | null | und
     auto_bid_id: ab.auto_bid_id,
     auction_id: auctionId,
     max_bid_amount: ab.max,
-    bid_increment: mockBidIncrement(lot.current_price),
+    bid_increment: mockBidIncrement(lot),
     status: ab.status,
     current_auto_bid_amount: historyOf(lot).find((b) => b.is_mine)?.bid_amount ?? 0,
     limit_exceeded: ab.status === 'LIMIT_EXCEEDED',
@@ -383,17 +450,17 @@ export function upsertMockLotAutoBid(
 ): { created: boolean; auto_bid_id: string; bid_increment: number } | undefined {
   const lot = findMockLot(auctionId)
   if (!lot) return undefined
-  if (!isLive(lot)) throw new ApiError(410, 'Auction has ended')
-  if (!isMockDepositRegistered(auctionId)) throw new ApiError(409, 'Deposit not registered for this auction')
-  const lotInc = mockBidIncrement(lot.current_price)
-  if (max < lot.current_price + lotInc) throw new ApiError(400, 'max_bid_amount is lower than the next minimum bid')
+  if (!isLive(lot)) throw new ApiError(410, 'Phiên đã kết thúc')
+  if (!isMockDepositRegistered(auctionId)) throw new ApiError(409, 'Bạn chưa đặt cọc cho phiên này')
+  const lotInc = mockBidIncrement(lot)
+  if (max < lot.current_price + lotInc) throw new ApiError(400, 'Mức tối đa thấp hơn giá tối thiểu tiếp theo')
   requireHighBidConfirm(max, lot.current_price, confirmed)
 
   const existing = LOT_AUTO_BIDS.get(auctionId)
   const auto_bid_id = existing?.auto_bid_id ?? `AB-${auctionId.slice(4)}`
   LOT_AUTO_BIDS.set(auctionId, { auto_bid_id, max, status: 'ACTIVE' })
   runLotAutoBid(lot) // đang không dẫn đầu -> đặt ngay một bid thay bạn
-  return { created: !existing, auto_bid_id, bid_increment: mockBidIncrement(lot.current_price) }
+  return { created: !existing, auto_bid_id, bid_increment: mockBidIncrement(lot) }
 }
 
 /** DELETE /auto-bids/{auction_id} cho lot — false nếu chưa bật, undefined nếu không phải lot */
@@ -402,7 +469,7 @@ export function deactivateMockLotAutoBid(auctionId: string): boolean | undefined
   if (!lot) return undefined
   const ab = LOT_AUTO_BIDS.get(auctionId)
   if (!ab || ab.status === 'DEACTIVATED') return false
-  if (!isLive(lot)) throw new ApiError(409, 'Auction has already ended')
+  if (!isLive(lot)) throw new ApiError(409, 'Phiên đã kết thúc')
   ab.status = 'DEACTIVATED'
   return true
 }

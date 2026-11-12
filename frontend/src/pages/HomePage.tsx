@@ -120,7 +120,7 @@ export function HomePage() {
                 <Icon name="person" className="text-lg" />
               </span>
               <div>
-                <span className="text-xs text-stone-400">Signed in as </span>
+                <span className="text-xs text-stone-400">Đang đăng nhập: </span>
                 <span className="text-xs font-semibold text-stone-200">{user.user_name}</span>
                 <span className="ml-2 hidden font-mono-code text-xs text-amber-300/80 sm:inline">({user.user_mail})</span>
               </div>
@@ -129,13 +129,13 @@ export function HomePage() {
               to="/buyer/profile"
               className="flex items-center gap-1.5 font-mono-code text-xs font-semibold uppercase tracking-wider text-amber-300 transition hover:text-amber-200 hover:underline"
             >
-              <span>My Profile</span>
+              <span>Hồ sơ của tôi</span>
               <Icon name="arrow_forward" className="text-sm" />
             </Link>
           </div>
         )}
 
-        {!data && !error && <p className="relative py-24 text-center text-sm text-stone-300">Loading auctions…</p>}
+        {!data && !error && <p className="relative py-24 text-center text-sm text-stone-300">Đang tải phiên đấu giá…</p>}
         {error && (
           <div className="relative mx-auto w-full max-w-6xl px-6">
             <Alert>Live sessions are unavailable right now. {error}</Alert>
@@ -146,13 +146,13 @@ export function HomePage() {
         {data && (
           <section id="trending" className="relative mx-auto flex w-full max-w-7xl flex-col gap-10 px-6 py-6 lg:px-16">
             <div className="flex flex-col gap-1">
-              <Eyebrow>WHAT COLLECTORS ARE WATCHING</Eyebrow>
-              <h2 className="font-display text-5xl text-stone-100">Trending Lots</h2>
+              <Eyebrow>ĐANG ĐƯỢC QUAN TÂM</Eyebrow>
+              <h2 className="font-display text-5xl text-stone-100">Phiên nổi bật</h2>
             </div>
             {trending === null ? (
-              <p className="py-10 text-center text-sm text-stone-300">Loading trending lots…</p>
+              <p className="py-10 text-center text-sm text-stone-300">Đang tải…</p>
             ) : trending.length === 0 ? (
-              <p className="py-10 text-center text-sm text-stone-300">No trending lots right now.</p>
+              <p className="py-10 text-center text-sm text-stone-300">Chưa có phiên nổi bật.</p>
             ) : (
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {trending.map((t, i) => (
@@ -166,12 +166,12 @@ export function HomePage() {
         <section id="results" className="nx-plate relative mx-auto flex w-full max-w-6xl flex-col gap-10 p-6 sm:p-10">
           <div className="flex flex-col gap-1">
             <Eyebrow>RECENT HAMMER RESULTS • ARCHIVE</Eyebrow>
-            <h2 className="font-display text-4xl text-stone-100 sm:text-5xl">Recently Realized Sales &amp; Provenance</h2>
+            <h2 className="font-display text-4xl text-stone-100 sm:text-5xl">Phiên đã chốt gần đây</h2>
           </div>
           {results === null ? (
-            <p className="py-10 text-center text-sm text-stone-300">Loading realized sales…</p>
+            <p className="py-10 text-center text-sm text-stone-300">Đang tải…</p>
           ) : results.length === 0 ? (
-            <p className="py-10 text-center text-sm text-stone-300">No realized sales yet.</p>
+            <p className="py-10 text-center text-sm text-stone-300">Chưa có phiên nào chốt.</p>
           ) : (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
               {results.map((r) => (
@@ -191,7 +191,7 @@ export function HomePage() {
                   </div>
                   <div className="border-t border-zinc-800/60 pt-4">
                     <div className="flex items-center justify-between text-xs text-stone-300">
-                      <span className="font-semibold uppercase tracking-wider">HAMMER PRICE</span>
+                      <span className="font-semibold uppercase tracking-wider">GIÁ CHỐT</span>
                       <span className="flex items-center gap-1">
                         <Icon name="event_available" className="text-sm text-amber-300" /> Sold: {formatAddedDate(r.sold_at)}
                       </span>
@@ -204,7 +204,7 @@ export function HomePage() {
           )}
           <p className="flex items-center gap-2 border-t border-zinc-800/60 pt-6 text-xs text-stone-300">
             <Icon name="verified" className="text-sm text-amber-300" />
-            All realized prices include buyer&apos;s premium and verified Swiss escrow settlement.
+            Giá chốt là giá thắng cuối cùng của phiên, tính bằng VND.
           </p>
         </section>
 

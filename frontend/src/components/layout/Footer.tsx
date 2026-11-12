@@ -3,44 +3,40 @@ import { BRAND } from '../../utils/constants'
 export function Footer() {
   const col = (title: string, items: string[]) => (
     <div className="flex flex-col gap-2">
-      <h3 className="pb-1 font-hand text-lg text-amber-200">{title}</h3>
+      <h3 className="pb-1 text-sm font-bold uppercase tracking-wider text-amber-300">{title}</h3>
       {items.map((t) => (
         <span key={t} className="text-sm leading-5 text-stone-300">{t}</span>
       ))}
     </div>
   )
   return (
-    <footer className="border-t border-amber-300/15 bg-black/50">
+    <footer className="border-t border-white/5 bg-[#010a11]/60">
       <div className="mx-auto flex max-w-7xl flex-col gap-12 px-6 pb-10 pt-16 lg:px-16">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="flex flex-col gap-4 md:pr-6">
-            <div className="flex items-center gap-2">
-              <span className="font-brush text-3xl leading-none text-amber-300">{BRAND}</span>
-              <span className="font-hand text-base text-stone-300">Geneva • London • New York</span>
-            </div>
+            <span className="font-display text-3xl font-bold uppercase leading-none text-stone-50">{BRAND}</span>
             <p className="max-w-sm text-sm leading-5 text-stone-300">
-              Global authority in the procurement, authentication, and curatorial presentation of blue-chip
-              masterworks, rare timepieces, and royal provenance assets.
+              Sàn mua bán và đấu giá hàng hiệu, đồ sưu tầm. Mọi sản phẩm đều được kiểm duyệt trước khi lên sàn.
             </p>
           </div>
-          {col('CURATED DEPARTMENTS', ['Fine Art & Sculptures', 'Haute Horlogerie', 'High Jewelry & Natural Pearls', 'Rare Automobilia', 'Historical Manuscripts'])}
-          {col('CLIENT ADVISORY', ['Consignment Valuation', 'Private Treaty Sales', 'Museum Advisory & Loans', 'Condition Reports', 'Provenance Archival Service'])}
+          {col('Danh mục nổi bật', ['Đồng hồ', 'Túi xách hàng hiệu', 'Trang sức & đá quý', 'Đồ cổ', 'Tranh nghệ thuật'])}
+          {col('Dịch vụ', ['Bán trực tiếp', 'Ký gửi đấu giá Online', 'Ký gửi đấu giá Premium', 'Đổi trả trong 7 ngày', 'Hỗ trợ khách hàng'])}
           <div className="flex flex-col gap-2">
-            <h3 className="pb-1 font-hand text-lg text-amber-200">AUCTION HALLMARKS</h3>
-            <div className="border border-amber-300/20 p-2 text-xs leading-4 text-stone-300">
-              <div className="font-semibold tracking-wider text-amber-300">CH-8803 GENÈVE</div>
-              Licensed Canton Hall Auctioneers
+            <h3 className="pb-1 text-sm font-bold uppercase tracking-wider text-amber-300">Cam kết</h3>
+            <div className="rounded-lg border border-white/5 p-3 text-xs leading-5 text-stone-300">
+              <div className="font-semibold text-amber-300">Kiểm duyệt trước khi bán</div>
+              Hồ sơ sản phẩm được bộ phận kiểm duyệt xem xét.
             </div>
-            <div className="border border-amber-300/20 p-2 text-xs leading-4 text-stone-300">
-              <div className="font-semibold tracking-wider text-amber-300">AUTHENTICITY WARRANT</div>
-              Full Lifetime Guarantee of Attribution
+            <div className="rounded-lg border border-white/5 p-3 text-xs leading-5 text-stone-300">
+              <div className="font-semibold text-amber-300">Thanh toán an toàn</div>
+              VNPAY và COD; tiền chỉ giải ngân sau 7 ngày nhận hàng.
             </div>
           </div>
         </div>
-        <div className="flex flex-col justify-between gap-4 border-t border-zinc-800/60 pt-10 text-xs text-stone-300 md:flex-row">
-          <span>© 2026 {BRAND} Fine Auctions. All rights reserved.</span>
+        <div className="flex flex-col justify-between gap-4 border-t border-white/5 pt-10 text-xs text-stone-400 md:flex-row">
+          <span>© 2026 {BRAND}. Bảo lưu mọi quyền.</span>
           <span className="flex flex-wrap gap-x-4">
-            <span>Conditions of Business</span>•<span>Buyer’s Premium</span>•<span>Discretion &amp; Privacy Policy</span>
+            <span>Điều khoản giao dịch</span>•<span>Chính sách đổi trả</span>•<span>Chính sách bảo mật</span>
           </span>
         </div>
       </div>

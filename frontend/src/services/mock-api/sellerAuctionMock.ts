@@ -124,7 +124,7 @@ function mockAuctions(): SellerAuction[] {
     estimate_low: s.est[0],
     estimate_high: s.est[1],
     starting_price: s.startingPrice ?? s.est[0],
-    bid_increment: bidIncrementFor(s.bid ?? s.startingPrice ?? s.est[0]),
+    bid_increment: bidIncrementFor(s.startingPrice ?? s.est[0]),
     extended_bidding: true,
     bid_history: mockBidHistory(s, now),
     pre_registered: s.preReg ?? 0,
@@ -194,7 +194,7 @@ export async function createAuction(payload: SellerAuctionUpsertPayload, status:
 export async function updateAuction(auctionId: string, payload: SellerAuctionUpsertPayload, status: 'DRAFT' | 'SCHEDULED'): Promise<SellerAuction> {
   await mockDelay()
   const current = mockAuctions().find((auction) => auction.auction_id === auctionId)
-  if (!current) throw new Error('Auction not found')
+  if (!current) throw new Error('Không tìm thấy phiên đấu giá')
   const updated = { ...current, ...buildAuction(payload, auctionId, status, await productFacts(payload.product_id)), created_at: current.created_at }
   auctionOverrides = [...auctionOverrides.filter((auction) => auction.auction_id !== auctionId), updated]
   return updated
@@ -270,7 +270,7 @@ export async function mySummary(): Promise<SellerAuctionSummary> {
 export async function getAuctionDetail(auctionId: string): Promise<SellerAuction> {
   await mockDelay()
   const found = mockAuctions().find((a) => a.auction_id === auctionId)
-  if (!found) throw new Error('Auction not found')
+  if (!found) throw new Error('Không tìm thấy phiên đấu giá')
   return found
 }
 

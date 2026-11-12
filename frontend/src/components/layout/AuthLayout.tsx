@@ -22,7 +22,7 @@ export function AuthLayout({
  <div className="min-h-screen lg:flex lg:items-center lg:justify-center lg:p-10">
       <div className="grid w-full max-w-6xl overflow-hidden border border-amber-300/20 bg-stone-950/90 shadow-2xl lg:grid-cols-2">
         <aside className="relative hidden flex-col justify-between overflow-hidden p-10 lg:flex">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_0%,rgb(232_169_46/0.22),transparent_60%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_0%,rgb(116_220_229/0.22),transparent_60%)]" />
           
           <div className="relative">
             <Link to="/" className="flex items-center gap-2.5 text-amber-300">

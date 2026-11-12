@@ -53,3 +53,22 @@ export const formatDateTime = (iso: string) => {
   const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZoneName: 'short' })
   return `${date} • ${time}`
 }
+
+const dong = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
+/** "4.250.000đ" — kiểu viết tiền của giao diện BLUEMOON */
+export const formatDong = (n: number) => `${dong.format(n)}đ`
+
+const viDateTime = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  hour: '2-digit',
+  minute: '2-digit',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour12: false,
+})
+/** "14:30 15/11/2026" theo giờ Việt Nam; "—" nếu ngày không hợp lệ */
+export const formatViDateTime = (iso: string) => {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '—' : viDateTime.format(d)
+}

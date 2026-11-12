@@ -118,8 +118,8 @@ export async function deleteMyProduct(productId: string): Promise<DeleteProductR
   await mockDelay()
   const store = myProductStore()
   const index = store.findIndex((p) => p.product_id === productId)
-  if (index === -1) throw new ApiError(404, 'Product not found')
-  if (store[index].has_active_auction) throw new ApiError(409, 'Product is used in an auction')
+  if (index === -1) throw new ApiError(404, 'Không tìm thấy sản phẩm')
+  if (store[index].has_active_auction) throw new ApiError(409, 'Sản phẩm đang được dùng trong một phiên đấu giá')
   store.splice(index, 1)
   return { message: 'Product deleted', productId }
 }
@@ -127,11 +127,11 @@ export async function deleteMyProduct(productId: string): Promise<DeleteProductR
 /** PUT /product/{productId} — 409 nếu đang trong phiên đấu giá còn hiệu lực */
 export async function updateProduct(productId: string, body: UpdateProductRequest): Promise<CreateProductResponse> {
   const current = await getProduct(productId)
-  if (current.hasActiveAuction) throw new ApiError(409, 'Product is in an active auction and cannot be edited')
+  if (current.hasActiveAuction) throw new ApiError(409, 'Sản phẩm đang trong phiên đấu giá nên không sửa được')
   const description = body.description.trim()
   if (description.length < 25 || description.length > 250) throw new ApiError(400, 'Description must be 25 to 250 characters')
   const category = MOCK_CATEGORIES.find((c) => c.categoryId === body.categoryId || `CAT-${String(c.categoryId).padStart(3, '0')}` === body.categoryId)
-  if (!category) throw new ApiError(404, 'Category not found')
+  if (!category) throw new ApiError(404, 'Không tìm thấy danh mục')
   const row = myProductStore().find((x) => x.product_id === productId)
   if (row) Object.assign(row, { product_name: body.productName.trim(), category_name: category.categoryName, price: body.price })
   createdDetails.set(productId, {
@@ -166,11 +166,11 @@ export async function updateProduct(productId: string, body: UpdateProductReques
 export async function createProduct(body: CreateProductRequest): Promise<CreateProductResponse> {
   await mockDelay()
   if (!body.productName?.trim() || !(body.price > 0) || body.totalQuantity < 0) {
-    throw new ApiError(400, 'Invalid product data')
+    throw new ApiError(400, 'Dữ liệu sản phẩm không hợp lệ')
   }
   const category = MOCK_CATEGORIES.find((c) => c.categoryId === body.categoryId || `CAT-${String(c.categoryId).padStart(3, '0')}` === body.categoryId)
-  if (!category) throw new ApiError(404, 'Category not found')
-  if (category.status !== 'ACTIVE') throw new ApiError(409, 'Category is inactive')
+  if (!category) throw new ApiError(404, 'Không tìm thấy danh mục')
+  if (category.status !== 'ACTIVE') throw new ApiError(409, 'Danh mục đã ngừng hoạt động')
 
   const store = myProductStore()
   const productId = `PRD-${String(Date.now()).slice(-6)}`
@@ -223,11 +223,11 @@ export async function createProduct(body: CreateProductRequest): Promise<CreateP
 export async function uploadProductImages(productId: string, files: File[]): Promise<UploadProductImagesResponse> {
   await mockDelay()
   const product = myProductStore().find((p) => p.product_id === productId)
-  if (!product) throw new ApiError(404, 'Product not found')
-  if (files.length === 0) throw new ApiError(400, 'No file')
+  if (!product) throw new ApiError(404, 'Không tìm thấy sản phẩm')
+  if (files.length === 0) throw new ApiError(400, 'Chưa chọn tệp')
   const existing = uploadedImageCount.get(productId) ?? 0
   if (existing + files.length > MAX_IMAGE_COUNT) throw new ApiError(400, `Too many files (max ${MAX_IMAGE_COUNT} photos per product)`)
-  if (files.some((f) => f.size > MAX_IMAGE_BYTES)) throw new ApiError(413, 'File too large (max 2 MB per photo)')
+  if (files.some((f) => f.size > MAX_IMAGE_BYTES)) throw new ApiError(413, 'Ảnh vượt quá 2MB')
   product.primary_image_url = MOCK_PRODUCT_IMAGE
   uploadedImageCount.set(productId, existing + files.length)
   return {
@@ -480,7 +480,7 @@ export async function getProduct(productId: string): Promise<ProductDetail> {
 
   // 3) Sản phẩm công khai
   const p = mockProducts().find((x) => x.productId === productId)
-  if (!p) throw new ApiError(404, 'Product does not exist or is no longer on sale')
+  if (!p) throw new ApiError(404, 'Sản phẩm không tồn tại hoặc đã ngừng bán')
   return {
     productId: p.productId,
     categoryId: p.categoryId,
@@ -500,7 +500,7 @@ export async function getProduct(productId: string): Promise<ProductDetail> {
 export async function getProductImages(productId: string): Promise<ProductImagesResponse> {
   await mockDelay()
   const mine = myProductStore().find((x) => x.product_id === productId)
-  if (!mine) throw new ApiError(404, 'Product not found')
+  if (!mine) throw new ApiError(404, 'Không tìm thấy sản phẩm')
 
   const count = Math.min(uploadedImageCount.get(productId) ?? (createdDetails.has(productId) ? 0 : SEED_IMAGE_COUNT), MAX_IMAGE_COUNT)
   return {

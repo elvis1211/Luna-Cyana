@@ -178,11 +178,11 @@ export function LiveAuctionsPage() {
     const min = draft.min ? Number(draft.min) : undefined
     const max = draft.max ? Number(draft.max) : undefined
     if ((min !== undefined && (Number.isNaN(min) || min < 0)) || (max !== undefined && (Number.isNaN(max) || max < 0))) {
-      setNotice('Please enter a valid price.')
+      setNotice('Nhập giá hợp lệ.')
       return
     }
     if (min !== undefined && max !== undefined && min > max) {
-      setNotice('Minimum price must not exceed maximum price.')
+      setNotice('Giá thấp nhất không được lớn hơn giá cao nhất.')
       return
     }
     if (min === undefined && max === undefined) setPriceKey('ANY')
@@ -222,7 +222,7 @@ export function LiveAuctionsPage() {
       try {
         if (current) await liveAuctionService.removeFromWatchlist(item.auction_id)
         else await liveAuctionService.addToWatchlist(item.auction_id)
-        setNotice(current ? 'Removed from your watchlist.' : 'Added to your watchlist.')
+        setNotice(current ? 'Đã bỏ khỏi danh sách theo dõi.' : 'Đã thêm vào danh sách theo dõi.')
       } catch (err) {
         setWatchOverrides((o) => ({ ...o, [item.auction_id]: current }))
         setNotice(getErrorMessage(err))
@@ -251,8 +251,8 @@ export function LiveAuctionsPage() {
   ]
 
   const priceOptions = [
-    ...PRICE_RANGES.map((r) => ({ value: r.key as PriceRangeKey, label: r.key === 'ANY' ? 'Price Range (Any)' : `Price Range (${r.label})` })),
-    ...(priceKey === 'CUSTOM' ? [{ value: 'CUSTOM' as PriceRangeKey, label: `Price Range (${priceLabel})` }] : []),
+    ...PRICE_RANGES.map((r) => ({ value: r.key as PriceRangeKey, label: r.key === 'ANY' ? 'Khoảng giá (Tất cả)' : `Khoảng giá (${r.label})` })),
+    ...(priceKey === 'CUSTOM' ? [{ value: 'CUSTOM' as PriceRangeKey, label: `Khoảng giá (${priceLabel})` }] : []),
   ]
 
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1
@@ -268,10 +268,9 @@ export function LiveAuctionsPage() {
         {/* ── Tiêu đề ── */}
         <section className="relative flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="flex flex-col gap-1.5">
-            <h1 className="font-display text-3xl text-(--nx-text) sm:text-4xl">Live Auctions</h1>
+            <h1 className="font-display text-3xl text-(--nx-text) sm:text-4xl">Phiên đấu giá</h1>
             <p className="max-w-xl text-sm leading-6 text-(--nx-text-muted)">
-              Bid on rare masterworks, grand complications, and museum-grade artifacts from verified private estates
-              and institutional consignors.
+              Đặt giá các sản phẩm đã được kiểm duyệt và thẩm định bởi bộ phận đấu giá.
             </p>
           </div>
         </section>
@@ -279,7 +278,7 @@ export function LiveAuctionsPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-5">
           {/* ── Thanh bên: tìm kiếm + bộ lọc ── */}
           <aside
-            aria-label="Search and filters"
+            aria-label="Tìm kiếm và bộ lọc"
             className="relative flex w-full shrink-0 flex-col rounded-xl border border-white/5 bg-(--nx-surface)/80 lg:sticky lg:top-20 lg:w-64 xl:w-72"
           >
             <button
@@ -300,41 +299,41 @@ export function LiveAuctionsPage() {
 
             <div id="auction-filters" className={`flex-col gap-4 border-t border-white/5 p-4 lg:flex ${sideOpen ? 'flex' : 'hidden'}`}>
               <label className="relative block">
-                <span className={sideLabelCls}>Search</span>
+                <span className={sideLabelCls}>Tìm kiếm</span>
                 <Icon name="search" className="pointer-events-none absolute bottom-2.5 left-3 text-xl text-(--nx-text-subtle)" />
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Maker, period, provenance…"
+                  placeholder="Tên sản phẩm, thương hiệu…"
                   className="h-10 w-full rounded-lg border border-white/5 bg-(--nx-neutral)/70 pl-10 pr-3 text-sm text-(--nx-text) outline-none transition placeholder:text-(--nx-text-faint) [color-scheme:dark] focus:border-(--nx-primary)/60"
                 />
               </label>
 
               <FilterSelect
                 showLabel
-                label="Category"
+                label="Danh mục"
                 value={categoryId}
                 onChange={resetPage(setCategoryId)}
-                options={[{ value: '', label: 'All Categories' }, ...categories.map((c) => ({ value: c.categoryId, label: c.categoryName }))]}
+                options={[{ value: '', label: 'Mọi danh mục' }, ...categories.map((c) => ({ value: c.categoryId, label: c.categoryName }))]}
               />
 
               <div>
-                <FilterSelect showLabel label="Price range" value={priceKey} onChange={resetPage(setPriceKey)} options={priceOptions} />
+                <FilterSelect showLabel label="Khoảng giá" value={priceKey} onChange={resetPage(setPriceKey)} options={priceOptions} />
                 <button
                   type="button"
                   onClick={() => setShowFilters((v) => !v)}
                   aria-expanded={showFilters}
                   className="mt-1.5 text-xs text-(--nx-primary) transition hover:text-(--nx-secondary) hover:underline"
                 >
-                  {showFilters ? 'Hide custom range' : 'Custom range'}
+                  {showFilters ? 'Ẩn khoảng tuỳ chỉnh' : 'Khoảng tuỳ chỉnh'}
                 </button>
                 {showFilters && (
                   <div className="mt-2 flex flex-col gap-2 rounded-lg border border-white/5 bg-(--nx-neutral)/40 p-2.5">
                     <div className="grid grid-cols-2 gap-2">
                       {(['min', 'max'] as const).map((k) => (
                         <label key={k} className="flex min-w-0 flex-col gap-1">
-                          <span className="text-xs text-(--nx-text-subtle)">{k === 'min' ? 'Min (VND)' : 'Max (VND)'}</span>
+                          <span className="text-xs text-(--nx-text-subtle)">{k === 'min' ? 'Từ (VND)' : 'Đến (VND)'}</span>
                           <input
                             type="number"
                             min={0}
@@ -342,7 +341,7 @@ export function LiveAuctionsPage() {
                             value={draft[k]}
                             onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))}
                             onKeyDown={(e) => e.key === 'Enter' && applyCustomPrice()}
-                            placeholder={k === 'min' ? '50,000' : 'No limit'}
+                            placeholder={k === 'min' ? '50,000' : 'Không giới hạn'}
                             className="h-9 w-full rounded-md border border-white/5 bg-(--nx-neutral)/70 px-2 text-sm text-(--nx-text) outline-none [color-scheme:dark] placeholder:text-(--nx-text-faint) focus:border-(--nx-primary)/60"
                           />
                         </label>
@@ -359,7 +358,7 @@ export function LiveAuctionsPage() {
                         }}
                         className="h-9 rounded-md px-3 text-sm text-(--nx-text-subtle) transition hover:text-(--nx-text)"
                       >
-                        Cancel
+                        Huỷ
                       </button>
                     </div>
                   </div>
@@ -368,22 +367,22 @@ export function LiveAuctionsPage() {
 
               <FilterSelect<LotCondition | ''>
                 showLabel
-                label="Condition"
+                label="Tình trạng"
                 value={condition}
                 onChange={resetPage(setCondition)}
-                options={[{ value: '', label: 'All conditions' }, ...CONDITIONS.map((c) => ({ value: c.key, label: c.label }))]}
+                options={[{ value: '', label: 'Mọi tình trạng' }, ...CONDITIONS.map((c) => ({ value: c.key, label: c.label }))]}
               />
               <FilterSelect
                 showLabel
-                label="Sort by"
+                label="Sắp xếp"
                 value={sort}
                 onChange={resetPage(setSort)}
                 options={SORTS.map((s) => ({ value: s.key, label: s.label }))}
               />
 
               <div>
-                <span className={sideLabelCls}>View</span>
-                <div className="grid grid-cols-2 gap-1 rounded-lg border border-white/5 bg-(--nx-neutral)/70 p-1" role="group" aria-label="Layout">
+                <span className={sideLabelCls}>Hiển thị</span>
+                <div className="grid grid-cols-2 gap-1 rounded-lg border border-white/5 bg-(--nx-neutral)/70 p-1" role="group" aria-label="Kiểu hiển thị">
                   {(['grid', 'list'] as const).map((v) => (
                     <button
                       key={v}
@@ -399,7 +398,7 @@ export function LiveAuctionsPage() {
 
               {chips.length > 0 && (
                 <button onClick={resetAll} className="h-9 rounded-lg border border-white/5 text-sm text-(--nx-text-muted) transition hover:border-(--nx-outline) hover:text-(--nx-text)">
-                  Reset all filters
+                  Xoá mọi bộ lọc
                 </button>
               )}
             </div>
@@ -408,7 +407,7 @@ export function LiveAuctionsPage() {
           <div className="flex min-w-0 flex-1 flex-col gap-4">
         {/* ── Tabs ── */}
         <section className="relative flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Auction status">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Trạng thái phiên">
             {TABS.map((t) => {
               const active = tab === t.key
               const n = counts?.[t.count]
@@ -439,17 +438,17 @@ export function LiveAuctionsPage() {
         <section className="relative flex flex-wrap items-center justify-between gap-3 px-1">
           {chips.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs uppercase tracking-[0.12em] text-(--nx-text-subtle)">Active filters:</span>
+            <span className="text-xs uppercase tracking-[0.12em] text-(--nx-text-subtle)">Đang lọc:</span>
             {chips.map((c) => (
               <span key={c.key} className={chipCls}>
                 {c.label}
-                <button onClick={c.onRemove} aria-label={`Remove ${c.label}`} className="grid size-4 shrink-0 place-items-center rounded-full text-(--nx-text-subtle) transition hover:text-(--nx-primary)">
+                <button onClick={c.onRemove} aria-label={`Bỏ ${c.label}`} className="grid size-4 shrink-0 place-items-center rounded-full text-(--nx-text-subtle) transition hover:text-(--nx-primary)">
                   <Icon name="close" className="text-[14px]! leading-none!" />
                 </button>
               </span>
             ))}
             <button onClick={resetAll} className="text-xs text-(--nx-primary) transition hover:text-(--nx-secondary) hover:underline">
-              Reset all
+              Xoá tất cả
             </button>
           </div>
           ) : (
@@ -507,9 +506,9 @@ export function LiveAuctionsPage() {
               }}
             />
             <div className="flex items-center gap-3 text-xs text-(--nx-text-subtle)">
-              Items per page:
+              Số mục mỗi trang:
               <FilterSelect
-                label="Items per page"
+                label="Số mục mỗi trang"
                 className="w-20"
                 value={String(pageSize)}
                 onChange={(v) => {
@@ -525,7 +524,7 @@ export function LiveAuctionsPage() {
         {res && (
           <p className="flex items-center justify-center gap-2 text-xs text-(--nx-text-faint)">
             <Icon name="verified" className="text-sm text-(--nx-primary)/80" />
-            All bids are binding and settled in VND through verified escrow.
+            Mọi lượt đặt giá đều có giá trị ràng buộc và thanh toán bằng VND.
           </p>
         )}
           </div>

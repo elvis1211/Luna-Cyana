@@ -67,6 +67,20 @@ export interface PlaceBidResponse {
   extended: boolean
 }
 
+/** POST /auctions/{auction_id}/buy-now — body 200 (header: Idempotency-Key) */
+export interface BuyNowResponse {
+  message: string
+  auction_id: string
+  /** Giá chốt = giá Mua ngay */
+  price: number
+  /** Tiền cọc đã khoá được cấn trừ */
+  deposit_applied: number
+  /** Phần còn phải thanh toán = price − deposit_applied */
+  remaining_amount: number
+  /** Hạn thanh toán phần còn lại (24 giờ, BR-AUC-03) */
+  payment_due_at: string
+}
+
 /** GET /bids/next-minimum?auction_id= */
 export interface NextMinimumBid {
   auction_id: string

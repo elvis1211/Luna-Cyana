@@ -36,6 +36,8 @@ export interface AuctionDetail extends AuctionSummary {
   starting_price: number
   bid_increment: number
   start_time: string
+  /** Giá Mua ngay (tuỳ chọn, BR-AUC-01/BR-BID-03); null/thiếu = phiên không có Mua ngay */
+  buy_now_price?: number | null
   // ── Trường hiển thị cho trang lot (chưa có trong API_LIST_FULL — BE có thể trả thêm, FE coi là tuỳ chọn) ──
   /** Số lot trong phiên, VD "042" */
   lot_number?: string

@@ -11,16 +11,16 @@ export function PaymentLot({ item }: { item: CartItem }) {
     <div className="flex flex-wrap items-start gap-4">
       <img src={item.image_url} alt={item.product_name} className="h-16 w-16 shrink-0 rounded-lg sm:h-20 sm:w-20 bg-neutral-950 object-cover" />
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#f6cf78]">{item.warehouse_name} · Lot {item.lot_number}</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-[#a3e9ef]">{item.warehouse_name} · Lot {item.lot_number}</p>
         <h3 className="mt-1 font-display text-lg leading-snug text-stone-100">{item.product_name}</h3>
         <p className="mt-2 text-xs text-stone-400">{item.product_condition} · Quantity 1</p>
       </div>
-      <div className={`flex basis-full items-center justify-center gap-1.5 rounded-full sm:basis-auto px-3 py-1.5 text-xs tabular-nums ${urgent ? 'bg-red-400/10 text-red-300' : 'bg-[#cf8f1f]/10 text-[#f6cf78]'}`}>
+      <div className={`flex basis-full items-center justify-center gap-1.5 rounded-full sm:basis-auto px-3 py-1.5 text-xs tabular-nums ${urgent ? 'bg-red-400/10 text-red-300' : 'bg-[#5fcbd6]/10 text-[#a3e9ef]'}`}>
         <Icon name="schedule" className="text-base" />
         {countdown ? countdown.done ? 'Expired' : `${String(countdown.h).padStart(2, '0')}:${String(countdown.m).padStart(2, '0')}:${String(countdown.s).padStart(2, '0')}` : 'No deadline'}
       </div>
     </div>
-    <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3 text-xs"><span className="text-stone-400">Winning lot price</span><strong className="text-sm text-[#f6cf78]">{paymentMoney(item.line_total)}</strong></div>
+    <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3 text-xs"><span className="text-stone-400">Winning lot price</span><strong className="text-sm text-[#a3e9ef]">{paymentMoney(item.line_total)}</strong></div>
   </article>
 }
 

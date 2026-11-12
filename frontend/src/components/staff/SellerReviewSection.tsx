@@ -1,42 +1,48 @@
-import type { AuctionSellerInfo } from '../../types/staffAuction'
+import type { ReviewSeller } from '../../types/reviewTask'
+import { formatCount } from '../../utils/format'
+import { reviewCard, reviewCardTitle, reviewTile } from './reviewStyles'
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, note, accent = false }: { label: string; value: string; note?: string; accent?: boolean }) {
   return (
-    <div className="min-w-0">
-      <dt className="text-xs font-semibold uppercase tracking-widest text-stone-500">{label}</dt>
-      <dd className="mt-1 break-words text-sm text-stone-200">{value}</dd>
+    <div className={`min-w-0 px-4 py-3 ${reviewTile}`}>
+      <dt className="text-[0.6875rem] text-stone-500">{label}</dt>
+      <dd className={`mt-1 break-words text-sm font-bold ${accent ? 'text-amber-300' : 'text-stone-100'}`}>{value}</dd>
+      {note && <dd className="mt-0.5 text-[0.6875rem] text-stone-500">{note}</dd>}
     </div>
   )
 }
 
-/** Thông tin seller cho staff: chỉ hiện số liệu BE trả về, không tự tính điểm uy tín. */
-export function SellerReviewSection({ seller }: { seller: AuctionSellerInfo | null }) {
+/**
+ * Thông tin người bán cho REVIEW. Điểm uy tín (khởi điểm 100, BR-REP-01) là cơ chế riêng,
+ * không quy đổi từ đánh giá sao. `compact` dùng khi phiên đã khoá (gói gọn một dòng).
+ */
+export function SellerReviewSection({ seller, compact = false }: { seller: ReviewSeller | null; compact?: boolean }) {
+  const reputation = seller?.reputation_score != null ? `${formatCount(seller.reputation_score)}/100` : 'Chưa có'
+
+  if (compact) {
+    return (
+      <section aria-label="Người bán" className={reviewCard}>
+        <h2 className={reviewCardTitle}>Người bán</h2>
+        <p className="mt-2 text-xs text-stone-500">
+          {seller
+            ? `${seller.name ?? 'Không rõ'} · Uy tín ${reputation} · ${formatCount(seller.approved_products)} sản phẩm đã duyệt`
+            : 'Không có thông tin người bán.'}
+        </p>
+      </section>
+    )
+  }
+
   return (
-    <section aria-labelledby="seller-review-heading" className="border-t border-white/10 pt-5">
-      <h2 id="seller-review-heading" className="text-xs font-semibold uppercase tracking-widest text-stone-500">
-        Seller
-      </h2>
+    <section aria-label="Người bán" className={reviewCard}>
+      <h2 className={reviewCardTitle}>Người bán</h2>
       {seller ? (
-        <>
-          <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Stat label="Name" value={seller.name ?? 'Unknown'} />
-            <Stat
-              label="Rating"
-              value={
-                seller.rating_score != null
-                  ? `${seller.rating_score.toFixed(1)} / 5 (${seller.rating_count} ${seller.rating_count === 1 ? 'rating' : 'ratings'})`
-                  : 'No ratings yet'
-              }
-            />
-            <Stat label="Total auctions" value={String(seller.total_auctions)} />
-            <Stat label="Cancelled auctions" value={String(seller.cancelled_auctions)} />
-          </dl>
-          <p className="mt-3 text-xs leading-5 text-stone-500">
-            Total auctions includes this one, so a first-time seller shows 1. No reputation score is available yet.
-          </p>
-        </>
+        <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Stat label="Tên người bán" value={seller.name ?? 'Không rõ'} />
+          <Stat label="Điểm uy tín" value={reputation} accent={seller.reputation_score != null} />
+          <Stat label="Sản phẩm đã duyệt" value={`${formatCount(seller.approved_products)} sản phẩm`} />
+        </dl>
       ) : (
-        <p className="mt-2 text-sm text-stone-400">Seller information is unavailable for this auction.</p>
+        <p className="mt-3 text-sm text-stone-400">Không có thông tin người bán cho hồ sơ này.</p>
       )}
     </section>
   )

@@ -12,7 +12,7 @@ function changeOf(value: number, previous: number, unit: Kpi['unit']) {
     return { rising: points >= 0, text: `${formatRate(Math.abs(points) / 100, 1).replace('%', '')} pt` }
   }
   // Kỳ trước bằng 0 thì không có phần trăm thay đổi có nghĩa
-  if (previous === 0) return { rising: value >= 0, text: value > 0 ? 'New' : 'No change' }
+  if (previous === 0) return { rising: value >= 0, text: value > 0 ? 'New' : 'Không đổi' }
   const change = (value - previous) / previous
   return { rising: change >= 0, text: formatRate(Math.abs(change), 1) }
 }
@@ -22,7 +22,7 @@ function KpiPlate({ kpi, lit, onSelect, comparison }: { kpi: Kpi; lit: boolean; 
     return (
       <div className="nx-plate flex min-w-0 flex-col px-4 py-3.5 text-left">
         <span className="min-h-9 text-xs font-medium leading-tight text-stone-300">{kpi.label}</span>
-        <span className="mt-1 font-display text-lg leading-tight text-stone-400">Not tracked yet</span>
+        <span className="mt-1 font-display text-lg leading-tight text-stone-400">Chưa ghi nhận</span>
       </div>
     )
   }
@@ -59,7 +59,7 @@ export function KpiBand({ kpis, comparison }: { kpis: Kpi[]; comparison: string 
   const selected = kpis.find((kpi) => kpi.id === selectedId) ?? kpis[0]
   const format = (value: number) => formatKpiValue(selected.unit, value)
   return (
-    <section aria-label="Key performance indicators" className="flex flex-col gap-3">
+    <section aria-label="Chỉ số chính" className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 min-[1500px]:grid-cols-6">
         {kpis.map((kpi) => (
           <KpiPlate key={kpi.id} kpi={kpi} lit={kpi.id === selected.id} comparison={comparison} onSelect={() => setSelectedId(kpi.id)} />
@@ -74,8 +74,8 @@ export function KpiBand({ kpis, comparison }: { kpis: Kpi[]; comparison: string 
           title={`${selected.label}, this period compared with the ${comparison}`}
           labels={selected.trend.map((point) => point.label)}
           series={[
-            { name: 'This period', color: CHART_COLORS.gold, values: selected.trend.map((point) => point.current) },
-            { name: `The ${comparison}`, color: PREVIOUS_LINE, values: selected.trend.map((point) => point.previous) },
+            { name: 'Kỳ này', color: CHART_COLORS.gold, values: selected.trend.map((point) => point.current) },
+            { name: `So với ${comparison}`, color: PREVIOUS_LINE, values: selected.trend.map((point) => point.previous) },
           ]}
           format={selected.unit === 'vnd' ? formatVndCompact : format}
           height={190}

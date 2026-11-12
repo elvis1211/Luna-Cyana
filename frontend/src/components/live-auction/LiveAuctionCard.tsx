@@ -27,7 +27,7 @@ function StatusBadge({ item, closing }: { item: LiveAuctionItem; closing: boolea
         <span className="size-1.5 rounded-full bg-(--nx-primary)" /> Upcoming
       </span>
     )
-  return <span className={`${pill} bg-(--nx-surface-high)/90 text-(--nx-text-subtle)`}>Ended</span>
+  return <span className={`${pill} bg-(--nx-surface-high)/90 text-(--nx-text-subtle)`}>Đã kết thúc</span>
 }
 
 export function LiveAuctionCard({
@@ -57,7 +57,7 @@ export function LiveAuctionCard({
   const lotUrl = `/auction/${encodeURIComponent(item.auction_id)}`
 
   // ── Dòng giá ──
-  const priceLabel = live ? 'Current bid' : upcoming ? 'Starting bid' : 'Hammer price'
+  const priceLabel = live ? 'Giá hiện tại' : upcoming ? 'Giá khởi điểm' : 'Giá chốt'
   const price = ended ? (item.hammer_price ?? item.current_price) : live ? item.current_price : item.starting_price
   const sideLabel = live ? 'Activity' : upcoming ? 'Pre-registrations' : 'Status'
   const sideValue = live ? (
@@ -65,7 +65,7 @@ export function LiveAuctionCard({
   ) : upcoming ? (
     `${item.pre_registrations} verified`
   ) : (
-    <span className="text-emerald-400">Realized</span>
+    <span className="text-emerald-400">Đã chốt</span>
   )
 
   // ── Dòng thời gian ──
@@ -76,14 +76,14 @@ export function LiveAuctionCard({
     timeEl = (
       <span className={`flex items-center gap-1.5 whitespace-nowrap ${tone}`}>
         <Icon name={icon} className="text-base" />
-        {left > 0 ? `Ends in ${hms(left)}` : 'Closing…'}
+        {left > 0 ? `Còn ${hms(left)}` : 'Closing…'}
       </span>
     )
   } else if (upcoming) {
     timeEl = (
       <span className="flex items-center gap-1 text-(--nx-primary)">
         <Icon name="calendar_month" className="text-sm" />
-        {left > 0 ? `Starts in ${dhm(left)}` : 'Opening…'}
+        {left > 0 ? `Mở sau ${dhm(left)}` : 'Opening…'}
       </span>
     )
   } else {
@@ -94,7 +94,7 @@ export function LiveAuctionCard({
     )
   }
   // Ô thứ hai của khối giá: có nhãn riêng để không bị nén cạnh đồng hồ
-  const extraLabel = live ? 'Starting bid' : upcoming ? 'Estimate' : 'Total bids'
+  const extraLabel = live ? 'Giá khởi điểm' : upcoming ? 'Estimate' : 'Số lượt đặt giá'
   const extraValue = live
     ? formatUsd(item.starting_price)
     : upcoming
@@ -105,7 +105,7 @@ export function LiveAuctionCard({
 
   return (
     <article
-      className={`@container group flex overflow-hidden border border-amber-300/20 bg-stone-950/85 shadow-[0_10px_26px_rgb(2_4_10/0.55)] transition-colors hover:border-amber-300/60 ${list ? 'flex-col sm:flex-row' : 'flex-col'}`}
+      className={`@container group flex overflow-hidden border border-amber-300/20 bg-stone-950/85 shadow-[0_10px_26px_rgb(1_10_17/0.55)] transition-colors hover:border-amber-300/60 ${list ? 'flex-col sm:flex-row' : 'flex-col'}`}
     >
       {/* Ảnh + nhãn */}
       <div className={`relative shrink-0 overflow-hidden bg-linear-to-br from-(--nx-surface-high) to-(--nx-neutral) ${list ? 'h-44 sm:h-auto sm:w-64' : 'h-40'}`}>
@@ -114,7 +114,7 @@ export function LiveAuctionCard({
         </div>
         <div className={`pointer-events-none absolute inset-0 ${list ? 'bg-linear-to-t from-black/50 to-transparent' : 'bg-linear-to-t from-black/50 to-transparent'}`} />
         {/* Bấm ảnh -> trang chi tiết lot (nhãn / nút bookmark nằm đè lên trên) */}
-        <Link to={lotUrl} aria-label={`View lot ${item.lot_number}: ${item.product_name}`} className="absolute inset-0" />
+        <Link to={lotUrl} aria-label={`Xem phiên ${item.lot_number}: ${item.product_name}`} className="absolute inset-0" />
 
         <div className="absolute inset-x-3 top-3 flex items-start gap-2">
           <StatusBadge item={item} closing={closing} />
@@ -125,7 +125,7 @@ export function LiveAuctionCard({
           )}
           <button
             onClick={onToggleWatch}
-            aria-label={watchlisted ? 'Remove from watchlist' : 'Add to watchlist'}
+            aria-label={watchlisted ? 'Bỏ theo dõi' : 'Theo dõi'}
             aria-pressed={watchlisted}
             className={`ml-auto grid size-8 shrink-0 place-items-center rounded-full backdrop-blur-sm transition ${
               watchlisted ? 'bg-(--nx-primary) text-(--nx-on-primary)' : 'bg-black/60 text-(--nx-text) hover:text-(--nx-primary)'
