@@ -225,7 +225,13 @@ public class StaffTaskService {
      */
     @Transactional(readOnly = true)
     public StaffTaskPage list(Long viewerId, boolean allScope, String queue, String status, Integer page, Integer size) {
-        return search(viewerId, allScope, normalizeOptionalQueue(queue), normalizeStatus(status), null, page, size);
+        String q = normalizeOptionalQueue(queue);
+        String st = normalizeStatus(status);
+        // Lọc theo hàng của nhóm khác => 403 (SCRUM-520), kiểm tra trước khi truy vấn. Phạm vi ALL (Admin) xem mọi hàng.
+        if (q != null && !allScope && !repository.queuesWithGroupPermission(viewerId, PERMISSION_VIEW).contains(q)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, WRONG_GROUP);
+        }
+        return search(viewerId, allScope, q, st, null, page, size);
     }
 
     /** GET /staff/tasks/mine: task IN_PROGRESS của chính mình, cũ nhất trước. */

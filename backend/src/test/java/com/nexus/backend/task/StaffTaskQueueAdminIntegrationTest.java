@@ -123,8 +123,15 @@ class StaffTaskQueueAdminIntegrationTest {
         List<StaffTask> mine = service.mine(a, 1, 100).items();
         assertEquals(List.of(heldByA.taskId()), mine.stream().map(StaffTask::taskId).toList());
 
-        // lọc queue khác nhóm: không có task OPEN nào, chỉ còn task của mình (không có ở AUCTION)
-        assertTrue(visibleIds(a, false, TaskTypes.AUCTION).isEmpty());
+        // Staff REVIEW lọc ?queue=AUCTION (hàng của nhóm khác) => 403 (SCRUM-520)
+        ApiException otherQueue = assertThrows(ApiException.class,
+                () -> service.list(a, false, TaskTypes.AUCTION, null, 1, 20));
+        assertStatus(HttpStatus.FORBIDDEN, otherQueue);
+        // hàng của nhóm mình => 200; Admin (phạm vi ALL) lọc hàng bất kỳ => 200
+        Set<Long> ownQueue = visibleIds(a, false, TaskTypes.REVIEW);
+        assertTrue(ownQueue.containsAll(List.of(openReview.taskId(), heldByA.taskId())));
+        assertFalse(ownQueue.contains(heldByB.taskId()));
+        assertTrue(visibleIds(admin, true, TaskTypes.AUCTION).contains(openAuction.taskId()));
         assertStatus(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class, () -> service.list(a, false, "X", null, 1, 20)));
         assertStatus(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class, () -> service.list(a, false, null, "X", 1, 20)));
         assertStatus(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class, () -> service.list(a, false, null, null, 0, 20)));
