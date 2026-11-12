@@ -134,11 +134,11 @@ export function LotBidChart({
 
   if (!bids || !geo) {
     return (
-      <section aria-label="Bidding history" className="rounded-xl border border-white/10 bg-[#0e172a] p-5">
-        <h2 className="font-display text-xl text-(--nx-text)">Bidding history</h2>
+      <section aria-label="Lịch sử đặt giá" className="rounded-xl border border-white/10 bg-[#061b2a] p-5">
+        <h2 className="font-display text-xl text-(--nx-text)">Lịch sử đặt giá</h2>
         <p className="mt-3 flex items-center gap-2 text-sm text-(--nx-text-muted)">
           <Icon name="gavel" className="text-lg! text-(--nx-secondary)" />
-          {bids ? 'No bids yet. The first bid will start the price line.' : 'Bid history is unavailable right now.'}
+          {bids ? 'Chưa có lượt đặt giá nào.' : 'Chưa tải được lịch sử đặt giá.'}
         </p>
       </section>
     )
@@ -176,14 +176,14 @@ export function LotBidChart({
   }
 
   return (
-    <section aria-label="Bidding history" className="rounded-xl border border-white/10 bg-[#0e172a] p-5">
+    <section aria-label="Lịch sử đặt giá" className="rounded-xl border border-white/10 bg-[#061b2a] p-5">
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div>
-          <h2 className="font-display text-xl text-(--nx-text)">Bidding history</h2>
+          <h2 className="font-display text-xl text-(--nx-text)">Lịch sử đặt giá</h2>
           {(live || geo.compressed || total > series.length) && (
             <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-(--nx-text-subtle)">
               {total > series.length && <span>Latest {series.length} of {total} bids plotted</span>}
-              {geo.compressed && <span>Long pauses shortened, hover for exact times</span>}
+              {geo.compressed && <span>Rút gọn khoảng nghỉ dài, rê chuột để xem giờ chính xác</span>}
               {live && (
                 <span className="inline-flex items-center gap-1 text-(--nx-secondary)">
                   <span className="size-1.5 animate-pulse rounded-full bg-(--nx-secondary)" /> updating live
@@ -194,20 +194,20 @@ export function LotBidChart({
         </div>
         <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
           <div>
-            <dt className="text-xs text-(--nx-text-subtle)">Leading bidder</dt>
+            <dt className="text-xs text-(--nx-text-subtle)">Người dẫn đầu</dt>
             <dd className="mt-0.5 flex items-center gap-1.5 font-medium text-(--nx-text)">
               <Icon name="military_tech" className="text-base! text-(--nx-secondary)" />
               {who(leader.b)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-(--nx-text-subtle)">Highest bid</dt>
+            <dt className="text-xs text-(--nx-text-subtle)">Giá cao nhất</dt>
             <dd key={peak.b.bid_id} className="nx-pop mt-0.5 font-medium tabular-nums text-(--nx-secondary)">
               {formatUsd(peak.b.bid_amount)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-(--nx-text-subtle)">Climb since opening</dt>
+            <dt className="text-xs text-(--nx-text-subtle)">Tăng từ lúc mở</dt>
             <dd className="mt-0.5 font-medium tabular-nums text-(--nx-text)">+{formatUsd(peak.b.bid_amount - startingPrice)}</dd>
           </div>
         </dl>
@@ -221,63 +221,63 @@ export function LotBidChart({
             width={width}
             height={H}
             role="group"
-            aria-label={`Price line across ${series.length} bids, from ${formatUsd(series[0].bid_amount)} to ${formatUsd(peak.b.bid_amount)}`}
+            aria-label={`Diễn biến giá qua ${series.length} lượt, từ ${formatUsd(series[0].bid_amount)} lên ${formatUsd(peak.b.bid_amount)}`}
             className="block touch-pan-y overflow-visible"
             onPointerMove={(e) => nearest(e.clientX)}
             onPointerLeave={() => setHover(null)}
           >
             <defs>
               <linearGradient id="nx-bid-area" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stopColor="#e8a92e" stopOpacity="0.28" />
-                <stop offset="1" stopColor="#e8a92e" stopOpacity="0" />
+                <stop offset="0" stopColor="#74dce5" stopOpacity="0.28" />
+                <stop offset="1" stopColor="#74dce5" stopOpacity="0" />
               </linearGradient>
             </defs>
 
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={M.l} x2={width - M.r} y1={y(t)} y2={y(t)} stroke="#f3e7cf" strokeOpacity="0.08" />
-                <text x={M.l - 10} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#ab9d84">
+                <line x1={M.l} x2={width - M.r} y1={y(t)} y2={y(t)} stroke="#e9f1f5" strokeOpacity="0.08" />
+                <text x={M.l - 10} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#a7b9c4">
                   {axisMoney(t)}
                 </text>
               </g>
             ))}
-            <line x1={M.l} x2={width - M.r} y1={startY} y2={startY} stroke="#cdbd9e" strokeOpacity="0.45" strokeDasharray="4 5" />
-            <text x={width - M.r} y={startY - 6} textAnchor="end" fontSize="10.5" fill="#cdbd9e">
+            <line x1={M.l} x2={width - M.r} y1={startY} y2={startY} stroke="#c4d2da" strokeOpacity="0.45" strokeDasharray="4 5" />
+            <text x={width - M.r} y={startY - 6} textAnchor="end" fontSize="10.5" fill="#c4d2da">
               Opening {axisMoney(startingPrice)}
             </text>
-            <text x={M.l} y={H - 8} fontSize="11" fill="#ab9d84">
+            <text x={M.l} y={H - 8} fontSize="11" fill="#a7b9c4">
               {dayClock(series[0].bid_time)}
             </text>
             {showMid && (
-              <text x={midPt.x} y={H - 8} textAnchor="middle" fontSize="11" fill="#ab9d84">
+              <text x={midPt.x} y={H - 8} textAnchor="middle" fontSize="11" fill="#a7b9c4">
                 {clock(midPt.b.bid_time)}
               </text>
             )}
             {pts.length > 1 && (
-              <text x={width - M.r} y={H - 8} textAnchor="end" fontSize="11" fill="#ab9d84">
+              <text x={width - M.r} y={H - 8} textAnchor="end" fontSize="11" fill="#a7b9c4">
                 {sameDay ? clock(last.b.bid_time) : dayClock(last.b.bid_time)}
               </text>
             )}
 
             {pts.length > 1 && <path d={area} fill="url(#nx-bid-area)" />}
             {pts.length > 1 && (
-              <path d={line} pathLength={1} className="nx-chart-draw" fill="none" stroke="#e8a92e" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
+              <path d={line} pathLength={1} className="nx-chart-draw" fill="none" stroke="#74dce5" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
             )}
-            {fresh && lastSeg && <path key={fresh} d={lastSeg} pathLength={1} className="nx-chart-new" fill="none" stroke="#f6cf78" strokeWidth="4" strokeLinecap="round" />}
+            {fresh && lastSeg && <path key={fresh} d={lastSeg} pathLength={1} className="nx-chart-new" fill="none" stroke="#a3e9ef" strokeWidth="4" strokeLinecap="round" />}
 
-            {hp && <line x1={hp.x} x2={hp.x} y1={M.t} y2={base} stroke="#f6cf78" strokeOpacity="0.35" />}
+            {hp && <line x1={hp.x} x2={hp.x} y1={M.t} y2={base} stroke="#a3e9ef" strokeOpacity="0.35" />}
 
             {pts.map((p, i) => {
               const isPeak = p === peak
               return (
                 <g key={p.b.bid_id}>
-                  {fresh === p.b.bid_id && <circle key={fresh} cx={p.x} cy={p.y} r="6" className="nx-chart-ping" fill="none" stroke="#f6cf78" strokeWidth="2" />}
+                  {fresh === p.b.bid_id && <circle key={fresh} cx={p.x} cy={p.y} r="6" className="nx-chart-ping" fill="none" stroke="#a3e9ef" strokeWidth="2" />}
                   <circle
                     cx={p.x}
                     cy={p.y}
                     r={isPeak ? 6 : hover === i ? 5.5 : dense ? 2.25 : 4}
-                    fill={isPeak ? '#f6cf78' : p.b.is_mine ? '#8fbf7a' : '#111a2e'}
-                    stroke={isPeak ? '#cf8f1f' : '#e8a92e'}
+                    fill={isPeak ? '#a3e9ef' : p.b.is_mine ? '#5fd3a0' : '#0a2537'}
+                    stroke={isPeak ? '#5fcbd6' : '#74dce5'}
                     strokeWidth={isPeak ? 2.5 : dense ? 1.25 : 2}
                     tabIndex={0}
                     role="img"
@@ -296,9 +296,9 @@ export function LotBidChart({
               textAnchor="middle"
               fontSize="11.5"
               fontWeight="600"
-              fill="#f6cf78"
+              fill="#a3e9ef"
               paintOrder="stroke"
-              stroke="#0e172a"
+              stroke="#061b2a"
               strokeWidth="4"
               pointerEvents="none"
             >
@@ -309,7 +309,7 @@ export function LotBidChart({
           {hp && (
             <div
               role="status"
-              className="pointer-events-none absolute z-10 w-[188px] rounded-lg border border-(--nx-primary)/50 bg-[#0a1120] p-3 text-xs shadow-[0_10px_24px_-8px_rgba(0,0,0,0.7)]"
+              className="pointer-events-none absolute z-10 w-[188px] rounded-lg border border-(--nx-primary)/50 bg-[#061b2a] p-3 text-xs shadow-[0_10px_24px_-8px_rgba(0,0,0,0.7)]"
               style={{ left: Math.min(Math.max(hp.x - 94, 0), width - 188), top: Math.max(hp.y - 104, 0) }}
             >
               <div className="font-medium text-(--nx-text)">{who(hp.b)}</div>
@@ -320,8 +320,8 @@ export function LotBidChart({
         </div>
 
         <div className="flex min-w-0 flex-col @min-[640px]:border-l @min-[640px]:border-white/10 @min-[640px]:pl-6">
-        <h3 className="pb-2 text-sm font-medium text-(--nx-text)">Recent bids</h3>
-        <ol aria-label="Recent bids" className={`grid flex-1 grid-cols-1 gap-x-6 @min-[420px]:grid-cols-2 @min-[640px]:grid-cols-1 ${recent.length >= 3 ? '@min-[640px]:auto-rows-fr' : '@min-[640px]:content-start'}`}>
+        <h3 className="pb-2 text-sm font-medium text-(--nx-text)">Lượt đặt giá gần đây</h3>
+        <ol aria-label="Lượt đặt giá gần đây" className={`grid flex-1 grid-cols-1 gap-x-6 @min-[420px]:grid-cols-2 @min-[640px]:grid-cols-1 ${recent.length >= 3 ? '@min-[640px]:auto-rows-fr' : '@min-[640px]:content-start'}`}>
           {recent.map((b, i) => {
             const idx = series.indexOf(b)
             const isLead = b.bid_id === leader.b.bid_id

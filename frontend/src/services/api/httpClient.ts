@@ -32,6 +32,15 @@ export function messageFrom(data: unknown): string | null {
   return typeof data === 'string' && data.length < 200 ? data : null
 }
 
+/** Mã lỗi nghiệp vụ trong body chuẩn {code, message, details} */
+export function codeFrom(data: unknown): string | null {
+  if (data && typeof data === 'object') {
+    const code = (data as Record<string, unknown>).code
+    if (typeof code === 'string') return code
+  }
+  return null
+}
+
 let refreshing: Promise<boolean> | null = null
 
 export function refreshOnce(): Promise<boolean> {
@@ -73,6 +82,6 @@ export async function request<T>(
   }
 
   const data = await parseBody(res)
-  if (!res.ok) throw new ApiError(res.status, messageFrom(data) ?? defaultMessage(res.status))
+  if (!res.ok) throw new ApiError(res.status, messageFrom(data) ?? defaultMessage(res.status), codeFrom(data))
   return data as T
 }

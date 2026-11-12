@@ -13,7 +13,6 @@ import { useAuctionRoomStream } from '../hooks/useAuctionRoomStream'
 import { ApiError, getErrorMessage } from '../services/apiError'
 import { auctionRoomService } from '../services/auctionRoomService'
 import { auctionService } from '../services/auctionService'
-import { autoBidService } from '../services/autoBidService'
 import { productService } from '../services/productService'
 import type { AuctionDetail, AuctionStatus } from '../types/auction'
 import type { AuctionRoomUpdate } from '../types/auctionRoom'
@@ -21,13 +20,13 @@ import type { AuctionBidsResponse } from '../types/bid'
 import type { ProductDetail } from '../types/product'
 
 const STATUS_BADGE: Record<AuctionStatus, string> = {
-  ACTIVE: 'Live',
-  SCHEDULED: 'Upcoming',
-  ENDED: 'Ended',
-  CANCELLED: 'Cancelled',
+  ACTIVE: 'Đang diễn ra',
+  SCHEDULED: 'Sắp diễn ra',
+  ENDED: 'Đã kết thúc',
+  CANCELLED: 'Đã huỷ',
 }
 
-const EMPTY_LIVE: LotLiveData = { bids: null, next: null, deposit: null, autoBid: null }
+const EMPTY_LIVE: LotLiveData = { bids: null, next: null, deposit: null }
 
 export function AuctionLotPage() {
   const { auctionId = '' } = useParams()
@@ -75,7 +74,7 @@ function AuctionRoom({ auctionId }: { auctionId: string }) {
         .room(auctionId)
         .then((room) => {
           applyPublic(room)
-          setLive((prev) => ({ ...prev, deposit: room.deposit, autoBid: room.auto_bid }))
+          setLive((prev) => ({ ...prev, deposit: room.deposit }))
         })
         .catch(() => undefined), // lỗi khi làm mới -> giữ dữ liệu cũ, lần sau thử lại
     [auctionId, applyPublic],
@@ -89,7 +88,7 @@ function AuctionRoom({ auctionId }: { auctionId: string }) {
         const p = await productService.detail(room.auction.product_id)
         if (!alive) return
         applyPublic(room)
-        setLive((prev) => ({ ...prev, deposit: room.deposit, autoBid: room.auto_bid }))
+        setLive((prev) => ({ ...prev, deposit: room.deposit }))
         setProduct(p)
         setShowDeposit(
           (room.auction.status === 'ACTIVE' || room.auction.status === 'SCHEDULED') &&
@@ -110,23 +109,7 @@ function AuctionRoom({ auctionId }: { auctionId: string }) {
 
   const isActive = auction?.status === 'ACTIVE'
 
-  // SSE chỉ mang dữ liệu công khai. Auto-bid của tôi chỉ đổi trạng thái khi tôi vừa mất vị trí dẫn đầu nên hỏi riêng lúc đó.
-  const autoBidActive = useRef(false)
-  useEffect(() => {
-    autoBidActive.current = live.autoBid?.status === 'ACTIVE'
-  }, [live.autoBid])
-  const onStreamUpdate = useCallback(
-    (update: AuctionRoomUpdate) => {
-      applyPublic(update)
-      if (autoBidActive.current && !update.bids.data[0]?.is_mine) {
-        autoBidService
-          .get(auctionId)
-          .then((autoBid) => setLive((prev) => ({ ...prev, autoBid })))
-          .catch(() => undefined)
-      }
-    },
-    [auctionId, applyPublic],
-  )
+  const onStreamUpdate = useCallback((update: AuctionRoomUpdate) => applyPublic(update), [applyPublic])
   const resync = useCallback(() => void refresh(), [refresh])
   useAuctionRoomStream(auctionId, isActive, onStreamUpdate, resync)
 
@@ -148,9 +131,9 @@ function AuctionRoom({ auctionId }: { auctionId: string }) {
         {loading ? (
           <RoomSkeleton />
         ) : notFound ? (
-          <section className="rounded-xl border border-white/10 bg-[#0e172a] p-8">
-            <h1 className="font-display text-3xl text-white">Auction not found</h1>
-            <p className="mt-2 text-sm text-(--nx-text-muted)">This auction does not exist or is no longer available.</p>
+          <section className="rounded-xl border border-white/10 bg-[#061b2a] p-8">
+            <h1 className="font-display text-3xl text-white">Không tìm thấy phiên đấu giá</h1>
+            <p className="mt-2 text-sm text-(--nx-text-muted)">Phiên này không tồn tại hoặc không còn khả dụng.</p>
             <BackLink />
           </section>
         ) : error || !auction || !product ? (
@@ -242,11 +225,11 @@ function ProductInfo({ product, bids, children }: { product: ProductDetail; bids
   const paragraphs = product.description.split(/\n{2,}/).filter(Boolean)
 
   return (
-    <section aria-label="Item details" className="rounded-xl border border-white/10 bg-[#0e172a] p-5">
+    <section aria-label="Thông tin sản phẩm" className="rounded-xl border border-white/10 bg-[#061b2a] p-5">
       <div className="flex flex-col gap-5 sm:flex-row">
       <div className="w-full shrink-0 sm:w-[240px]">{children}</div>
       <div className="min-w-0 flex-1">
-        <h2 className="font-display text-xl text-(--nx-text)">Item details</h2>
+        <h2 className="font-display text-xl text-(--nx-text)">Thông tin sản phẩm</h2>
         <dl className="mt-3 grid grid-flow-dense grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-6">
           {specs.map((s) => (
             <div key={s.label} className={`border-t border-white/10 py-2 text-sm ${s.value.length > 48 ? 'col-span-full' : ''}`}>
@@ -262,7 +245,7 @@ function ProductInfo({ product, bids, children }: { product: ProductDetail; bids
       </div>
       {paragraphs.length > 0 && (
         <div className="mt-5 border-t border-white/10 pt-5">
-          <h3 className="nx-title text-lg text-(--nx-text)">Description</h3>
+          <h3 className="nx-title text-lg text-(--nx-text)">Mô tả</h3>
           <div className="mt-2 flex max-w-[75ch] flex-col gap-3 text-[15px] leading-7 wrap-break-word whitespace-pre-line text-(--nx-text)">
             {paragraphs.map((p, i) => (
               <p key={i}>{p}</p>

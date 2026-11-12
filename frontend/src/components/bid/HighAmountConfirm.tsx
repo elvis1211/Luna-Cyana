@@ -16,7 +16,7 @@ export function HighAmountConfirm({
   onCancel: () => void
 }) {
   return (
-    <div role="alertdialog" aria-label="Confirm high amount" className="flex flex-col gap-3 rounded-lg border border-amber-300/40 bg-amber-300/10 p-3">
+    <div role="alertdialog" aria-label="Xác nhận số tiền lớn" className="flex flex-col gap-3 rounded-lg border border-amber-300/40 bg-amber-300/10 p-3">
       <p className="text-sm leading-5 text-amber-100">
         <b className="tabular-nums">{formatUsd(amount)}</b> is more than {HIGH_BID_RATIO} times the current price of{' '}
         <b className="tabular-nums">{formatUsd(currentPrice)}</b>. Is this amount correct?
@@ -28,7 +28,7 @@ export function HighAmountConfirm({
           disabled={busy}
           className="h-10 rounded-lg border border-white/20 text-sm text-white transition hover:bg-white/5 disabled:opacity-50"
         >
-          Change amount
+          Sửa số tiền
         </button>
         <button
           type="button"
@@ -36,7 +36,7 @@ export function HighAmountConfirm({
           disabled={busy}
           className="h-10 rounded-lg bg-amber-300 text-sm font-semibold text-yellow-950 transition hover:bg-amber-200 disabled:opacity-50"
         >
-          Yes, confirm
+          Xác nhận
         </button>
       </div>
     </div>

@@ -53,25 +53,25 @@ export function LotArchiveModal({ item, onClose }: { item: LiveAuctionItem; onCl
               {item.product_name}
             </h2>
           </div>
-          <button onClick={onClose} aria-label="Close" className="grid size-8 shrink-0 place-items-center rounded-full text-(--nx-text-subtle) transition hover:bg-white/5 hover:text-(--nx-text)">
+          <button onClick={onClose} aria-label="Đóng" className="grid size-8 shrink-0 place-items-center rounded-full text-(--nx-text-subtle) transition hover:bg-white/5 hover:text-(--nx-text)">
             <Icon name="close" className="text-xl" />
           </button>
         </div>
 
         <div className="px-5 py-4">
           {error && <Alert>{error}</Alert>}
-          {!result && !error && <p className="py-8 text-center text-sm text-(--nx-text-subtle)">Loading result…</p>}
+          {!result && !error && <p className="py-8 text-center text-sm text-(--nx-text-subtle)">Đang tải kết quả…</p>}
           {result && (
             <>
               <div className="mb-3 rounded-lg bg-(--nx-neutral)/70 px-4 py-3">
-                <div className="text-xs text-(--nx-text-subtle)">Hammer price</div>
+                <div className="text-xs text-(--nx-text-subtle)">Giá chốt</div>
                 <div className="font-display text-3xl tabular-nums text-(--nx-primary)">{formatUsd(result.hammer_price)}</div>
               </div>
-              {row('Winning paddle', result.winner_alias)}
-              {row('Total bids', result.total_bids)}
+              {row('Người thắng', result.winner_alias)}
+              {row('Số lượt đặt giá', result.total_bids)}
               {row(
                 'Reserve',
-                <span className={result.reserve_met ? 'text-emerald-400' : 'text-(--nx-error)'}>{result.reserve_met ? 'Met' : 'Not met'}</span>,
+                <span className={result.reserve_met ? 'text-emerald-400' : 'text-(--nx-error)'}>{result.reserve_met ? 'Met' : 'Không đạt'}</span>,
               )}
               {row('Concluded', formatAddedDate(result.ended_at))}
               {row('Settlement', result.settlement_status.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase()))}

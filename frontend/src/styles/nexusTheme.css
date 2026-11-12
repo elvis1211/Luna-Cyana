@@ -1,23 +1,23 @@
 /* Bảng màu Nexus — dùng qua class Tailwind dạng bg-(--nx-primary) */
 .nx-theme {
-  --nx-primary: #e8a92e;
-  --nx-secondary: #f6cf78;
-  --nx-tertiary: #8f3b22;
-  --nx-on-primary: #1c1204;
+  --nx-primary: #74dce5;
+  --nx-secondary: #a3e9ef;
+  --nx-tertiary: #ff6c6c;
+  --nx-on-primary: #04202a;
 
-  --nx-neutral: #070d1a;
-  --nx-bg: #0a1120;
-  --nx-surface: #111a2e;
-  --nx-surface-high: #1b2740;
-  --nx-outline: #2b3a58;
+  --nx-neutral: #03111c;
+  --nx-bg: #061b2a;
+  --nx-surface: #0a2537;
+  --nx-surface-high: #102d40;
+  --nx-outline: #1d4155;
 
-  --nx-text: #f3e7cf;
-  --nx-text-muted: #cdbd9e;
-  --nx-text-subtle: #ab9d84;
-  --nx-text-faint: #93866f;
+  --nx-text: #e9f1f5;
+  --nx-text-muted: #c4d2da;
+  --nx-text-subtle: #a7b9c4;
+  --nx-text-faint: #7f94a1;
 
-  --nx-error: #e8966c;
-  --nx-error-container: #4a1a10;
+  --nx-error: #ff6c6c;
+  --nx-error-container: #43171d;
 }
 
 .nx-font {

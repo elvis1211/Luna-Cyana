@@ -4,7 +4,7 @@ import { Eyebrow } from '../components/common/Eyebrow'
 export function AdminCreateStaffPage() {
   return (
     <>
-      <Eyebrow>ADMIN CONSOLE</Eyebrow>
+      <Eyebrow>QUẢN TRỊ</Eyebrow>
       <CreateStaffForm />
     </>
   )

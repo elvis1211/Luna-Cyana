@@ -13,15 +13,16 @@ const STATUS_COLORS: Record<ShipmentStatus, string> = {
   Failed: CHART_COLORS.rust,
 }
 const STATUSES = Object.keys(STATUS_COLORS) as ShipmentStatus[]
+const STATUS_LABEL: Record<ShipmentStatus, string> = { Pending: 'Chờ lấy hàng', 'In transit': 'Đang giao', Delivered: 'Đã giao', Failed: 'Thất bại' }
 
 type CarrierSort = 'carrier' | 'shipments' | 'on_time_rate' | 'average_days' | 'average_cost' | 'failed'
 
 const CARRIER_COLUMNS: { key: CarrierSort; label: string; render: (row: CarrierRow) => string }[] = [
-  { key: 'shipments', label: 'Shipments', render: (row) => formatCount(row.shipments) },
-  { key: 'on_time_rate', label: 'On time', render: (row) => formatRate(row.on_time_rate) },
-  { key: 'average_days', label: 'Avg. days', render: (row) => row.average_days.toLocaleString('vi-VN') },
-  { key: 'average_cost', label: 'Avg. cost', render: (row) => formatVnd(row.average_cost) },
-  { key: 'failed', label: 'Failed', render: (row) => formatCount(row.failed) },
+  { key: 'shipments', label: 'Vận đơn', render: (row) => formatCount(row.shipments) },
+  { key: 'on_time_rate', label: 'Đúng hạn', render: (row) => formatRate(row.on_time_rate) },
+  { key: 'average_days', label: 'Số ngày TB', render: (row) => row.average_days.toLocaleString('vi-VN') },
+  { key: 'average_cost', label: 'Chi phí TB', render: (row) => formatVnd(row.average_cost) },
+  { key: 'failed', label: 'Thất bại', render: (row) => formatCount(row.failed) },
 ]
 
 function CarrierTable({ rows }: { rows: CarrierRow[] }) {
@@ -45,7 +46,7 @@ function CarrierTable({ rows }: { rows: CarrierRow[] }) {
   return (
     <div className="overflow-x-auto">
       <table className={tableClass}>
-        <caption className="sr-only">Carrier performance. Select a column heading to sort.</caption>
+        <caption className="sr-only">Hiệu quả vận chuyển. Bấm tiêu đề cột để sắp xếp.</caption>
         <thead>
           <tr>
             {header('carrier', 'Carrier', '')}
@@ -70,13 +71,13 @@ function ShipmentTracking({ data }: { data: AdminDashboard }) {
   const total = STATUSES.reduce((sum, status) => sum + data.shipment_status[status], 0) || 1
   const rows = data.tracked_shipments.filter((shipment) => !filter || shipment.status === filter)
   return (
-    <Panel title="Shipment status" aside="Select a status to filter the list">
+    <Panel title="Trạng thái vận đơn" aside="Select a status to filter the list">
       <div aria-hidden className="mb-2 flex h-2 gap-0.5">
         {STATUSES.map((status) => (
           <span key={status} className="rounded-full" style={{ width: `${(data.shipment_status[status] / total) * 100}%`, background: STATUS_COLORS[status] }} />
         ))}
       </div>
-      <div role="group" aria-label="Filter shipments by status" className="mb-2 grid grid-cols-2 gap-1 sm:grid-cols-4">
+      <div role="group" aria-label="Lọc vận đơn theo trạng thái" className="mb-2 grid grid-cols-2 gap-1 sm:grid-cols-4">
         {STATUSES.map((status) => (
           <button
             key={status}
@@ -89,7 +90,7 @@ function ShipmentTracking({ data }: { data: AdminDashboard }) {
           >
             <span className="flex items-center gap-1.5 text-xs text-stone-300">
               <span className="size-2 rounded-xs" style={{ background: STATUS_COLORS[status] }} />
-              {status}
+              {STATUS_LABEL[status]}
             </span>
             <span className="font-display text-lg font-semibold text-stone-100">{formatCount(data.shipment_status[status])}</span>
           </button>
@@ -97,25 +98,25 @@ function ShipmentTracking({ data }: { data: AdminDashboard }) {
       </div>
       {rows.length === 0 ? (
         <p className="border-t border-stone-700/50 py-4 text-xs text-stone-400">
-          {filter ? `No recent shipments are ${filter.toLowerCase()}. Clear the filter to see the full list.` : 'No shipments in this period.'}
+          {filter ? `Không có vận đơn nào ở trạng thái này. Bỏ lọc để xem toàn bộ.` : 'Không có vận đơn trong kỳ này.'}
         </p>
       ) : (
         <div className="overflow-x-auto">
           <table className={tableClass}>
-            <caption className="sr-only">Tracked shipments</caption>
+            <caption className="sr-only">Vận đơn</caption>
             <thead>
               <tr>
-                <th scope="col" className={headCellClass}>Shipment</th>
-                <th scope="col" className={headCellClass}>Carrier</th>
-                <th scope="col" className={headCellClass}>Destination</th>
-                <th scope="col" className={`${headCellClass} text-right`}>Status</th>
+                <th scope="col" className={headCellClass}>Vận đơn</th>
+                <th scope="col" className={headCellClass}>Đơn vị vận chuyển</th>
+                <th scope="col" className={headCellClass}>Nơi nhận</th>
+                <th scope="col" className={`${headCellClass} text-right`}>Trạng thái</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((shipment) => (
                 <tr key={shipment.id} className={rowClass}>
                   <th scope="row" className={`${cellClass} font-normal`}>
-                    <span className="block text-stone-100">{shipment.tracking_code ?? 'Awaiting tracking code'}</span>
+                    <span className="block text-stone-100">{shipment.tracking_code ?? 'Chờ mã vận đơn'}</span>
                     <span className="block text-stone-400">{shipment.lot}</span>
                   </th>
                   <td className={cellClass}>{shipment.carrier ?? '—'}</td>
@@ -138,34 +139,34 @@ export function DeliveryColumn({ data }: { data: AdminDashboard }) {
   const { shipping_economics: economics, carriers } = data
   return (
     <div>
-      <SectionHeading>Delivery</SectionHeading>
+      <SectionHeading>Giao hàng</SectionHeading>
       <div className="flex flex-col gap-3">
         {economics ? (
           <Panel
-            title="Shipping cost per order"
-            aside={<>Margin <span className="font-semibold text-stone-100">{formatVndCompact(data.shipping_margin ?? 0)}</span></>}
+            title="Chi phí vận chuyển mỗi đơn"
+            aside={<>Chênh lệch <span className="font-semibold text-stone-100">{formatVndCompact(data.shipping_margin ?? 0)}</span></>}
           >
             <TrendChart
-              title="Shipping fee charged and carrier cost, per order"
+              title="Phí thu của người mua và chi phí thực tế, mỗi đơn"
               labels={economics.map((point) => point.label)}
               series={[
-                { name: 'Charged to buyer', color: CHART_COLORS.gold, values: economics.map((point) => point.revenue_per_order) },
-                { name: 'Carrier cost', color: CHART_COLORS.blue, values: economics.map((point) => point.cost_per_order) },
+                { name: 'Thu của người mua', color: CHART_COLORS.gold, values: economics.map((point) => point.revenue_per_order) },
+                { name: 'Chi phí vận chuyển', color: CHART_COLORS.blue, values: economics.map((point) => point.cost_per_order) },
               ]}
               format={formatPerOrder}
               height={170}
             />
           </Panel>
         ) : (
-          <NotTracked title="Shipping cost per order" reason="Nexus stores the fee quoted to the buyer, but not what the carrier actually charges." />
+          <NotTracked title="Chi phí vận chuyển mỗi đơn" reason="Hệ thống lưu phí báo cho người mua nhưng chưa lưu chi phí thực tế của đơn vị vận chuyển." />
         )}
         <ShipmentTracking data={data} />
         {carriers ? (
-          <Panel title="Carrier performance">
+          <Panel title="Hiệu quả vận chuyển">
             <CarrierTable rows={carriers} />
           </Panel>
         ) : (
-          <NotTracked title="Carrier performance" reason="Delivery status is not synced back from carriers yet, so on-time and failure rates cannot be measured." />
+          <NotTracked title="Hiệu quả vận chuyển" reason="Trạng thái giao hàng chưa đồng bộ từ GHN nên chưa đo được tỉ lệ đúng hạn và thất bại." />
         )}
       </div>
     </div>

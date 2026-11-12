@@ -12,36 +12,36 @@ export function MoneyColumn({ data }: { data: AdminDashboard }) {
   const faster = settlements && settlements.average_days_to_payout <= settlements.previous_average_days
   return (
     <div>
-      <SectionHeading>Money</SectionHeading>
+      <SectionHeading>Dòng tiền</SectionHeading>
       <div className="flex flex-col gap-3">
         {cashFlow ? (
           <Panel
-            title="Cash flow"
-            aside={<>Net <span className="font-semibold text-stone-100">{formatVndCompact(data.net_cash ?? 0)}</span></>}
+            title="Dòng tiền"
+            aside={<>Ròng <span className="font-semibold text-stone-100">{formatVndCompact(data.net_cash ?? 0)}</span></>}
           >
             <TrendChart
-              title="Cash in from buyers and cash out to sellers, carriers and payment providers"
+              title="Tiền vào từ người mua và tiền ra cho người bán, vận chuyển, cổng thanh toán"
               labels={cashFlow.map((point) => point.label)}
               series={[
-                { name: 'Cash in', color: CHART_COLORS.gold, values: cashFlow.map((point) => point.inflow) },
-                { name: 'Cash out', color: CHART_COLORS.blue, values: cashFlow.map((point) => point.outflow) },
+                { name: 'Tiền vào', color: CHART_COLORS.gold, values: cashFlow.map((point) => point.inflow) },
+                { name: 'Tiền ra', color: CHART_COLORS.blue, values: cashFlow.map((point) => point.outflow) },
               ]}
               format={formatVndCompact}
               height={170}
             />
           </Panel>
         ) : (
-          <NotTracked title="Cash flow" reason="Nexus records money coming in, but not payouts or carrier and gateway costs." />
+          <NotTracked title="Dòng tiền" reason="Hệ thống ghi nhận tiền vào nhưng chưa ghi giải ngân và chi phí vận chuyển, cổng thanh toán." />
         )}
 
         {escrow ? (
-          <Panel title="Escrow balance" aside="Right now, across all periods">
+          <Panel title="Tiền đang giữ" aside="Right now, across all periods">
             <p className="mb-3 flex flex-wrap items-baseline gap-x-2">
               <span className="font-display text-3xl font-semibold text-stone-100">{formatVndCompact(escrow.total)}</span>
               <span className="text-xs text-stone-400">buyer funds held on {formatCount(escrow.orders)} orders until completion</span>
             </p>
             <SegmentedBar
-              label="Escrow balance by stage"
+              label="Tiền đang giữ theo giai đoạn"
               segments={escrow.segments.map((segment, index) => ({
                 name: segment.name,
                 value: segment.value,
@@ -51,12 +51,12 @@ export function MoneyColumn({ data }: { data: AdminDashboard }) {
             />
           </Panel>
         ) : (
-          <NotTracked title="Escrow balance" reason="Orders stop at paid for now, so there are no delivery or confirmation stages to hold funds against." />
+          <NotTracked title="Tiền đang giữ" reason="Đơn hàng hiện dừng ở bước đã thanh toán nên chưa có giai đoạn giữ tiền 7 ngày." />
         )}
 
         {settlements ? (
           <Panel
-            title="Settlements"
+            title="Giải ngân"
             aside={
               <>
                 Avg. payout in <span className="font-semibold text-stone-100">{settlements.average_days_to_payout.toLocaleString('vi-VN')} days</span>
@@ -66,19 +66,19 @@ export function MoneyColumn({ data }: { data: AdminDashboard }) {
           >
             <div className="overflow-x-auto">
               <table className={tableClass}>
-                <caption className="sr-only">Seller settlements by status</caption>
+                <caption className="sr-only">Giải ngân cho người bán theo trạng thái</caption>
                 <thead>
                   <tr>
-                    <th scope="col" className={headCellClass}>Status</th>
-                    <th scope="col" className={`${headCellClass} text-right`}>Orders</th>
-                    <th scope="col" className={`${headCellClass} text-right`}>Value</th>
+                    <th scope="col" className={headCellClass}>Trạng thái</th>
+                    <th scope="col" className={`${headCellClass} text-right`}>Đơn</th>
+                    <th scope="col" className={`${headCellClass} text-right`}>Giá trị</th>
                   </tr>
                 </thead>
                 <tbody>
                   {settlements.rows.map((row) => (
                     <tr key={row.status} className={rowClass}>
                       <th scope="row" className={`${cellClass} font-normal`}>
-                        {row.status === 'Failed' ? <span className="nx-tag nx-tag-rust">Failed</span> : row.status}
+                        {row.status === 'Failed' ? <span className="nx-tag nx-tag-rust">Thất bại</span> : row.status}
                       </th>
                       <td className={`${cellClass} text-right`}>{formatCount(row.orders)}</td>
                       <td className={`${cellClass} text-right`}>{formatVndCompact(row.value)}</td>
@@ -89,19 +89,19 @@ export function MoneyColumn({ data }: { data: AdminDashboard }) {
             </div>
           </Panel>
         ) : (
-          <NotTracked title="Settlements" reason="Sellers are not paid out through Nexus yet, and the commission rate is still undecided." />
+          <NotTracked title="Giải ngân" reason="Chưa giải ngân cho người bán qua hệ thống; mức hoa hồng 6% vẫn là đề xuất." />
         )}
 
-        <Panel title="Payment operations">
+        <Panel title="Thanh toán">
           <div className="overflow-x-auto">
             <table className={tableClass}>
-              <caption className="sr-only">Payment volume, success rate and fees by method</caption>
+              <caption className="sr-only">Số giao dịch, tỉ lệ thành công và phí theo phương thức</caption>
               <thead>
                 <tr>
-                  <th scope="col" className={headCellClass}>Method</th>
-                  <th scope="col" className={`${headCellClass} text-right`}>Volume</th>
-                  <th scope="col" className={`${headCellClass} text-right`}>Success</th>
-                  <th scope="col" className={`${headCellClass} text-right`}>Fees</th>
+                  <th scope="col" className={headCellClass}>Phương thức</th>
+                  <th scope="col" className={`${headCellClass} text-right`}>Số lượng</th>
+                  <th scope="col" className={`${headCellClass} text-right`}>Thành công</th>
+                  <th scope="col" className={`${headCellClass} text-right`}>Phí</th>
                 </tr>
               </thead>
               <tbody>
@@ -110,7 +110,7 @@ export function MoneyColumn({ data }: { data: AdminDashboard }) {
                     <th scope="row" className={`${cellClass} font-normal`}>{row.method}</th>
                     <td className={`${cellClass} text-right`}>{formatVndCompact(row.volume)}</td>
                     <td className={`${cellClass} text-right`}>{row.success_rate === null ? '—' : formatRate(row.success_rate)}</td>
-                    <td className={`${cellClass} text-right`}>{row.fees === null ? 'Not tracked' : formatVndCompact(row.fees)}</td>
+                    <td className={`${cellClass} text-right`}>{row.fees === null ? 'Chưa ghi nhận' : formatVndCompact(row.fees)}</td>
                   </tr>
                 ))}
               </tbody>

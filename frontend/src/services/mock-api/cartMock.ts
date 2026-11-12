@@ -85,7 +85,7 @@ export async function add(product_id: string, quantity = 1) {
   const state = read()
   const existing = state.items.find(i => i.product_id === product_id)
   const item = existing ?? seed().find(i => i.product_id === product_id)
-  if (!item) throw new ApiError(404, 'Product not found.')
+  if (!item) throw new ApiError(404, 'Không tìm thấy sản phẩm.')
   const next = quantity
   if (!Number.isInteger(quantity) || quantity < 1) throw new ApiError(400, 'Invalid quantity.')
   checkQuantity(item, next)

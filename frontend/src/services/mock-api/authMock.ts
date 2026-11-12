@@ -51,7 +51,8 @@ const mockAccounts: MockAccount[] = [
       user_mail: 'staff@gmail.com',
       full_name: 'Demo Staff',
       roles: ['STAFF'],
-      permissions: ['AUCTION.LIST', 'AUCTION.APPROVE'],
+      // Nhóm REVIEW theo V23__staff_groups_permissions.sql
+      permissions: ['TASK.VIEW', 'TASK.CLAIM', 'PRODUCT.REVIEW', 'PRODUCT.APPROVE', 'PRODUCT.REJECT'],
     },
     password: 'Abc@1234',
     verified: true,
@@ -84,11 +85,16 @@ function mockSession(): string | null {
   }
 }
 
+/** Người dùng đang đăng nhập ở chế độ mock (dùng cho các mock cần biết "tôi" là ai). */
+export function getMockSessionUser(): { user_id: number | string; user_name: string; full_name?: string } | null {
+  return findAccount(mockSession())?.user ?? null
+}
+
 export async function register(payload: RegisterPayload): Promise<MessageResponse> {
   await mockDelay()
-  if (findAccount(payload.user_mail)) throw new ApiError(409, 'Email already exists')
+  if (findAccount(payload.user_mail)) throw new ApiError(409, 'Email đã tồn tại')
   if (mockAccounts.some((a) => a.user.user_name === payload.user_name)) {
-    throw new ApiError(409, 'Username already exists')
+    throw new ApiError(409, 'Tên đăng nhập đã tồn tại')
   }
   const role = payload.role === 'SELLER' ? 'SELLER' : 'BUYER'
   const permissions = role === 'SELLER'
@@ -113,18 +119,18 @@ export async function register(payload: RegisterPayload): Promise<MessageRespons
 /** Dùng cho userMock: Admin tạo Staff, đăng nhập được ngay. Tài khoản chỉ tồn tại tới khi tải lại trang. */
 export function addMockStaffAccount(payload: CreateStaffPayload): number {
   const session = findAccount(mockSession())
-  if (!session) throw new ApiError(401, 'Not authenticated')
-  if (!session.user.roles.includes('ADMIN')) throw new ApiError(403, 'Access denied')
+  if (!session) throw new ApiError(401, 'Bạn chưa đăng nhập')
+  if (!session.user.roles.includes('ADMIN')) throw new ApiError(403, 'Bạn không có quyền thực hiện thao tác này')
 
   const mail = payload.user_mail.toLowerCase()
   // 0901234567 và +84901234567 là cùng một số
   const phone = (value?: string) => value?.replace(/^\+84/, '0')
-  if (findAccount(mail)) throw new ApiError(409, 'Email already exists')
+  if (findAccount(mail)) throw new ApiError(409, 'Email đã tồn tại')
   if (mockAccounts.some((a) => a.user.user_name.toLowerCase() === payload.user_name.toLowerCase())) {
-    throw new ApiError(409, 'Username already exists')
+    throw new ApiError(409, 'Tên đăng nhập đã tồn tại')
   }
   if (mockAccounts.some((a) => phone(a.phone_number) === phone(payload.phone_number))) {
-    throw new ApiError(409, 'Phone number already exists')
+    throw new ApiError(409, 'Số điện thoại đã tồn tại')
   }
 
   const user_id = mockAccounts.length + 1
@@ -147,8 +153,8 @@ export function addMockStaffAccount(payload: CreateStaffPayload): number {
 export async function verifyOtp(user_mail: string, otp: string): Promise<MessageResponse> {
   await mockDelay()
   const acc = findAccount(user_mail)
-  if (!acc) throw new ApiError(404, 'Account not found')
-  if (otp !== MOCK_OTP) throw new ApiError(400, 'Invalid or expired OTP')
+  if (!acc) throw new ApiError(404, 'Không tìm thấy tài khoản')
+  if (otp !== MOCK_OTP) throw new ApiError(400, 'Mã OTP sai hoặc đã hết hạn')
   acc.verified = true
   return { message: 'Verification successful' }
 }
@@ -156,10 +162,10 @@ export async function verifyOtp(user_mail: string, otp: string): Promise<Message
 export async function resendOtp(user_mail: string): Promise<MessageResponse> {
   await mockDelay()
   const acc = findAccount(user_mail)
-  if (!acc) throw new ApiError(404, 'Account not found')
+  if (!acc) throw new ApiError(404, 'Không tìm thấy tài khoản')
   const key = acc.user.user_mail.toLowerCase()
   const last = mockOtpSentAt.get(key) ?? 0
-  if (Date.now() - last < 60_000) throw new ApiError(429, 'Please wait 60s')
+  if (Date.now() - last < 60_000) throw new ApiError(429, 'Vui lòng đợi 60 giây')
   mockOtpSentAt.set(key, Date.now())
   return { message: 'OTP has been resent' }
 }
@@ -167,9 +173,9 @@ export async function resendOtp(user_mail: string): Promise<MessageResponse> {
 export async function login(payload: LoginPayload): Promise<{ user: User }> {
   await mockDelay()
   const acc = findAccount(payload.user_mail)
-  if (!payload.user_mail || !payload.password) throw new ApiError(400, 'Missing required fields')
-  if (!acc || acc.password !== payload.password) throw new ApiError(401, 'Incorrect email or password')
-  if (!acc.verified) throw new ApiError(403, 'Account not verified')
+  if (!payload.user_mail || !payload.password) throw new ApiError(400, 'Thiếu thông tin bắt buộc')
+  if (!acc || acc.password !== payload.password) throw new ApiError(401, 'Email hoặc mật khẩu không đúng')
+  if (!acc.verified) throw new ApiError(403, 'Tài khoản chưa xác minh email')
   sessionStorage.setItem(MOCK_SESSION_KEY, acc.user.user_mail)
   return {
     user: {
@@ -184,7 +190,7 @@ export async function login(payload: LoginPayload): Promise<{ user: User }> {
 export async function me(): Promise<User> {
   await mockDelay()
   const acc = findAccount(mockSession())
-  if (!acc) throw new ApiError(401, 'Not authenticated')
+  if (!acc) throw new ApiError(401, 'Bạn chưa đăng nhập')
   return acc.user
 }
 
@@ -201,7 +207,7 @@ export async function logout(): Promise<MessageResponse> {
 
 export async function forgotPassword(user_mail: string): Promise<MessageResponse> {
   await mockDelay()
-  if (!/^\S+@\S+\.\S+$/.test(String(user_mail))) throw new ApiError(400, 'Invalid email')
+  if (!/^\S+@\S+\.\S+$/.test(String(user_mail))) throw new ApiError(400, 'Email không hợp lệ')
   mockResetPending.add(String(user_mail).toLowerCase())
   return { message: 'If the email exists, an OTP has been sent' }
 }
@@ -209,9 +215,9 @@ export async function forgotPassword(user_mail: string): Promise<MessageResponse
 export async function resetPassword(payload: ResetPasswordPayload): Promise<MessageResponse> {
   await mockDelay()
   const acc = findAccount(payload.user_mail)
-  if (!acc) throw new ApiError(404, 'Account not found')
+  if (!acc) throw new ApiError(404, 'Không tìm thấy tài khoản')
   if (payload.otp !== MOCK_OTP || !mockResetPending.has(acc.user.user_mail.toLowerCase())) {
-    throw new ApiError(400, 'Invalid or expired OTP')
+    throw new ApiError(400, 'Mã OTP sai hoặc đã hết hạn')
   }
   acc.password = String(payload.new_password)
   mockResetPending.delete(acc.user.user_mail.toLowerCase())

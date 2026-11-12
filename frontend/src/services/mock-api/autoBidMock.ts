@@ -17,7 +17,7 @@ import { mockDelay } from './mockUtils'
 export async function upsert(auctionId: string, payload: AutoBidPayload): Promise<AutoBidResponse> {
   await mockDelay()
   const { max_bid_amount, confirm_high_amount } = payload
-  if (!(max_bid_amount > 0)) throw new ApiError(400, 'Invalid data')
+  if (!(max_bid_amount > 0)) throw new ApiError(400, 'Dữ liệu không hợp lệ')
 
   const lot = upsertMockLotAutoBid(auctionId, max_bid_amount, confirm_high_amount)
   if (lot) {
@@ -46,7 +46,7 @@ export async function get(auctionId: string): Promise<AutoBidDetail> {
   await mockDelay()
   const lot = getMockLotAutoBid(auctionId)
   const found = lot === undefined ? getMockSeedAutoBid(auctionId) : lot
-  if (!found) throw new ApiError(404, 'Auto-bid not found')
+  if (!found) throw new ApiError(404, 'Không tìm thấy auto-bid')
   return found
 }
 
@@ -54,6 +54,6 @@ export async function deactivate(auctionId: string): Promise<DeactivateAutoBidRe
   await mockDelay()
   const lot = deactivateMockLotAutoBid(auctionId)
   const done = lot === undefined ? deactivateMockSeedAutoBid(auctionId) : lot
-  if (!done) throw new ApiError(404, 'Auto-bid not found')
+  if (!done) throw new ApiError(404, 'Không tìm thấy auto-bid')
   return { message: 'Auto-bid deactivated', auction_id: auctionId }
 }

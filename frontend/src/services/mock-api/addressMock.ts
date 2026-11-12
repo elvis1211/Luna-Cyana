@@ -15,7 +15,7 @@ const active = () => rows.filter((r) => r.status === 'ACTIVE')
 const sorted = () => [...active()].sort((a, b) => Number(b.is_default) - Number(a.is_default) || a.address_id.localeCompare(b.address_id))
 function find(id: string): SavedAddress {
   const found = rows.find((r) => r.address_id === id && r.status === 'ACTIVE')
-  if (!found) throw new ApiError(404, 'Address not found')
+  if (!found) throw new ApiError(404, 'Không tìm thấy địa chỉ')
   return found
 }
 function apply(target: SavedAddress, p: AddressPayload) {
@@ -33,7 +33,7 @@ export async function listAddresses(): Promise<SavedAddress[]> {
 
 export async function createAddress(payload: AddressPayload): Promise<SavedAddress> {
   await mockDelay()
-  if (active().length >= MAX_ADDRESSES) throw new ApiError(409, 'Address limit reached')
+  if (active().length >= MAX_ADDRESSES) throw new ApiError(409, 'Đã đạt số địa chỉ tối đa')
   const makeDefault = active().length === 0 || payload.is_default === true
   if (makeDefault) clearDefaults()
   const created = { address_id: `ADDR-${String(nextId++).padStart(3, '0')}`, is_default: makeDefault, status: 'ACTIVE' } as SavedAddress

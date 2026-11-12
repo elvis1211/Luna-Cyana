@@ -77,7 +77,8 @@ export async function detail(auctionId: string): Promise<AuctionDetail> {
       seller: MOCK_SELLER,
       starting_price: lot.starting_price,
       current_price: lot.current_price,
-      bid_increment: mockBidIncrement(lot.current_price),
+      bid_increment: mockBidIncrement(lot),
+      buy_now_price: lot.buy_now_price ?? null,
       status: lot.status,
       start_time: lot.start_time,
       end_time: lot.end_time,
@@ -88,7 +89,7 @@ export async function detail(auctionId: string): Promise<AuctionDetail> {
     }
   }
   const a = mockAuctions().find((x) => x.auction_id === auctionId)
-  if (!a) throw new ApiError(404, 'Auction not found')
+  if (!a) throw new ApiError(404, 'Không tìm thấy phiên đấu giá')
   return a
 }
 
@@ -102,7 +103,7 @@ const RECENT_RESULTS: RecentResultItem[] = [
 
 export async function recentResults(limit = 4): Promise<RecentResultsResponse> {
   await mockDelay()
-  if (limit < 1 || limit > 12) throw new ApiError(400, 'Invalid limit')
+  if (limit < 1 || limit > 12) throw new ApiError(400, 'Tham số không hợp lệ')
   return { items: RECENT_RESULTS.slice(0, limit) }
 }
 

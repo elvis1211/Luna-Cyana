@@ -14,7 +14,7 @@ export function Panel({ title, aside, children }: { title: string; aside?: React
 /** Khu vực Nexus chưa ghi nhận dữ liệu: nói rõ lý do, không hiện số */
 export function NotTracked({ title, reason }: { title: string; reason: string }) {
   return (
-    <Panel title={title} aside="Not tracked yet">
+    <Panel title={title} aside="Chưa ghi nhận">
       <p className="text-sm text-stone-400">{reason}</p>
     </Panel>
   )

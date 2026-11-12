@@ -7,10 +7,9 @@ export function EmptyState({ onReset }: { onReset: () => void }) {
         <Icon name="search_off" className="text-3xl" />
       </span>
       <div className="flex flex-col gap-1.5">
-        <h2 className="font-display text-2xl text-(--nx-text)">No lots match your filters</h2>
+        <h2 className="font-display text-2xl text-(--nx-text)">Không có phiên nào khớp bộ lọc</h2>
         <p className="max-w-md text-sm leading-6 text-(--nx-text-muted)">
-          Try broadening the price range, choosing another category, or clearing your search to explore the full
-          catalogue of curated lots.
+          Thử mở rộng khoảng giá, chọn danh mục khác hoặc xoá từ khoá tìm kiếm.
         </p>
       </div>
       <button
