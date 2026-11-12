@@ -24,11 +24,12 @@ function Stars({ value }: { value: number }) {
  * Hồ sơ seller: uy tín và độ tin cậy nằm cạnh thông tin lot.
  * Chỉ hiện các số liệu mà BE trả về — không có thì bỏ qua, không bịa.
  */
-export function SellerCard({ seller, sellerId }: { seller?: SellerProfile; sellerId: string }) {
-  const name = seller?.name ?? `Người bán ${sellerId}`
+export function SellerCard({ seller }: { seller?: SellerProfile }) {
+  // Không hiện mã người dùng khi thiếu tên
+  const name = seller?.name ?? 'Người bán'
   const stats = [
-    seller?.reputation_score !== undefined && { label: 'Reputation', value: `${seller.reputation_score}/100` },
-    seller?.rating !== undefined && { label: 'Rating', value: seller.rating.toFixed(1), stars: seller.rating },
+    seller?.reputation_score !== undefined && { label: 'Điểm uy tín', value: `${seller.reputation_score}/100` },
+    seller?.rating !== undefined && { label: 'Đánh giá', value: seller.rating.toFixed(1), stars: seller.rating },
     seller?.completed_sales !== undefined && { label: 'Giao dịch thành công', value: seller.completed_sales.toLocaleString('en-US') },
     seller?.review_count !== undefined && { label: 'Reviews', value: seller.review_count.toLocaleString('en-US') },
   ].filter(Boolean) as { label: string; value: string; stars?: number }[]

@@ -126,3 +126,42 @@ export interface ReviewRequestDetail extends ReviewRequestSummary {
   history: SubmissionRound[]
   task: StaffTask
 }
+
+/** Một hồ sơ mà chính staff đang đăng nhập đã quyết định (GET /staff/review/history) */
+export interface ReviewHistoryItem {
+  request_id: string
+  task_id: string
+  product_id: string
+  product_name: string
+  /** Dòng phụ: thương hiệu / danh mục */
+  product_subtitle: string | null
+  cover_url: string | null
+  type: ReviewRequestType
+  inventory_type: InventoryType
+  /** Trường bị đổi (với hồ sơ EDIT) để mô tả loại hồ sơ */
+  changed_fields: ProductField[]
+  seller_id: number | string | null
+  seller_name: string | null
+  result: 'APPROVED' | 'REJECTED'
+  reject_reason: string | null
+  decided_at: string
+}
+
+export interface ReviewHistoryParams {
+  /** ISO; chỉ lấy hồ sơ quyết định từ thời điểm này (vd. đầu ngày theo giờ Việt Nam) */
+  decided_from?: string
+  /** ISO; chỉ lấy hồ sơ quyết định TRƯỚC thời điểm này */
+  decided_to?: string
+  /** Mã task / mã hồ sơ, một phần tên sản phẩm hoặc tên / mã người gửi; tối đa 100 ký tự */
+  keyword?: string
+  result?: 'APPROVED' | 'REJECTED'
+  request_type?: ReviewRequestType
+  inventory_type?: InventoryType
+  page?: number
+  size?: number
+}
+
+export interface ReviewHistoryResponse {
+  data: ReviewHistoryItem[]
+  pagination: Pagination
+}

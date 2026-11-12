@@ -1,5 +1,7 @@
 // Gọi API thật — hàng đợi task dùng chung và kiểm duyệt sản phẩm (Đặc tả bàn giao Dev §5.3)
 import type {
+  ReviewHistoryParams,
+  ReviewHistoryResponse,
   ReviewQueueParams,
   ReviewQueueResponse,
   ReviewRequestDetail,
@@ -33,3 +35,10 @@ export const approveReview = (requestId: string) =>
 /** Không đạt yêu cầu: bắt buộc phản hồi để Seller sửa và gửi lại */
 export const rejectReview = (requestId: string, reason: string) =>
   request<ReviewRequestDetail>('POST', `/staff/review/requests/${encodeURIComponent(requestId)}/reject`, { reason })
+
+/**
+ * GET /staff/review/history — hồ sơ chính người gọi đã quyết định, mới nhất trước (Dashboard cá nhân, Lịch sử duyệt).
+ * API bổ sung, chưa có trong §5.3; tổng số bản ghi khi lọc decided_from = đầu ngày là "hoàn thành hôm nay".
+ */
+export const listMyReviewHistory = (params: ReviewHistoryParams = {}) =>
+  request<ReviewHistoryResponse>('GET', `/staff/review/history${toQuery({ ...params })}`)

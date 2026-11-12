@@ -49,7 +49,7 @@ const mockAccounts: MockAccount[] = [
       user_id: 3,
       user_name: 'staff_demo',
       user_mail: 'staff@gmail.com',
-      full_name: 'Demo Staff',
+      full_name: 'Trần Nhật Minh',
       roles: ['STAFF'],
       // Nhóm REVIEW theo V23__staff_groups_permissions.sql
       permissions: ['TASK.VIEW', 'TASK.CLAIM', 'PRODUCT.REVIEW', 'PRODUCT.APPROVE', 'PRODUCT.REJECT'],

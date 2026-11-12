@@ -21,6 +21,7 @@ import { AdminDashboardPage } from './pages/AdminDashboardPage'
 import { AdminCreateStaffPage } from './pages/AdminCreateStaffPage'
 import { StaffReviewQueuePage } from './pages/StaffReviewQueuePage'
 import { StaffReviewDetailPage } from './pages/StaffReviewDetailPage'
+import { StaffReviewHistoryPage } from './pages/StaffReviewHistoryPage'
 import { FEATURES } from './utils/constants'
 import { STAFF_REVIEW_PATH } from './utils/staffPaths'
 import { BidHistoryPage } from './pages/BidHistoryPage'
@@ -125,6 +126,7 @@ export const router = createBrowserRouter([
       { path: 'home', element: <StaffHomePage /> },
       // REVIEW: hàng đợi chung và chi tiết yêu cầu kiểm duyệt sản phẩm
       { path: 'review', element: <StaffReviewQueuePage /> },
+      { path: 'review/history', element: <StaffReviewHistoryPage /> },
       { path: 'review/:requestId', element: <StaffReviewDetailPage /> },
       // Đường dẫn cũ (kiểm duyệt phiên đấu giá đã bỏ theo đặc tả v0.7) chuyển về hàng đợi REVIEW
       { path: 'auctions/*', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },

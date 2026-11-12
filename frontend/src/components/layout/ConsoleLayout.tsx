@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../common/Icon'
 import { Logo } from '../common/Logo'
 import { useAuth } from '../../state/authStore'
@@ -8,65 +8,93 @@ import { getPrimaryRole } from '../../utils/roles'
 import { canViewReviewQueue } from '../../utils/permissions'
 import { STAFF_REVIEW_PATH, STAFF_REVIEW_PREFIX } from '../../utils/staffPaths'
 
-interface SidebarItem { label: string; to: string; icon: string; /** Tiền tố đường dẫn cũng tô sáng mục này (vd. trang chi tiết) */ activePrefix?: string; /** Chỉ hiện khi đủ quyền */ reviewOnly?: boolean }
+interface SidebarItem {
+  label: string
+  to: string
+  icon: string
+  /** Mục đang được chọn theo đường dẫn + query hiện tại */
+  isActive: (pathname: string, search: URLSearchParams) => boolean
+  /** Chỉ hiện khi đủ quyền REVIEW */
+  reviewOnly?: boolean
+}
+
+const HISTORY_PATH = `${STAFF_REVIEW_PREFIX}/history`
+const inQueueArea = (pathname: string) =>
+  (pathname === STAFF_REVIEW_PATH || pathname.startsWith(`${STAFF_REVIEW_PREFIX}/`)) && !pathname.startsWith(HISTORY_PATH)
 
 const STAFF_ITEMS: SidebarItem[] = [
-  { label: 'Dashboard', to: '/staff/home', icon: 'grid_view' },
-  { label: 'Hàng đợi chung', to: STAFF_REVIEW_PATH, icon: 'format_list_bulleted', activePrefix: STAFF_REVIEW_PREFIX, reviewOnly: true },
+  { label: 'Dashboard', to: '/staff/home', icon: 'space_dashboard', isActive: (p) => p === '/staff/home' },
+  {
+    label: 'Hàng đợi chung',
+    to: STAFF_REVIEW_PATH,
+    icon: 'inbox',
+    reviewOnly: true,
+    isActive: (p, q) => inQueueArea(p) && q.get('status') !== 'IN_PROGRESS',
+  },
+  {
+    label: 'Đang xử lý',
+    to: `${STAFF_REVIEW_PATH}?status=IN_PROGRESS`,
+    icon: 'pending_actions',
+    reviewOnly: true,
+    isActive: (p, q) => p === STAFF_REVIEW_PATH && q.get('status') === 'IN_PROGRESS',
+  },
+  { label: 'Lịch sử duyệt', to: HISTORY_PATH, icon: 'history', reviewOnly: true, isActive: (p) => p.startsWith(HISTORY_PATH) },
 ]
 
 const ADMIN_ITEMS: SidebarItem[] = [
-  { label: 'Dashboard', to: '/admin/dashboard', icon: 'grid_view' },
-  { label: 'Tạo nhân viên', to: '/admin/staff/new', icon: 'person_add' },
+  { label: 'Dashboard', to: '/admin/dashboard', icon: 'space_dashboard', isActive: (p) => p === '/admin/dashboard' },
+  { label: 'Tạo nhân viên', to: '/admin/staff/new', icon: 'person_add', isActive: (p) => p.startsWith('/admin/staff') },
 ]
 
-function initials(name: string | undefined) {
-  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  const first = parts[0][0]
-  const last = parts.length > 1 ? parts[parts.length - 1][0] : ''
-  return `${first}${last}`.toUpperCase()
+/** Nhãn vai trò dưới tên người dùng */
+function roleLabel(user: ReturnType<typeof useAuth>['user']) {
+  if (getPrimaryRole(user?.roles) === 'ADMIN') return 'Quản trị viên'
+  return canViewReviewQueue(user) ? 'Thẩm định & Kiểm duyệt' : 'Nhân viên'
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useAuth()
   const role = getPrimaryRole(user?.roles)
   const items = (role === 'ADMIN' ? ADMIN_ITEMS : STAFF_ITEMS).filter((item) => !item.reviewOnly || canViewReviewQueue(user))
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const query = new URLSearchParams(search)
   return (
     <>
-      <nav aria-label="Console" className="flex flex-col gap-1 py-4">
-        {items.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              `relative flex items-center gap-3 px-6 py-3 text-sm font-semibold transition ${
-                isActive || (item.activePrefix && pathname.startsWith(`${item.activePrefix}/`))
-                  ? 'bg-amber-300/10 text-amber-300 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-amber-300 before:shadow-[0_0_10px_rgb(116_220_229/0.6)]'
+      <nav aria-label="Console" className="flex flex-col gap-1 p-4">
+        {items.map((item) => {
+          const active = item.isActive(pathname, query)
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              onClick={onNavigate}
+              aria-current={active ? 'page' : undefined}
+              className={`relative flex items-center gap-3 rounded-lg px-4 py-3 text-base font-medium transition ${
+                active
+                  ? 'bg-amber-300/10 text-amber-300 before:absolute before:inset-y-1 before:-left-4 before:w-[3px] before:rounded-full before:bg-amber-300 before:shadow-[0_0_10px_rgb(116_220_229/0.6)]'
                   : 'text-stone-300 hover:bg-white/[0.03] hover:text-stone-50'
-              }`
-            }
-          >
-            <Icon name={item.icon} className="text-xl" />
-            {item.label}
-          </NavLink>
-        ))}
+              }`}
+            >
+              <Icon name={item.icon} className="text-xl" />
+              {item.label}
+            </Link>
+          )
+        })}
       </nav>
-      <div className="mt-auto p-4">
-        <div className="rounded-lg border border-white/5 bg-[#03111c]/70 p-3">
-          <p className="truncate text-xs font-bold text-stone-100">{role === 'ADMIN' ? 'Quản trị viên' : canViewReviewQueue(user) ? 'Nhân viên kiểm duyệt' : 'Nhân viên'}</p>
-          <p className="truncate text-[0.6875rem] text-stone-500">{user?.user_mail}</p>
-          <button
-            type="button"
-            onClick={() => void logout()}
-            className="mt-2 flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left text-xs text-stone-400 transition hover:text-red-400"
-          >
-            <Icon name="logout" className="text-base" />
-            Đăng xuất
-          </button>
-        </div>
+      <div className="mt-auto border-t border-white/5 p-4">
+        <p className="flex items-center gap-2 px-2 text-sm text-stone-300">
+          <Icon name="verified_user" className="text-lg text-amber-300" />
+          {role === 'ADMIN' ? 'Hệ thống quản trị' : 'Hệ thống kiểm duyệt'}
+        </p>
+        {/* Trên mobile thanh trên cùng bị ẩn nên đặt nút đăng xuất ở đây */}
+        <button
+          type="button"
+          onClick={() => void logout()}
+          className="mt-3 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-stone-400 transition hover:text-red-400 lg:hidden"
+        >
+          <Icon name="logout" className="text-base" />
+          Đăng xuất
+        </button>
       </div>
     </>
   )
@@ -90,7 +118,7 @@ function ConsoleSearch() {
         onChange={(e) => setQuery(e.target.value)}
         maxLength={100}
         aria-label="Tìm hồ sơ"
-        placeholder="Tìm theo tên sản phẩm…"
+        placeholder="Tìm kiếm hồ sơ, sản phẩm…"
         className="h-9 w-full rounded-lg border border-white/5 bg-[#061b2a] pl-9 pr-3 text-xs text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none"
       />
     </form>
@@ -98,21 +126,35 @@ function ConsoleSearch() {
 }
 
 function TopBar() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const isStaff = getPrimaryRole(user?.roles) !== 'ADMIN' && canViewReviewQueue(user)
+  const name = user?.full_name || user?.user_name
   return (
-    <div className="sticky top-0 z-20 hidden h-16 items-center justify-between gap-6 border-b border-white/5 bg-[#03111c]/90 px-8 backdrop-blur lg:flex">
+    <div className="sticky top-0 z-20 hidden h-20 items-center justify-between gap-6 border-b border-white/5 bg-[#03111c]/90 px-8 backdrop-blur lg:flex">
       {isStaff ? <ConsoleSearch /> : <span />}
-      <div className="flex items-center gap-4">
-        <span className="grid size-9 place-items-center rounded-full text-stone-400" title="Thông báo">
+      <div className="flex items-center gap-5">
+        <span className="grid size-9 place-items-center rounded-full text-stone-300" title="Thông báo">
           <Icon name="notifications" className="text-xl" />
         </span>
-        <span className="flex items-center gap-2.5">
-          <span className="grid size-8 place-items-center rounded-full border border-amber-300/40 bg-amber-300/10 text-[0.6875rem] font-bold text-amber-300">
-            {initials(user?.user_name)}
+        <span aria-hidden className="h-8 w-px bg-white/10" />
+        <span className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-lg bg-amber-300 text-amber-950" title={name}>
+            <Icon name="person" className="text-xl" />
           </span>
-          <span className="max-w-48 truncate text-sm font-bold text-stone-100">{user?.user_name}</span>
+          <span className="flex min-w-0 flex-col">
+            <span className="max-w-56 truncate text-base font-bold leading-tight text-stone-50">{name}</span>
+            <span className="text-xs text-stone-400">{roleLabel(user)}</span>
+          </span>
         </span>
+        <button
+          type="button"
+          onClick={() => void logout()}
+          aria-label="Đăng xuất"
+          title="Đăng xuất"
+          className="grid size-9 place-items-center rounded-full text-stone-300 transition hover:bg-white/5 hover:text-red-400"
+        >
+          <Icon name="logout" className="text-xl" />
+        </button>
       </div>
     </div>
   )
@@ -127,7 +169,7 @@ export function ConsoleLayout() {
   return (
     <div className="min-h-screen lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-white/5 bg-[#061b2a] lg:flex">
-        <div className="flex h-16 items-center border-b border-white/5 px-6">
+        <div className="flex h-20 items-center border-b border-white/5 px-6">
           <Logo />
         </div>
         <SidebarContent />

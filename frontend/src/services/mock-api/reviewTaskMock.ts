@@ -8,6 +8,9 @@ import type {
   CriterionKey,
   ProductField,
   ProductSnapshot,
+  ReviewHistoryItem,
+  ReviewHistoryParams,
+  ReviewHistoryResponse,
   ReviewQueueParams,
   ReviewQueueResponse,
   ReviewQueueTask,
@@ -47,6 +50,10 @@ interface MockRequest {
   seller: ReviewRequestDetail['seller']
   history: ReviewRequestDetail['history']
   task: StaffTask
+  /** Staff đã quyết định hồ sơ (cho Dashboard cá nhân / Lịch sử duyệt) */
+  reviewer_id: number | string | null
+  /** Trường bị đổi, chốt tại lúc quyết định (sau khi duyệt EDIT thì bản đang áp dụng = bản sửa nên không so được nữa) */
+  decided_changes?: ProductField[]
 }
 
 function changedFields(current: ProductSnapshot | null, next: ProductSnapshot): ProductField[] {
@@ -75,7 +82,7 @@ function make(
   return {
     summary: {
       request_id,
-      product_id: opts.product_id ?? `PRD-${request_id.slice(-4)}`,
+      product_id: opts.product_id ?? `PRD-${request_id.replace(/^REV-/, '')}`,
       type: opts.type,
       status: opts.assignee ? 'IN_REVIEW' : 'PENDING_REVIEW',
       submission_no,
@@ -97,7 +104,7 @@ function make(
       { submission_no, submitted_at: new Date(submitted).toISOString(), result: 'PENDING', reviewed_at: null, reviewer_name: null, feedback: null },
     ],
     task: {
-      task_id: `TSK-${request_id.slice(-4)}`,
+      task_id: `TSK-${request_id.replace(/^REV-/, '')}`,
       task_type: 'PRODUCT_REVIEW',
       ref_id: request_id,
       queue: 'REVIEW',
@@ -108,6 +115,25 @@ function make(
       lease_expires_at: claimedAt ? new Date(claimedAt + LEASE_MS).toISOString() : null,
       created_at: new Date(submitted).toISOString(),
     },
+    reviewer_id: null,
+  }
+}
+
+/** Hồ sơ mẫu đã được chính staff demo (id 3) quyết định — cho Dashboard cá nhân và Lịch sử duyệt */
+function decided(r: MockRequest, result: 'APPROVED' | 'REJECTED', decidedAgo: number, feedback: string | null = null): MockRequest {
+  const at = new Date(Date.now() - decidedAgo).toISOString()
+  return {
+    ...r,
+    decided_changes: changedFields(r.current_version, r.product),
+    summary: { ...r.summary, status: result },
+    reject_reason: feedback,
+    reviewed_at: at,
+    current_version: result === 'APPROVED' && r.summary.type === 'EDIT' ? r.product : r.current_version,
+    history: r.history.map((h) =>
+      h.submission_no === r.summary.submission_no ? { ...h, result, reviewed_at: at, reviewer_name: 'Trần Nhật Minh', feedback } : h,
+    ),
+    task: { ...r.task, status: 'DONE', assignee_id: 3, assignee_name: 'Trần Nhật Minh', claimed_at: at, lease_expires_at: null },
+    reviewer_id: 3,
   }
 }
 
@@ -124,7 +150,7 @@ const rolexCurrent: ProductSnapshot = {
 }
 
 let requests: MockRequest[] = [
-  make('REQ-1001', {
+  make('REV-2026-884', {
     type: 'CREATE',
     inventory: 'DIRECT',
     submittedAgo: 30 * H,
@@ -152,7 +178,7 @@ let requests: MockRequest[] = [
       },
     ],
   }),
-  make('REQ-1002', {
+  make('REV-2026-885', {
     type: 'CREATE',
     inventory: 'CONSIGN',
     submittedAgo: 20 * H,
@@ -170,7 +196,7 @@ let requests: MockRequest[] = [
     },
     seller: { seller_id: 'USR-0006', name: 'Cổ vật Thăng Long', reputation_score: 100, approved_products: 18 },
   }),
-  make('REQ-1003', {
+  make('REV-2026-886', {
     type: 'EDIT',
     inventory: 'DIRECT',
     submittedAgo: 8 * H,
@@ -183,7 +209,7 @@ let requests: MockRequest[] = [
     },
     seller: { seller_id: 'USR-0007', name: 'Watch House Sài Gòn', reputation_score: 88, approved_products: 64 },
   }),
-  make('REQ-1004', {
+  make('REV-2026-887', {
     type: 'CREATE',
     inventory: 'CONSIGN',
     submittedAgo: 6 * H,
@@ -202,7 +228,7 @@ let requests: MockRequest[] = [
     // Đồng nghiệp đang giữ task: staff khác chỉ xem (§16)
     assignee: { id: 5, name: 'Trần Minh Anh', leaseLeft: 52 * 60_000 },
   }),
-  make('REQ-1005', {
+  make('REV-2026-890', {
     type: 'CREATE',
     inventory: 'DIRECT',
     submittedAgo: 2 * H,
@@ -219,7 +245,7 @@ let requests: MockRequest[] = [
     },
     seller: { seller_id: 'USR-0009', name: 'Luxury Vault', reputation_score: 97, approved_products: 120 },
   }),
-  make('REQ-1006', {
+  make('REV-2026-892', {
     type: 'CREATE',
     inventory: 'CONSIGN',
     submittedAgo: 1 * H,
@@ -256,7 +282,7 @@ export function onReviewDecision(listener: (event: ReviewDecisionEvent) => void)
   decisionListeners.push(listener)
 }
 
-let requestSeq = 2000
+let requestSeq = 900
 
 /** Mock Kho Seller gọi khi Seller gửi duyệt (thêm mới, gửi lại, hoặc bản sửa). Trả request_id. */
 export function enqueueReview(input: {
@@ -271,7 +297,7 @@ export function enqueueReview(input: {
   submittedAgo?: number
 }): string {
   requestSeq += 1
-  const request_id = `REQ-${requestSeq}`
+  const request_id = `REV-2026-${requestSeq}`
   const created = make(request_id, {
     product_id: input.product_id,
     type: input.type,
@@ -289,6 +315,95 @@ export function enqueueReview(input: {
   requests = [...requests, created]
   return request_id
 }
+
+const patek: ProductSnapshot = {
+  name: 'Đồng hồ Patek Philippe Grandmaster Chime 6300G',
+  category: 'Đồng hồ',
+  brand: 'Patek Philippe',
+  serial: '6300G-010',
+  quantity: 1,
+  condition: 'Như mới, fullset hộp và giấy chứng nhận',
+  description: 'Bộ chuyển động Caliber 300 GS AL 36-750 QIS FUS IRM. 20 biến chứng cơ khí phức tạp, vỏ xoay đảo mặt, vàng trắng chạm khắc thủ công.',
+  image_urls: [watchImg, G4, G1],
+  price: 78_500_000,
+}
+
+// Hồ sơ chính staff demo đang giữ: còn 01:42:10 lease (đã thẩm định 17:50)
+requests.push(
+  make('REV-2026-889', {
+    type: 'CREATE',
+    inventory: 'DIRECT',
+    submittedAgo: 3 * H,
+    product: patek,
+    seller: { seller_id: 'USR-9921', name: 'Hoàng Gia Bảo', reputation_score: 98, approved_products: 37 },
+    assignee: { id: 3, name: 'Trần Nhật Minh', leaseLeft: (1 * 3600 + 42 * 60 + 10) * 1000 },
+  }),
+)
+
+const DONE_SEEDS: {
+  id: string
+  name: string
+  category: string
+  brand: string | null
+  inventory: 'DIRECT' | 'CONSIGN'
+  type: 'CREATE' | 'EDIT'
+  seller: { id: string; name: string }
+  result: 'APPROVED' | 'REJECTED'
+  feedback?: string
+  /** Phút trước lúc hiện tại */
+  ago: number
+  img: string
+  edit?: Partial<ProductSnapshot>
+}[] = [
+  { id: 'REV-2026-882', name: 'Tranh sơn mài Nguyễn Gia Trí', category: 'Tranh nghệ thuật', brand: 'Kiệt tác Hoàng hôn Tây Hồ (1939)', inventory: 'CONSIGN', type: 'CREATE', seller: { id: 'USR-8142', name: 'Phạm Văn Cương' }, result: 'APPROVED', ago: 25, img: G3 },
+  { id: 'REV-2026-879', name: 'Bình gốm thời Minh chạm lam', category: 'Đồ cổ', brand: 'Niên hiệu Vĩnh Lạc Đế', inventory: 'CONSIGN', type: 'EDIT', seller: { id: 'USR-3199', name: 'Lâm Thế Dũng' }, result: 'REJECTED', feedback: 'Thiếu chứng chỉ xuất xứ cho bản mô tả mới.', ago: 120, img: G4, edit: { description: 'Bình gốm thời Minh chạm lam, niên hiệu Vĩnh Lạc, bổ sung thông tin xuất xứ.' } },
+  { id: 'REV-2026-871', name: 'Vòng ngọc bích Jadeite A-Grade', category: 'Trang sức & đá quý', brand: 'Chứng chỉ GIA Myanmar tự nhiên', inventory: 'DIRECT', type: 'EDIT', seller: { id: 'USR-7820', name: 'Võ Thị Thu Hằng' }, result: 'APPROVED', ago: 220, img: ringImg, edit: { image_urls: [ringImg, G1, G2, G3] } },
+  { id: 'REV-2026-865', name: 'Đồng hồ Rolex Daytona Platinum', category: 'Đồng hồ', brand: 'Ice Blue Dial Ref. 126506', inventory: 'DIRECT', type: 'CREATE', seller: { id: 'USR-4519', name: 'Đỗ Minh Khang' }, result: 'APPROVED', ago: 290, img: watchImg },
+]
+const EXTRA_NAMES = [
+  'Túi Chanel Classic Flap Medium', 'Nhẫn Cartier Love vàng hồng', 'Sneaker Nike Air Jordan 1 Chicago 1985', 'Thẻ Pokémon Charizard 1st Edition PSA 9',
+  'Mô hình LEGO Millennium Falcon 75192', 'Máy ảnh Leica Q2 Monochrom', 'Đàn guitar Gibson Les Paul 1959 Reissue', 'Nước hoa Clive Christian No.1',
+  'Laptop MacBook Pro M3 Max bản giới hạn', 'Đồng hồ Omega Speedmaster Moonwatch', 'Tượng gỗ trầm hương Di Lặc', 'Figure Hot Toys Iron Man Mark LXXXV',
+  'Túi Louis Vuitton Capucines MM', 'Xe mô hình Ferrari 250 GTO tỉ lệ 1:8',
+]
+EXTRA_NAMES.forEach((name, i) =>
+  DONE_SEEDS.push({
+    id: `REV-2026-${850 - i}`,
+    name,
+    category: 'Đồ sưu tầm',
+    brand: null,
+    inventory: i % 2 ? 'CONSIGN' : 'DIRECT',
+    type: 'CREATE',
+    seller: { id: `USR-${5000 + i * 37}`, name: ['Nguyễn An', 'Trần Bình', 'Lê Chi', 'Phạm Dung'][i % 4] },
+    result: i % 5 === 3 ? 'REJECTED' : 'APPROVED',
+    feedback: i % 5 === 3 ? 'Ảnh chưa thể hiện rõ sản phẩm thật.' : undefined,
+    ago: 300 + i * 12,
+    img: [G1, G2, G3, G4][i % 4],
+  }),
+)
+
+DONE_SEEDS.forEach((d) => {
+  const product: ProductSnapshot = {
+    name: d.name,
+    category: d.category,
+    brand: d.brand,
+    serial: null,
+    quantity: 1,
+    condition: d.inventory === 'CONSIGN' ? 'Đã qua sử dụng, còn tốt' : null,
+    description: `${d.name}. Hồ sơ mẫu đã được kiểm duyệt.`,
+    image_urls: [d.img, G1, G2],
+    price: d.inventory === 'DIRECT' ? 50_000_000 : null,
+  }
+  const base = make(d.id, {
+    type: d.type,
+    inventory: d.inventory,
+    submittedAgo: (d.ago + 90) * 60_000,
+    product: d.edit ? { ...product, ...d.edit } : product,
+    current: d.edit ? product : undefined,
+    seller: { seller_id: d.seller.id, name: d.seller.name, reputation_score: 90, approved_products: 12 },
+  })
+  requests.push(decided(base, d.result, d.ago * 60_000, d.feedback ?? null))
+})
 
 function me() {
   const user = getMockSessionUser()
@@ -427,6 +542,8 @@ function decide(target: MockRequest, result: 'APPROVED' | 'REJECTED', feedback: 
   const now = new Date().toISOString()
   const next: MockRequest = {
     ...target,
+    reviewer_id: user.user_id,
+    decided_changes: changedFields(target.current_version, target.product),
     summary: { ...target.summary, status: result },
     reject_reason: feedback,
     reviewed_at: now,
@@ -465,4 +582,49 @@ export async function rejectReview(requestId: string, reason: string): Promise<R
   expireLeases()
   if (!reason.trim()) throw new ApiError(400, 'Bắt buộc nhập lý do')
   return decide(findByRequest(requestId), 'REJECTED', reason.trim())
+}
+
+/** GET /staff/review/history — hồ sơ chính người gọi đã quyết định, mới nhất trước */
+export async function listMyReviewHistory(params: ReviewHistoryParams = {}): Promise<ReviewHistoryResponse> {
+  await mockDelay()
+  const user = me()
+  const { page = 1, size = 20 } = params
+  const from = params.decided_from ? Date.parse(params.decided_from) : null
+  const to = params.decided_to ? Date.parse(params.decided_to) : null
+  const keyword = params.keyword?.trim().toLowerCase() ?? ''
+  if (keyword.length > 100) throw new ApiError(400, 'Từ khoá tối đa 100 ký tự')
+  const rows: ReviewHistoryItem[] = requests
+    .filter((r) => r.task.status === 'DONE' && r.reviewed_at && String(r.reviewer_id) === String(user.user_id))
+    .filter((r) => from === null || Date.parse(r.reviewed_at as string) >= from)
+    .filter((r) => to === null || Date.parse(r.reviewed_at as string) < to)
+    .filter((r) => !params.result || r.summary.status === params.result)
+    .filter((r) => !params.request_type || r.summary.type === params.request_type)
+    .filter((r) => !params.inventory_type || r.summary.inventory_type === params.inventory_type)
+    .filter(
+      (r) =>
+        !keyword ||
+        [r.summary.request_id, r.task.task_id, r.product.name, r.seller?.name ?? '', String(r.seller?.seller_id ?? '')]
+          .some((v) => v.toLowerCase().includes(keyword)),
+    )
+    .sort((a, b) => Date.parse(b.reviewed_at as string) - Date.parse(a.reviewed_at as string))
+    .map((r) => ({
+      request_id: r.summary.request_id,
+      task_id: r.task.task_id,
+      product_id: r.summary.product_id,
+      product_name: r.product.name,
+      product_subtitle: r.product.brand ?? r.product.category,
+      cover_url: r.product.image_urls[0] ?? null,
+      type: r.summary.type,
+      inventory_type: r.summary.inventory_type,
+      changed_fields: r.summary.type === 'EDIT' ? (r.decided_changes ?? changedFields(r.current_version, r.product)) : [],
+      seller_id: r.seller?.seller_id ?? null,
+      seller_name: r.seller?.name ?? r.summary.seller_name,
+      result: r.summary.status === 'REJECTED' ? 'REJECTED' : 'APPROVED',
+      reject_reason: r.reject_reason,
+      decided_at: r.reviewed_at as string,
+    }))
+  return {
+    data: rows.slice((page - 1) * size, page * size),
+    pagination: { page, size, total_items: rows.length, total_pages: Math.max(1, Math.ceil(rows.length / size)) },
+  }
 }
