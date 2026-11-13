@@ -1,6 +1,6 @@
 // =============================================================================
 // MOCK API — Auth (dùng khi VITE_USE_MOCK_API=true), mô phỏng response theo API_LIST
-//   Tài khoản demo đã verify (mật khẩu Abc@1234): a@gmail.com, seller@gmail.com, staff@gmail.com, admin@gmail.com
+//   Tài khoản demo đã verify (mật khẩu Abc@1234): a@gmail.com, seller@gmail.com, staff@gmail.com, ops@gmail.com, auction@gmail.com, finance@gmail.com, support@gmail.com, admin@gmail.com
 //   OTP luôn là 123456 — resend cách nhau tối thiểu 60s (429 nếu gọi sớm)
 // =============================================================================
 import type { LoginPayload, RegisterPayload, ResetPasswordPayload, User } from '../../types/auth'
@@ -53,6 +53,64 @@ const mockAccounts: MockAccount[] = [
       roles: ['STAFF'],
       // Nhóm REVIEW theo V23__staff_groups_permissions.sql
       permissions: ['TASK.VIEW', 'TASK.CLAIM', 'PRODUCT.REVIEW', 'PRODUCT.APPROVE', 'PRODUCT.REJECT'],
+    },
+    password: 'Abc@1234',
+    verified: true,
+  },
+  {
+    user: {
+      user_id: 5,
+      user_name: 'ops_demo',
+      user_mail: 'ops@gmail.com',
+      full_name: 'Hoàng Nam',
+      roles: ['STAFF'],
+      // Nhóm OPERATIONS theo V23__staff_groups_permissions.sql
+      permissions: ['TASK.VIEW', 'TASK.CLAIM', 'INBOUND.VIEW', 'INBOUND.RECEIVE', 'OUTBOUND.VIEW', 'OUTBOUND.DISPATCH'],
+    },
+    password: 'Abc@1234',
+    verified: true,
+  },
+  {
+    user: {
+      user_id: 6,
+      user_name: 'auction_demo',
+      user_mail: 'auction@gmail.com',
+      full_name: 'Lê Hoàng Sơn',
+      roles: ['STAFF'],
+      // Nhóm AUCTION theo V23__staff_groups_permissions.sql
+      permissions: [
+        'TASK.VIEW', 'TASK.CLAIM', 'CONSIGNMENT.VIEW', 'CONSIGNMENT.PROPOSE', 'AUCTION.SETUP', 'AUCTION.SCHEDULE',
+        'AUCTION.CANCEL', 'AUCTION.VIEW', 'AUCTION.REVIEW', 'AUCTION.APPROVE', 'AUCTION.REJECT',
+      ],
+    },
+    password: 'Abc@1234',
+    verified: true,
+  },
+  {
+    user: {
+      user_id: 7,
+      user_name: 'finance_demo',
+      user_mail: 'finance@gmail.com',
+      full_name: 'Mai Linh',
+      roles: ['STAFF'],
+      // Nhóm FINANCE theo V23__staff_groups_permissions.sql
+      permissions: ['TASK.VIEW', 'TASK.CLAIM', 'PAYOUT.VIEW', 'PAYOUT.APPROVE', 'REPORT.REVENUE.VIEW'],
+    },
+    password: 'Abc@1234',
+    verified: true,
+  },
+  {
+    user: {
+      user_id: 8,
+      user_name: 'support_demo',
+      user_mail: 'support@gmail.com',
+      full_name: 'Minh Trang',
+      roles: ['STAFF'],
+      // Nhóm SUPPORT theo V23__staff_groups_permissions.sql (+ COMPLAINT.* đề xuất cho xử lý khiếu nại)
+      permissions: [
+        'TASK.VIEW', 'TASK.CLAIM', 'USER.VIEW', 'ORDER.VIEW', 'AUCTION.VIEW', 'SHIPPING.VIEW_SHIPMENT',
+        'REPUTATION.VIEW', 'REPUTATION.PENALTY.VIEW', 'COMPLAINT.VIEW', 'COMPLAINT.RESOLVE',
+      ],
     },
     password: 'Abc@1234',
     verified: true,

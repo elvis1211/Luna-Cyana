@@ -1,12 +1,15 @@
 package com.nexus.backend.product.controller;
 
 import com.nexus.backend.common.security.AuthenticatedUser;
+import com.nexus.backend.product.dto.request.ProductListFilter;
 import com.nexus.backend.product.dto.response.ProductDetailResponse;
+import com.nexus.backend.product.dto.response.ProductListResponse;
 import com.nexus.backend.product.service.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,6 +24,12 @@ public class ProductController {
 
     public ProductController(ProductService productService) {
         this.productService = productService;
+    }
+
+    @Operation(summary = "Danh sách sản phẩm công khai đã được duyệt")
+    @GetMapping("/product_list")
+    public ProductListResponse list(@ModelAttribute ProductListFilter filter) {
+        return productService.listPublicProducts(filter);
     }
 
     @Operation(summary = "Chi tiết sản phẩm (trang lot)",

@@ -10,11 +10,11 @@ spring:
 
   # ===== Upload file (multipart): mặc định Spring chỉ cho 1 MB/file, 10 MB/request nên phải nâng lên =====
   # max-file-size khớp ProductImageServiceImpl.MAX_FILE_BYTES (2 MB/ảnh).
-  # max-request-size = 5 ảnh x 2 MB = 10 MB, cộng dư ~2 MB cho phần header multipart.
+  # max-request-size = 10 ảnh x 2 MB = 20 MB, cộng dư ~2 MB cho phần header multipart.
   servlet:
     multipart:
       max-file-size: 2MB
-      max-request-size: 12MB
+      max-request-size: 22MB
 
   # ===== Flyway: quản lý schema DB, file migration nằm ở src/main/resources/db/migration =====
   flyway:
@@ -46,13 +46,13 @@ spring:
 app:
   mail:
     from: ${spring.mail.username}   # địa chỉ hiển thị ở ô "From"; Gmail bắt buộc trùng với username
-    from-name: Nexus Auction        # tên hiển thị người gửi
+    from-name: ${MAIL_FROM_NAME:Luna System}   # tên hiển thị người gửi, cũng dùng trong tiêu đề mail "[Luna System] ..."
 
   # ===== Ảnh: đọc file ảnh từ thư mục trên máy và public qua URL =====
   # Bỏ ảnh vào image-dir, rồi mở trình duyệt: {public-base-url}{image-url-path}/<tên-file>
   # Vd: http://localhost:5000/images/abc.jpg
   storage:
-    image-dir: ${IMAGE_DIR:E:\test\OJT\images}                # Mặc định lưu tương đối với thư mục chạy backend
+    image-dir: ${IMAGE_DIR:./uploads/images}                  # Mặc định tương đối với thư mục chạy backend (chạy được trên mọi máy); muốn đổi chỗ thì đặt biến IMAGE_DIR
     image-url-path: /images                               # tiền tố URL để đọc ảnh
     public-base-url: ${IMAGE_BASE_URL:http://localhost:5000}  # domain/cổng backend (đổi khi deploy)
 
@@ -72,3 +72,8 @@ app:
     login:
       max-failed-attempts: 5
       lock-duration: 15m
+
+  # ===== Hàng đợi task Staff (S-03): lease theo từng hàng, tính từ lúc claim; hàng không khai báo = không có lease =====
+  task:
+    lease:
+      REVIEW: 2h

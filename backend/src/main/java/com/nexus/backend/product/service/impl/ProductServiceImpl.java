@@ -4,14 +4,20 @@ import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.inventory.entity.Inventory;
 import com.nexus.backend.inventory.repository.InventoryRepository;
+import com.nexus.backend.product.dto.request.ProductListFilter;
 import com.nexus.backend.product.dto.response.ProductDetailResponse;
+import com.nexus.backend.product.dto.response.ProductListResponse;
 import com.nexus.backend.product.entity.Product;
 import com.nexus.backend.product.repository.ProductImageRepository;
 import com.nexus.backend.product.repository.ProductRepository;
 import com.nexus.backend.product.service.ProductService;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +27,7 @@ public class ProductServiceImpl implements ProductService {
 
     private static final String PRODUCT_ACTIVE = "ACTIVE";
     private static final String CURRENCY = "VND";
+    private static final BigDecimal MAX_PRODUCT_PRICE = new BigDecimal("9999999999999999.99");
     /** Phiên đấu giá còn "sống" -> hasActiveAuction = true (giống SellerInventoryServiceImpl). */
     private static final List<String> LIVE_AUCTION_STATUSES = List.of("PENDING_REVIEW", "SCHEDULED", "ACTIVE");
 
@@ -34,6 +41,63 @@ public class ProductServiceImpl implements ProductService {
         this.productRepository = productRepository;
         this.productImageRepository = productImageRepository;
         this.inventoryRepository = inventoryRepository;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductListResponse listPublicProducts(ProductListFilter filter) {
+        int page = filter.page() == null ? 1 : filter.page();
+        int size = filter.size() == null ? 20 : filter.size();
+        if (page < 1 || size < 1 || size > 100) {
+            throw badListFilter("Invalid page or size");
+        }
+
+        Long categoryId = 0L;
+        if (blankToNull(filter.categoryId()) != null) {
+            categoryId = PublicId.parse(PublicId.CATEGORY, filter.categoryId());
+            if (categoryId == null || categoryId < 1) {
+                throw badListFilter("Invalid categoryId");
+            }
+        }
+        String status = blankToNull(filter.status());
+        if (status != null) {
+            status = status.toUpperCase(Locale.ROOT);
+            if (!List.of("DRAFT", "ACTIVE", "INACTIVE").contains(status)) {
+                throw badListFilter("Invalid status");
+            }
+        }
+        BigDecimal minPrice = filter.minPrice() == null ? BigDecimal.ZERO : filter.minPrice();
+        BigDecimal maxPrice = filter.maxPrice() == null ? MAX_PRODUCT_PRICE : filter.maxPrice();
+        if (minPrice.signum() < 0 || maxPrice.compareTo(minPrice) < 0) {
+            throw badListFilter("Invalid price range");
+        }
+        String sortBy = blankToNull(filter.sortBy());
+        if (sortBy == null) {
+            sortBy = "createdAt";
+        } else if (!List.of("createdAt", "price", "productName").contains(sortBy)) {
+            throw badListFilter("Invalid sortBy");
+        }
+        String order = blankToNull(filter.order());
+        Sort.Direction direction = order == null ? Sort.Direction.DESC : Sort.Direction.fromOptionalString(order)
+                .orElseThrow(() -> badListFilter("Invalid order"));
+        Sort sort = Sort.by(direction, sortBy).and(Sort.by(direction, "productId"));
+        String keyword = blankToNull(filter.keyword());
+        String pattern = keyword == null ? "%" : "%"
+                + keyword.toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+
+        Page<Product> result = productRepository.searchPublicProducts(
+                pattern, categoryId, status == null ? "" : status, minPrice, maxPrice,
+                PageRequest.of(page - 1, size, sort));
+        List<ProductListResponse.Item> items = result.stream().map(p -> new ProductListResponse.Item(
+                PublicId.format(PublicId.PRODUCT, p.getProductId()),
+                PublicId.format(PublicId.CATEGORY, p.getCategory().getCategoryId()),
+                null, p.getProductName(), p.getDescription(), p.getPrice(), CURRENCY, p.getStatus(),
+                p.getCreatedAt().toInstant())).toList();
+        return new ProductListResponse(page, size, result.getTotalElements(), items);
+    }
+
+    private static ApiException badListFilter(String message) {
+        return new ApiException(HttpStatus.BAD_REQUEST, message);
     }
 
     /** Hàm cũ (trang lot của người mua) — giữ nguyên hành vi, không có thông tin người xem. */
@@ -56,7 +120,10 @@ public class ProductServiceImpl implements ProductService {
         boolean owner = !mine.isEmpty();
 
         Product p = productRepository.findById(id)
-                .filter(x -> owner || PRODUCT_ACTIVE.equals(x.getStatus()) || productRepository.hasPublicAuction(id))
+                // Người không phải chủ chỉ thấy sản phẩm đã duyệt (review_status = APPROVED, BR-MOD-01); chủ xem được mọi trạng thái.
+                .filter(x -> owner
+                        || (x.isApproved()
+                                && (PRODUCT_ACTIVE.equals(x.getStatus()) || productRepository.hasPublicAuction(id))))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product does not exist or is no longer on sale"));
 
         AtomicInteger n = new AtomicInteger();
@@ -68,7 +135,15 @@ public class ProductServiceImpl implements ProductService {
 
         Integer totalQuantity = null;
         Boolean hasActiveAuction = null;
+        String reviewStatus = null;
+        String rejectReason = null;
+        String salesChannel = null;
+        String serialNumber = null;
         if (owner) {
+            reviewStatus = p.getReviewStatus() == null ? null : p.getReviewStatus().name();
+            rejectReason = p.getRejectReason();
+            salesChannel = p.getSalesChannel() == null ? null : p.getSalesChannel().name();
+            serialNumber = p.getSerialNumber();
             totalQuantity = mine.stream()
                     .mapToInt(i -> i.getTotalQuantity() == null ? 0 : i.getTotalQuantity())
                     .sum();
@@ -91,7 +166,11 @@ public class ProductServiceImpl implements ProductService {
                 blankToNull(p.getProductCondition()),
                 images,
                 totalQuantity,
-                hasActiveAuction);
+                hasActiveAuction,
+                reviewStatus,
+                rejectReason,
+                salesChannel,
+                serialNumber);
     }
 
     private static String blankToNull(String s) {

@@ -35,7 +35,7 @@ public class ProductImageController {
     }
 
     @Operation(summary = "Upload ảnh cho sản phẩm của tôi (multipart/form-data, field `files`)",
-            description = "Tối đa 5 ảnh/sản phẩm, mỗi ảnh tối đa 2 MB, định dạng jpg/png/webp/tiff. "
+            description = "Tối đa 10 ảnh/sản phẩm, mỗi ảnh tối đa 2 MB, định dạng jpg/png/webp/tiff. "
                     + "Nếu sản phẩm chưa có ảnh chính thì ảnh đầu tiên tự động là ảnh chính. "
                     + "Tất cả-hoặc-không: một file không hợp lệ thì không ảnh nào được lưu.")
     @PostMapping(value = "/{productId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

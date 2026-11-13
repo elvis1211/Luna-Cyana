@@ -7,6 +7,7 @@ import { ComingSoonPage } from './pages/ComingSoonPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
+import { InternalLoginPage } from './pages/InternalLoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { VerifyOtpPage } from './pages/VerifyOtpPage'
@@ -22,8 +23,25 @@ import { AdminCreateStaffPage } from './pages/AdminCreateStaffPage'
 import { StaffReviewQueuePage } from './pages/StaffReviewQueuePage'
 import { StaffReviewDetailPage } from './pages/StaffReviewDetailPage'
 import { StaffReviewHistoryPage } from './pages/StaffReviewHistoryPage'
+import { StaffInboundOrdersPage } from './pages/StaffInboundOrdersPage'
+import { StaffOutboundPage } from './pages/StaffOutboundPage'
+import { StaffInboundReceivePage } from './pages/StaffInboundReceivePage'
+import { StaffReturnsPage } from './pages/StaffReturnsPage'
+import { StaffConsignmentQueuePage } from './pages/StaffConsignmentQueuePage'
+import { StaffAppraisalPage } from './pages/StaffAppraisalPage'
+import { StaffAuctionMonitorPage } from './pages/StaffAuctionMonitorPage'
+import { StaffSessionSetupPage } from './pages/StaffSessionSetupPage'
+import { StaffSessionListPage } from './pages/StaffSessionListPage'
+import { StaffFinancePayoutsPage } from './pages/StaffFinancePayoutsPage'
+import { StaffFinanceCodPage } from './pages/StaffFinanceCodPage'
+import { StaffFinanceRefundsPage } from './pages/StaffFinanceRefundsPage'
+import { StaffFinanceReportsPage } from './pages/StaffFinanceReportsPage'
+import { StaffFinanceIncidentsPage } from './pages/StaffFinanceIncidentsPage'
+import { StaffFinancePayoutDetailPage } from './pages/StaffFinancePayoutDetailPage'
+import { StaffSupportComplaintDetailPage, StaffSupportComplaintsPage } from './pages/StaffSupportComplaintsPage'
 import { FEATURES } from './utils/constants'
 import { STAFF_REVIEW_PATH } from './utils/staffPaths'
+
 import { BidHistoryPage } from './pages/BidHistoryPage'
 import { MyAuctionsPage } from './pages/MyAuctionsPage'
 import { SellerAuctionDetailPage } from './pages/SellerAuctionDetailPage'
@@ -33,9 +51,27 @@ import { BuyerProfilePage } from './pages/BuyerProfilePage'
 import { LiveAuctionsPage } from './pages/LiveAuctionsPage'
 import { AuctionLotPage } from './pages/AuctionLotPage'
 import { WinnerPaymentPage } from './pages/WinnerPaymentPage'
+import { AboutPage } from './pages/guest/AboutPage'
+import { GuidePage } from './pages/guest/GuidePage'
+import { CategoriesPage } from './pages/guest/CategoriesPage'
+import { CategoryDetailPage } from './pages/guest/CategoryDetailPage'
+import { AuctionsPage } from './pages/guest/AuctionsPage'
+import { GuestAuctionDetailPage } from './pages/guest/GuestAuctionDetailPage'
+import { BuyNowPage } from './pages/guest/BuyNowPage'
+import { GuestProductDetailPage } from './pages/guest/GuestProductDetailPage'
 
 export const router = createBrowserRouter([
   { path: '/', element: <RoleHomeRoute /> },
+  // Trang công khai Luna Cyana (header của guest home) — xem được khi chưa đăng nhập
+  { path: '/gioi-thieu', element: <AboutPage /> },
+  { path: '/huong-dan', element: <GuidePage audience="buyer" /> },
+  { path: '/huong-dan/nguoi-ban', element: <GuidePage audience="seller" /> },
+  { path: '/danh-muc', element: <CategoriesPage /> },
+  { path: '/danh-muc/:categoryId', element: <CategoryDetailPage /> },
+  { path: '/dau-gia', element: <AuctionsPage /> },
+  { path: '/dau-gia/:auctionId', element: <GuestAuctionDetailPage /> },
+  { path: '/mua-ngay', element: <BuyNowPage /> },
+  { path: '/mua-ngay/:productId', element: <GuestProductDetailPage /> },
   {
     path: '/buyer/home',
     element: <RoleGuard role="BUYER"><HomePage /></RoleGuard>,
@@ -63,8 +99,11 @@ export const router = createBrowserRouter([
       { path: '/register', element: <RegisterPage /> },
       { path: '/verify-otp', element: <VerifyOtpPage /> },
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      { path: '/noi-bo/quen-mat-khau', element: <ForgotPasswordPage portal="internal" /> },
     ],
   },
+  // Cổng nội bộ Staff/Admin: tự xử lý trường hợp đã đăng nhập (màn thành công / sai phân vùng) nên không bọc GuestOnly
+  { path: '/noi-bo/dang-nhap', element: <InternalLoginPage /> },
   // Giỏ hàng tạm ngưng (FEATURES.cart): các đường dẫn giỏ/thanh toán giỏ chuyển về lịch sử đấu giá, nơi có nút Thanh toán cho phiên đã thắng
   { path: '/cart', element: <Navigate to={FEATURES.cart ? '/buyer/cart' : '/buyer/history'} replace /> },
   { path: '/buyer/products', element: <BlockConsoleRoles><ComingSoonPage /></BlockConsoleRoles> },
@@ -128,6 +167,31 @@ export const router = createBrowserRouter([
       { path: 'review', element: <StaffReviewQueuePage /> },
       { path: 'review/history', element: <StaffReviewHistoryPage /> },
       { path: 'review/:requestId', element: <StaffReviewDetailPage /> },
+      // KHO & VẬN HÀNH (nhóm OPERATIONS)
+      // key khác nhau để hai mục không dùng chung state bộ lọc khi chuyển qua lại
+      { path: 'warehouse/consignments', element: <StaffInboundOrdersPage key="all" /> },
+      { path: 'warehouse/inbound', element: <StaffInboundOrdersPage key="receive" variant="receive" /> },
+      { path: 'warehouse/inbound/:orderId', element: <StaffInboundReceivePage /> },
+      { path: 'warehouse/outbound', element: <StaffOutboundPage /> },
+      { path: 'warehouse/returns', element: <StaffReturnsPage /> },
+      // ĐẤU GIÁ (nhóm AUCTION)
+      { path: 'auction/consignments', element: <StaffConsignmentQueuePage /> },
+      { path: 'auction/pricing', element: <StaffAppraisalPage /> },
+      { path: 'auction/monitor', element: <StaffAuctionMonitorPage /> },
+      // Lên lịch phiên = cấu hình & xuất bản phiên mới; đường dẫn cũ chuyển về đây
+      { path: 'auction/schedule', element: <StaffSessionSetupPage /> },
+      { path: 'auction/sessions/new', element: <Navigate to="/staff/auction/schedule" replace /> },
+      { path: 'auction/sessions', element: <StaffSessionListPage /> },
+      // TÀI CHÍNH (nhóm FINANCE) — dashboard nằm ở /staff/home
+      { path: 'finance/payouts', element: <StaffFinancePayoutsPage /> },
+      { path: 'finance/payouts/:payoutId', element: <StaffFinancePayoutDetailPage /> },
+      { path: 'finance/cod', element: <StaffFinanceCodPage /> },
+      { path: 'finance/refunds', element: <StaffFinanceRefundsPage /> },
+      { path: 'finance/reports', element: <StaffFinanceReportsPage /> },
+      { path: 'finance/incidents', element: <StaffFinanceIncidentsPage /> },
+      // CHĂM SÓC KHÁCH HÀNG (nhóm SUPPORT) — dashboard nằm ở /staff/home
+      { path: 'support/complaints', element: <StaffSupportComplaintsPage /> },
+      { path: 'support/complaints/:complaintId', element: <StaffSupportComplaintDetailPage /> },
       // Đường dẫn cũ (kiểm duyệt phiên đấu giá đã bỏ theo đặc tả v0.7) chuyển về hàng đợi REVIEW
       { path: 'auctions/*', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },
       { path: 'auctions', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },

@@ -28,6 +28,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import com.nexus.backend.common.config.ProductImageResourceResolver;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -38,6 +39,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 @WebMvcTest(controllers = UserController.class)
 @Import({SecurityConfig.class, JwtService.class, StaffAccessSecurityTest.WebSecurity.class})
+@MockitoBean(types = ProductImageResourceResolver.class)
 class StaffAccessSecurityTest {
 
     /** Test slice không nạp auto-config của Spring Security nên phải bật HttpSecurity ở đây. */

@@ -1,85 +1,148 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { BRAND, EMAIL_RE } from '../utils/constants'
-import { btnSecondary } from '../utils/styles'
+import { EMAIL_RE } from '../utils/constants'
 import { useAuth } from '../state/authStore'
-import { Icon } from '../components/common/Icon'
-import { Alert } from '../components/common/Alert'
-import { Field } from '../components/common/Field'
-import { PasswordField } from '../components/common/PasswordField'
-import { SubmitButton } from '../components/common/SubmitButton'
-import { FormHeader } from '../components/common/FormHeader'
-import { AuthLayout } from '../components/layout/AuthLayout'
-import { ApiError, getErrorMessage } from '../services/apiError'
+import { rememberedEmail, setRememberedEmail } from '../utils/authMemory'
+import { AuthAlert, AuthButton, AuthField, AuthHeading, AuthShell, SecureNote } from '../components/auth/AuthShell'
+import { classifyLoginError, INTERNAL_LOGIN } from '../components/auth/authData'
+import type { LoginFailKind } from '../components/auth/authData'
 
+const FAIL_TITLE: Record<LoginFailKind, string> = {
+  credentials: 'Xác thực không thành công',
+  locked: 'Tài khoản tạm thời bị khoá',
+  unverified: 'Tài khoản chưa được kích hoạt',
+  throttled: 'Tạm khoá đăng nhập',
+  other: 'Không đăng nhập được',
+}
+
+/**
+ * Đăng nhập khách hàng (Buyer/Seller) — gộp khung A mặc định, B sai thông tin (trăng máu), C đang xác thực.
+ * Đăng nhập xong <GuestOnly> (router) tự chuyển về trang trước đó hoặc trang chủ theo role.
+ */
 export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
-  const state = location.state as { notice?: string; email?: string } | null
+  const state = useLocation().state as { notice?: string; email?: string } | null
 
-  const [email, setEmail] = useState(state?.email ?? '')
+  const [email, setEmail] = useState(() => state?.email ?? rememberedEmail())
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [needVerify, setNeedVerify] = useState(false)
+  const [remember, setRemember] = useState(() => !!rememberedEmail())
+  const [fieldError, setFieldError] = useState<{ email?: string; password?: string }>({})
+  const [fail, setFail] = useState<{ kind: LoginFailKind; message: string } | null>(null)
   const [busy, setBusy] = useState(false)
+
+  const blood = fail?.kind === 'credentials' || fail?.kind === 'locked' || fail?.kind === 'throttled'
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    setError('')
-    setNeedVerify(false)
-    if (!EMAIL_RE.test(email.trim()) || !password) {
-      setError('Vui lòng nhập email và mật khẩu hợp lệ.')
-      return
+    setFail(null)
+    const mail = email.trim()
+    const errs = {
+      email: EMAIL_RE.test(mail) ? undefined : 'Nhập email hợp lệ.',
+      password: password ? undefined : 'Nhập mật khẩu.',
     }
+    setFieldError(errs)
+    if (errs.email || errs.password) return
     setBusy(true)
     try {
-      await login({ user_mail: email.trim(), password })
-      // Đăng nhập xong -> <GuestOnly> trong router.tsx tự chuyển trang
+      await login({ user_mail: mail, password })
+      setRememberedEmail(remember ? mail : null)
     } catch (err) {
-      setError(getErrorMessage(err))
-      if (err instanceof ApiError && err.status === 403) setNeedVerify(true) // chưa verify / bị khoá
+      setFail(classifyLoginError(err))
     } finally {
       setBusy(false)
     }
   }
 
+  const clearFail = () => fail?.kind === 'credentials' && setFail(null)
+
   return (
-    <AuthLayout
-      badge="LOT 42 • MASTERWORKS OF CHRONOMETRY"
-      title={<>Nơi những món đồ giá trị tìm đúng người sưu tầm.</>}
-      body="Access authenticated provenance archives, real-time audio feeds direct from the rostrum, and discrete private treaty transactions."
-      footnote="TLS 1.3 256-Bit Secure"
+    <AuthShell
+      portal="customer"
+      tone={blood ? 'blood' : 'silver'}
+      onSubmit={onSubmit}
+      busy={busy}
+      footer={
+        <>
+          <AuthButton busy={busy} busyLabel="Đang đăng nhập…">Đăng nhập</AuthButton>
+          {busy ? (
+            <p className="text-center text-xs text-luna-cyan motion-safe:animate-pulse">Đang thiết lập kết nối an toàn...</p>
+          ) : (
+            <p className="text-center text-[13px] text-[#8EA2AF]">
+              Chưa có tài khoản? <Link to="/register" className="font-medium text-luna-cyan hover:underline">Đăng ký</Link>
+            </p>
+          )}
+          <SecureNote tone={blood ? 'blood' : 'silver'}>Thông tin của bạn được mã hóa và bảo mật.</SecureNote>
+          <div className="mt-1 flex items-center justify-between gap-3 border-t border-luna-cyan/20 pt-3 text-xs text-[#8EA2AF]">
+            <span>Bạn là nhân viên Luna Cyana?</span>
+            <Link to={INTERNAL_LOGIN} className="inline-flex items-center gap-1 font-medium text-luna-cyan hover:underline">
+              <span className="material-symbols-outlined text-sm">key</span>
+              Đăng nhập cổng nội bộ →
+            </Link>
+          </div>
+        </>
+      }
     >
-      <FormHeader eyebrow="ĐĂNG NHẬP" title="Đăng nhập" subtitle="Nhập email và mật khẩu để vào tài khoản." />
-      {state?.notice && <Alert kind="success">{state.notice}</Alert>}
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-        <Field label="EMAIL" icon="mail" name="user_mail" type="email" autoComplete="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <PasswordField label="MẬT KHẨU" name="password" autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
-        {error && <Alert>{error}</Alert>}
-        {needVerify && (
-          <button
-            type="button"
-            onClick={() => navigate('/verify-otp', { state: { email: email.trim() } })}
-            className="text-left text-xs font-semibold text-amber-300 underline"
-          >
-            Account not verified? Enter your OTP →
-          </button>
-        )}
-        <SubmitButton busy={busy}>ĐĂNG NHẬP</SubmitButton>
-      </form>
-      <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-stone-300">
-        <span className="h-px flex-1 bg-neutral-700" />MỚI ĐẾN {BRAND}?<span className="h-px flex-1 bg-neutral-700" />
+      <AuthHeading title="Chào mừng trở lại">
+        {busy ? 'Đang xác thực thông tin tài khoản...' : 'Đăng nhập để tiếp tục mua sắm và đấu giá.'}
+      </AuthHeading>
+
+      {state?.notice && !fail && <AuthAlert tone="success">{state.notice}</AuthAlert>}
+      {fail && (
+        <AuthAlert
+          tone={fail.kind === 'unverified' ? 'info' : 'error'}
+          title={FAIL_TITLE[fail.kind]}
+          icon={fail.kind === 'locked' ? 'lock_person' : fail.kind === 'unverified' ? 'mark_email_unread' : undefined}
+        >
+          {fail.message}
+          {fail.kind === 'unverified' && (
+            <button
+              type="button"
+              onClick={() => navigate('/verify-otp', { state: { email: email.trim() } })}
+              className="mt-1.5 block font-semibold text-luna-cyan hover:underline"
+            >
+              Nhập mã xác thực →
+            </button>
+          )}
+        </AuthAlert>
+      )}
+
+      <div className={`flex flex-col gap-4 transition-opacity ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+        <AuthField
+          label="Email"
+          icon="mail"
+          name="user_mail"
+          type="email"
+          autoComplete="email"
+          placeholder="minh.anh@gmail.com"
+          value={email}
+          onChange={(e) => { setEmail(e.target.value); clearFail() }}
+          error={fieldError.email ?? fail?.kind === 'credentials'}
+          disabled={busy}
+          autoFocus={!email}
+        />
+        <AuthField
+          label="Mật khẩu"
+          icon="lock"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          placeholder="••••••••"
+          value={password}
+          onChange={(e) => { setPassword(e.target.value); clearFail() }}
+          error={fieldError.password ?? fail?.kind === 'credentials'}
+          disabled={busy}
+          autoFocus={!!email}
+        />
+        <div className="flex items-center justify-between gap-3 pt-0.5 text-[13px]">
+          <label className="flex cursor-pointer items-center gap-2 text-[#8EA2AF]">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4 accent-luna-cyan" />
+            Ghi nhớ email đăng nhập
+          </label>
+          <Link to="/forgot-password" state={{ email: email.trim() }} className="text-luna-cyan hover:underline">Quên mật khẩu?</Link>
+        </div>
       </div>
-      <Link to="/register" className={btnSecondary}>
-        <Icon name="person_add" className="text-sm text-amber-300" />
-        TẠO TÀI KHOẢN
-      </Link>
-      <p className="border-t border-zinc-800/40 pt-4 text-center text-xs text-stone-300">
-        Quên mật khẩu?{' '}
-        <Link to="/forgot-password" className="font-semibold text-amber-300 underline">Đặt lại mật khẩu</Link>
-      </p>
-    </AuthLayout>
+    </AuthShell>
   )
 }

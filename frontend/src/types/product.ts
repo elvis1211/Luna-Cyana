@@ -37,6 +37,9 @@ export interface ProductListParams {
   categoryId?: string
   minPrice?: number
   maxPrice?: number
+  /** Theo API_LIST_FULL: mặc định createdAt DESC */
+  sortBy?: 'createdAt' | 'price'
+  order?: 'asc' | 'desc'
   page?: number
   size?: number
 }

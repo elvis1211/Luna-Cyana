@@ -8,6 +8,21 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ProductImageRepository extends JpaRepository<ProductImage, Long> {
+    interface StoredImageProduct {
+        Long getProductId();
+
+        String getReviewStatus();
+    }
+
+    @Query(value = """
+            select distinct p.product_id as "productId", p.review_status as "reviewStatus"
+            from catalog.product_image i join catalog.product p on p.product_id = i.product_id
+            where lower(split_part(split_part(i.image_url, '?', 1), '#', 1)) like :pathSuffix escape '!'
+               or lower(split_part(split_part(i.image_url, '?', 1), '#', 1)) like :encodedSuffix escape '!'
+            """, nativeQuery = true)
+    List<StoredImageProduct> findProductsByStoredImagePath(@Param("pathSuffix") String pathSuffix,
+                                                          @Param("encodedSuffix") String encodedSuffix);
+
 
     /** Cặp (productId, imageUrl). */
     interface PrimaryImageView {

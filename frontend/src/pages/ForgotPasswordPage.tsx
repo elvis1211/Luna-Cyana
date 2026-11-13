@@ -1,42 +1,53 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { EMAIL_RE, PASSWORD_RE, OTP_COOLDOWN_SECONDS } from '../utils/constants'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { EMAIL_RE, OTP_COOLDOWN_SECONDS, PASSWORD_RE } from '../utils/constants'
 import { useCooldown } from '../hooks/useCooldown'
-import { Alert } from '../components/common/Alert'
-import { Field } from '../components/common/Field'
-import { PasswordField } from '../components/common/PasswordField'
-import { SubmitButton } from '../components/common/SubmitButton'
-import { FormHeader } from '../components/common/FormHeader'
-import { AuthLayout } from '../components/layout/AuthLayout'
 import { authService } from '../services/authService'
-import { getErrorMessage } from '../services/apiError'
+import { AuthAlert, AuthButton, AuthField, AuthHeading, AuthShell, OtpBoxes, PasswordChecklist, SecureNote } from '../components/auth/AuthShell'
+import { authErrorText, CUSTOMER_LOGIN, INTERNAL_LOGIN, isInvalidOtp, waitSecondsOf } from '../components/auth/authData'
+import type { AuthPortal } from '../components/auth/authData'
 
-export function ForgotPasswordPage() {
+/**
+ * Quên mật khẩu qua mã OTP gửi email (POST /auth/forgot-password → /auth/reset-password).
+ * portal="customer": khung I + I2. portal="internal": khung H + H4 của cổng nội bộ (cùng API,
+ * backend chưa có luồng "gửi yêu cầu cho quản trị viên" nên dùng mã OTP như khách hàng).
+ */
+export function ForgotPasswordPage({ portal = 'customer' }: { portal?: AuthPortal }) {
   const navigate = useNavigate()
-  const [step, setStep] = useState<1 | 2>(1)
-  const [email, setEmail] = useState('')
+  const internal = portal === 'internal'
+  const loginPath = internal ? INTERNAL_LOGIN : CUSTOMER_LOGIN
+  const initialEmail = (useLocation().state as { email?: string } | null)?.email ?? ''
+
+  const [step, setStep] = useState<'email' | 'reset'>('email')
+  const [email, setEmail] = useState(initialEmail)
   const [otp, setOtp] = useState('')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
+  const [errors, setErrors] = useState<{ email?: string; otp?: boolean; pw?: string; pw2?: string }>({})
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
   const [cooldown, setCooldown] = useCooldown(0)
 
-  async function sendOtp(e?: FormEvent) {
+  async function sendCode(e?: FormEvent) {
     e?.preventDefault()
     setError('')
     setInfo('')
-    if (!EMAIL_RE.test(email.trim())) return setError('Nhập email hợp lệ.')
+    const mail = email.trim()
+    if (!EMAIL_RE.test(mail)) return setErrors({ email: 'Nhập email hợp lệ.' })
+    setErrors({})
     setBusy(true)
     try {
-      await authService.forgotPassword(email.trim())
-      setStep(2)
-      setInfo('Nếu email tồn tại, mã 6 số đã được gửi tới hộp thư.')
+      await authService.forgotPassword(mail)
+      setStep('reset')
+      setOtp('')
       setCooldown(OTP_COOLDOWN_SECONDS)
+      setInfo('Nếu email đã đăng ký, mã 6 số đã được gửi tới hộp thư.')
     } catch (err) {
-      setError(getErrorMessage(err))
+      setError(authErrorText(err))
+      const wait = waitSecondsOf(err)
+      if (wait) setCooldown(wait)
     } finally {
       setBusy(false)
     }
@@ -45,50 +56,121 @@ export function ForgotPasswordPage() {
   async function onReset(e: FormEvent) {
     e.preventDefault()
     setError('')
-    if (!/^\d{6}$/.test(otp)) return setError('Nhập mã 6 số.')
-    if (!PASSWORD_RE.test(pw)) return setError('Mật khẩu tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.')
-    if (pw !== pw2) return setError('Mật khẩu nhập lại không khớp.')
+    setInfo('')
+    const errs = {
+      otp: !/^\d{6}$/.test(otp) || undefined,
+      pw: PASSWORD_RE.test(pw) ? undefined : 'Mật khẩu chưa đạt đủ các điều kiện bên dưới.',
+      pw2: pw2 === pw ? undefined : 'Mật khẩu nhập lại không khớp.',
+    }
+    setErrors(errs)
+    if (errs.otp) setError('Nhập đủ 6 chữ số của mã.')
+    if (errs.otp || errs.pw || errs.pw2) return
     setBusy(true)
     try {
       await authService.resetPassword({ user_mail: email.trim(), otp, new_password: pw, confirm_password: pw2 })
-      navigate('/login', { replace: true, state: { email: email.trim(), notice: 'Đặt lại mật khẩu thành công. Vui lòng đăng nhập.' } })
+      navigate(loginPath, { replace: true, state: { email: email.trim(), notice: 'Đặt lại mật khẩu thành công. Vui lòng đăng nhập.' } })
     } catch (err) {
-      setError(getErrorMessage(err))
+      if (isInvalidOtp(err)) {
+        setErrors({ otp: true })
+        setError('Mã không đúng hoặc đã hết hiệu lực. Kiểm tra lại hoặc gửi mã mới.')
+      } else setError(authErrorText(err))
     } finally {
       setBusy(false)
     }
   }
 
+  const badge = internal ? { label: step === 'reset' ? 'Tạo mật khẩu' : 'Cổng nội bộ' } : undefined
+  const backLink = (
+    <div className="text-center text-[13px]">
+      <Link to={loginPath} state={{ email: email.trim() }} className="text-luna-cyan hover:underline">← Quay lại đăng nhập</Link>
+    </div>
+  )
+  const note = internal ? (
+    <SecureNote>Khu vực dành riêng cho nhân viên. Mọi yêu cầu đều được ghi nhật ký.</SecureNote>
+  ) : (
+    <SecureNote>Thông tin của bạn được mã hóa và bảo mật.</SecureNote>
+  )
+
+  if (step === 'email') {
+    return (
+      <AuthShell
+        portal={portal}
+        closeTo={loginPath}
+        badge={badge}
+        onSubmit={sendCode}
+        busy={busy}
+        footer={
+          <>
+            <AuthButton busy={busy} busyLabel="Đang gửi mã…" disabled={cooldown > 0}>
+              {cooldown > 0 ? `Gửi lại sau ${cooldown}s` : 'Gửi mã xác nhận'}
+            </AuthButton>
+            {backLink}
+            {note}
+          </>
+        }
+      >
+        <AuthHeading title="Quên mật khẩu">
+          {internal
+            ? 'Nhập email công việc, chúng tôi sẽ gửi mã xác nhận để bạn đặt mật khẩu mới.'
+            : 'Nhập email đã đăng ký, chúng tôi sẽ gửi mã xác nhận để đặt lại mật khẩu.'}
+        </AuthHeading>
+        {error && <AuthAlert>{error}</AuthAlert>}
+        <AuthField
+          label={internal ? 'Email công việc' : 'Email'}
+          required
+          icon="mail"
+          name="user_mail"
+          type="email"
+          autoComplete="email"
+          placeholder={internal ? 'ten.nhanvien@lunacyana.vn' : 'minh.anh@gmail.com'}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={errors.email}
+          autoFocus
+        />
+      </AuthShell>
+    )
+  }
+
+  const tone = errors.otp && !!error ? 'blood' : 'silver'
   return (
-    <AuthLayout
-      badge="ACCOUNT RECOVERY"
-      title={<>Lấy lại quyền truy cập tài khoản.</>}
-      body="We will email you a one-time code so you can choose a new password."
-      footnote="Secure & Confidential Platform"
+    <AuthShell
+      portal={portal}
+      closeTo={loginPath}
+      tone={tone}
+      badge={badge}
+      onSubmit={onReset}
+      busy={busy}
+      footer={
+        <>
+          <AuthButton busy={busy} busyLabel="Đang lưu…">{internal ? 'Lưu và tiếp tục' : 'Đặt lại mật khẩu'}</AuthButton>
+          {backLink}
+          {note}
+        </>
+      }
     >
-      <FormHeader eyebrow="ĐẶT LẠI MẬT KHẨU" title="Đặt lại mật khẩu" subtitle={step === 1 ? 'Nhập email để nhận mã xác thực một lần.' : 'Nhập mã và đặt mật khẩu mới.'} />
-      {step === 1 ? (
-        <form onSubmit={sendOtp} noValidate className="flex flex-col gap-4">
-          <Field label="EMAIL" icon="mail" name="user_mail" type="email" autoComplete="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          {error && <Alert>{error}</Alert>}
-          <SubmitButton busy={busy}>GỬI MÃ</SubmitButton>
-        </form>
-      ) : (
-        <form onSubmit={onReset} noValidate className="flex flex-col gap-4">
-          <Field label="MÃ OTP" icon="pin" name="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} />
-          <PasswordField label="MẬT KHẨU MỚI" name="new_password" autoComplete="new-password" placeholder="••••••••" value={pw} onChange={(e) => setPw(e.target.value)} />
-          <PasswordField label="NHẬP LẠI MẬT KHẨU" name="confirm_password" autoComplete="new-password" placeholder="••••••••" value={pw2} onChange={(e) => setPw2(e.target.value)} />
-          {info && <Alert kind="success">{info}</Alert>}
-          {error && <Alert>{error}</Alert>}
-          <SubmitButton busy={busy}>ĐẶT LẠI MẬT KHẨU</SubmitButton>
-          <button type="button" onClick={() => void sendOtp()} disabled={cooldown > 0 || busy} className="text-center text-xs font-semibold text-amber-300 underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60">
-            {cooldown > 0 ? `Gửi lại mã sau ${cooldown}s` : 'Gửi lại mã'}
+      <AuthHeading title={internal ? 'Đặt mật khẩu mới' : 'Đặt lại mật khẩu'}>
+        Nhập mã đã gửi đến <span className="font-medium text-white">{email.trim()}</span> và mật khẩu mới.
+      </AuthHeading>
+      {error && <AuthAlert>{error}</AuthAlert>}
+      {info && !error && <AuthAlert tone="success">{info}</AuthAlert>}
+      <div className="mb-1">
+        <OtpBoxes compact value={otp} onChange={(v) => { setOtp(v); if (errors.otp) setErrors((x) => ({ ...x, otp: undefined })) }} error={!!errors.otp} autoFocus />
+      </div>
+      <div className="mb-3 text-center text-xs">
+        {cooldown > 0 ? (
+          <span className="text-[#8EA2AF]">Gửi lại mã sau <span className="luna-num">{cooldown}s</span></span>
+        ) : (
+          <button type="button" onClick={() => void sendCode()} disabled={busy} className="font-medium text-luna-cyan hover:underline disabled:opacity-60">
+            Chưa nhận được mã? Gửi lại
           </button>
-        </form>
-      )}
-      <p className="border-t border-zinc-800/40 pt-4 text-center text-xs text-stone-300">
-        Remembered it? <Link to="/login" className="font-semibold uppercase tracking-wide text-amber-300">ĐĂNG NHẬP →</Link>
-      </p>
-    </AuthLayout>
+        )}
+      </div>
+      <div className="flex flex-col gap-2.5">
+        <AuthField compact label="Mật khẩu mới" icon="lock_reset" name="new_password" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} error={errors.pw} />
+        <AuthField compact label="Nhập lại mật khẩu mới" icon="lock_reset" name="confirm_password" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} error={errors.pw2} />
+        <PasswordChecklist password={pw} />
+      </div>
+    </AuthShell>
   )
 }

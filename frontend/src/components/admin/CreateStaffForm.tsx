@@ -8,7 +8,8 @@ import { SubmitButton } from '../common/SubmitButton'
 import { ApiError, defaultMessage, getErrorMessage } from '../../services/apiError'
 import { userService } from '../../services/userService'
 import type { Gender } from '../../types/auth'
-import { EMAIL_RE, PASSWORD_RE, PHONE_RE } from '../../utils/constants'
+import type { StaffGroupCode } from '../../types/user'
+import { EMAIL_RE, PASSWORD_RE, PHONE_RE, STAFF_GROUP_OPTIONS } from '../../utils/constants'
 import { inputCls, labelCls } from '../../utils/styles'
 
 interface StaffForm {
@@ -20,12 +21,13 @@ interface StaffForm {
   date_of_birth: string
   password: string
   confirm_password: string
+  staff_groups: StaffGroupCode[]
 }
 
 type StaffFormErrors = Partial<Record<keyof StaffForm, string>>
 
 const EMPTY_FORM: StaffForm = {
-  full_name: '', user_name: '', user_mail: '', phone_number: '', gender: '', date_of_birth: '', password: '', confirm_password: '',
+  full_name: '', user_name: '', user_mail: '', phone_number: '', gender: '', date_of_birth: '', password: '', confirm_password: '', staff_groups: [],
 }
 
 const PASSWORD_RULE = 'Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.'
@@ -43,6 +45,7 @@ const SERVER_ERROR_FIELD: Record<string, keyof StaffForm> = {
   'Họ tên tối đa 150 ký tự': 'full_name',
   'Giới tính phải là Nam, Nữ hoặc Khác': 'gender',
   'Ngày sinh phải ở quá khứ': 'date_of_birth',
+  'Invalid staff group': 'staff_groups',
 }
 
 /** Ngày yyyy-mm-dd theo giờ máy người dùng (toISOString dùng UTC nên có thể lệch ngày). */
@@ -64,6 +67,7 @@ function validate(f: StaffForm, today: string): StaffFormErrors {
   if (!PASSWORD_RE.test(f.password)) e.password = PASSWORD_RULE
   else if (new TextEncoder().encode(f.password).length > 72) e.password = 'Mật khẩu quá dài (tối đa 72 byte).'
   if (f.confirm_password !== f.password) e.confirm_password = 'Mật khẩu nhập lại không khớp.'
+  if (f.staff_groups.length === 0) e.staff_groups = 'Chọn ít nhất một nhóm nhân viên.'
   return e
 }
 
@@ -80,8 +84,14 @@ export function CreateStaffForm() {
     formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }, [errors])
 
-  const set = (k: keyof StaffForm) => (e: { target: { value: string } }) =>
+  const set = (k: Exclude<keyof StaffForm, 'staff_groups'>) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  const toggleGroup = (code: StaffGroupCode) =>
+    setForm((f) => ({
+      ...f,
+      staff_groups: f.staff_groups.includes(code) ? f.staff_groups.filter((g) => g !== code) : [...f.staff_groups, code],
+    }))
 
   const today = toLocalDate(new Date())
   const yesterday = new Date()
@@ -105,9 +115,11 @@ export function CreateStaffForm() {
         phone_number: form.phone_number.trim(),
         gender: form.gender as Gender,
         date_of_birth: form.date_of_birth,
+        staff_groups: form.staff_groups,
       })
       setForm(EMPTY_FORM)
-      setSuccess(`Đã tạo tài khoản nhân viên ${data.userName} (${data.userMail}). Tài khoản đăng nhập được ngay.`)
+      const groups = data.staff_groups?.length ? ` Nhóm: ${data.staff_groups.join(', ')}.` : ''
+      setSuccess(`Đã tạo tài khoản nhân viên ${data.userName} (${data.userMail}). Tài khoản đăng nhập được ngay.${groups}`)
     } catch (err) {
       const message = getErrorMessage(err)
       const status = err instanceof ApiError ? err.status : undefined
@@ -126,7 +138,7 @@ export function CreateStaffForm() {
     <section aria-labelledby="create-staff-title" className="nx-plate flex max-w-3xl flex-col gap-5 p-5 sm:p-8">
       <div className="flex flex-col gap-1">
         <h2 id="create-staff-title" className="font-display text-2xl font-normal text-stone-200">Tạo tài khoản nhân viên</h2>
-        <p className="text-sm leading-5 text-stone-300">Tài khoản mới luôn có vai trò Nhân viên; gán nhóm (REVIEW, AUCTION…) ở trang quản lý nhân viên.</p>
+        <p className="text-sm leading-5 text-stone-300">Tài khoản mới luôn có vai trò Nhân viên. Chọn nhóm nhân viên để quyết định tài khoản được làm gì.</p>
       </div>
 
       <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
@@ -161,6 +173,38 @@ export function CreateStaffForm() {
           <PasswordField label="MẬT KHẨU" name="password" autoComplete="new-password" placeholder="••••••••" value={form.password} onChange={set('password')} error={errors.password} />
           <PasswordField label="NHẬP LẠI MẬT KHẨU" name="confirm_password" autoComplete="new-password" placeholder="••••••••" value={form.confirm_password} onChange={set('confirm_password')} error={errors.confirm_password} />
         </div>
+
+        <fieldset className="flex flex-col gap-2" aria-describedby={errors.staff_groups ? 'staff-groups-error' : undefined}>
+          <legend className={`${labelCls} mb-1`}>NHÓM NHÂN VIÊN</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {STAFF_GROUP_OPTIONS.map((g) => {
+              const checked = form.staff_groups.includes(g.code)
+              return (
+                <label
+                  key={g.code}
+                  className={`flex cursor-pointer items-start gap-3 rounded-xs border px-3.5 py-3 transition-colors ${
+                    checked ? 'border-amber-300/70 bg-amber-300/5' : 'border-neutral-700 bg-stone-950/80 hover:border-neutral-500'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    name="staff_groups"
+                    value={g.code}
+                    checked={checked}
+                    onChange={() => toggleGroup(g.code)}
+                    aria-invalid={!!errors.staff_groups}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-amber-400"
+                  />
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-sm font-semibold text-stone-100">{g.name}</span>
+                    <span className="text-xs leading-4 text-stone-400">{g.description}</span>
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+          {errors.staff_groups && <p id="staff-groups-error" className="text-xs text-red-300">{errors.staff_groups}</p>}
+        </fieldset>
 
         {serverError && <Alert>{serverError}</Alert>}
         {success && <Alert kind="success">{success}</Alert>}

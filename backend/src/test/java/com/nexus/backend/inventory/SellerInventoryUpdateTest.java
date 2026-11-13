@@ -4,8 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.nexus.backend.auth.repository.UserRepository;
@@ -20,6 +18,7 @@ import com.nexus.backend.inventory.repository.InventoryRepository;
 import com.nexus.backend.inventory.repository.WarehouseRepository;
 import com.nexus.backend.inventory.service.impl.SellerInventoryServiceImpl;
 import com.nexus.backend.product.entity.Product;
+import com.nexus.backend.product.enums.SalesChannel;
 import com.nexus.backend.product.repository.ProductImageRepository;
 import com.nexus.backend.product.repository.ProductRepository;
 import java.math.BigDecimal;
@@ -80,7 +79,7 @@ class SellerInventoryUpdateTest {
         inventory.setTotalQuantity(3);
         inventory.setReservedQuantity(2);
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
-        when(productRepository.findById(PRODUCT)).thenReturn(Optional.of(product));
+        when(productRepository.findByIdForUpdate(PRODUCT)).thenReturn(Optional.of(product));
         when(inventoryRepository.findByUserUserIdAndProductProductId(SELLER, PRODUCT)).thenReturn(List.of(inventory));
         when(productRepository.findProductIdsWithAuctionStatus(anyList(), anyList())).thenReturn(List.of());
     }
@@ -113,16 +112,30 @@ class SellerInventoryUpdateTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 24, 251})
-    @DisplayName("Mô tả ngoài 25-250 ký tự: 400 khi sửa và khi tạo")
-    void rejectsOutOfRangeDescription(int length) {
+    @ValueSource(ints = {24, 251})
+    @DisplayName("Bản nháp có thể lưu mô tả ngoài 25-250 ký tự")
+    void savesDraftDescriptionBeforeSubmission(int length) {
         String description = "A".repeat(length);
-        assertRefused(HttpStatus.BAD_REQUEST, update(description, 5));
-        CreateProductRequest create = new CreateProductRequest("1", "Name", null, null, description, BigDecimal.TEN,
-                null, null, 1, null);
-        ApiException ex = assertThrows(ApiException.class, () -> service.addProduct(SELLER, create));
-        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
-        verify(productRepository, never()).save(any());
+        product.setSalesChannel(SalesChannel.DIRECT_SALE);
+        assertEquals(description, service.updateProduct(SELLER, "6", update(description, 5)).description());
+    }
+
+    @Test
+    void consignmentCanBeCreatedAndEditedWithShortDescription() {
+        Warehouse warehouse = inventory.getWarehouse();
+        when(warehouseRepository.findById(1L)).thenReturn(Optional.of(warehouse));
+        when(productRepository.save(any(Product.class))).thenAnswer(call -> {
+            Product created = call.getArgument(0);
+            created.setProductId(7L);
+            return created;
+        });
+        when(inventoryRepository.save(any(Inventory.class))).thenAnswer(call -> call.getArgument(0));
+        var create = new CreateProductRequest("1", "Name", "Good", null, " Short ", BigDecimal.TEN,
+                1L, null, 1, null, SalesChannel.CONSIGNMENT, null);
+        assertEquals("Short", service.addProduct(SELLER, create).description());
+
+        product.setSalesChannel(SalesChannel.CONSIGNMENT);
+        assertEquals("Like new", service.updateProduct(SELLER, "6", update(" Like new ", 5)).description());
     }
 
     @Test
@@ -132,16 +145,16 @@ class SellerInventoryUpdateTest {
     }
 
     @Test
-    @DisplayName("Không phải chủ sản phẩm: 403")
+    @DisplayName("Không phải chủ sản phẩm: 404 (AC-04, trước đây là 403)")
     void notOwner() {
         when(inventoryRepository.findByUserUserIdAndProductProductId(SELLER, PRODUCT)).thenReturn(List.of());
-        assertRefused(HttpStatus.FORBIDDEN, update(VALID_DESCRIPTION, 5));
+        assertRefused(HttpStatus.NOT_FOUND, update(VALID_DESCRIPTION, 5));
     }
 
     @Test
     @DisplayName("Không có sản phẩm: 404")
     void missing() {
-        when(productRepository.findById(PRODUCT)).thenReturn(Optional.empty());
+        when(productRepository.findByIdForUpdate(PRODUCT)).thenReturn(Optional.empty());
         assertRefused(HttpStatus.NOT_FOUND, update(VALID_DESCRIPTION, 5));
     }
 

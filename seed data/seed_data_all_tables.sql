@@ -303,9 +303,9 @@ BEGIN
             END IF;
 
             INSERT INTO catalog.product (category_id, product_name, product_condition, product_branch,
-                                         description, price, status, created_at)
+                                         description, price, status, review_status, sales_channel, created_at)
             VALUES (v_cats[((k - 1) % cardinality(v_cats)) + 1], pname, t.s_cond, t.s_brand,
-                    t.s_descr, t.s_price, pstatus,
+                    t.s_descr, t.s_price, pstatus, 'APPROVED', 'CONSIGNMENT',
                     now() - ((k * 2 + ui) * interval '1 day'))
             RETURNING product_id INTO pid;
 

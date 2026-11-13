@@ -63,7 +63,7 @@ function round(no: number, submittedAgo: number, result: SubmissionRound['result
 let seq = 100
 function seed(
   product: ProductSnapshot,
-  inventory: 'DIRECT' | 'CONSIGN',
+  inventory: 'DIRECT_SALE' | 'CONSIGNMENT',
   status: SellerProductDetail['status'],
   extra: Partial<SellerProductDetail> = {},
 ): SellerProductDetail {
@@ -101,7 +101,7 @@ const omega: ProductSnapshot = {
 }
 
 let products: SellerProductDetail[] = [
-  seed(omega, 'DIRECT', 'APPROVED', {
+  seed(omega, 'DIRECT_SALE', 'APPROVED', {
     revision: {
       revision_id: 'RV-1',
       status: 'PENDING_REVIEW',
@@ -124,7 +124,7 @@ let products: SellerProductDetail[] = [
       image_urls: [G3, G4, G1],
       price: 15_000_000,
     },
-    'DIRECT',
+    'DIRECT_SALE',
     'REJECTED',
     {
       history: [round(1, 26 * H, 'REJECTED', 'Mô tả quá ngắn: cần nêu kích thước, chất liệu, tác giả và năm sáng tác (25–250 ký tự).')],
@@ -142,7 +142,7 @@ let products: SellerProductDetail[] = [
       image_urls: [G2, G1, G3],
       price: null,
     },
-    'CONSIGN',
+    'CONSIGNMENT',
     'PENDING_REVIEW',
     { history: [round(1, 4 * H, 'PENDING')] },
   ),
@@ -158,7 +158,7 @@ let products: SellerProductDetail[] = [
       image_urls: [birkinImg, G1, G4],
       price: null,
     },
-    'CONSIGN',
+    'CONSIGNMENT',
     'APPROVED',
     // Đang trong phiên đấu giá nên không sửa được (OPEN-12)
     { locked_reason: 'Sản phẩm đang trong phiên đấu giá, không thể chỉnh sửa cho tới khi phiên kết thúc.' },
@@ -175,7 +175,7 @@ let products: SellerProductDetail[] = [
       image_urls: [G4, G2, G1],
       price: null,
     },
-    'CONSIGN',
+    'CONSIGNMENT',
     'APPROVED',
   ),
   seed(
@@ -190,7 +190,7 @@ let products: SellerProductDetail[] = [
       image_urls: [ringImg, G2, G3],
       price: 185_000_000,
     },
-    'DIRECT',
+    'DIRECT_SALE',
     'APPROVED',
     {
       revision: {
@@ -303,7 +303,7 @@ function toSnapshot(input: ProductInput): ProductSnapshot {
     condition: input.condition?.trim() || null,
     description: input.description.trim(),
     image_urls: input.image_urls,
-    price: input.inventory_type === 'DIRECT' ? input.price : null,
+    price: input.inventory_type === 'DIRECT_SALE' ? input.price : null,
   }
 }
 
@@ -450,7 +450,7 @@ export async function updateProduct(productId: string, body: ProductInput): Prom
   // Sản phẩm đã duyệt
   const diff = changed(current.product, snapshot)
   if (diff.length === 0) throw new ApiError(400, 'Không có thay đổi nào so với bản đang áp dụng.')
-  const direct = current.inventory_type === 'DIRECT'
+  const direct = current.inventory_type === 'DIRECT_SALE'
   // Kho Bày Bán: giá và số lượng cập nhật ngay, không cần REVIEW (§7.3)
   const instant: ProductField[] = direct ? ['price', 'quantity'] : []
   const live: ProductSnapshot = {

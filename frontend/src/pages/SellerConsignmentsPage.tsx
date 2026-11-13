@@ -47,7 +47,7 @@ export function SellerConsignmentsPage() {
               Chọn sản phẩm đã duyệt trong Kho Ký Gửi để đăng ký dịch vụ Online hoặc Premium. Bộ phận đấu giá sẽ đề xuất giá, phí và lập phiên cho bạn.
             </p>
           </div>
-          <Link to="/seller/inventory?kho=CONSIGN" className="nx-gold inline-flex min-h-10 shrink-0 items-center gap-2 self-start px-5 sm:self-auto">
+          <Link to="/seller/inventory?kho=CONSIGNMENT" className="nx-gold inline-flex min-h-10 shrink-0 items-center gap-2 self-start px-5 sm:self-auto">
             <Icon name="add" className="text-lg!" /> Đăng ký từ Kho Ký Gửi
           </Link>
         </header>

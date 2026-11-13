@@ -87,9 +87,9 @@ BEGIN
     LOOP
         -- ---------- catalog: product + ảnh + inventory ----------
         INSERT INTO catalog.product (category_id, product_name, product_condition, product_branch,
-                                     description, price, status, created_at)
+                                     description, price, status, review_status, sales_channel, created_at)
         VALUES (v_cats[((t.n - 1) % cardinality(v_cats)) + 1], t.p_name, t.p_cond, t.p_brand,
-                t.p_descr, t.p_price, 'ACTIVE', now() - (t.n * interval '3 hours'))
+                t.p_descr, t.p_price, 'ACTIVE', 'APPROVED', 'CONSIGNMENT', now() - (t.n * interval '3 hours'))
         RETURNING product_id INTO pid;
 
         gseq := gseq + 1;

@@ -102,14 +102,21 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable) // logout do AuthController xử lý
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/v1/payments/vnpay/ipn").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/product/product_list").permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/images/**").permitAll() // ảnh công khai (app.storage.image-url-path)
+                        .requestMatchers(HttpMethod.GET, "/images/**").permitAll() // resolver checks product access
+                        .requestMatchers(HttpMethod.HEAD, "/images/**").permitAll()
                         // Inventory của seller: chỉ role SELLER
                         .requestMatchers(HttpMethod.GET, "/api/v1/product/my_products").hasRole("SELLER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/product/create_product").hasRole("SELLER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/product/*/images").hasRole("SELLER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/product/*/submit-review").hasRole("SELLER")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/product/*").hasRole("SELLER")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/product/*").hasRole("SELLER")
+                        // Trang khách: xem chi tiết phiên đấu giá và sản phẩm (chỉ đọc). Phải nằm SAU rule
+                        // GET /product/my_products ở trên, vì "/api/v1/product/*" cũng khớp đường dẫn đó.
+                        // Lịch sử trả giá (/bids) và ảnh của seller (/product/{id}/images) vẫn cần đăng nhập.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auction/auction_detail/*", "/api/v1/product/*").permitAll()
                         // Kiểm duyệt đấu giá: theo quyền AUCTION.* — Staff có qua nhóm AUCTION, Admin qua role
                         .requestMatchers(HttpMethod.POST, "/api/v1/staff/auctions/*/approve").hasAuthority("AUCTION.APPROVE")
                         .requestMatchers(HttpMethod.POST, "/api/v1/staff/auctions/*/reject").hasAuthority("AUCTION.REJECT")
