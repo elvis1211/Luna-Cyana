@@ -30,8 +30,8 @@ export function LunaHero({ tabs, categories, children }: { tabs: Slice<AuctionTa
         <MoonSea src={heroMoon} className="absolute inset-0 size-full" />
         <div className="absolute inset-x-0 top-0 h-32 bg-linear-to-b from-luna-abyss/70 to-transparent" />
         {/* Phủ tối vùng trời + trăng (sau tiêu đề), nhạt dần trước khi tới mặt biển */}
-        <div className="absolute inset-x-0 top-0 h-[62%] bg-linear-to-b from-luna-abyss/55 via-luna-abyss/45 to-transparent" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_32%_at_50%_34%,rgb(3_17_28/0.35),transparent)]" />
+        <div className="absolute inset-x-0 top-0 h-[62%] bg-linear-to-b from-luna-abyss/40 via-luna-abyss/30 to-transparent" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_32%_at_50%_34%,rgb(3_17_28/0.22),transparent)]" />
         {/* Mặt biển mờ dần xuống nền tối, kéo dài qua cả thanh tìm kiếm */}
         <div className="absolute inset-x-0 bottom-0 h-[26rem] bg-linear-to-t from-luna-deep via-luna-deep/75 to-transparent" />
       </div>

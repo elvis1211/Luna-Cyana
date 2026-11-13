@@ -68,8 +68,11 @@ void main() {
     float d = uv.y - H;
     float near = smoothstep(0.0, 0.44, d);                       // 0 ở chân trời, 1 sát người xem
     vec2 q = vec2(uv.x * aspect * mix(70.0, 14.0, near), sqrt(d) * 95.0);
-    vec2 flow = vec2(t * 0.25, -t * 0.9);
-    float w1 = fbm(q + flow);
+    // Dòng đối lưu: trôi từ trái sang phải + cuộn theo một vòng tròn chậm (trừ toạ độ = hoạ tiết dịch theo chiều dương)
+    float spin = t * 0.35;
+    vec2 swirl = vec2(cos(spin), sin(spin)) * 1.4;
+    vec2 flow = vec2(t * 0.7, 0.0) + swirl;
+    float w1 = fbm(q - flow);
     float w2 = fbm(q * 1.7 - flow * 1.3 + 4.0);
     vec2 off = vec2((w1 - 0.5) * 0.010, (w2 - 0.5) * 0.012) * (0.15 + near);
     off.y = max(off.y, -(d - 0.002));                            // không lấy màu bầu trời
@@ -81,8 +84,9 @@ void main() {
 
     // Đốm lấp lánh: nhỏ, sắc, loé lên rồi tắt trên đỉnh sóng
     vec2 gq = vec2(uv.x * aspect * mix(260.0, 70.0, near), sqrt(d) * 380.0);
-    float g1 = noise(gq + vec2(t * 1.3, -t * 3.2));
-    float g2 = noise(gq * 1.9 - vec2(t * 2.1, t * 2.4) + 9.0);
+    // Đốm sáng chạy cùng dòng đối lưu, nhanh hơn mặt nước một chút; hai lớp lệch pha vòng xoáy
+    float g1 = noise(gq - vec2(t * 2.2, 0.0) - swirl * 2.6);
+    float g2 = noise(gq * 1.9 - vec2(t * 3.0, 0.0) - vec2(-swirl.y, swirl.x) * 2.0 + 9.0);
     float glint = pow(g1 * g2, 6.0) * 40.0;
     col += vec3(0.85, 0.95, 1.0) * glint * path * (0.35 + near);
 
@@ -117,6 +121,9 @@ void main() {
     float band = smoothstep(H - 0.35, H, uv.y);
     float mist = fbm(vec2(uv.x * 3.0 + t * 0.018, uv.y * 9.0 - t * 0.006));
     col = mix(col, vec3(0.55, 0.72, 0.80), smoothstep(0.45, 0.85, mist) * band * 0.22);
+
+    // Nâng sáng bầu trời + trăng một chút; nhạt dần về chân trời để không tạo vệt nối với mặt biển
+    col *= 1.0 + 0.12 * smoothstep(H, H - 0.12, uv.y);
   }
 
   // Khung cao hơn ảnh thì phần dưới đáy ảnh mờ dần về tối thay vì kéo dãn hàng pixel cuối

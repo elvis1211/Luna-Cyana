@@ -5,6 +5,8 @@ import { getPrimaryRole, getRoleHome, isConsoleRole } from '../../utils/roles'
 import type { AppRole } from '../../utils/roles'
 import { Splash } from '../common/Splash'
 import { GuestHomePage } from '../../pages/GuestHomePage'
+import { consoleSessionEmail } from '../../utils/authMemory'
+import { INTERNAL_LOGIN } from '../auth/authData'
 
 /** Send each signed-in user to their own homepage. Guests see the buyer storefront. */
 export function RoleHomeRoute() {
@@ -21,7 +23,10 @@ export function RoleGuard({ role, children }: { role: AppRole; children: ReactNo
   if (loading) return <Splash />
 
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}${location.hash}` }} />
+    const from = `${location.pathname}${location.search}${location.hash}`
+    // Console Staff/Admin dùng cổng nội bộ; còn nhớ phiên console cũ (chưa bấm Đăng xuất) => phiên đã hết hạn
+    if (isConsoleRole(role)) return <Navigate to={INTERNAL_LOGIN} replace state={{ from, expired: !!consoleSessionEmail() }} />
+    return <Navigate to="/login" replace state={{ from }} />
   }
 
   if (getPrimaryRole(user.roles) !== role) return <Navigate to={getRoleHome(user.roles)} replace />
