@@ -20,7 +20,7 @@ public class Category {
     @Column(name = "category_id")
     private Long categoryId;
 
-    @Column(name = "category_name", nullable = false, length = 150)
+    @Column(name = "category_name", nullable = false, length = 150, unique = true)
     private String categoryName;
 
     @Column(name = "description", columnDefinition = "TEXT")

@@ -1,5 +1,6 @@
 package com.nexus.backend.cart.controller;
 
+import com.nexus.backend.common.security.BlockSeller;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.nexus.backend.cart.service.CartService;
 import com.nexus.backend.common.exception.ApiException;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+@BlockSeller // SCRUM-519: Seller nhận 403
 @RestController
 @RequestMapping("/api/v1/carts")
 @Tag(name = "Cart", description = "Buyer's won auction lots; quantity is always 1")

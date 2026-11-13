@@ -29,7 +29,7 @@ DECLARE
     -- ====================================================
 
     v_seller bigint;  v_buyer bigint;
-    v_cats   bigint[];  v_whs bigint[];
+    v_cat    bigint;    v_whs bigint[];
     t record;
     pid bigint;  aid bigint;
     gseq int;  nbids int;  k int;
@@ -48,12 +48,10 @@ BEGIN
         RAISE EXCEPTION 'Thiếu buyer@gmail.com / seller@gmail.com: hãy chạy seed_data_with_identity.sql trước.';
     END IF;
 
-    SELECT array_agg(category_id ORDER BY category_id) INTO v_cats
-      FROM (SELECT category_id FROM catalog.category WHERE status = 'ACTIVE' ORDER BY category_id LIMIT 5) s;
     SELECT array_agg(warehouse_id ORDER BY warehouse_id) INTO v_whs
       FROM (SELECT warehouse_id FROM catalog.warehouse ORDER BY warehouse_id LIMIT 5) s;
-    IF v_cats IS NULL OR v_whs IS NULL THEN
-        RAISE EXCEPTION 'Thiếu category ACTIVE hoặc warehouse: hãy chạy seed_data_with_identity.sql trước.';
+    IF v_whs IS NULL THEN
+        RAISE EXCEPTION 'Thiếu warehouse: hãy chạy seed_data_with_identity.sql trước.';
     END IF;
 
     SELECT count(*) INTO gseq FROM catalog.product_image;   -- xoay vòng ảnh 1..10 tiếp nối seed gốc
@@ -61,34 +59,40 @@ BEGIN
     FOR t IN
         SELECT * FROM (VALUES
             -- ===== 10 phiên ACTIVE (n = 1..10), giá niêm yết giảm dần =====
-            ( 1, 'Patek Philippe Ref. 5270P Perpetual Calendar Chronograph', 'Patek Philippe',   'EXCELLENT', 'Bạch kim, lịch vạn niên chronograph, fullset hộp và giấy tờ gốc.',                     5200000000),
-            ( 2, 'Pablo Picasso ''Tête de Femme'' Gouache (1938)',            'Pablo Picasso',    'VERY_GOOD', 'Tranh bột màu trên giấy, có chứng nhận từ quỹ tác giả và lịch sử sở hữu.',            4800000000),
-            ( 3, 'Richard Mille RM 011 Felipe Massa Flyback Chronograph',      'Richard Mille',    'EXCELLENT', 'Vỏ titanium và carbon, flyback chronograph, số sê-ri giới hạn.',                      3900000000),
-            ( 4, 'Rolex Daytona ''Paul Newman'' Ref. 6239 (1968)',             'Rolex',            'VERY_GOOD', 'Mặt số exotic nguyên bản, bộ máy thủ công, có thư giám định.',                         3500000000),
-            ( 5, 'Graff Vivid Yellow Diamond Necklace, 12.50 ct',              'Graff',            'EXCELLENT', 'Dây chuyền kim cương vàng Fancy Vivid, chứng nhận GIA.',                                3100000000),
-            ( 6, 'Andy Warhol ''Campbell''s Soup I'' Screenprint (1968)',      'Andy Warhol',      'GOOD',      'Tranh lụa in từ bộ 10 tác phẩm, có dấu của nhà xuất bản.',                              2600000000),
-            ( 7, '1955 Mercedes-Benz 300 SL Gullwing Factory Archive',         'Mercedes-Benz',    'VERY_GOOD', 'Hồ sơ xuất xưởng, ảnh và phiếu sản xuất gốc của xe 300 SL Gullwing.',                   2200000000),
-            ( 8, 'Franz Kafka Handwritten Letter to Milena (1920)',            'Franz Kafka',      'GOOD',      'Thư tay hai trang, kèm xác thực của nhà lưu trữ bản thảo.',                            1700000000),
-            ( 9, 'Cartier Panthère Onyx & Emerald Clip Brooch',                'Cartier',          'EXCELLENT', 'Trâm cài báo đen onyx, mắt ngọc lục bảo, vàng trắng 18K.',                             1200000000),
-            (10, 'Omega Speedmaster ''Moonwatch'' Ref. 105.012 (1967)',        'Omega',            'GOOD',      'Speedmaster đời đầu, bộ máy cal. 321, mặt số còn patina đẹp.',                           640000000),
+            ( 1, 'Patek Philippe Ref. 5270P Perpetual Calendar Chronograph', 'Patek Philippe',   'EXCELLENT', 'Bạch kim, lịch vạn niên chronograph, fullset hộp và giấy tờ gốc.',                     5200000000, 'Đồng hồ'),
+            ( 2, 'Pablo Picasso ''Tête de Femme'' Gouache (1938)',            'Pablo Picasso',    'VERY_GOOD', 'Tranh bột màu trên giấy, có chứng nhận từ quỹ tác giả và lịch sử sở hữu.',            4800000000, 'Tranh nghệ thuật'),
+            ( 3, 'Richard Mille RM 011 Felipe Massa Flyback Chronograph',      'Richard Mille',    'EXCELLENT', 'Vỏ titanium và carbon, flyback chronograph, số sê-ri giới hạn.',                      3900000000, 'Đồng hồ'),
+            ( 4, 'Rolex Daytona ''Paul Newman'' Ref. 6239 (1968)',             'Rolex',            'VERY_GOOD', 'Mặt số exotic nguyên bản, bộ máy thủ công, có thư giám định.',                         3500000000, 'Đồng hồ'),
+            ( 5, 'Graff Vivid Yellow Diamond Necklace, 12.50 ct',              'Graff',            'EXCELLENT', 'Dây chuyền kim cương vàng Fancy Vivid, chứng nhận GIA.',                                3100000000, 'Trang sức & đá quý'),
+            ( 6, 'Andy Warhol ''Campbell''s Soup I'' Screenprint (1968)',      'Andy Warhol',      'GOOD',      'Tranh lụa in từ bộ 10 tác phẩm, có dấu của nhà xuất bản.',                              2600000000, 'Tranh nghệ thuật'),
+            ( 7, '1955 Mercedes-Benz 300 SL Gullwing Factory Archive',         'Mercedes-Benz',    'VERY_GOOD', 'Hồ sơ xuất xưởng, ảnh và phiếu sản xuất gốc của xe 300 SL Gullwing.',                   2200000000, 'Xe sưu tầm'),
+            ( 8, 'Franz Kafka Handwritten Letter to Milena (1920)',            'Franz Kafka',      'GOOD',      'Thư tay hai trang, kèm xác thực của nhà lưu trữ bản thảo.',                            1700000000, 'Đồ cổ'),
+            ( 9, 'Cartier Panthère Onyx & Emerald Clip Brooch',                'Cartier',          'EXCELLENT', 'Trâm cài báo đen onyx, mắt ngọc lục bảo, vàng trắng 18K.',                             1200000000, 'Trang sức & đá quý'),
+            (10, 'Omega Speedmaster ''Moonwatch'' Ref. 105.012 (1967)',        'Omega',            'GOOD',      'Speedmaster đời đầu, bộ máy cal. 321, mặt số còn patina đẹp.',                           640000000, 'Đồng hồ'),
             -- ===== 10 phiên SCHEDULED / upcoming (n = 11..20) =====
-            (11, 'Vacheron Constantin Tour de l''Île (2005)',                  'Vacheron Constantin','EXCELLENT','Phiên bản kỷ niệm 250 năm, 16 chức năng phức tạp, chỉ 7 chiếc.',                     4500000000),
-            (12, 'Claude Monet ''Waterlilies'' Oil Study (1915)',              'Claude Monet',     'VERY_GOOD', 'Tranh sơn dầu phác thảo bố cục hoa súng, nguồn gốc rõ ràng.',                         3800000000),
-            (13, 'Patek Philippe Ref. 1518 Steel Perpetual Chronograph',       'Patek Philippe',   'GOOD',      'Bản thép cực hiếm, lịch vạn niên chronograph đầu tiên trên thế giới.',                  3300000000),
-            (14, 'Van Cleef & Arpels Zip Necklace in Diamonds',                'Van Cleef & Arpels','EXCELLENT','Dây chuyền khoá kéo biến hình thành vòng tay, đính kim cương.',                      1450000000),
-            (15, '1964 Aston Martin DB5 Works Technical Drawings Archive',     'Aston Martin',     'VERY_GOOD', 'Bộ bản vẽ kỹ thuật gốc của xưởng Newport Pagnell.',                                     520000000),
-            (16, 'Galileo Galilei Letter on Sunspots, 1612 (Period Copy)',     'Galileo Galilei',  'GOOD',      'Bản sao cùng thời kỳ của thư về vết đen Mặt Trời, bảo quản chuyên nghiệp.',            2900000000),
-            (17, 'Jaeger-LeCoultre Reverso Grande Complication à Triptyque',   'Jaeger-LeCoultre', 'EXCELLENT', 'Ba mặt số, lịch vạn niên và tourbillon, vàng hồng 18K.',                                980000000),
-            (18, 'Jean-Michel Basquiat ''Untitled'' Oil Stick Drawing (1982)', 'Jean-Michel Basquiat','VERY_GOOD','Bản vẽ sáp dầu trên giấy, có chứng nhận Authentication Committee.',                  3400000000),
-            (19, 'Tiffany & Co. Fancy Intense Blue Diamond Ring, 4.06 ct',     'Tiffany & Co.',    'EXCELLENT', 'Nhẫn kim cương xanh Fancy Intense, chế tác bạch kim, kèm hộp xanh Tiffany.',            2700000000),
-            (20, 'Lamborghini Miura SV Original Press Kit & Build Sheet (1971)','Lamborghini',     'GOOD',      'Bộ hồ sơ báo chí và phiếu sản xuất nguyên bản của Miura SV.',                            310000000)
-        ) AS v(n, p_name, p_brand, p_cond, p_descr, p_price)
+            (11, 'Vacheron Constantin Tour de l''Île (2005)',                  'Vacheron Constantin','EXCELLENT','Phiên bản kỷ niệm 250 năm, 16 chức năng phức tạp, chỉ 7 chiếc.',                     4500000000, 'Đồng hồ'),
+            (12, 'Claude Monet ''Waterlilies'' Oil Study (1915)',              'Claude Monet',     'VERY_GOOD', 'Tranh sơn dầu phác thảo bố cục hoa súng, nguồn gốc rõ ràng.',                         3800000000, 'Tranh nghệ thuật'),
+            (13, 'Patek Philippe Ref. 1518 Steel Perpetual Chronograph',       'Patek Philippe',   'GOOD',      'Bản thép cực hiếm, lịch vạn niên chronograph đầu tiên trên thế giới.',                  3300000000, 'Đồng hồ'),
+            (14, 'Van Cleef & Arpels Zip Necklace in Diamonds',                'Van Cleef & Arpels','EXCELLENT','Dây chuyền khoá kéo biến hình thành vòng tay, đính kim cương.',                      1450000000, 'Trang sức & đá quý'),
+            (15, '1964 Aston Martin DB5 Works Technical Drawings Archive',     'Aston Martin',     'VERY_GOOD', 'Bộ bản vẽ kỹ thuật gốc của xưởng Newport Pagnell.',                                     520000000, 'Xe sưu tầm'),
+            (16, 'Galileo Galilei Letter on Sunspots, 1612 (Period Copy)',     'Galileo Galilei',  'GOOD',      'Bản sao cùng thời kỳ của thư về vết đen Mặt Trời, bảo quản chuyên nghiệp.',            2900000000, 'Đồ cổ'),
+            (17, 'Jaeger-LeCoultre Reverso Grande Complication à Triptyque',   'Jaeger-LeCoultre', 'EXCELLENT', 'Ba mặt số, lịch vạn niên và tourbillon, vàng hồng 18K.',                                980000000, 'Đồng hồ'),
+            (18, 'Jean-Michel Basquiat ''Untitled'' Oil Stick Drawing (1982)', 'Jean-Michel Basquiat','VERY_GOOD','Bản vẽ sáp dầu trên giấy, có chứng nhận Authentication Committee.',                  3400000000, 'Tranh nghệ thuật'),
+            (19, 'Tiffany & Co. Fancy Intense Blue Diamond Ring, 4.06 ct',     'Tiffany & Co.',    'EXCELLENT', 'Nhẫn kim cương xanh Fancy Intense, chế tác bạch kim, kèm hộp xanh Tiffany.',            2700000000, 'Trang sức & đá quý'),
+            (20, 'Lamborghini Miura SV Original Press Kit & Build Sheet (1971)','Lamborghini',     'GOOD',      'Bộ hồ sơ báo chí và phiếu sản xuất nguyên bản của Miura SV.',                            310000000, 'Xe sưu tầm')
+        ) AS v(n, p_name, p_brand, p_cond, p_descr, p_price, p_category)
         ORDER BY n
     LOOP
         -- ---------- catalog: product + ảnh + inventory ----------
+        -- Danh mục theo tên (1 trong 15 danh mục chuẩn của V23_1, BR-CAT-01)
+        SELECT category_id INTO v_cat FROM catalog.category
+         WHERE category_name = t.p_category AND status = 'ACTIVE';
+        IF v_cat IS NULL THEN
+            RAISE EXCEPTION 'Thiếu danh mục chuẩn ACTIVE "%": hãy chạy Flyway (V23_1) trước.', t.p_category;
+        END IF;
         INSERT INTO catalog.product (category_id, product_name, product_condition, product_branch,
                                      description, price, status, review_status, sales_channel, created_at)
-        VALUES (v_cats[((t.n - 1) % cardinality(v_cats)) + 1], t.p_name, t.p_cond, t.p_brand,
+        VALUES (v_cat, t.p_name, t.p_cond, t.p_brand,
                 t.p_descr, t.p_price, 'ACTIVE', 'APPROVED', 'CONSIGNMENT', now() - (t.n * interval '3 hours'))
         RETURNING product_id INTO pid;
 
