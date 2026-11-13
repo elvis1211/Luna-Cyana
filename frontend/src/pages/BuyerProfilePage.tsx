@@ -126,7 +126,7 @@ export function BuyerProfilePage() {
               <DisplayField label="SỐ ĐIỆN THOẠI" value={personal.phone} />
               <DisplayField label="GIỚI TÍNH" value={personal.gender} />
               <DisplayField label="NGÀY SINH" value={personal.birthDate ? new Date(`${personal.birthDate}T00:00:00`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : ''} />
-              <div className="flex items-center gap-3 border-t border-[#1d4155] pt-5 text-xs text-stone-400 sm:col-span-2"><span className="text-lg text-[#5fcbd6]">♙</span><span>Thông tin định danh của tài khoản BLUEMOON</span></div>
+              <div className="flex items-center gap-3 border-t border-[#1d4155] pt-5 text-xs text-stone-400 sm:col-span-2"><span className="text-lg text-[#5fcbd6]">♙</span><span>Thông tin định danh của tài khoản Luna Cyana</span></div>
             </div>
           </section>
 

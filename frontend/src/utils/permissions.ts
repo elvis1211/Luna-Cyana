@@ -9,3 +9,7 @@ export function hasPermission(user: Pick<User, 'permissions'> | null | undefined
 /** Đủ quyền xem hàng đợi REVIEW */
 export const canViewReviewQueue = (user: Pick<User, 'permissions'> | null | undefined) =>
   hasPermission(user, 'TASK.VIEW') && hasPermission(user, 'PRODUCT.REVIEW')
+
+/** Nhóm OPERATIONS: được xem nhập kho hoặc xuất kho */
+export const canViewWarehouse = (user: Pick<User, 'permissions'> | null | undefined) =>
+  hasPermission(user, 'INBOUND.VIEW') || hasPermission(user, 'OUTBOUND.VIEW')

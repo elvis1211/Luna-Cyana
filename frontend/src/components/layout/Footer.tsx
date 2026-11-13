@@ -1,4 +1,5 @@
 import { BRAND } from '../../utils/constants'
+import { LunaLogo } from '../guest/LunaUi'
 
 export function Footer() {
   const col = (title: string, items: string[]) => (
@@ -14,7 +15,7 @@ export function Footer() {
       <div className="mx-auto flex max-w-7xl flex-col gap-12 px-6 pb-10 pt-16 lg:px-16">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="flex flex-col gap-4 md:pr-6">
-            <span className="font-display text-3xl font-bold uppercase leading-none text-stone-50">{BRAND}</span>
+            <LunaLogo size="lg" className="self-start" />
             <p className="max-w-sm text-sm leading-5 text-stone-300">
               Sàn mua bán và đấu giá hàng hiệu, đồ sưu tầm. Mọi sản phẩm đều được kiểm duyệt trước khi lên sàn.
             </p>

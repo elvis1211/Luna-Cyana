@@ -23,6 +23,10 @@ import { AdminCreateStaffPage } from './pages/AdminCreateStaffPage'
 import { StaffReviewQueuePage } from './pages/StaffReviewQueuePage'
 import { StaffReviewDetailPage } from './pages/StaffReviewDetailPage'
 import { StaffReviewHistoryPage } from './pages/StaffReviewHistoryPage'
+import { StaffInboundOrdersPage } from './pages/StaffInboundOrdersPage'
+import { StaffOutboundPage } from './pages/StaffOutboundPage'
+import { StaffInboundReceivePage } from './pages/StaffInboundReceivePage'
+import { StaffReturnsPage } from './pages/StaffReturnsPage'
 import { FEATURES } from './utils/constants'
 import { STAFF_REVIEW_PATH } from './utils/staffPaths'
 import { BidHistoryPage } from './pages/BidHistoryPage'
@@ -150,6 +154,13 @@ export const router = createBrowserRouter([
       { path: 'review', element: <StaffReviewQueuePage /> },
       { path: 'review/history', element: <StaffReviewHistoryPage /> },
       { path: 'review/:requestId', element: <StaffReviewDetailPage /> },
+      // KHO & VẬN HÀNH (nhóm OPERATIONS)
+      // key khác nhau để hai mục không dùng chung state bộ lọc khi chuyển qua lại
+      { path: 'warehouse/consignments', element: <StaffInboundOrdersPage key="all" /> },
+      { path: 'warehouse/inbound', element: <StaffInboundOrdersPage key="receive" variant="receive" /> },
+      { path: 'warehouse/inbound/:orderId', element: <StaffInboundReceivePage /> },
+      { path: 'warehouse/outbound', element: <StaffOutboundPage /> },
+      { path: 'warehouse/returns', element: <StaffReturnsPage /> },
       // Đường dẫn cũ (kiểm duyệt phiên đấu giá đã bỏ theo đặc tả v0.7) chuyển về hàng đợi REVIEW
       { path: 'auctions/*', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },
       { path: 'auctions', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },

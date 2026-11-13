@@ -5,8 +5,8 @@ import { Icon } from '../common/Icon'
 import { Logo } from '../common/Logo'
 import { useAuth } from '../../state/authStore'
 import { getPrimaryRole } from '../../utils/roles'
-import { canViewReviewQueue } from '../../utils/permissions'
-import { STAFF_REVIEW_PATH, STAFF_REVIEW_PREFIX } from '../../utils/staffPaths'
+import { canViewReviewQueue, canViewWarehouse } from '../../utils/permissions'
+import { STAFF_REVIEW_PATH, STAFF_REVIEW_PREFIX, STAFF_WAREHOUSE_PATHS } from '../../utils/staffPaths'
 
 interface SidebarItem {
   label: string
@@ -16,6 +16,8 @@ interface SidebarItem {
   isActive: (pathname: string, search: URLSearchParams) => boolean
   /** Chỉ hiện khi đủ quyền REVIEW */
   reviewOnly?: boolean
+  /** Chỉ hiện cho nhóm kho & vận hành */
+  warehouseOnly?: boolean
 }
 
 const HISTORY_PATH = `${STAFF_REVIEW_PREFIX}/history`
@@ -39,6 +41,14 @@ const STAFF_ITEMS: SidebarItem[] = [
     isActive: (p, q) => p === STAFF_REVIEW_PATH && q.get('status') === 'IN_PROGRESS',
   },
   { label: 'Lịch sử duyệt', to: HISTORY_PATH, icon: 'history', reviewOnly: true, isActive: (p) => p.startsWith(HISTORY_PATH) },
+  ...(
+    [
+      ['Đơn gửi kho', STAFF_WAREHOUSE_PATHS.consignments, 'inventory_2'],
+      ['Nhận hàng', STAFF_WAREHOUSE_PATHS.inbound, 'move_to_inbox'],
+      ['Xuất kho & Bàn giao', STAFF_WAREHOUSE_PATHS.outbound, 'local_shipping'],
+      ['Hàng trả về', STAFF_WAREHOUSE_PATHS.returns, 'assignment_return'],
+    ] as const
+  ).map(([label, to, icon]) => ({ label, to, icon, warehouseOnly: true, isActive: (p: string) => p.startsWith(to) })),
 ]
 
 const ADMIN_ITEMS: SidebarItem[] = [
@@ -49,13 +59,17 @@ const ADMIN_ITEMS: SidebarItem[] = [
 /** Nhãn vai trò dưới tên người dùng */
 function roleLabel(user: ReturnType<typeof useAuth>['user']) {
   if (getPrimaryRole(user?.roles) === 'ADMIN') return 'Quản trị viên'
-  return canViewReviewQueue(user) ? 'Thẩm định & Kiểm duyệt' : 'Nhân viên'
+  if (canViewReviewQueue(user)) return 'Thẩm định & Kiểm duyệt'
+  return canViewWarehouse(user) ? 'Chuyên viên Kho & Logistics' : 'Nhân viên'
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useAuth()
   const role = getPrimaryRole(user?.roles)
-  const items = (role === 'ADMIN' ? ADMIN_ITEMS : STAFF_ITEMS).filter((item) => !item.reviewOnly || canViewReviewQueue(user))
+  const items = (role === 'ADMIN' ? ADMIN_ITEMS : STAFF_ITEMS).filter(
+    (item) => (!item.reviewOnly || canViewReviewQueue(user)) && (!item.warehouseOnly || canViewWarehouse(user)),
+  )
+  const systemLabel = role === 'ADMIN' ? 'Hệ thống quản trị' : canViewReviewQueue(user) ? 'Hệ thống kiểm duyệt' : canViewWarehouse(user) ? 'Staff Ops · Kho & Vận hành' : 'Hệ thống nhân viên'
   const { pathname, search } = useLocation()
   const query = new URLSearchParams(search)
   return (
@@ -84,7 +98,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <div className="mt-auto border-t border-white/5 p-4">
         <p className="flex items-center gap-2 px-2 text-sm text-stone-300">
           <Icon name="verified_user" className="text-lg text-amber-300" />
-          {role === 'ADMIN' ? 'Hệ thống quản trị' : 'Hệ thống kiểm duyệt'}
+          {systemLabel}
         </p>
         {/* Trên mobile thanh trên cùng bị ẩn nên đặt nút đăng xuất ở đây */}
         <button
@@ -170,7 +184,7 @@ export function ConsoleLayout() {
     <div className="min-h-screen lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-white/5 bg-[#061b2a] lg:flex">
         <div className="flex h-20 items-center border-b border-white/5 px-6">
-          <Logo />
+          <Logo size="sm" />
         </div>
         <SidebarContent />
       </aside>

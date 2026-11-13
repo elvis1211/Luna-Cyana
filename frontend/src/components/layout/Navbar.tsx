@@ -333,7 +333,7 @@ function Shell({
           <Icon name={mobileOpen ? 'close' : 'menu'} className="text-2xl" />
         </button>
 
-        <Logo subtitleClassName={sellerHeader ? 'text-amber-300' : 'text-stone-300'} />
+        <Logo />
 
         {/* Desktop nav */}
         <nav className={`hidden h-full items-stretch md:flex ${sellerHeader ? 'absolute left-1/2 -translate-x-1/2' : 'ml-6 min-w-0 flex-1 justify-center'}`}>

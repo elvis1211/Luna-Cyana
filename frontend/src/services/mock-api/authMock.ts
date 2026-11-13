@@ -59,6 +59,19 @@ const mockAccounts: MockAccount[] = [
   },
   {
     user: {
+      user_id: 5,
+      user_name: 'ops_demo',
+      user_mail: 'ops@gmail.com',
+      full_name: 'Hoàng Nam',
+      roles: ['STAFF'],
+      // Nhóm OPERATIONS theo V23__staff_groups_permissions.sql
+      permissions: ['TASK.VIEW', 'TASK.CLAIM', 'INBOUND.VIEW', 'INBOUND.RECEIVE', 'OUTBOUND.VIEW', 'OUTBOUND.DISPATCH'],
+    },
+    password: 'Abc@1234',
+    verified: true,
+  },
+  {
+    user: {
       user_id: 4,
       user_name: 'admin_demo',
       user_mail: 'admin@gmail.com',
