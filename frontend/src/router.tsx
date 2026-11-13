@@ -7,6 +7,7 @@ import { ComingSoonPage } from './pages/ComingSoonPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
+import { InternalLoginPage } from './pages/InternalLoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { VerifyOtpPage } from './pages/VerifyOtpPage'
@@ -81,8 +82,11 @@ export const router = createBrowserRouter([
       { path: '/register', element: <RegisterPage /> },
       { path: '/verify-otp', element: <VerifyOtpPage /> },
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      { path: '/noi-bo/quen-mat-khau', element: <ForgotPasswordPage portal="internal" /> },
     ],
   },
+  // Cổng nội bộ Staff/Admin: tự xử lý trường hợp đã đăng nhập (màn thành công / sai phân vùng) nên không bọc GuestOnly
+  { path: '/noi-bo/dang-nhap', element: <InternalLoginPage /> },
   // Giỏ hàng tạm ngưng (FEATURES.cart): các đường dẫn giỏ/thanh toán giỏ chuyển về lịch sử đấu giá, nơi có nút Thanh toán cho phiên đã thắng
   { path: '/cart', element: <Navigate to={FEATURES.cart ? '/buyer/cart' : '/buyer/history'} replace /> },
   { path: '/buyer/products', element: <BlockConsoleRoles><ComingSoonPage /></BlockConsoleRoles> },
