@@ -33,9 +33,27 @@ import { BuyerProfilePage } from './pages/BuyerProfilePage'
 import { LiveAuctionsPage } from './pages/LiveAuctionsPage'
 import { AuctionLotPage } from './pages/AuctionLotPage'
 import { WinnerPaymentPage } from './pages/WinnerPaymentPage'
+import { AboutPage } from './pages/guest/AboutPage'
+import { GuidePage } from './pages/guest/GuidePage'
+import { CategoriesPage } from './pages/guest/CategoriesPage'
+import { CategoryDetailPage } from './pages/guest/CategoryDetailPage'
+import { AuctionsPage } from './pages/guest/AuctionsPage'
+import { GuestAuctionDetailPage } from './pages/guest/GuestAuctionDetailPage'
+import { BuyNowPage } from './pages/guest/BuyNowPage'
+import { GuestProductDetailPage } from './pages/guest/GuestProductDetailPage'
 
 export const router = createBrowserRouter([
   { path: '/', element: <RoleHomeRoute /> },
+  // Trang công khai Luna Cyana (header của guest home) — xem được khi chưa đăng nhập
+  { path: '/gioi-thieu', element: <AboutPage /> },
+  { path: '/huong-dan', element: <GuidePage audience="buyer" /> },
+  { path: '/huong-dan/nguoi-ban', element: <GuidePage audience="seller" /> },
+  { path: '/danh-muc', element: <CategoriesPage /> },
+  { path: '/danh-muc/:categoryId', element: <CategoryDetailPage /> },
+  { path: '/dau-gia', element: <AuctionsPage /> },
+  { path: '/dau-gia/:auctionId', element: <GuestAuctionDetailPage /> },
+  { path: '/mua-ngay', element: <BuyNowPage /> },
+  { path: '/mua-ngay/:productId', element: <GuestProductDetailPage /> },
   {
     path: '/buyer/home',
     element: <RoleGuard role="BUYER"><HomePage /></RoleGuard>,

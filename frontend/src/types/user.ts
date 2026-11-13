@@ -10,7 +10,11 @@ export interface CreateStaffPayload {
   phone_number: string
   gender: Gender
   date_of_birth: string // yyyy-mm-dd
+  staff_groups: StaffGroupCode[] // bắt buộc ít nhất 1 nhóm, mã theo identity.staff_group
 }
+
+// 5 nhóm Staff seed trong Flyway V23 (identity.staff_group.group_code)
+export type StaffGroupCode = 'SUPPORT' | 'REVIEW' | 'AUCTION' | 'OPERATIONS' | 'FINANCE'
 
 export interface CreatedStaff {
   userId: number
@@ -22,6 +26,7 @@ export interface CreatedStaff {
   dateOfBirth: string
   rating: number
   roles: string[]
+  staff_groups: StaffGroupCode[]
 }
 
 export interface CreateStaffResponse {
