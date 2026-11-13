@@ -10,4 +10,10 @@ public interface CategoryService {
      * order: asc (mặc định) | desc; page bắt đầu từ 1.
      */
     CategoryListResponse listCategories(String keyword, String status, String sortBy, String order, int page, int size);
+
+    /**
+     * Toàn bộ danh mục đang dùng (status ACTIVE), không phân trang và không giới hạn số lượng,
+     * thứ tự cố định theo categoryId tăng dần. DB đúng (V23_1 + V27) thì trả đúng 15 danh mục (BR-CAT-01).
+     */
+    CategoryListResponse listAllActiveCategories();
 }

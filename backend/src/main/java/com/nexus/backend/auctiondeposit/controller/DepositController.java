@@ -1,5 +1,6 @@
 package com.nexus.backend.auctiondeposit.controller;
 
+import com.nexus.backend.common.security.BlockSeller;
 import com.nexus.backend.auctiondeposit.dto.request.RegisterDepositRequest;
 import com.nexus.backend.auctiondeposit.dto.response.DepositRequirementResponse;
 import com.nexus.backend.auctiondeposit.dto.response.RegisterDepositResponse;
@@ -39,6 +40,7 @@ public class DepositController {
     }
 
     @Operation(summary = "Khoá cọc để tham gia đấu giá (201 khi vừa khoá, 200 khi đã đăng ký từ trước)")
+    @BlockSeller // SCRUM-519: Seller nhận 403
     @PostMapping("/register")
     public ResponseEntity<RegisterDepositResponse> register(@AuthenticationPrincipal AuthenticatedUser user,
                                                             @Valid @RequestBody RegisterDepositRequest body) {

@@ -1,5 +1,6 @@
 package com.nexus.backend.autobid.controller;
 
+import com.nexus.backend.common.security.BlockSeller;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.nexus.backend.autobid.dto.request.AutoBidRequest;
 import com.nexus.backend.autobid.dto.response.AutoBidDetailResponse;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Endpoint: /api/v1/auto-bids — bật/sửa/tắt auto-bid (proxy bidding). */
+@BlockSeller // SCRUM-519: Seller nhận 403
 @RestController
 @RequestMapping("/api/v1/auto-bids")
 @Tag(name = "AutoBid", description = "Đặt giá tự động (proxy bidding)")

@@ -221,14 +221,30 @@ BEGIN
     -- ----------------------------------------------------------------
     -- 1. catalog: category, warehouse
     -- ----------------------------------------------------------------
-    IF NOT EXISTS (SELECT 1 FROM catalog.category) THEN
-        INSERT INTO catalog.category (category_name, description, status) VALUES
-            ('Haute Horologerie',    'Đồng hồ cổ điển và phiên bản giới hạn từ các nhà chế tác hàng đầu.', 'ACTIVE'),
-            ('High Jewelry',         'Trang sức cao cấp với đá quý có chứng nhận.',                         'ACTIVE'),
-            ('Fine Art & Sculpture', 'Tranh, bản vẽ và tác phẩm điêu khắc có nguồn gốc rõ ràng.',           'ACTIVE'),
-            ('Rare Automobilia',     'Tư liệu và phụ kiện hiếm của xe cổ và xe đua.',                       'ACTIVE'),
-            ('Historical Manuscripts','Bản thảo, thư tay và tài liệu lịch sử.',                             'ACTIVE');
-    END IF;
+    -- 15 danh mục chuẩn (Spec v0.6 mục 3.1, BR-CAT-01), cùng tên và thứ tự với Flyway V23_1.
+    -- Flyway đã chèn sẵn nên thường không chèn thêm gì; ON CONFLICT dựa vào UNIQUE (category_name) của V27
+    -- => chạy lại không tạo trùng. Không thêm/đổi tên danh mục ở đây.
+    INSERT INTO catalog.category (category_name, description, status)
+    SELECT v.category_name, NULL, 'ACTIVE'
+    FROM (VALUES
+        (1,  'Đồng hồ'),
+        (2,  'Túi xách hàng hiệu'),
+        (3,  'Trang sức & đá quý'),
+        (4,  'Sneakers'),
+        (5,  'Trading Card'),
+        (6,  'Figure & mô hình'),
+        (7,  'LEGO sưu tầm'),
+        (8,  'Đồ cổ'),
+        (9,  'Tranh nghệ thuật'),
+        (10, 'Máy ảnh & ống kính'),
+        (11, 'Nhạc cụ'),
+        (12, 'Điện thoại'),
+        (13, 'Laptop'),
+        (14, 'Nước hoa cao cấp'),
+        (15, 'Xe sưu tầm')
+    ) AS v(sort_order, category_name)
+    ORDER BY v.sort_order
+    ON CONFLICT (category_name) DO NOTHING;
 
     IF NOT EXISTS (SELECT 1 FROM catalog.warehouse) THEN
         INSERT INTO catalog.warehouse (warehouse_name, warehouse_address) VALUES
@@ -239,12 +255,16 @@ BEGIN
             ('Nexus Vault Hải Phòng',   '17 Lạch Tray, Ngô Quyền, Hải Phòng');
     END IF;
 
-    SELECT array_agg(category_id ORDER BY category_id) INTO v_cats
-      FROM (SELECT category_id FROM catalog.category WHERE status = 'ACTIVE' ORDER BY category_id LIMIT 5) s;
+    -- v_cats[slot] = danh mục chuẩn của slot sản phẩm 1..5 bên dưới (ánh xạ giống V23_1):
+    -- 1 đồng hồ, 2 trang sức, 3 tranh & điêu khắc, 4 phụ kiện/tư liệu xe, 5 bản thảo cổ.
+    SELECT array_agg(c.category_id ORDER BY v.slot) INTO v_cats
+      FROM (VALUES (1, 'Đồng hồ'), (2, 'Trang sức & đá quý'), (3, 'Tranh nghệ thuật'),
+                   (4, 'Xe sưu tầm'), (5, 'Đồ cổ')) AS v(slot, category_name)
+      JOIN catalog.category c ON c.category_name = v.category_name AND c.status = 'ACTIVE';
     SELECT array_agg(warehouse_id ORDER BY warehouse_id) INTO v_whs
       FROM (SELECT warehouse_id FROM catalog.warehouse ORDER BY warehouse_id LIMIT 5) s;
-    IF v_cats IS NULL OR v_whs IS NULL THEN
-        RAISE EXCEPTION 'Thiếu category ACTIVE hoặc warehouse để gắn cho product.';
+    IF cardinality(v_cats) IS DISTINCT FROM 5 OR v_whs IS NULL THEN
+        RAISE EXCEPTION 'Thiếu danh mục chuẩn ACTIVE (Đồng hồ, Trang sức & đá quý, Tranh nghệ thuật, Xe sưu tầm, Đồ cổ) hoặc warehouse để gắn cho product.';
     END IF;
 
     -- ----------------------------------------------------------------
@@ -260,31 +280,31 @@ BEGIN
         FOR k IN (c + 1)..v_per_user LOOP
             SELECT s_name, s_brand, s_cond, s_descr, s_price INTO t
               FROM (VALUES
-                -- slot 1: Haute Horologerie
+                -- slot 1: Đồng hồ
                 (1,1,'Patek Philippe Ref. 5711/1A Nautilus Blue Dial','Patek Philippe','EXCELLENT','Thép không gỉ, mặt số xanh, kèm hộp và giấy tờ gốc.',2450000000),
                 (1,2,'Rolex Cosmograph Daytona Ref. 6263 ''Big Red'' (1971)','Rolex','VERY_GOOD','Bản Daytona cổ, mặt số đỏ hiếm, bộ máy thủ công còn nguyên bản.',3200000000),
                 (1,3,'Audemars Piguet Royal Oak Jumbo Ref. 15202ST','Audemars Piguet','EXCELLENT','Royal Oak Jumbo mỏng, mặt số Petite Tapisserie.',1980000000),
                 (1,4,'Vacheron Constantin Overseas Perpetual Calendar','Vacheron Constantin','EXCELLENT','Lịch vạn niên, dây thép tích hợp, fullset.',1650000000),
                 (1,5,'A. Lange & Söhne Lange 1 Ref. 191.032','A. Lange & Söhne','VERY_GOOD','Vàng hồng, mặt số bạc, cọc số lệch tâm đặc trưng.',1250000000),
-                -- slot 2: High Jewelry
+                -- slot 2: Trang sức & đá quý
                 (2,1,'Cartier Art Deco Emerald & Platinum Brooch, c. 1928','Cartier','VERY_GOOD','Trâm cài Art Deco bạch kim đính ngọc lục bảo, có thư giám định.',890000000),
                 (2,2,'Van Cleef & Arpels Serti Mystérieux Sapphire Earrings','Van Cleef & Arpels','EXCELLENT','Hoa tai sapphire kỹ thuật Serti Mystérieux, kèm hộp gốc.',1420000000),
                 (2,3,'Burmese Pigeon Blood Ruby Ring, 7.14 ct','Private Collection','EXCELLENT','Ruby Miến Điện không nung, màu huyết bồ câu, chứng nhận phòng lab.',2100000000),
                 (2,4,'Bulgari Serpenti Tubogas Gold Bracelet-Watch','Bulgari','GOOD','Đồng hồ lắc tay Tubogas vàng 18K, có dấu hiệu sử dụng nhẹ.',320000000),
                 (2,5,'Harry Winston Pear-Shaped Diamond Pendant, 5.02 ct','Harry Winston','EXCELLENT','Mặt dây kim cương hình giọt lê, nước D, độ tinh khiết VVS2.',1780000000),
-                -- slot 3: Fine Art & Sculpture
+                -- slot 3: Tranh nghệ thuật
                 (3,1,'Alexander Calder Painted Sheet Metal Mobile (1961)','Alexander Calder','VERY_GOOD','Tác phẩm treo bằng kim loại sơn, có lịch sử sở hữu đầy đủ.',4200000000),
                 (3,2,'Egon Schiele Portrait Study in Gouache (1914)','Egon Schiele','GOOD','Phác thảo chân dung bằng bột màu trên giấy, lồng khung bảo quản.',2750000000),
                 (3,3,'Giacometti Atelier Bronze Standing Figure','Atelier Giacometti','VERY_GOOD','Tượng đồng dáng người đứng, đúc theo bản gốc của xưởng.',1900000000),
                 (3,4,'Lucio Fontana ''Concetto Spaziale, Attese'' (1965)','Lucio Fontana','EXCELLENT','Tranh vải cắt đường rạch đặc trưng, có chứng nhận từ quỹ tác giả.',3600000000),
                 (3,5,'Auguste Rodin Bronze Study, Posthumous Cast','Auguste Rodin','GOOD','Bản đúc đồng sau khi tác giả mất, có dấu xưởng đúc.',980000000),
-                -- slot 4: Rare Automobilia
+                -- slot 4: Xe sưu tầm
                 (4,1,'1963 Ferrari 250 GT Lusso Original Tool Roll & Handbook','Ferrari','VERY_GOOD','Bộ dụng cụ gốc kèm sổ tay hướng dẫn của xe.',480000000),
                 (4,2,'1962 Maranello Monoposto Grand Prix Archive','Ferrari','GOOD','Tư liệu đua Grand Prix kèm ảnh và biên bản gốc.',860000000),
                 (4,3,'Porsche 911 Carrera RS 2.7 Factory Brochure Set (1973)','Porsche','EXCELLENT','Bộ brochure xuất xưởng nguyên bản, giấy còn tốt.',210000000),
                 (4,4,'Aston Martin DB5 Original Build Sheet & Keys','Aston Martin','VERY_GOOD','Phiếu sản xuất gốc và bộ chìa khoá của xe.',340000000),
                 (4,5,'Bugatti Type 57 Brass Radiator Mascot','Bugatti','GOOD','Biểu tượng đầu xe bằng đồng thau, patina tự nhiên.',150000000),
-                -- slot 5: Historical Manuscripts
+                -- slot 5: Đồ cổ
                 (5,1,'William Shakespeare First Folio Single Leaf (1623)','First Folio','GOOD','Một trang đơn của bản First Folio năm 1623, bảo quản chuyên nghiệp.',2300000000),
                 (5,2,'Napoleon Bonaparte Signed Military Letter, 1805','Bonaparte','VERY_GOOD','Thư quân sự có chữ ký, kèm chứng nhận xác thực.',760000000),
                 (5,3,'Isaac Newton Annotated Mathematical Manuscript Page','Isaac Newton','GOOD','Trang bản thảo toán học có ghi chú viết tay, nguồn gốc rõ ràng.',3100000000),
@@ -304,7 +324,7 @@ BEGIN
 
             INSERT INTO catalog.product (category_id, product_name, product_condition, product_branch,
                                          description, price, status, review_status, sales_channel, created_at)
-            VALUES (v_cats[((k - 1) % cardinality(v_cats)) + 1], pname, t.s_cond, t.s_brand,
+            VALUES (v_cats[((k - 1) % 5) + 1], pname, t.s_cond, t.s_brand,
                     t.s_descr, t.s_price, pstatus, 'APPROVED', 'CONSIGNMENT',
                     now() - ((k * 2 + ui) * interval '1 day'))
             RETURNING product_id INTO pid;

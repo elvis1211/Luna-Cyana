@@ -7,6 +7,7 @@ import com.nexus.backend.category.service.CategoryService;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.category.entity.Category;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -21,7 +22,8 @@ public class CategoryServiceImpl implements CategoryService {
 
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_KEYWORD_LENGTH = 100;
-    private static final Set<String> STATUSES = Set.of("ACTIVE", "INACTIVE");
+    private static final String ACTIVE = "ACTIVE";
+    private static final Set<String> STATUSES = Set.of(ACTIVE, "INACTIVE");
 
     private final CategoryRepository categoryRepository;
 
@@ -59,6 +61,15 @@ public class CategoryServiceImpl implements CategoryService {
                 PageRequest.of(page - 1, pageSize, toSort(sortBy, order)));
         return new CategoryListResponse(page, pageSize, result.getTotalElements(),
                 result.getContent().stream().map(CategoryServiceImpl::toResponse).toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CategoryListResponse listAllActiveCategories() {
+        List<CategoryResponse> items = categoryRepository.findByStatusOrderByCategoryIdAsc(ACTIVE).stream()
+                .map(CategoryServiceImpl::toResponse)
+                .toList();
+        return new CategoryListResponse(1, items.size(), items.size(), items);
     }
 
     /** Mặc định categoryName ASC (CATEGORY_DEFAULT_SORT=NAME_ASC); id luôn là khoá phụ để phân trang ổn định. */
