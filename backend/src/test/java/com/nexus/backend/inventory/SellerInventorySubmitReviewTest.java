@@ -110,7 +110,6 @@ class SellerInventorySubmitReviewTest {
         inventory.setReservedQuantity(0);
 
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
-        when(productRepository.findById(PRODUCT)).thenReturn(Optional.of(product));
         when(productRepository.findByIdForUpdate(PRODUCT)).thenReturn(Optional.of(product));
         when(inventoryRepository.findByUserUserIdAndProductProductId(SELLER, PRODUCT)).thenReturn(List.of(inventory));
         when(inventoryRepository.findByUserUserIdAndProductProductId(OTHER_SELLER, PRODUCT)).thenReturn(List.of());
@@ -137,6 +136,15 @@ class SellerInventorySubmitReviewTest {
 
     private static boolean hasField(List<FieldIssue> issues, String field) {
         return issues.stream().anyMatch(i -> i.field().equals(field));
+    }
+
+    @Test
+    void cannotSubmitAfterCategoryIsDeactivated() {
+        product.getCategory().setStatus("INACTIVE");
+
+        assertTrue(hasField(issues(), "categoryId"));
+        assertEquals(ReviewStatus.DRAFT, product.getReviewStatus());
+        verify(staffTaskService, never()).open(anyString(), anyString(), anyLong());
     }
 
     // ------------------------------------------------------------------ nộp thành công

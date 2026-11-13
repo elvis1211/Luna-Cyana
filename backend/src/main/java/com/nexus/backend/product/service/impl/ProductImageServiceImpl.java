@@ -15,6 +15,7 @@ import com.nexus.backend.product.repository.ProductRepository;
 import com.nexus.backend.product.service.ProductImageService;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -63,7 +64,7 @@ public class ProductImageServiceImpl implements ProductImageService {
     @Override
     @Transactional
     public UploadProductImagesResponse uploadImages(Long userId, Long productId, List<MultipartFile> files) {
-        Product product = productRepository.findById(productId)
+        Product product = productRepository.findByIdForUpdate(productId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
         if (!inventoryRepository.existsByUserUserIdAndProductProductId(userId, productId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "You do not own this product");
@@ -181,25 +182,25 @@ public class ProductImageServiceImpl implements ProductImageService {
         return errors;
     }
 
-    /** Kiểm tra file ảnh đã lưu trên server; URL ngoài hệ thống không kiểm tra được nên bỏ qua (null). */
+    /** Ảnh nộp duyệt phải là file lưu trong kho ảnh của dự án. */
     private String checkStoredImage(Path dir, String imageUrl) {
-        if (imageUrl == null) {
-            return null;
-        }
-        String path = imageUrl.split("[?#]", 2)[0];
-        if (path.startsWith(storage.publicBaseUrl())) {
-            path = path.substring(storage.publicBaseUrl().length());
-        }
-        String prefix = storage.imageUrlPath() + "/";
-        if (!path.startsWith(prefix)) {
-            return null;
-        }
-        String fileName = path.substring(prefix.length());
-        Path file = dir.resolve(fileName).normalize();
-        if (!file.startsWith(dir) || !Files.isRegularFile(file)) {
-            return "Image file not found: " + fileName;
-        }
         try {
+            URI image = URI.create(imageUrl == null ? "" : imageUrl);
+            URI base = URI.create(storage.publicBaseUrl());
+            String path = image.getPath();
+            String prefix = (image.isAbsolute() ? base.getPath() : "") + storage.imageUrlPath() + "/";
+            if ((image.isAbsolute() && (!base.getScheme().equalsIgnoreCase(image.getScheme())
+                    || !base.getRawAuthority().equalsIgnoreCase(image.getRawAuthority())))
+                    || (!image.isAbsolute() && image.getRawAuthority() != null)
+                    || path == null || !path.startsWith(prefix)) {
+                return "Images must be uploaded to Nexus before submission";
+            }
+            Path file = dir.resolve(path.substring(prefix.length())).normalize();
+            if (!file.startsWith(dir) || !Files.isRegularFile(file)
+                    || !file.toRealPath().startsWith(dir.toRealPath())) {
+                return "Image file is missing from Nexus storage";
+            }
+            String fileName = file.getFileName().toString();
             if (Files.size(file) > MAX_FILE_BYTES) {
                 return "Image " + fileName + " is larger than " + (MAX_FILE_BYTES / (1024 * 1024)) + " MB";
             }
@@ -210,9 +211,8 @@ public class ProductImageServiceImpl implements ProductImageService {
             if (ImageType.detect(header) == null) {
                 return "Image " + fileName + " has an unsupported format (jpg, png, webp or tiff only)";
             }
-        } catch (IOException ex) {
-            log.warn("Could not read image file {}", file, ex);
-            return "Could not read image " + fileName;
+        } catch (IOException | IllegalArgumentException ex) {
+            return "Image could not be read from Nexus storage";
         }
         return null;
     }

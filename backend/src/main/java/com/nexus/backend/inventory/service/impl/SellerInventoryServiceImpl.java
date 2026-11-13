@@ -233,7 +233,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         if (id == null || id < 1) {
             throw badRequest("Invalid productId");
         }
-        Product product = productRepository.findById(id)
+        Product product = productRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
         List<Inventory> mine = inventoryRepository.findByUserUserIdAndProductProductId(userId, id);
         if (mine.isEmpty()) {
@@ -396,6 +396,9 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     /** Quy tắc khi nộp (BR-INV-02/03/04): thu thập mọi lỗi để trả một lần theo từng trường. */
     private List<FieldIssue> collectSubmitIssues(Product product, List<Inventory> mine) {
         List<FieldIssue> issues = new ArrayList<>();
+        if (!"ACTIVE".equalsIgnoreCase(product.getCategory().getStatus())) {
+            issues.add(new FieldIssue("categoryId", "Category must be active to submit for review"));
+        }
         SalesChannel channel = product.getSalesChannel();
         if (channel == null) {
             issues.add(new FieldIssue("salesChannel", "salesChannel is required (DIRECT_SALE or CONSIGNMENT)"));
@@ -427,7 +430,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     @Override
     @Transactional
     public DeleteProductResponse deleteProduct(Long userId, Long productId) {
-        Product product = productRepository.findById(productId)
+        Product product = productRepository.findByIdForUpdate(productId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
 
         List<Inventory> mine = inventoryRepository.findByUserUserIdAndProductProductId(userId, productId);

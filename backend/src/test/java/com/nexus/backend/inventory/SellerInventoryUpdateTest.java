@@ -80,7 +80,7 @@ class SellerInventoryUpdateTest {
         inventory.setTotalQuantity(3);
         inventory.setReservedQuantity(2);
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
-        when(productRepository.findById(PRODUCT)).thenReturn(Optional.of(product));
+        when(productRepository.findByIdForUpdate(PRODUCT)).thenReturn(Optional.of(product));
         when(inventoryRepository.findByUserUserIdAndProductProductId(SELLER, PRODUCT)).thenReturn(List.of(inventory));
         when(productRepository.findProductIdsWithAuctionStatus(anyList(), anyList())).thenReturn(List.of());
     }
@@ -141,7 +141,7 @@ class SellerInventoryUpdateTest {
     @Test
     @DisplayName("Không có sản phẩm: 404")
     void missing() {
-        when(productRepository.findById(PRODUCT)).thenReturn(Optional.empty());
+        when(productRepository.findByIdForUpdate(PRODUCT)).thenReturn(Optional.empty());
         assertRefused(HttpStatus.NOT_FOUND, update(VALID_DESCRIPTION, 5));
     }
 

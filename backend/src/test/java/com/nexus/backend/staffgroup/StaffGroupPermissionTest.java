@@ -39,6 +39,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.authority.AuthorityUtils;
+import com.nexus.backend.common.config.ProductImageResourceResolver;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -48,6 +49,7 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 @WebMvcTest(controllers = {StaffAuctionController.class, AdminStaffController.class, UserController.class})
 @Import({SecurityConfig.class, JwtService.class, StaffScope.class, StaffGroupPermissionTest.WebSecurity.class})
+@MockitoBean(types = ProductImageResourceResolver.class)
 class StaffGroupPermissionTest {
 
     @EnableWebSecurity
