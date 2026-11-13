@@ -5,6 +5,7 @@ import com.nexus.backend.inventory.dto.request.UpdateProductRequest;
 import com.nexus.backend.inventory.dto.response.CreateProductResponse;
 import com.nexus.backend.inventory.dto.response.DeleteProductResponse;
 import com.nexus.backend.inventory.dto.response.MyProductsResponse;
+import com.nexus.backend.inventory.dto.response.SubmitReviewResponse;
 
 /** Nghiệp vụ inventory của seller: xem/tìm/lọc, thêm và xoá sản phẩm. Mọi thao tác gắn với userId lấy từ token. */
 public interface SellerInventoryService {
@@ -19,9 +20,21 @@ public interface SellerInventoryService {
     /** Act-03: tạo sản phẩm (trạng thái DRAFT) và ghi vào inventory của seller. */
     CreateProductResponse addProduct(Long userId, CreateProductRequest request);
 
-    /** Sửa sản phẩm của seller; không sửa được khi sản phẩm đang trong phiên đấu giá còn hiệu lực. productId dạng "PRD-007" hoặc "7". */
+    /**
+     * Sửa sản phẩm của seller. productId dạng "PRD-007" hoặc "7".
+     * DRAFT/REJECTED: sửa trực tiếp. APPROVED: tạo product_revision + task PRODUCT_REVISION_REVIEW, bản đang bán không đổi (BR-MOD-02).
+     * Lỗi: 404 (không có / của seller khác), 409 (PENDING_REVIEW, phiên đấu giá còn hiệu lực, đổi sales_channel,
+     * đã có bản sửa chờ duyệt, số lượng thấp hơn phần giữ chỗ).
+     */
     CreateProductResponse updateProduct(Long userId, String productId, UpdateProductRequest request);
 
-    /** Act-04: xoá sản phẩm khỏi inventory của seller (và xoá hẳn sản phẩm nếu không còn nơi nào dùng). */
+    /**
+     * Nộp sản phẩm lên duyệt: kiểm tra dữ liệu, đổi DRAFT/REJECTED thành PENDING_REVIEW và mở task REVIEW trong cùng một transaction.
+     * Lỗi: 400 (productId sai), 404 (không có / của seller khác), 409 (không ở DRAFT/REJECTED, gồm nộp lần hai),
+     * 422 (thiếu dữ liệu bắt buộc, kèm danh sách lỗi theo từng trường).
+     */
+    SubmitReviewResponse submitReview(Long userId, String productId);
+
+    /** Act-04: xoá sản phẩm khỏi inventory của seller (404 nếu của seller khác, 409 nếu đang PENDING_REVIEW; xoá hẳn sản phẩm nếu không còn nơi nào dùng). */
     DeleteProductResponse deleteProduct(Long userId, Long productId);
 }

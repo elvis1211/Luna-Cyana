@@ -6,6 +6,7 @@ import com.nexus.backend.inventory.dto.request.UpdateProductRequest;
 import com.nexus.backend.inventory.dto.response.CreateProductResponse;
 import com.nexus.backend.inventory.dto.response.DeleteProductResponse;
 import com.nexus.backend.inventory.dto.response.MyProductsResponse;
+import com.nexus.backend.inventory.dto.response.SubmitReviewResponse;
 import com.nexus.backend.inventory.service.SellerInventoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -64,13 +65,25 @@ public class SellerInventoryController {
     }
 
     @Operation(summary = "Sửa sản phẩm trong inventory của tôi",
-            description = "productId dạng PRD-007 hoặc 7. Sản phẩm đang trong phiên đấu giá còn hiệu lực -> 409.")
+            description = "productId dạng PRD-007 hoặc 7. DRAFT/REJECTED: sửa trực tiếp. APPROVED: tạo bản sửa chờ duyệt (bản đang bán "
+                    + "không đổi). PENDING_REVIEW, đang trong phiên đấu giá còn hiệu lực, hoặc đổi sales_channel -> 409. "
+                    + "Sản phẩm của seller khác -> 404.")
     @PutMapping("/{productId}")
     public CreateProductResponse updateProduct(
             @AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable String productId,
             @Valid @RequestBody UpdateProductRequest body) {
         return inventoryService.updateProduct(principal.userId(), productId, body);
+    }
+
+    @Operation(summary = "Nộp sản phẩm lên duyệt (DRAFT/REJECTED -> PENDING_REVIEW, mở 1 task REVIEW)",
+            description = "Thiếu dữ liệu bắt buộc -> 422 kèm danh sách lỗi theo từng trường. Sản phẩm không ở DRAFT/REJECTED "
+                    + "(đã nộp rồi, đã duyệt) -> 409. Sản phẩm của seller khác hoặc không tồn tại -> 404. Buyer -> 403.")
+    @PostMapping("/{productId}/submit-review")
+    public SubmitReviewResponse submitReview(
+            @AuthenticationPrincipal AuthenticatedUser principal,
+            @PathVariable String productId) {
+        return inventoryService.submitReview(principal.userId(), productId);
     }
 
     @Operation(summary = "Xoá sản phẩm khỏi inventory của tôi")

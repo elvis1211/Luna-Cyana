@@ -1,5 +1,7 @@
 package com.nexus.backend.inventory.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.nexus.backend.product.enums.SalesChannel;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
@@ -54,5 +56,22 @@ public record CreateProductRequest(
         /** Ảnh chính (http/https hoặc đường dẫn bắt đầu bằng "/"). Upload file: POST /product/{productId}/images (ProductImageController). */
         @Size(max = 2048, message = "imageUrl must be at most 2048 characters")
         @Pattern(regexp = "^(https?://|/)\\S+$", message = "imageUrl must be an http(s) URL or an absolute path")
-        String imageUrl) {
+        String imageUrl,
+
+        /** DIRECT_SALE (Kho Bày Bán) hoặc CONSIGNMENT (Kho Ký Gửi); không đổi được sau khi tạo (BR-INV-01). Nhận cả "sales_channel". */
+        @JsonAlias("sales_channel")
+        SalesChannel salesChannel,
+
+        /** Số seri (tuỳ chọn). Có số seri thì totalQuantity phải bằng 1 khi nộp duyệt. Nhận cả "serial_number". */
+        @JsonAlias("serial_number")
+        @Size(max = 100, message = "serialNumber must be at most 100 characters")
+        String serialNumber) {
+
+    /** Constructor cũ (10 tham số, chưa có salesChannel/serialNumber) — giữ để code và test đang dùng bản cũ vẫn compile. */
+    public CreateProductRequest(String categoryId, String productName, String productCondition, String productBranch,
+                                String description, BigDecimal price, Long warehouseId, String sku,
+                                Integer totalQuantity, String imageUrl) {
+        this(categoryId, productName, productCondition, productBranch, description, price, warehouseId, sku,
+                totalQuantity, imageUrl, null, null);
+    }
 }

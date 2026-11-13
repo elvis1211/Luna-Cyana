@@ -1,5 +1,7 @@
 package com.nexus.backend.inventory.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.nexus.backend.product.enums.SalesChannel;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
@@ -36,5 +38,20 @@ public record UpdateProductRequest(
         @NotNull(message = "totalQuantity is required")
         @Min(value = 0, message = "totalQuantity must be >= 0")
         @Max(value = 1_000_000, message = "totalQuantity is too large")
-        Integer totalQuantity) {
+        Integer totalQuantity,
+
+        /** Tuỳ chọn. Khác kênh đã có -> 409 (BR-INV-01); sản phẩm cũ chưa có kênh thì được đặt một lần. Nhận cả "sales_channel". */
+        @JsonAlias("sales_channel")
+        SalesChannel salesChannel,
+
+        /** Số seri; bỏ trống = xoá số seri (PUT thay toàn bộ như các trường khác). Nhận cả "serial_number". */
+        @JsonAlias("serial_number")
+        @Size(max = 100, message = "serialNumber must be at most 100 characters")
+        String serialNumber) {
+
+    /** Constructor cũ (7 tham số) — giữ để code và test đang dùng bản cũ vẫn compile. */
+    public UpdateProductRequest(String categoryId, String productName, String productCondition, String productBranch,
+                                String description, BigDecimal price, Integer totalQuantity) {
+        this(categoryId, productName, productCondition, productBranch, description, price, totalQuantity, null, null);
+    }
 }

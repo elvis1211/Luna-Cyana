@@ -4,7 +4,7 @@ import type { Pagination } from './common'
 import type { InventoryType, ProductField, ProductSnapshot, SubmissionRound } from './reviewTask'
 
 /** Trạng thái duyệt của sản phẩm (catalog.product.review_status, V26). Chỉ APPROVED mới hiện công khai. */
-export type SellerProductStatus = 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'
+export type SellerProductStatus = 'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'
 
 /** Bản sửa của sản phẩm đã duyệt (catalog.product_revision): bản đang bán vẫn hiệu lực trong lúc chờ */
 export interface ProductRevision {
@@ -62,7 +62,7 @@ export interface ProductInput {
   quantity: number
   condition: string | null
   description: string
-  /** Bắt buộc với Kho Bày Bán, null với Kho Ký Gửi */
+  /** Giá bán (Kho Bày Bán) hoặc giá mong muốn (Kho Ký Gửi). Backend bắt buộc có giá ở cả hai kho. */
   price: number | null
   /** URL ảnh đã tải lên (POST /seller/products/images), ảnh đầu là ảnh chính */
   image_urls: string[]
