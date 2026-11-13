@@ -46,7 +46,7 @@ spring:
 app:
   mail:
     from: ${spring.mail.username}   # địa chỉ hiển thị ở ô "From"; Gmail bắt buộc trùng với username
-    from-name: Nexus Auction        # tên hiển thị người gửi
+    from-name: ${MAIL_FROM_NAME:Luna System}   # tên hiển thị người gửi, cũng dùng trong tiêu đề mail "[Luna System] ..."
 
   # ===== Ảnh: đọc file ảnh từ thư mục trên máy và public qua URL =====
   # Bỏ ảnh vào image-dir, rồi mở trình duyệt: {public-base-url}{image-url-path}/<tên-file>

@@ -64,13 +64,15 @@ class AuctionApprovedNotificationTest {
         JavaMailSender sender = mock(JavaMailSender.class);
         MimeMessage message = new MimeMessage(Session.getInstance(new Properties()));
         when(sender.createMimeMessage()).thenReturn(message);
-        new MailService(sender, "no-reply@example.com", "Nexus Auction")
+        new MailService(sender, "no-reply@example.com", "Luna System")
                 .sendAuctionApproved("shop@example.com", "shop", "Rolex", START);
         verify(sender).send(eq(message));
         message.saveChanges();
         String content = (String) message.getContent();
         assertTrue(content.contains("Rolex"));
-        assertTrue(content.contains("2030-01-02 10:30 UTC"));
+        // START là 10:30 UTC => 17:30 giờ Việt Nam
+        assertTrue(content.contains("17:30 ngày 02/01/2030 (giờ Việt Nam)"));
+        assertTrue(message.getSubject().contains("Phiên đấu giá của bạn đã được duyệt"));
         assertEquals("shop@example.com", message.getAllRecipients()[0].toString());
     }
 
@@ -80,7 +82,7 @@ class AuctionApprovedNotificationTest {
         JavaMailSender sender = mock(JavaMailSender.class);
         when(sender.createMimeMessage()).thenReturn(new MimeMessage(Session.getInstance(new Properties())));
         doThrow(new MailSendException("down")).when(sender).send(any(MimeMessage.class));
-        MailService service = new MailService(sender, "no-reply@example.com", "Nexus Auction");
+        MailService service = new MailService(sender, "no-reply@example.com", "Luna System");
         assertDoesNotThrow(() -> service.sendAuctionApproved("shop@example.com", "shop", "Rolex", START));
     }
 }
