@@ -5,8 +5,8 @@ import { Icon } from '../common/Icon'
 import { Logo } from '../common/Logo'
 import { useAuth } from '../../state/authStore'
 import { getPrimaryRole } from '../../utils/roles'
-import { canViewReviewQueue, canViewWarehouse } from '../../utils/permissions'
-import { STAFF_REVIEW_PATH, STAFF_REVIEW_PREFIX, STAFF_WAREHOUSE_PATHS } from '../../utils/staffPaths'
+import { canManageAuctions, canViewReviewQueue, canViewWarehouse } from '../../utils/permissions'
+import { STAFF_AUCTION_PATHS, STAFF_REVIEW_PATH, STAFF_REVIEW_PREFIX, STAFF_WAREHOUSE_PATHS } from '../../utils/staffPaths'
 
 interface SidebarItem {
   label: string
@@ -18,6 +18,8 @@ interface SidebarItem {
   reviewOnly?: boolean
   /** Chỉ hiện cho nhóm kho & vận hành */
   warehouseOnly?: boolean
+  /** Chỉ hiện cho nhóm đấu giá */
+  auctionOnly?: boolean
 }
 
 const HISTORY_PATH = `${STAFF_REVIEW_PREFIX}/history`
@@ -49,6 +51,15 @@ const STAFF_ITEMS: SidebarItem[] = [
       ['Hàng trả về', STAFF_WAREHOUSE_PATHS.returns, 'assignment_return'],
     ] as const
   ).map(([label, to, icon]) => ({ label, to, icon, warehouseOnly: true, isActive: (p: string) => p.startsWith(to) })),
+  ...(
+    [
+      ['Hàng đợi ký gửi', STAFF_AUCTION_PATHS.consignments, 'inventory'],
+      ['Xét duyệt & Đề xuất giá', STAFF_AUCTION_PATHS.pricing, 'price_check'],
+      ['Danh sách phiên', STAFF_AUCTION_PATHS.sessions, 'gavel'],
+      ['Lên lịch phiên', STAFF_AUCTION_PATHS.schedule, 'calendar_month'],
+      ['Giám sát & Hủy phiên', STAFF_AUCTION_PATHS.monitor, 'emergency'],
+    ] as const
+  ).map(([label, to, icon]) => ({ label, to, icon, auctionOnly: true, isActive: (p: string) => p.startsWith(to) })),
 ]
 
 const ADMIN_ITEMS: SidebarItem[] = [
@@ -60,6 +71,7 @@ const ADMIN_ITEMS: SidebarItem[] = [
 function roleLabel(user: ReturnType<typeof useAuth>['user']) {
   if (getPrimaryRole(user?.roles) === 'ADMIN') return 'Quản trị viên'
   if (canViewReviewQueue(user)) return 'Thẩm định & Kiểm duyệt'
+  if (canManageAuctions(user)) return 'Định giá & Vận hành'
   return canViewWarehouse(user) ? 'Chuyên viên Kho & Logistics' : 'Nhân viên'
 }
 
@@ -67,9 +79,12 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useAuth()
   const role = getPrimaryRole(user?.roles)
   const items = (role === 'ADMIN' ? ADMIN_ITEMS : STAFF_ITEMS).filter(
-    (item) => (!item.reviewOnly || canViewReviewQueue(user)) && (!item.warehouseOnly || canViewWarehouse(user)),
+    (item) =>
+      (!item.reviewOnly || canViewReviewQueue(user)) &&
+      (!item.warehouseOnly || canViewWarehouse(user)) &&
+      (!item.auctionOnly || canManageAuctions(user)),
   )
-  const systemLabel = role === 'ADMIN' ? 'Hệ thống quản trị' : canViewReviewQueue(user) ? 'Hệ thống kiểm duyệt' : canViewWarehouse(user) ? 'Staff Ops · Kho & Vận hành' : 'Hệ thống nhân viên'
+  const systemLabel = role === 'ADMIN' ? 'Hệ thống quản trị' : canViewReviewQueue(user) ? 'Hệ thống kiểm duyệt' : canViewWarehouse(user) ? 'Staff Ops · Kho & Vận hành' : canManageAuctions(user) ? 'Staff Ops · Đấu giá' : 'Hệ thống nhân viên'
   const { pathname, search } = useLocation()
   const query = new URLSearchParams(search)
   return (

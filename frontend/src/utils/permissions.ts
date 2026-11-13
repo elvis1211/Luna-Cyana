@@ -13,3 +13,7 @@ export const canViewReviewQueue = (user: Pick<User, 'permissions'> | null | unde
 /** Nhóm OPERATIONS: được xem nhập kho hoặc xuất kho */
 export const canViewWarehouse = (user: Pick<User, 'permissions'> | null | undefined) =>
   hasPermission(user, 'INBOUND.VIEW') || hasPermission(user, 'OUTBOUND.VIEW')
+
+/** Nhóm AUCTION: định giá ký gửi, thiết lập / lên lịch / giám sát phiên đấu giá */
+export const canManageAuctions = (user: Pick<User, 'permissions'> | null | undefined) =>
+  hasPermission(user, 'AUCTION.SETUP') || hasPermission(user, 'AUCTION.SCHEDULE') || hasPermission(user, 'CONSIGNMENT.PROPOSE')

@@ -10,11 +10,26 @@ export function RejectReviewDialog({
   error,
   onCancel,
   onConfirm,
+  title = 'Không đạt yêu cầu',
+  description = 'Phản hồi này được gửi tới người bán để họ chỉnh sửa và gửi lại. Hồ sơ sẽ vào hàng đợi như một lượt gửi mới.',
+  label = 'Phản hồi cho người bán',
+  placeholder = 'Ví dụ: Ảnh chưa thể hiện rõ đáy bình và dấu triện; vui lòng bổ sung ảnh cận cảnh…',
+  requiredMessage = 'Vui lòng nhập phản hồi cho người bán.',
+  submitLabel = 'Gửi phản hồi',
+  tone = 'danger',
 }: {
   busy: boolean
   error: string | null
   onCancel: () => void
   onConfirm: (reason: string) => void
+  /** Các nội dung dưới đây cho phép dùng lại popup cho thao tác khác (vd. từ chối ký gửi, yêu cầu kiểm định) */
+  title?: string
+  description?: string
+  label?: string
+  placeholder?: string
+  requiredMessage?: string
+  submitLabel?: string
+  tone?: 'danger' | 'primary'
 }) {
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState<string | null>(null)
@@ -30,7 +45,7 @@ export function RejectReviewDialog({
   function submit(e: FormEvent) {
     e.preventDefault()
     if (!reason.trim()) {
-      setReasonError('Vui lòng nhập phản hồi cho người bán.')
+      setReasonError(requiredMessage)
       return
     }
     setReasonError(null)
@@ -50,13 +65,13 @@ export function RejectReviewDialog({
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-lg rounded-xl border border-amber-300/10 bg-[#061b2a] p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
       >
-        <h2 id="reject-title" className="text-xl font-bold text-stone-50">Không đạt yêu cầu</h2>
+        <h2 id="reject-title" className="text-xl font-bold text-stone-50">{title}</h2>
         <p id="reject-desc" className="mt-1.5 text-xs leading-5 text-stone-400">
-          Phản hồi này được gửi tới người bán để họ chỉnh sửa và gửi lại. Hồ sơ sẽ vào hàng đợi như một lượt gửi mới.
+          {description}
         </p>
 
         <label htmlFor="reject-reason" className="mt-5 block text-xs font-bold text-stone-100">
-          Phản hồi cho người bán <span className="text-red-400">*</span>
+          {label} <span className="text-red-400">*</span>
         </label>
         <textarea
           id="reject-reason"
@@ -66,7 +81,7 @@ export function RejectReviewDialog({
           value={reason}
           aria-invalid={reasonError ? true : undefined}
           aria-describedby={shownError ? 'reject-error' : undefined}
-          placeholder="Ví dụ: Ảnh chưa thể hiện rõ đáy bình và dấu triện; vui lòng bổ sung ảnh cận cảnh…"
+          placeholder={placeholder}
           onChange={(e) => {
             setReason(e.target.value)
             if (reasonError && e.target.value.trim()) setReasonError(null)
@@ -101,9 +116,13 @@ export function RejectReviewDialog({
           <button
             type="submit"
             disabled={busy}
-            className="min-h-10 rounded-lg bg-red-400 px-5 text-sm font-bold text-white shadow-[0_6px_20px_rgb(255_108_108/0.25)] transition hover:bg-red-500 disabled:opacity-60"
+            className={`min-h-10 rounded-lg px-5 text-sm font-bold transition disabled:opacity-60 ${
+              tone === 'danger'
+                ? 'bg-red-400 text-white shadow-[0_6px_20px_rgb(255_108_108/0.25)] hover:bg-red-500'
+                : 'bg-amber-300 text-amber-950 hover:bg-amber-200'
+            }`}
           >
-            {busy ? 'Đang gửi…' : 'Gửi phản hồi'}
+            {busy ? 'Đang gửi…' : submitLabel}
           </button>
         </div>
       </form>
