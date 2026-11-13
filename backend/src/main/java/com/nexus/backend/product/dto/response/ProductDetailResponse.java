@@ -9,7 +9,8 @@ import java.util.List;
 /**
  * Body của GET /product/{productId} (khớp ProductDetail trong frontend/src/types/product.ts — key camelCase).
  * totalQuantity và hasActiveAuction chỉ có khi người xem là CHỦ sản phẩm (dữ liệu tồn kho của seller);
- * với người khác hai key này không xuất hiện trong JSON.
+ * với người khác hai key này không xuất hiện trong JSON. Cũng vậy với reviewStatus, rejectReason, salesChannel và
+ * serialNumber (AC-05: seller xem sản phẩm của mình kèm trạng thái duyệt và lý do từ chối).
  */
 public record ProductDetailResponse(
         @JsonProperty("productId") String productId,
@@ -26,7 +27,21 @@ public record ProductDetailResponse(
         @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("conditionNote") String conditionNote,
         @JsonProperty("images") List<Image> images,
         @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("totalQuantity") Integer totalQuantity,
-        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("hasActiveAuction") Boolean hasActiveAuction) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("hasActiveAuction") Boolean hasActiveAuction,
+        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("reviewStatus") String reviewStatus,
+        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("rejectReason") String rejectReason,
+        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("salesChannel") String salesChannel,
+        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("serialNumber") String serialNumber) {
+
+    /** Constructor 15 tham số (có dữ liệu tồn kho, chưa có thông tin duyệt) — giữ để code đang dùng bản cũ vẫn compile. */
+    public ProductDetailResponse(String productId, String categoryId, String discountId, String productName,
+                                 String description, BigDecimal price, String currency, String categoryName,
+                                 String status, Instant createdAt, String brand, String conditionNote,
+                                 List<Image> images, Integer totalQuantity, Boolean hasActiveAuction) {
+        this(productId, categoryId, discountId, productName, description, price, currency, categoryName,
+                status, createdAt, brand, conditionNote, images, totalQuantity, hasActiveAuction,
+                null, null, null, null);
+    }
 
     /** Constructor cũ (13 tham số, không có dữ liệu tồn kho) — giữ để code đang dùng bản cũ vẫn compile. */
     public ProductDetailResponse(String productId, String categoryId, String discountId, String productName,
@@ -34,7 +49,7 @@ public record ProductDetailResponse(
                                  String status, Instant createdAt, String brand, String conditionNote,
                                  List<Image> images) {
         this(productId, categoryId, discountId, productName, description, price, currency, categoryName,
-                status, createdAt, brand, conditionNote, images, null, null);
+                status, createdAt, brand, conditionNote, images, null, null, null, null, null, null);
     }
 
     /** Ảnh lưu trữ của lot; ảnh đầu tiên là ảnh chính. */

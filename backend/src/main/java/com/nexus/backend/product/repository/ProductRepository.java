@@ -4,13 +4,22 @@ import com.nexus.backend.product.entity.Product;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
+
+    /** Khoá dòng sản phẩm tới hết transaction: hai lần nộp duyệt đồng thời được xếp hàng, lần sau thấy trạng thái mới (409). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Product p where p.productId = :productId")
+    Optional<Product> findByIdForUpdate(@Param("productId") Long productId);
+
     String PUBLIC_PRODUCT_FILTER = """
             where p.reviewStatus = com.nexus.backend.product.enums.ReviewStatus.APPROVED
               and (lower(p.productName) like :pattern escape '!'

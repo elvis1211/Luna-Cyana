@@ -2,6 +2,7 @@ import type { SellerProductSummary } from '../../types/sellerProduct'
 import { chipCoral, chipCyan, chipLight, chipMuted } from '../staff/reviewStyles'
 
 const STATUS: Record<SellerProductSummary['status'], { label: string; cls: string }> = {
+  DRAFT: { label: 'Bản nháp', cls: chipMuted },
   PENDING_REVIEW: { label: 'Chờ duyệt', cls: chipLight },
   APPROVED: { label: 'Đã duyệt', cls: chipCyan },
   REJECTED: { label: 'Không đạt', cls: chipCoral },

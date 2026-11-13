@@ -132,10 +132,10 @@ class SellerInventoryUpdateTest {
     }
 
     @Test
-    @DisplayName("Không phải chủ sản phẩm: 403")
+    @DisplayName("Không phải chủ sản phẩm: 404 (AC-04, trước đây là 403)")
     void notOwner() {
         when(inventoryRepository.findByUserUserIdAndProductProductId(SELLER, PRODUCT)).thenReturn(List.of());
-        assertRefused(HttpStatus.FORBIDDEN, update(VALID_DESCRIPTION, 5));
+        assertRefused(HttpStatus.NOT_FOUND, update(VALID_DESCRIPTION, 5));
     }
 
     @Test

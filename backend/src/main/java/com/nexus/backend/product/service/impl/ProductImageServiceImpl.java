@@ -2,12 +2,14 @@ package com.nexus.backend.product.service.impl;
 
 import com.nexus.backend.common.config.StorageProperties;
 import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.util.ProductImageRules;
 import com.nexus.backend.inventory.repository.InventoryRepository;
 import com.nexus.backend.product.dto.response.ProductImageResponse;
 import com.nexus.backend.product.dto.response.ProductImagesResponse;
 import com.nexus.backend.product.dto.response.UploadProductImagesResponse;
 import com.nexus.backend.product.entity.Product;
 import com.nexus.backend.product.entity.ProductImage;
+import com.nexus.backend.product.enums.ReviewStatus;
 import com.nexus.backend.product.repository.ProductImageRepository;
 import com.nexus.backend.product.repository.ProductRepository;
 import com.nexus.backend.product.service.ProductImageService;
@@ -33,13 +35,13 @@ public class ProductImageServiceImpl implements ProductImageService {
 
     private static final Logger log = LoggerFactory.getLogger(ProductImageServiceImpl.class);
 
-    /** Tối đa số ảnh của MỘT sản phẩm (yêu cầu: chỉ cho upload tối đa 5 ảnh). Khớp MAX_PHOTOS ở frontend. */
-    static final int MAX_FILES = 5;
+    /** Tối đa số ảnh của MỘT sản phẩm = 10 (BR-INV-03, thay cho bản cũ BR-PROD-05 tối đa 5). */
+    static final int MAX_FILES = ProductImageRules.MAX_IMAGES;
     /**
-     * Dung lượng tối đa mỗi ảnh = 2 MB (yêu cầu). Khớp MAX_PHOTO_MB ở frontend.
+     * Dung lượng tối đa mỗi ảnh = 2 MB. Khớp MAX_PHOTO_MB ở frontend.
      * Giới hạn tầng container nằm ở spring.servlet.multipart.max-file-size (application.yml), phải >= số này.
      */
-    static final long MAX_FILE_BYTES = 2L * 1024 * 1024;
+    static final long MAX_FILE_BYTES = ProductImageRules.MAX_FILE_BYTES;
     /** HTTP 413. Dùng valueOf(int) vì tên hằng PAYLOAD_TOO_LARGE / CONTENT_TOO_LARGE khác nhau giữa các bản Spring. */
     private static final HttpStatus TOO_LARGE = HttpStatus.valueOf(413);
 
@@ -65,6 +67,11 @@ public class ProductImageServiceImpl implements ProductImageService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
         if (!inventoryRepository.existsByUserUserIdAndProductProductId(userId, productId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "You do not own this product");
+        }
+        // Đang chờ duyệt thì không đổi dữ liệu (AC-04); đã duyệt thì bản đang bán không được đổi trực tiếp (BR-MOD-02).
+        if (product.getReviewStatus() == ReviewStatus.PENDING_REVIEW || product.getReviewStatus() == ReviewStatus.APPROVED) {
+            throw new ApiException(HttpStatus.CONFLICT, "Images cannot be changed while the product is "
+                    + product.getReviewStatus());
         }
 
         List<MultipartFile> uploads = files == null ? List.of()
@@ -153,6 +160,61 @@ public class ProductImageServiceImpl implements ProductImageService {
                         img.getDisplayOrder()))
                 .toList();
         return new ProductImagesResponse(String.valueOf(productId), data);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> checkImagesForSubmit(Long productId) {
+        List<ProductImage> images = productImageRepository.findByProductIds(List.of(productId));
+        List<String> errors = new ArrayList<>();
+        if (images.size() < ProductImageRules.MIN_IMAGES || images.size() > ProductImageRules.MAX_IMAGES) {
+            errors.add("Product must have " + ProductImageRules.MIN_IMAGES + " to " + ProductImageRules.MAX_IMAGES
+                    + " images (has " + images.size() + ")");
+        }
+        Path dir = Paths.get(storage.imageDir()).toAbsolutePath().normalize();
+        for (ProductImage image : images) {
+            String problem = checkStoredImage(dir, image.getImageUrl());
+            if (problem != null) {
+                errors.add(problem);
+            }
+        }
+        return errors;
+    }
+
+    /** Kiểm tra file ảnh đã lưu trên server; URL ngoài hệ thống không kiểm tra được nên bỏ qua (null). */
+    private String checkStoredImage(Path dir, String imageUrl) {
+        if (imageUrl == null) {
+            return null;
+        }
+        String path = imageUrl.split("[?#]", 2)[0];
+        if (path.startsWith(storage.publicBaseUrl())) {
+            path = path.substring(storage.publicBaseUrl().length());
+        }
+        String prefix = storage.imageUrlPath() + "/";
+        if (!path.startsWith(prefix)) {
+            return null;
+        }
+        String fileName = path.substring(prefix.length());
+        Path file = dir.resolve(fileName).normalize();
+        if (!file.startsWith(dir) || !Files.isRegularFile(file)) {
+            return "Image file not found: " + fileName;
+        }
+        try {
+            if (Files.size(file) > MAX_FILE_BYTES) {
+                return "Image " + fileName + " is larger than " + (MAX_FILE_BYTES / (1024 * 1024)) + " MB";
+            }
+            byte[] header;
+            try (InputStream in = Files.newInputStream(file)) {
+                header = in.readNBytes(ImageType.HEADER_BYTES);
+            }
+            if (ImageType.detect(header) == null) {
+                return "Image " + fileName + " has an unsupported format (jpg, png, webp or tiff only)";
+            }
+        } catch (IOException ex) {
+            log.warn("Could not read image file {}", file, ex);
+            return "Could not read image " + fileName;
+        }
+        return null;
     }
 
     /** Kiểm tra dung lượng + định dạng thật của file; trả về định dạng đã nhận diện. */
