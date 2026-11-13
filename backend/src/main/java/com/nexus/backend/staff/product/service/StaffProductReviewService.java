@@ -4,6 +4,7 @@ import com.nexus.backend.audit.AuditAction;
 import com.nexus.backend.audit.service.AuditService;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.util.PublicId;
+import com.nexus.backend.review.repository.StaffReviewRepository;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
@@ -22,18 +23,21 @@ public class StaffProductReviewService {
     private final ProductReviewLease tasks;
     private final AuditService audit;
     private final ObjectMapper json;
+    private final StaffReviewRepository reviewRepository;
 
-    public StaffProductReviewService(JdbcTemplate jdbc, ProductReviewLease tasks, AuditService audit, ObjectMapper json) {
+    public StaffProductReviewService(JdbcTemplate jdbc, ProductReviewLease tasks, AuditService audit, ObjectMapper json,
+                                     StaffReviewRepository reviewRepository) {
         this.jdbc = jdbc;
         this.tasks = tasks;
         this.audit = audit;
         this.json = json;
+        this.reviewRepository = reviewRepository;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Map<String, Object> getForReview(long actorId, String productId) {
         long id = parseProduct(productId);
-        var lease = tasks.requireLease(id, actorId, false);
+        var lease = tasks.requireLease(id, actorId, null);
         var product = product(id, false);
         var revision = pendingRevision(lease, product);
         var result = new LinkedHashMap<>(product);
@@ -70,12 +74,17 @@ public class StaffProductReviewService {
 
     @Transactional
     public Map<String, Object> approve(long actorId, String productId) {
-        return decide(actorId, parseProduct(productId), true, null);
+        return decide(actorId, parseProduct(productId), null, true, null);
     }
 
     @Transactional
     public Map<String, Object> reject(long actorId, String productId, String reason) {
-        return decide(actorId, parseProduct(productId), false, reason);
+        return decide(actorId, parseProduct(productId), null, false, reason);
+    }
+
+    @Transactional
+    public void decideRequest(long actorId, long productId, long taskId, boolean approve, String reason) {
+        decide(actorId, productId, taskId, approve, reason);
     }
 
     @Transactional(readOnly = true)
@@ -92,8 +101,8 @@ public class StaffProductReviewService {
         return Map.of("product_id", publicProduct(id), "data", history(id));
     }
 
-    private Map<String, Object> decide(long actorId, long id, boolean approve, String reason) {
-        var lease = tasks.requireLease(id, actorId, true);
+    private Map<String, Object> decide(long actorId, long id, Long taskId, boolean approve, String reason) {
+        var lease = tasks.requireLease(id, actorId, taskId);
         var before = product(id, true);
         var revision = pendingRevision(lease, before);
         String explanation = approve || reason == null ? null : reason.strip();
@@ -105,7 +114,7 @@ public class StaffProductReviewService {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         if (revision != null) {
             if (approve) {
-                applyRevision(id, revision);
+                applyRevision(id, revision, before);
             }
             jdbc.update("update catalog.product_revision set status = ? where revision_id = ?", decision, lease.revisionId());
         }
@@ -116,7 +125,7 @@ public class StaffProductReviewService {
                     where product_id = ?
                     """, decision, actorId, now, explanation, approve, id);
         }
-        tasks.complete(lease);
+        tasks.complete(lease, decision);
         var after = product(id, false);
         var auditState = new LinkedHashMap<>(after);
         if (revision != null) {
@@ -125,10 +134,7 @@ public class StaffProductReviewService {
         }
         audit.record(actorId, approve ? AuditAction.PRODUCT_APPROVED : AuditAction.PRODUCT_REJECTED,
                 "PRODUCT", publicProduct(id), explanation, null, before, auditState);
-        jdbc.update("""
-                insert into catalog.product_review_history(product_id, decision, reason, reviewer_id, decided_at, revision_id)
-                values (?, ?, ?, ?, ?, ?)
-                """, id, decision, explanation, actorId, now, lease.revisionId());
+        reviewRepository.insertHistory(id, decision, explanation, actorId, now, lease.revisionId(), lease.id(), null);
 
         var response = new LinkedHashMap<String, Object>();
         response.put("product_id", publicProduct(id));
@@ -179,22 +185,23 @@ public class StaffProductReviewService {
 
     private List<Map<String, Object>> history(long id) {
         return jdbc.query("""
-                select decision, reason, decided_at, revision_id
-                from catalog.product_review_history where product_id = ?
-                order by decided_at desc, history_id desc
+                select h.decision, h.reason, h.decided_at, h.revision_id, t.created_at as submitted_at
+                from catalog.product_review_history h left join ops.staff_task t on t.task_id = h.task_id
+                where h.product_id = ?
+                order by h.decided_at desc, h.history_id desc
                 """, (rs, index) -> {
             var row = new LinkedHashMap<String, Object>();
             row.put("decision", rs.getString("decision"));
             row.put("reason", rs.getString("reason"));
             row.put("reviewer", "Review Staff");
             row.put("decided_at", rs.getObject("decided_at", OffsetDateTime.class));
+            row.put("submitted_at", rs.getObject("submitted_at", OffsetDateTime.class));
             row.put("revision_id", PublicId.format("REV", rs.getObject("revision_id", Long.class)));
             return row;
         }, id);
     }
 
-    private void applyRevision(long id, JsonNode revision) {
-        var current = product(id, false);
+    private void applyRevision(long id, JsonNode revision, Map<String, Object> current) {
         if (!revision.isObject() || revision.isEmpty()) {
             throw new ApiException(HttpStatus.CONFLICT, "Invalid product revision payload");
         }
@@ -207,13 +214,14 @@ public class StaffProductReviewService {
         }
         jdbc.update("""
                 update catalog.product set category_id = ?, product_name = ?, description = ?,
-                    product_condition = ?, product_branch = ?, price = cast(? as numeric)
+                    product_condition = ?, product_branch = ?, serial_number = ?, price = cast(? as numeric)
                 where product_id = ?
                 """, categoryId,
                 field(revision, "product_name", "productName", current.get("product_name")),
                 field(revision, "description", "description", current.get("description")),
                 field(revision, "product_condition", "productCondition", current.get("product_condition")),
                 field(revision, "product_branch", "productBranch", current.get("product_branch")),
+                field(revision, "serial_number", "serialNumber", current.get("serial_number")),
                 field(revision, "price", "price", current.get("price")), id);
         String quantity = field(revision, "total_quantity", "totalQuantity", null);
         if (quantity != null) {
@@ -229,12 +237,16 @@ public class StaffProductReviewService {
             throw new ApiException(HttpStatus.CONFLICT, "Invalid revision quantity");
         }
         var inventory = jdbc.queryForList("""
-                select inventory_id from catalog.inventory where product_id = ? order by inventory_id for update
-                """, Long.class, id);
-        if (value < 0 || value > 1_000_000 || inventory.size() != 1 || jdbc.update("""
+                select inventory_id, total_quantity from catalog.inventory
+                where product_id = ? order by inventory_id for update
+                """, id);
+        int otherQuantity = inventory.stream().skip(1)
+                .mapToInt(row -> ((Number) row.get("total_quantity")).intValue()).sum();
+        int firstQuantity = value - otherQuantity;
+        if (value < 0 || value > 1_000_000 || inventory.isEmpty() || jdbc.update("""
                 update catalog.inventory set total_quantity = ?
                 where inventory_id = ? and ? >= reserved_quantity + unavailable_quantity
-                """, value, inventory.getFirst(), value) != 1) {
+                """, firstQuantity, inventory.getFirst().get("inventory_id"), firstQuantity) != 1) {
             throw new ApiException(HttpStatus.CONFLICT, "Revision quantity conflicts with current inventory");
         }
     }

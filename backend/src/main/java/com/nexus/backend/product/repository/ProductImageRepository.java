@@ -15,6 +15,16 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, Long
     }
 
     @Query(value = """
+            select exists (
+                select 1 from ops.staff_task
+                where queue = 'REVIEW' and task_type = 'PRODUCT_REVIEW' and ref_type = 'PRODUCT'
+                    and ref_id = :productId and assignee_id = :userId and status = 'IN_PROGRESS'
+                    and lease_expires_at > clock_timestamp()
+            )
+            """, nativeQuery = true)
+    boolean hasActiveProductReviewLease(@Param("userId") Long userId, @Param("productId") Long productId);
+
+    @Query(value = """
             select distinct p.product_id as "productId", p.review_status as "reviewStatus"
             from catalog.product_image i join catalog.product p on p.product_id = i.product_id
             where lower(split_part(split_part(i.image_url, '?', 1), '#', 1)) like :pathSuffix escape '!'

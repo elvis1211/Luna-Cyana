@@ -125,8 +125,33 @@ function toDetail(d: BackendDetail): SellerProductDetail {
 
 const loadDetail = (productId: string) => request<BackendDetail>('GET', `/product/${enc(productId)}`)
 
-/** GET /product/{id} */
-export const getMyProduct = async (productId: string): Promise<SellerProductDetail> => toDetail(await loadDetail(productId))
+interface ReviewHistoryEntry {
+  decision: 'APPROVED' | 'REJECTED'
+  reason: string | null
+  reviewer: string
+  decided_at: string
+  submitted_at: string | null
+  revision_id: string | null
+}
+
+export const getMyProduct = async (productId: string): Promise<SellerProductDetail> => {
+  const [detail, history] = await Promise.all([
+    loadDetail(productId),
+    request<{ data: ReviewHistoryEntry[] }>('GET', `/product/${enc(productId)}/review-history`),
+  ])
+  const result = toDetail(detail)
+  const lastProductDecision = history.data.find((entry) => entry.revision_id === null)
+  result.reviewed_at = lastProductDecision?.decided_at ?? null
+  result.history = history.data.slice().reverse().map((entry, index) => ({
+    submission_no: index + 1,
+    submitted_at: entry.submitted_at ?? entry.decided_at,
+    result: entry.decision,
+    reviewed_at: entry.decided_at,
+    reviewer_name: entry.reviewer,
+    feedback: entry.reason,
+  }))
+  return result
+}
 
 // ------------------------------------------------------------------ ảnh
 

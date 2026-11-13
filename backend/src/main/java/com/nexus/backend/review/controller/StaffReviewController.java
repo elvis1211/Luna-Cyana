@@ -3,16 +3,21 @@ package com.nexus.backend.review.controller;
 import com.nexus.backend.common.security.AuthenticatedUser;
 import com.nexus.backend.common.security.StaffScope;
 import com.nexus.backend.review.dto.ReviewQueueListResponse;
+import com.nexus.backend.review.dto.RejectRequest;
 import com.nexus.backend.review.dto.ReviewRequestDetailResponse;
 import com.nexus.backend.review.service.StaffReviewService;
+import com.nexus.backend.staff.product.service.StaffProductReviewService;
 import com.nexus.backend.task.service.StaffTaskService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,9 +32,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class StaffReviewController {
 
     private final StaffReviewService reviewService;
+    private final StaffProductReviewService decisions;
 
-    public StaffReviewController(StaffReviewService reviewService) {
+    public StaffReviewController(StaffReviewService reviewService, StaffProductReviewService decisions) {
         this.reviewService = reviewService;
+        this.decisions = decisions;
     }
 
     @Operation(summary = "Hàng đợi REVIEW: OPEN = hồ sơ chờ nhận, IN_PROGRESS = hồ sơ mình đang giữ; cũ nhất trước")
@@ -52,6 +59,29 @@ public class StaffReviewController {
     public ReviewRequestDetailResponse detail(@AuthenticationPrincipal AuthenticatedUser user,
                                               @PathVariable String requestId) {
         return reviewService.detail(user.userId(), allScope(), requestId);
+    }
+
+    @PostMapping("/review/requests/{requestId}/approve")
+    @PreAuthorize("hasAuthority('PRODUCT.APPROVE')")
+    @Transactional
+    public ReviewRequestDetailResponse approve(@AuthenticationPrincipal AuthenticatedUser user,
+                                               @PathVariable String requestId) {
+        return decide(user.userId(), requestId, true, null);
+    }
+
+    @PostMapping("/review/requests/{requestId}/reject")
+    @PreAuthorize("hasAuthority('PRODUCT.REJECT')")
+    @Transactional
+    public ReviewRequestDetailResponse reject(@AuthenticationPrincipal AuthenticatedUser user,
+                                              @PathVariable String requestId,
+                                              @RequestBody(required = false) RejectRequest request) {
+        return decide(user.userId(), requestId, false, request == null ? null : request.reason());
+    }
+
+    private ReviewRequestDetailResponse decide(long actorId, String requestId, boolean approve, String reason) {
+        var row = reviewService.request(actorId, allScope(), requestId);
+        decisions.decideRequest(actorId, row.productId(), row.taskId(), approve, reason);
+        return reviewService.detail(actorId, allScope(), requestId);
     }
 
     private static boolean allScope() {
