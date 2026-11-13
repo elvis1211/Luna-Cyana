@@ -28,9 +28,12 @@ public class MailService {
     private final String from;
     private final String fromName;
 
+    /** Giờ Việt Nam cố định UTC+7 (không có giờ mùa hè) */
+    private static final ZoneOffset VIETNAM = ZoneOffset.ofHours(7);
+
     public MailService(JavaMailSender mailSender,
                        @Value("${app.mail.from}") String from,
-                       @Value("${app.mail.from-name:Nexus Auction}") String fromName) {
+                       @Value("${app.mail.from-name:Luna System}") String fromName) {
         this.mailSender = mailSender;
         this.from = from;
         this.fromName = fromName;
@@ -42,21 +45,23 @@ public class MailService {
         String intro;
         switch (purpose) {
             case REGISTER -> {
-                subject = "[" + fromName + "] Verify your email";
-                intro = "Use this code to verify your email address:";
+                subject = "[" + fromName + "] Mã xác thực email của bạn";
+                intro = "Cảm ơn bạn đã đăng ký tài khoản. Nhập mã dưới đây để xác thực email:";
             }
             case RESET_PASSWORD -> {
-                subject = "[" + fromName + "] Reset your password";
-                intro = "Use this code to reset your password:";
+                subject = "[" + fromName + "] Mã đặt lại mật khẩu";
+                intro = "Bạn vừa yêu cầu đặt lại mật khẩu. Nhập mã dưới đây để tạo mật khẩu mới:";
             }
             default -> throw new IllegalArgumentException("Unsupported OTP purpose: " + purpose);
         }
-        String body = intro + "\n\n"
+        String body = "Xin chào,\n\n"
+                + intro + "\n\n"
                 + "    " + code + "\n\n"
-                + "This code is valid for " + validMinutes + " minutes. "
-                + "Never share it with anyone.\n"
-                + "If you did not request this, you can safely ignore this email.\n\n"
-                + "— " + fromName;
+                + "Mã có hiệu lực trong " + validMinutes + " phút và chỉ dùng được một lần. "
+                + "Tuyệt đối không chia sẻ mã này với bất kỳ ai, kể cả nhân viên " + fromName + ".\n"
+                + "Nếu bạn không thực hiện yêu cầu này, hãy bỏ qua email.\n\n"
+                + "Trân trọng,\n"
+                + fromName;
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
@@ -71,16 +76,18 @@ public class MailService {
         }
     }
 
-    /** Báo seller phiên đã được duyệt và sẽ mở lúc startTime (hiển thị theo UTC). Lỗi gửi chỉ ghi log. */
+    /** Báo seller phiên đã được duyệt và sẽ mở lúc startTime (hiển thị theo giờ Việt Nam, UTC+7). Lỗi gửi chỉ ghi log. */
     @Async
     public void sendAuctionApproved(String to, String sellerName, String auctionTitle, OffsetDateTime startTime) {
-        String subject = "[" + fromName + "] Your auction has been approved";
-        String greeting = sellerName == null || sellerName.isBlank() ? "Hello," : "Hello " + sellerName + ",";
+        String subject = "[" + fromName + "] Phiên đấu giá của bạn đã được duyệt";
+        String greeting = sellerName == null || sellerName.isBlank() ? "Xin chào," : "Xin chào " + sellerName + ",";
+        String opensAt = startTime.withOffsetSameInstant(VIETNAM)
+                .format(DateTimeFormatter.ofPattern("HH:mm 'ngày' dd/MM/yyyy"));
         String body = greeting + "\n\n"
-                + "Your auction \"" + auctionTitle + "\" has been approved and is now scheduled.\n"
-                + "It will open for bidding at "
-                + startTime.withOffsetSameInstant(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) + " UTC.\n\n"
-                + "— " + fromName;
+                + "Phiên đấu giá \"" + auctionTitle + "\" đã được duyệt và đã lên lịch.\n"
+                + "Phiên sẽ mở nhận giá lúc " + opensAt + " (giờ Việt Nam).\n\n"
+                + "Trân trọng,\n"
+                + fromName;
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
