@@ -127,7 +127,7 @@ function WinnerPaymentView({ auctionId }: { auctionId: string }) {
             {payment.status === 'PAID' ? (
               <div role="status" className="rounded-xl border border-amber-300/30 bg-amber-300/[0.07] px-4 py-4 text-sm text-amber-200">
                 <p className="font-bold">Đã thanh toán{payment.paid_at ? ` lúc ${formatViDateTime(payment.paid_at)}` : ''}.</p>
-                <p className="mt-1 text-stone-300">Người bán (hoặc kho BLUEMOON với hàng Premium) sẽ chuẩn bị và giao hàng cho bạn.</p>
+                <p className="mt-1 text-stone-300">Người bán (hoặc kho Luna Cyana với hàng Premium) sẽ chuẩn bị và giao hàng cho bạn.</p>
               </div>
             ) : payment.status === 'TRANSACTION_NOT_COMPLETED' ? (
               <div role="alert" className="rounded-xl border border-red-400/50 bg-red-900 px-4 py-4 text-sm text-red-300">

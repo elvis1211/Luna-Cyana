@@ -102,7 +102,7 @@ export function RegisterPage() {
   return (
     <AuthLayout
       badge="CREATE ACCOUNT"
-      title={<>Bắt đầu cùng BLUEMOON</>}
+      title={<>Bắt đầu cùng Luna Cyana</>}
       body={heroBody}
       footnote="Secure & Confidential Platform"
     >

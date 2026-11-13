@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { BRAND } from '../../utils/constants'
 import { Icon } from '../common/Icon'
-import { Lantern } from '../common/Lantern'
+import { LunaLogo } from '../guest/LunaUi'
 
 /** Khung 2 cột dùng cho Login / Register / OTP / Forgot password. */
 export function AuthLayout({
@@ -25,10 +23,7 @@ export function AuthLayout({
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_0%,rgb(116_220_229/0.22),transparent_60%)]" />
           
           <div className="relative">
-            <Link to="/" className="flex items-center gap-2.5 text-amber-300">
-              <Lantern className="h-12 w-auto" />
-              <span className="font-brush text-3xl leading-none">{BRAND}</span>
-            </Link>
+            <LunaLogo size="lg" />
           </div>
           <div className="relative flex flex-col gap-4 py-16">
             <span className="nx-tag w-fit">

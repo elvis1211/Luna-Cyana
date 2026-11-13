@@ -3,17 +3,37 @@ import { Link } from 'react-router-dom'
 import { Icon } from '../common/Icon'
 import logoImg from '../../assets/luna/logo.png'
 
-/** Logo Luna Cyana: thiếu nữ tóc dài trên vầng trăng (ảnh gốc, đã cắt sát vầng trăng và thu về 256px). */
-export function LunaLogo({ withTagline = false }: { withTagline?: boolean }) {
+const MARK_SIZE = {
+  /** Thanh bên console (rộng 256px) */
+  sm: { badge: 'size-9', text: 'text-xl' },
+  /** Header trang khách, navbar, trang đăng nhập */
+  md: { badge: 'size-10', text: 'text-lg sm:text-2xl' },
+  lg: { badge: 'size-12', text: 'text-2xl sm:text-3xl' },
+}
+
+/** Hình + chữ của logo Luna Cyana (không kèm liên kết): thiếu nữ tóc dài trên vầng trăng (ảnh gốc, đã cắt sát vầng trăng và thu về 256px). */
+export function LunaMark({ size = 'md', withTagline = false }: { size?: keyof typeof MARK_SIZE; withTagline?: boolean }) {
+  const s = MARK_SIZE[size]
   return (
-    <Link to="/" className="group flex shrink-0 items-center gap-3" aria-label="Luna Cyana, về trang chủ">
-      <span className="flex size-10 items-center justify-center overflow-hidden rounded-full border border-luna-cyan/50 bg-luna-low shadow-[0_0_16px_rgb(116_220_229/0.25)] transition-shadow group-hover:shadow-[0_0_24px_rgb(116_220_229/0.5)]">
+    <span className="flex shrink-0 items-center gap-3">
+      <span
+        className={`flex ${s.badge} shrink-0 items-center justify-center overflow-hidden rounded-full border border-luna-cyan/50 bg-luna-low shadow-[0_0_16px_rgb(116_220_229/0.25)] transition-shadow group-hover:shadow-[0_0_24px_rgb(116_220_229/0.5)]`}
+      >
         <img src={logoImg} alt="" className="size-full object-cover object-center" />
       </span>
       <span className="flex flex-col">
-        <span className="whitespace-nowrap font-luna-display text-lg font-bold leading-none tracking-wider text-luna-cyan sm:text-2xl">LUNA CYANA</span>
+        <span className={`whitespace-nowrap font-luna-display ${s.text} font-bold leading-none tracking-wider text-luna-cyan`}>LUNA CYANA</span>
         {withTagline && <span className="mt-1 text-[9px] uppercase tracking-[0.25em] text-luna-mist">Haute Enchères</span>}
       </span>
+    </span>
+  )
+}
+
+/** Logo Luna Cyana dẫn về trang chủ */
+export function LunaLogo({ withTagline = false, size = 'md', className = '' }: { withTagline?: boolean; size?: keyof typeof MARK_SIZE; className?: string }) {
+  return (
+    <Link to="/" className={`group flex shrink-0 items-center ${className}`} aria-label="Luna Cyana, về trang chủ">
+      <LunaMark size={size} withTagline={withTagline} />
     </Link>
   )
 }

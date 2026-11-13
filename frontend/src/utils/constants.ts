@@ -1,7 +1,7 @@
 // Hằng số dùng chung toàn ứng dụng
 import type { StaffGroupCode } from '../types/user'
 
-export const BRAND = 'BLUEMOON'
+export const BRAND = 'LUNA CYANA'
 
 /**
  * Bật/tắt tính năng theo quyết định BA 09/11/2026.

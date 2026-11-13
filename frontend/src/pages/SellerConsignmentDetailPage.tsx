@@ -249,7 +249,7 @@ function ConsignmentView({ consignmentId }: { consignmentId: string }) {
             <div className="mt-5 flex flex-col gap-2 border-t border-white/5 pt-5">
               <p className="text-xs text-stone-400">
                 {data.service_type === 'PREMIUM'
-                  ? 'Sau khi thanh toán, hệ thống tạo đơn gửi hàng về kho BLUEMOON. Bạn chưa cần gửi hàng trước khi trả phí.'
+                  ? 'Sau khi thanh toán, hệ thống tạo đơn gửi hàng về kho Luna Cyana. Bạn chưa cần gửi hàng trước khi trả phí.'
                   : 'Sau khi thanh toán, bộ phận đấu giá hoàn thiện thông tin và lên lịch phiên.'}
               </p>
               <button
