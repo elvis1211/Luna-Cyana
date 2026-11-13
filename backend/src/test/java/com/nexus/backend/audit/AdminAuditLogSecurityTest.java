@@ -24,12 +24,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import com.nexus.backend.common.config.ProductImageResourceResolver;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** GET /api/v1/admin/audit-logs qua filter chain thật và JWT thật: chỉ ADMIN có AUDIT_LOG.VIEW (AC-02). */
 @WebMvcTest(controllers = AdminAuditLogController.class)
 @Import({SecurityConfig.class, JwtService.class, AdminAuditLogSecurityTest.WebSecurity.class})
+@MockitoBean(types = ProductImageResourceResolver.class)
 class AdminAuditLogSecurityTest {
 
     @EnableWebSecurity

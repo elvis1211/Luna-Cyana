@@ -3,6 +3,8 @@ package com.nexus.backend.inventory.service.impl;
 import com.nexus.backend.auth.repository.UserRepository;
 import com.nexus.backend.category.repository.CategoryRepository;
 import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.exception.FieldIssue;
+import com.nexus.backend.common.exception.FieldValidationException;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.category.entity.Category;
 import com.nexus.backend.inventory.entity.Inventory;
@@ -15,14 +17,24 @@ import com.nexus.backend.inventory.dto.response.CreateProductResponse;
 import com.nexus.backend.inventory.dto.response.DeleteProductResponse;
 import com.nexus.backend.inventory.dto.response.MyProductResponse;
 import com.nexus.backend.inventory.dto.response.MyProductsResponse;
+import com.nexus.backend.inventory.dto.response.SubmitReviewResponse;
 import com.nexus.backend.inventory.repository.InventoryRepository;
 import com.nexus.backend.inventory.repository.WarehouseRepository;
 import com.nexus.backend.inventory.service.SellerInventoryService;
 import com.nexus.backend.product.repository.ProductImageRepository;
 import com.nexus.backend.product.repository.ProductImageRepository.PrimaryImageView;
+import com.nexus.backend.product.enums.ReviewStatus;
+import com.nexus.backend.product.enums.SalesChannel;
 import com.nexus.backend.product.repository.ProductRepository;
+import com.nexus.backend.product.repository.ProductRevisionRepository;
+import com.nexus.backend.product.service.ProductImageService;
+import com.nexus.backend.task.TaskTypes;
+import com.nexus.backend.task.entity.StaffTask;
+import com.nexus.backend.task.service.StaffTaskService;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,6 +45,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class SellerInventoryServiceImpl implements SellerInventoryService {
@@ -45,6 +58,8 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     private static final String INITIAL_STATUS = "ACTIVE";
     private static final int DESCRIPTION_MIN = 25;
     private static final int DESCRIPTION_MAX = 250;
+    private static final String PRODUCT_REF_TYPE = "PRODUCT";
+    private static final String REVISION_REF_TYPE = "PRODUCT_REVISION";
 
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
@@ -52,19 +67,31 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     private final WarehouseRepository warehouseRepository;
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
+    private final ProductRevisionRepository productRevisionRepository;
+    private final ProductImageService productImageService;
+    private final StaffTaskService staffTaskService;
+    private final ObjectMapper json;
 
     public SellerInventoryServiceImpl(ProductRepository productRepository,
                                       ProductImageRepository productImageRepository,
                                       InventoryRepository inventoryRepository,
                                       WarehouseRepository warehouseRepository,
                                       CategoryRepository categoryRepository,
-                                      UserRepository userRepository) {
+                                      UserRepository userRepository,
+                                      ProductRevisionRepository productRevisionRepository,
+                                      ProductImageService productImageService,
+                                      StaffTaskService staffTaskService,
+                                      ObjectMapper json) {
         this.productRepository = productRepository;
         this.productImageRepository = productImageRepository;
         this.inventoryRepository = inventoryRepository;
         this.warehouseRepository = warehouseRepository;
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
+        this.productRevisionRepository = productRevisionRepository;
+        this.productImageService = productImageService;
+        this.staffTaskService = staffTaskService;
+        this.json = json;
     }
 
     // ------------------------------------------------- Act-01 / Act-02 / Act-05
@@ -94,7 +121,12 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         List<Long> ids = result.getContent().stream().map(Product::getProductId).toList();
         Map<Long, String> primaryImages = new HashMap<>();
         Set<Long> inAuction = Set.of();
+        Map<Long, Integer> quantities = new HashMap<>();
         if (!ids.isEmpty()) {
+            for (Inventory row : inventoryRepository.findByUserUserIdAndProductProductIdIn(userId, ids)) {
+                quantities.merge(row.getProduct().getProductId(),
+                        row.getTotalQuantity() == null ? 0 : row.getTotalQuantity(), Integer::sum);
+            }
             for (PrimaryImageView image : productImageRepository.findPrimaryImages(ids)) {
                 primaryImages.putIfAbsent(image.getProductId(), image.getImageUrl()); // dòng đầu (display_order nhỏ nhất) thắng
             }
@@ -111,7 +143,11 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
                         primaryImages.get(p.getProductId()),
                         p.getStatus(),
                         liveAuctionProducts.contains(p.getProductId()),
-                        p.getCreatedAt()))
+                        p.getCreatedAt(),
+                        p.getReviewStatus() == null ? null : p.getReviewStatus().name(),
+                        p.getRejectReason(),
+                        p.getSalesChannel() == null ? null : p.getSalesChannel().name(),
+                        quantities.getOrDefault(p.getProductId(), 0)))
                 .toList();
         return new MyProductsResponse(page, size, result.getTotalElements(), items);
     }
@@ -121,7 +157,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     @Override
     @Transactional
     public CreateProductResponse addProduct(Long userId, CreateProductRequest request) {
-        String description = validDescription(request.description());
+        String description = requiredDescription(request.description());
         Long categoryId = PublicId.parse(PublicId.CATEGORY, request.categoryId());
         if (categoryId == null || categoryId < 1) {
             throw badRequest("Invalid categoryId");
@@ -142,6 +178,9 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         product.setPrice(request.price());
         product.setStatus(INITIAL_STATUS);
         product.setCreatedAt(OffsetDateTime.now());
+        product.setReviewStatus(ReviewStatus.DRAFT); // AC-01: tạo mới luôn ở DRAFT
+        product.setSalesChannel(request.salesChannel());
+        product.setSerialNumber(blankToNull(request.serialNumber()));
         product = productRepository.save(product);
 
         String imageUrl = blankToNull(request.imageUrl());
@@ -177,7 +216,12 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
                 warehouse.getWarehouseId(),
                 inventory.getSku(),
                 inventory.getTotalQuantity(),
-                imageUrl);
+                imageUrl,
+                enumName(product.getSalesChannel()),
+                enumName(product.getReviewStatus()),
+                product.getRejectReason(),
+                product.getSerialNumber(),
+                null);
     }
 
     // ------------------------------------------------------------------ Sửa sản phẩm
@@ -189,17 +233,27 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         if (id == null || id < 1) {
             throw badRequest("Invalid productId");
         }
-        Product product = productRepository.findById(id)
+        Product product = productRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
         List<Inventory> mine = inventoryRepository.findByUserUserIdAndProductProductId(userId, id);
         if (mine.isEmpty()) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "You do not own this product");
+            // Sản phẩm của seller khác trả 404 như không tồn tại (AC-04), không lộ việc sản phẩm có thật.
+            throw new ApiException(HttpStatus.NOT_FOUND, "Product not found");
+        }
+        ReviewStatus review = product.getReviewStatus();
+        if (review == ReviewStatus.PENDING_REVIEW) {
+            throw new ApiException(HttpStatus.CONFLICT, "Product is pending review and cannot be edited"); // AC-04
         }
         // Giá sản phẩm là giá khởi điểm của phiên nên không cho đổi khi phiên còn hiệu lực
         if (!productRepository.findProductIdsWithAuctionStatus(List.of(id), LIVE_AUCTION_STATUSES).isEmpty()) {
             throw new ApiException(HttpStatus.CONFLICT, "Product is in an active auction and cannot be edited");
         }
-        String description = validDescription(request.description());
+        // AC-09 / BR-INV-01: không chuyển sản phẩm giữa Kho Bày Bán và Kho Ký Gửi.
+        SalesChannel requestedChannel = request.salesChannel();
+        if (requestedChannel != null && product.getSalesChannel() != null && requestedChannel != product.getSalesChannel()) {
+            throw new ApiException(HttpStatus.CONFLICT, "sales_channel cannot be changed after the product is created");
+        }
+        String description = requiredDescription(request.description());
 
         Long categoryId = PublicId.parse(PublicId.CATEGORY, request.categoryId());
         if (categoryId == null || categoryId < 1) {
@@ -221,12 +275,25 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
             throw new ApiException(HttpStatus.CONFLICT, "Quantity cannot be lower than reserved inventory");
         }
 
+        if (review == ReviewStatus.APPROVED) {
+            if (product.getSalesChannel() == SalesChannel.DIRECT_SALE && invalidDirectSaleDescription(description)) {
+                throw new FieldValidationException("Product is not ready to be submitted for review",
+                        List.of(directSaleDescriptionIssue()));
+            }
+            return createRevision(product, category, mine, request, description);
+        }
+
+        // DRAFT hoặc REJECTED: sửa trực tiếp. REJECTED giữ nguyên trạng thái cho tới khi nộp lại.
         product.setCategory(category);
         product.setProductName(request.productName().trim());
         product.setProductCondition(blankToNull(request.productCondition()));
         product.setProductBranch(blankToNull(request.productBranch()));
         product.setDescription(description);
         product.setPrice(request.price());
+        product.setSerialNumber(blankToNull(request.serialNumber()));
+        if (product.getSalesChannel() == null && requestedChannel != null) {
+            product.setSalesChannel(requestedChannel); // sản phẩm tạo khi chưa có kênh: đặt một lần, sau đó không đổi
+        }
         first.setTotalQuantity(firstQuantity);
 
         return new CreateProductResponse(
@@ -241,7 +308,124 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
                 first.getWarehouse().getWarehouseId(),
                 first.getSku(),
                 request.totalQuantity(),
+                null,
+                enumName(product.getSalesChannel()),
+                enumName(product.getReviewStatus()),
+                product.getRejectReason(),
+                product.getSerialNumber(),
                 null);
+    }
+
+    /**
+     * Sửa sản phẩm đã APPROVED (BR-MOD-02, AC-06): lưu bản sửa vào product_revision và mở task PRODUCT_REVISION_REVIEW
+     * trong cùng transaction. Dòng product và tồn kho KHÔNG đổi cho tới khi bản sửa được duyệt (ticket S-05).
+     * Task tham chiếu theo revision_id (ref_type PRODUCT_REVISION) vì một sản phẩm có thể có nhiều bản sửa theo thời gian.
+     */
+    private CreateProductResponse createRevision(Product product, Category category, List<Inventory> mine,
+                                                 UpdateProductRequest request, String description) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("categoryId", category.getCategoryId());
+        payload.put("productName", request.productName().trim());
+        payload.put("productCondition", blankToNull(request.productCondition()));
+        payload.put("productBranch", blankToNull(request.productBranch()));
+        payload.put("description", description);
+        payload.put("price", request.price());
+        payload.put("totalQuantity", request.totalQuantity());
+        payload.put("serialNumber", blankToNull(request.serialNumber()));
+
+        Long revisionId = productRevisionRepository.insertPending(product.getProductId(), json.writeValueAsString(payload))
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Product already has a revision pending review"));
+        staffTaskService.open(TaskTypes.PRODUCT_REVISION_REVIEW, REVISION_REF_TYPE, revisionId);
+
+        Inventory first = mine.get(0);
+        int liveQuantity = mine.stream().mapToInt(i -> i.getTotalQuantity() == null ? 0 : i.getTotalQuantity()).sum();
+        return new CreateProductResponse(
+                String.valueOf(product.getProductId()),
+                PublicId.format(PublicId.CATEGORY, product.getCategory().getCategoryId()),
+                product.getProductName(),
+                product.getDescription(),
+                product.getPrice(),
+                product.getStatus(),
+                product.getCreatedAt(),
+                String.valueOf(first.getInventoryId()),
+                first.getWarehouse().getWarehouseId(),
+                first.getSku(),
+                liveQuantity,
+                null,
+                enumName(product.getSalesChannel()),
+                enumName(product.getReviewStatus()),
+                product.getRejectReason(),
+                product.getSerialNumber(),
+                String.valueOf(revisionId));
+    }
+
+    // ------------------------------------------------------------------ Nộp lên duyệt
+
+    @Override
+    @Transactional
+    public SubmitReviewResponse submitReview(Long userId, String productId) {
+        Long id = PublicId.parse(PublicId.PRODUCT, productId);
+        if (id == null || id < 1) {
+            throw badRequest("Invalid productId");
+        }
+        // Khoá dòng sản phẩm: hai request nộp đồng thời được xếp hàng, request sau thấy PENDING_REVIEW và nhận 409.
+        // Unique index ux_staff_task_active_ref (S-03) là chốt chặn thứ hai ở DB: không bao giờ có hai task REVIEW đang mở.
+        Product product = productRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
+        List<Inventory> mine = inventoryRepository.findByUserUserIdAndProductProductId(userId, id);
+        if (mine.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Product not found"); // của seller khác: 404 (AC-04)
+        }
+        ReviewStatus review = product.getReviewStatus();
+        if (review != ReviewStatus.DRAFT && review != ReviewStatus.REJECTED) {
+            throw new ApiException(HttpStatus.CONFLICT, "Product cannot be submitted for review while it is " + review);
+        }
+        List<FieldIssue> issues = collectSubmitIssues(product, mine);
+        if (!issues.isEmpty()) {
+            throw new FieldValidationException("Product is not ready to be submitted for review", issues);
+        }
+
+        // Đổi trạng thái và mở task phải cùng một transaction: tách ra thì sản phẩm có thể kẹt PENDING_REVIEW không có task.
+        OffsetDateTime now = OffsetDateTime.now();
+        product.setReviewStatus(ReviewStatus.PENDING_REVIEW);
+        product.setSubmittedAt(now);
+        product.setRejectReason(null); // lần nộp mới: lý do từ chối của lần trước đã được seller xử lý (AC-08)
+        productRepository.saveAndFlush(product);
+        StaffTask task = staffTaskService.open(TaskTypes.PRODUCT_REVIEW, PRODUCT_REF_TYPE, id);
+
+        return new SubmitReviewResponse(String.valueOf(id), product.getReviewStatus().name(), now,
+                StaffTaskService.publicId(task.taskId()));
+    }
+
+    /** Quy tắc khi nộp (BR-INV-02/03/04): thu thập mọi lỗi để trả một lần theo từng trường. */
+    private List<FieldIssue> collectSubmitIssues(Product product, List<Inventory> mine) {
+        List<FieldIssue> issues = new ArrayList<>();
+        if (!"ACTIVE".equalsIgnoreCase(product.getCategory().getStatus())) {
+            issues.add(new FieldIssue("categoryId", "Category must be active to submit for review"));
+        }
+        SalesChannel channel = product.getSalesChannel();
+        if (channel == null) {
+            issues.add(new FieldIssue("salesChannel", "salesChannel is required (DIRECT_SALE or CONSIGNMENT)"));
+        }
+        for (String message : productImageService.checkImagesForSubmit(product.getProductId())) {
+            issues.add(new FieldIssue("images", message));
+        }
+        if (channel == SalesChannel.DIRECT_SALE) {
+            String description = product.getDescription() == null ? "" : product.getDescription().trim();
+            if (invalidDirectSaleDescription(description)) {
+                issues.add(directSaleDescriptionIssue());
+            }
+        }
+        if (channel == SalesChannel.CONSIGNMENT && !isPresent(product.getProductCondition())) {
+            issues.add(new FieldIssue("productCondition", "productCondition is required for consignment"));
+        }
+        if (isPresent(product.getSerialNumber())) {
+            int quantity = mine.stream().mapToInt(i -> i.getTotalQuantity() == null ? 0 : i.getTotalQuantity()).sum();
+            if (quantity != 1) {
+                issues.add(new FieldIssue("totalQuantity", "totalQuantity must be 1 when serialNumber is set"));
+            }
+        }
+        return issues;
     }
 
     // ------------------------------------------------------------------ Act-04
@@ -249,12 +433,15 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     @Override
     @Transactional
     public DeleteProductResponse deleteProduct(Long userId, Long productId) {
-        Product product = productRepository.findById(productId)
+        Product product = productRepository.findByIdForUpdate(productId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
 
         List<Inventory> mine = inventoryRepository.findByUserUserIdAndProductProductId(userId, productId);
         if (mine.isEmpty()) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "You do not own this product");
+            throw new ApiException(HttpStatus.NOT_FOUND, "Product not found"); // của seller khác: 404 (AC-04)
+        }
+        if (product.getReviewStatus() == ReviewStatus.PENDING_REVIEW) {
+            throw new ApiException(HttpStatus.CONFLICT, "Product is pending review and cannot be deleted"); // AC-04
         }
         if (mine.stream().anyMatch(i -> i.getReservedQuantity() != null && i.getReservedQuantity() > 0)) {
             throw new ApiException(HttpStatus.CONFLICT, "Product has reserved inventory");
@@ -283,13 +470,21 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
 
     // ------------------------------------------------------------------ helpers
 
-    /** Mô tả bắt buộc, dài 25-250 ký tự sau khi bỏ khoảng trắng hai đầu. */
-    private static String validDescription(String description) {
+    private static String requiredDescription(String description) {
         String trimmed = description == null ? "" : description.trim();
-        if (trimmed.length() < DESCRIPTION_MIN || trimmed.length() > DESCRIPTION_MAX) {
-            throw badRequest("Description must be " + DESCRIPTION_MIN + " to " + DESCRIPTION_MAX + " characters");
+        if (trimmed.isEmpty()) {
+            throw badRequest("Description is required");
         }
         return trimmed;
+    }
+
+    private static boolean invalidDirectSaleDescription(String description) {
+        return description.length() < DESCRIPTION_MIN || description.length() > DESCRIPTION_MAX;
+    }
+
+    private static FieldIssue directSaleDescriptionIssue() {
+        return new FieldIssue("description",
+                "description must be " + DESCRIPTION_MIN + " to " + DESCRIPTION_MAX + " characters for direct sale");
     }
 
     private Warehouse resolveWarehouse(Long warehouseId) {
@@ -347,6 +542,10 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
                 .replace("%", "!%")
                 .replace("_", "!_");
         return "%" + escaped + "%";
+    }
+
+    private static String enumName(Enum<?> value) {
+        return value == null ? null : value.name();
     }
 
     private static boolean isPresent(String value) {

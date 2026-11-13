@@ -43,8 +43,9 @@ export function validateProduct(input: Omit<ProductInput, 'image_urls'>, imageCo
     errors.description = `Mô tả hàng bán trực tiếp dài ${DIRECT_DESCRIPTION_MIN}–${DIRECT_DESCRIPTION_MAX} ký tự.`
   }
 
-  if (direct) {
-    if (input.price == null || !Number.isInteger(input.price) || input.price <= 0) errors.price = 'Nhập giá bán (VND, số nguyên lớn hơn 0).'
+  // Backend bắt buộc có giá ở cả hai kho; với Kho Ký Gửi đây là "Giá mong muốn".
+  if (input.price == null || !Number.isInteger(input.price) || input.price <= 0) {
+    errors.price = direct ? 'Nhập giá bán (VND, số nguyên lớn hơn 0).' : 'Nhập giá mong muốn (VND, số nguyên lớn hơn 0).'
   }
 
   if (imageCount < IMAGE_MIN || imageCount > IMAGE_MAX) errors.image_urls = `Cần từ ${IMAGE_MIN} đến ${IMAGE_MAX} ảnh.`

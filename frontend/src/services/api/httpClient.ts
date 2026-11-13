@@ -26,6 +26,14 @@ export async function parseBody(res: Response): Promise<unknown> {
 export function messageFrom(data: unknown): string | null {
   if (data && typeof data === 'object') {
     const d = data as Record<string, unknown>
+    // 422 khi nộp duyệt: kèm danh sách lỗi theo từng trường {errors: [{field, message}]}
+    if (typeof d.message === 'string' && Array.isArray(d.errors) && d.errors.length > 0) {
+      const detail = d.errors
+        .map((e) => (e && typeof e === 'object' ? (e as Record<string, unknown>).message : null))
+        .filter((m): m is string => typeof m === 'string')
+        .join('; ')
+      if (detail) return `${d.message}: ${detail}`
+    }
     if (typeof d.message === 'string') return d.message
     if (typeof d.error === 'string') return d.error
   }
