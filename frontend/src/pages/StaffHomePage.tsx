@@ -12,8 +12,10 @@ import { reviewTaskService } from '../services/reviewTaskService'
 import { useAuth } from '../state/authStore'
 import type { ReviewHistoryItem, ReviewQueueTask, ReviewRequestDetail } from '../types/reviewTask'
 import { formatCount, formatDong, pad2 } from '../utils/format'
-import { canManageAuctions, canViewReviewQueue, canViewWarehouse } from '../utils/permissions'
+import { canHandleComplaints, canManageAuctions, canViewFinance, canViewReviewQueue, canViewWarehouse } from '../utils/permissions'
 import { StaffAuctionDashboardPage } from './StaffAuctionDashboardPage'
+import { StaffFinanceDashboardPage } from './StaffFinanceDashboardPage'
+import { StaffSupportDashboardPage } from './StaffSupportDashboardPage'
 import { StaffWarehouseDashboardPage } from './StaffWarehouseDashboardPage'
 import { REVIEW_DAILY_TARGET, REVIEW_LEASE_MS, REVIEW_MAX_IN_PROGRESS, REVIEW_SLA_WARNING_MS, startOfTodayVn } from '../utils/reviewConfig'
 import { INVENTORY_LABEL } from '../utils/reviewCriteria'
@@ -68,6 +70,8 @@ export function StaffHomePage() {
   const { user } = useAuth()
   if (!canViewReviewQueue(user) && canViewWarehouse(user)) return <StaffWarehouseDashboardPage />
   if (!canViewReviewQueue(user) && canManageAuctions(user)) return <StaffAuctionDashboardPage />
+  if (!canViewReviewQueue(user) && canViewFinance(user)) return <StaffFinanceDashboardPage />
+  if (!canViewReviewQueue(user) && canHandleComplaints(user)) return <StaffSupportDashboardPage />
   if (!canViewReviewQueue(user)) {
     return (
       <section className={reviewCard}>

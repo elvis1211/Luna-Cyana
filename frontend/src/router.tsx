@@ -32,6 +32,13 @@ import { StaffAppraisalPage } from './pages/StaffAppraisalPage'
 import { StaffAuctionMonitorPage } from './pages/StaffAuctionMonitorPage'
 import { StaffSessionSetupPage } from './pages/StaffSessionSetupPage'
 import { StaffSessionListPage } from './pages/StaffSessionListPage'
+import { StaffFinancePayoutsPage } from './pages/StaffFinancePayoutsPage'
+import { StaffFinanceCodPage } from './pages/StaffFinanceCodPage'
+import { StaffFinanceRefundsPage } from './pages/StaffFinanceRefundsPage'
+import { StaffFinanceReportsPage } from './pages/StaffFinanceReportsPage'
+import { StaffFinanceIncidentsPage } from './pages/StaffFinanceIncidentsPage'
+import { StaffFinancePayoutDetailPage } from './pages/StaffFinancePayoutDetailPage'
+import { StaffSupportComplaintDetailPage, StaffSupportComplaintsPage } from './pages/StaffSupportComplaintsPage'
 import { FEATURES } from './utils/constants'
 import { STAFF_REVIEW_PATH } from './utils/staffPaths'
 
@@ -175,6 +182,16 @@ export const router = createBrowserRouter([
       { path: 'auction/schedule', element: <StaffSessionSetupPage /> },
       { path: 'auction/sessions/new', element: <Navigate to="/staff/auction/schedule" replace /> },
       { path: 'auction/sessions', element: <StaffSessionListPage /> },
+      // TÀI CHÍNH (nhóm FINANCE) — dashboard nằm ở /staff/home
+      { path: 'finance/payouts', element: <StaffFinancePayoutsPage /> },
+      { path: 'finance/payouts/:payoutId', element: <StaffFinancePayoutDetailPage /> },
+      { path: 'finance/cod', element: <StaffFinanceCodPage /> },
+      { path: 'finance/refunds', element: <StaffFinanceRefundsPage /> },
+      { path: 'finance/reports', element: <StaffFinanceReportsPage /> },
+      { path: 'finance/incidents', element: <StaffFinanceIncidentsPage /> },
+      // CHĂM SÓC KHÁCH HÀNG (nhóm SUPPORT) — dashboard nằm ở /staff/home
+      { path: 'support/complaints', element: <StaffSupportComplaintsPage /> },
+      { path: 'support/complaints/:complaintId', element: <StaffSupportComplaintDetailPage /> },
       // Đường dẫn cũ (kiểm duyệt phiên đấu giá đã bỏ theo đặc tả v0.7) chuyển về hàng đợi REVIEW
       { path: 'auctions/*', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },
       { path: 'auctions', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },

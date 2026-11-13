@@ -5,8 +5,9 @@ import { Icon } from '../common/Icon'
 import { Logo } from '../common/Logo'
 import { useAuth } from '../../state/authStore'
 import { getPrimaryRole } from '../../utils/roles'
-import { canManageAuctions, canViewReviewQueue, canViewWarehouse } from '../../utils/permissions'
-import { STAFF_AUCTION_PATHS, STAFF_REVIEW_PATH, STAFF_REVIEW_PREFIX, STAFF_WAREHOUSE_PATHS } from '../../utils/staffPaths'
+import { useNow } from '../../hooks/useNow'
+import { canHandleComplaints, canManageAuctions, canViewFinance, canViewReviewQueue, canViewWarehouse } from '../../utils/permissions'
+import { STAFF_AUCTION_PATHS, STAFF_FINANCE_PATHS, STAFF_REVIEW_PATH, STAFF_REVIEW_PREFIX, STAFF_SUPPORT_PATHS, STAFF_WAREHOUSE_PATHS } from '../../utils/staffPaths'
 
 interface SidebarItem {
   label: string
@@ -20,6 +21,10 @@ interface SidebarItem {
   warehouseOnly?: boolean
   /** Chỉ hiện cho nhóm đấu giá */
   auctionOnly?: boolean
+  /** Chỉ hiện cho nhóm tài chính */
+  financeOnly?: boolean
+  /** Chỉ hiện cho nhóm chăm sóc khách hàng */
+  supportOnly?: boolean
 }
 
 const HISTORY_PATH = `${STAFF_REVIEW_PREFIX}/history`
@@ -60,6 +65,22 @@ const STAFF_ITEMS: SidebarItem[] = [
       ['Giám sát & Hủy phiên', STAFF_AUCTION_PATHS.monitor, 'emergency'],
     ] as const
   ).map(([label, to, icon]) => ({ label, to, icon, auctionOnly: true, isActive: (p: string) => p.startsWith(to) })),
+  ...(
+    [
+      ['Giải ngân', STAFF_FINANCE_PATHS.payouts, 'payments'],
+      ['Đối soát COD', STAFF_FINANCE_PATHS.cod, 'sync_alt'],
+      ['Hoàn tiền', STAFF_FINANCE_PATHS.refunds, 'currency_exchange'],
+      ['Báo cáo', STAFF_FINANCE_PATHS.reports, 'monitoring'],
+      ['Xác minh sự cố', STAFF_FINANCE_PATHS.incidents, 'shield'],
+    ] as const
+  ).map(([label, to, icon]) => ({ label, to, icon, financeOnly: true, isActive: (p: string) => p.startsWith(to) })),
+  {
+    label: 'Khiếu nại',
+    to: STAFF_SUPPORT_PATHS.complaints,
+    icon: 'inbox',
+    supportOnly: true,
+    isActive: (p) => p.startsWith(STAFF_SUPPORT_PATHS.complaints),
+  },
 ]
 
 const ADMIN_ITEMS: SidebarItem[] = [
@@ -72,6 +93,8 @@ function roleLabel(user: ReturnType<typeof useAuth>['user']) {
   if (getPrimaryRole(user?.roles) === 'ADMIN') return 'Quản trị viên'
   if (canViewReviewQueue(user)) return 'Thẩm định & Kiểm duyệt'
   if (canManageAuctions(user)) return 'Định giá & Vận hành'
+  if (canViewFinance(user)) return 'Chuyên viên Tài chính'
+  if (canHandleComplaints(user)) return 'Chuyên viên CSKH'
   return canViewWarehouse(user) ? 'Chuyên viên Kho & Logistics' : 'Nhân viên'
 }
 
@@ -82,9 +105,11 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     (item) =>
       (!item.reviewOnly || canViewReviewQueue(user)) &&
       (!item.warehouseOnly || canViewWarehouse(user)) &&
-      (!item.auctionOnly || canManageAuctions(user)),
+      (!item.auctionOnly || canManageAuctions(user)) &&
+      (!item.financeOnly || canViewFinance(user)) &&
+      (!item.supportOnly || canHandleComplaints(user)),
   )
-  const systemLabel = role === 'ADMIN' ? 'Hệ thống quản trị' : canViewReviewQueue(user) ? 'Hệ thống kiểm duyệt' : canViewWarehouse(user) ? 'Staff Ops · Kho & Vận hành' : canManageAuctions(user) ? 'Staff Ops · Đấu giá' : 'Hệ thống nhân viên'
+  const systemLabel = role === 'ADMIN' ? 'Hệ thống quản trị' : canViewReviewQueue(user) ? 'Hệ thống kiểm duyệt' : canViewWarehouse(user) ? 'Staff Ops · Kho & Vận hành' : canManageAuctions(user) ? 'Staff Ops · Đấu giá' : canViewFinance(user) ? 'Staff Ops · Finance' : canHandleComplaints(user) ? 'Staff Ops · CSKH' : 'Hệ thống nhân viên'
   const { pathname, search } = useLocation()
   const query = new URLSearchParams(search)
   return (
@@ -129,14 +154,22 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
-/** Ô tìm kiếm trên thanh trên cùng: Staff tìm theo mã phiên / tên sản phẩm trong hàng đợi chung. */
-function ConsoleSearch() {
+/** Ô tìm kiếm trên thanh trên cùng: Staff REVIEW tìm hồ sơ trong hàng đợi chung, Staff FINANCE tìm khoản giải ngân. */
+function ConsoleSearch({
+  target = STAFF_REVIEW_PATH,
+  label = 'Tìm hồ sơ',
+  placeholder = 'Tìm kiếm hồ sơ, sản phẩm…',
+}: {
+  target?: string
+  label?: string
+  placeholder?: string
+}) {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   function submit(e: FormEvent) {
     e.preventDefault()
     const q = query.trim()
-    navigate(q ? `${STAFF_REVIEW_PATH}?q=${encodeURIComponent(q)}` : STAFF_REVIEW_PATH)
+    navigate(q ? `${target}?q=${encodeURIComponent(q)}` : target)
   }
   return (
     <form role="search" onSubmit={submit} className="relative w-full max-w-sm">
@@ -146,22 +179,54 @@ function ConsoleSearch() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         maxLength={100}
-        aria-label="Tìm hồ sơ"
-        placeholder="Tìm kiếm hồ sơ, sản phẩm…"
+        aria-label={label}
+        placeholder={placeholder}
         className="h-9 w-full rounded-lg border border-white/5 bg-[#061b2a] pl-9 pr-3 text-xs text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none"
       />
     </form>
   )
 }
 
+const clock = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+
+/** Đồng hồ giờ Việt Nam + trạng thái kết nối bảo mật trên thanh trên cùng của Staff FINANCE */
+function FinanceStatus() {
+  const now = useNow()
+  return (
+    <>
+      <span className="hidden h-9 items-center gap-2 rounded-lg border border-white/5 bg-[#061b2a] px-3 font-mono text-xs xl:inline-flex">
+        <span aria-hidden className="size-2 rounded-full bg-amber-300" />
+        <time className="tabular-nums text-stone-300">{clock.format(now)}</time>
+        <span aria-hidden className="h-3.5 w-px bg-white/10" />
+        <span className="font-semibold text-stone-100">GMT+7</span>
+      </span>
+      <span className="hidden h-9 items-center gap-2 rounded-lg border border-white/5 bg-[#061b2a] px-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-amber-300 xl:inline-flex">
+        <span aria-hidden className="size-1.5 rounded-full bg-amber-300 shadow-[0_0_0_3px_rgb(116_220_229/0.18)]" /> Live secure
+      </span>
+    </>
+  )
+}
+
 function TopBar() {
   const { user, logout } = useAuth()
-  const isStaff = getPrimaryRole(user?.roles) !== 'ADMIN' && canViewReviewQueue(user)
+  const notAdmin = getPrimaryRole(user?.roles) !== 'ADMIN'
+  const isStaff = notAdmin && canViewReviewQueue(user)
+  const isFinance = notAdmin && !isStaff && canViewFinance(user)
+  const isSupport = notAdmin && !isStaff && !isFinance && canHandleComplaints(user)
   const name = user?.full_name || user?.user_name
   return (
     <div className="sticky top-0 z-20 hidden h-20 items-center justify-between gap-6 border-b border-white/5 bg-[#03111c]/90 px-8 backdrop-blur lg:flex">
-      {isStaff ? <ConsoleSearch /> : <span />}
+      {isStaff ? (
+        <ConsoleSearch />
+      ) : isFinance ? (
+        <ConsoleSearch target={STAFF_FINANCE_PATHS.payouts} label="Tìm khoản giải ngân" placeholder="Tìm theo người bán, sản phẩm…" />
+      ) : isSupport ? (
+        <ConsoleSearch target={STAFF_SUPPORT_PATHS.complaints} label="Tìm khiếu nại" placeholder="Tìm đơn hàng, sản phẩm, khách hàng…" />
+      ) : (
+        <span />
+      )}
       <div className="flex items-center gap-5">
+        {isFinance && <FinanceStatus />}
         <span className="grid size-9 place-items-center rounded-full text-stone-300" title="Thông báo">
           <Icon name="notifications" className="text-xl" />
         </span>
