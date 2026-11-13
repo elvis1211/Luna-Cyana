@@ -67,9 +67,14 @@ public class ProductImageResourceResolver extends PathResourceResolver {
             return true;
         }
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        return auth != null && auth.getPrincipal() instanceof AuthenticatedUser user
-                && products.stream().anyMatch(product ->
-                        inventory.existsByUserUserIdAndProductProductId(user.userId(), product.getProductId()));
+        if (auth == null || !(auth.getPrincipal() instanceof AuthenticatedUser user)) {
+            return false;
+        }
+        boolean canReview = auth.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("PRODUCT.REVIEW"));
+        return products.stream().anyMatch(product ->
+                inventory.existsByUserUserIdAndProductProductId(user.userId(), product.getProductId())
+                || (canReview && images.hasActiveProductReviewLease(user.userId(), product.getProductId())));
     }
 
     private static String pathSuffix(String path) {

@@ -127,9 +127,8 @@ public class StaffReviewService {
 
     // ------------------------------------------------------------------ chi tiết hồ sơ
 
-    /** GET /staff/review/requests/{requestId}: bản gửi duyệt, bản đang áp dụng (EDIT), người bán, các lượt gửi. */
     @Transactional(readOnly = true)
-    public ReviewRequestDetailResponse detail(Long viewerId, boolean allScope, String requestId) {
+    public QueueRow request(Long viewerId, boolean allScope, String requestId) {
         Long taskId = PublicId.parse(REQUEST_PREFIX, requestId);
         if (taskId == null) {
             taskId = PublicId.parse(StaffTaskService.TASK_PREFIX, requestId);
@@ -144,7 +143,14 @@ public class StaffReviewService {
                 || TaskTypes.PRODUCT_REVISION_REVIEW.equals(row.taskType()))) {
             throw new ApiException(HttpStatus.NOT_FOUND, NOT_FOUND);
         }
+        return row;
+    }
 
+    /** GET /staff/review/requests/{requestId}: bản gửi duyệt, bản đang áp dụng (EDIT), người bán, các lượt gửi. */
+    @Transactional(readOnly = true)
+    public ReviewRequestDetailResponse detail(Long viewerId, boolean allScope, String requestId) {
+        QueueRow row = request(viewerId, allScope, requestId);
+        Long taskId = row.taskId();
         boolean edit = TaskTypes.PRODUCT_REVISION_REVIEW.equals(row.taskType());
         ProductRow live = reviewRepository.productRow(row.productId());
         List<String> images = reviewRepository.imagesOf(row.productId());
