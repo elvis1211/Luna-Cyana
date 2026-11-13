@@ -27,8 +27,14 @@ import { StaffInboundOrdersPage } from './pages/StaffInboundOrdersPage'
 import { StaffOutboundPage } from './pages/StaffOutboundPage'
 import { StaffInboundReceivePage } from './pages/StaffInboundReceivePage'
 import { StaffReturnsPage } from './pages/StaffReturnsPage'
+import { StaffConsignmentQueuePage } from './pages/StaffConsignmentQueuePage'
+import { StaffAppraisalPage } from './pages/StaffAppraisalPage'
+import { StaffAuctionMonitorPage } from './pages/StaffAuctionMonitorPage'
+import { StaffSessionSetupPage } from './pages/StaffSessionSetupPage'
+import { StaffSessionListPage } from './pages/StaffSessionListPage'
 import { FEATURES } from './utils/constants'
 import { STAFF_REVIEW_PATH } from './utils/staffPaths'
+
 import { BidHistoryPage } from './pages/BidHistoryPage'
 import { MyAuctionsPage } from './pages/MyAuctionsPage'
 import { SellerAuctionDetailPage } from './pages/SellerAuctionDetailPage'
@@ -161,6 +167,14 @@ export const router = createBrowserRouter([
       { path: 'warehouse/inbound/:orderId', element: <StaffInboundReceivePage /> },
       { path: 'warehouse/outbound', element: <StaffOutboundPage /> },
       { path: 'warehouse/returns', element: <StaffReturnsPage /> },
+      // ĐẤU GIÁ (nhóm AUCTION)
+      { path: 'auction/consignments', element: <StaffConsignmentQueuePage /> },
+      { path: 'auction/pricing', element: <StaffAppraisalPage /> },
+      { path: 'auction/monitor', element: <StaffAuctionMonitorPage /> },
+      // Lên lịch phiên = cấu hình & xuất bản phiên mới; đường dẫn cũ chuyển về đây
+      { path: 'auction/schedule', element: <StaffSessionSetupPage /> },
+      { path: 'auction/sessions/new', element: <Navigate to="/staff/auction/schedule" replace /> },
+      { path: 'auction/sessions', element: <StaffSessionListPage /> },
       // Đường dẫn cũ (kiểm duyệt phiên đấu giá đã bỏ theo đặc tả v0.7) chuyển về hàng đợi REVIEW
       { path: 'auctions/*', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },
       { path: 'auctions', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },
