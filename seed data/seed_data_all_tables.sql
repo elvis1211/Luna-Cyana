@@ -222,7 +222,7 @@ BEGIN
     -- 1. catalog: category, warehouse
     -- ----------------------------------------------------------------
     -- 15 danh mục chuẩn (Spec v0.6 mục 3.1, BR-CAT-01), cùng tên và thứ tự với Flyway V23_1.
-    -- Flyway đã chèn sẵn nên thường không chèn thêm gì; ON CONFLICT dựa vào UNIQUE (category_name) của V27
+    -- Flyway đã chèn sẵn nên thường không chèn thêm gì; ON CONFLICT dựa vào UNIQUE (category_name) của V29
     -- => chạy lại không tạo trùng. Không thêm/đổi tên danh mục ở đây.
     INSERT INTO catalog.category (category_name, description, status)
     SELECT v.category_name, NULL, 'ACTIVE'

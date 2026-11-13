@@ -23,7 +23,8 @@ public class CategoryController {
 
     @Operation(summary = "Danh sách danh mục: tìm/lọc/sắp xếp/phân trang (không cần đăng nhập)",
             description = "Dùng cho dropdown All Categories (Act-03 lọc lot theo thể loại). keyword: tên hoặc mô tả. "
-                    + "status: ACTIVE|INACTIVE. sortBy=categoryName (mặc định) | categoryId, order=asc (mặc định) | desc. "
+                    + "Không lọc hoặc sắp xếp: danh mục ACTIVE theo thứ tự chuẩn. "
+                    + "Khi lọc: status=ACTIVE|INACTIVE, sortBy=categoryName (mặc định) | categoryId, order=asc | desc. "
                     + "all=true: trả toàn bộ danh mục đang dùng (ACTIVE), không phân trang, thứ tự cố định theo "
                     + "categoryId tăng dần (đúng thứ tự 15 danh mục chuẩn); bỏ qua các tham số còn lại.")
     @GetMapping("/category_list")

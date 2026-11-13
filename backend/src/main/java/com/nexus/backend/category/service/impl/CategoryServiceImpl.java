@@ -39,6 +39,8 @@ public class CategoryServiceImpl implements CategoryService {
             throw invalidData();
         }
         int pageSize = Math.min(size, MAX_PAGE_SIZE);
+        boolean standardOrder = (keyword == null || keyword.isBlank()) && (status == null || status.isBlank())
+                && (sortBy == null || sortBy.isBlank()) && (order == null || order.isBlank());
 
         String st = null;
         if (status != null && !status.isBlank()) {
@@ -57,8 +59,8 @@ public class CategoryServiceImpl implements CategoryService {
             pattern = "%" + escapeLike(kw.toLowerCase(Locale.ROOT)) + "%";
         }
 
-        Page<Category> result = categoryRepository.search(st, pattern,
-                PageRequest.of(page - 1, pageSize, toSort(sortBy, order)));
+        Page<Category> result = categoryRepository.search(standardOrder ? ACTIVE : st, pattern,
+                PageRequest.of(page - 1, pageSize, standardOrder ? Sort.by("categoryId") : toSort(sortBy, order)));
         return new CategoryListResponse(page, pageSize, result.getTotalElements(),
                 result.getContent().stream().map(CategoryServiceImpl::toResponse).toList());
     }

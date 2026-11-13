@@ -26,7 +26,7 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /**
- * SCRUM-519 (S-14, BR-CAT-01): 15 danh mục chuẩn trên PostgreSQL local (Flyway V23_1 + V27).
+ * SCRUM-519 (S-14, BR-CAT-01): 15 danh mục chuẩn trên PostgreSQL local (Flyway V23_1 + V29).
  * Dữ liệu tạo trong test đều rollback (@Transactional).
  */
 @SpringBootTest
@@ -64,9 +64,9 @@ class StandardCategoriesIntegrationTest {
     }
 
     @Test
-    @DisplayName("AC-01: category_list?all=true (không đăng nhập) trả đủ 15 danh mục chuẩn theo thứ tự cố định")
+    @DisplayName("AC-01: category_list mặc định trả đủ 15 danh mục chuẩn theo thứ tự cố định")
     void publicApiReturnsAll15InFixedOrder() throws Exception {
-        var result = mvc.perform(get("/api/v1/category/category_list").param("all", "true"))
+        var result = mvc.perform(get("/api/v1/category/category_list"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(15))
                 .andExpect(jsonPath("$.items.length()").value(15))
@@ -123,7 +123,7 @@ class StandardCategoriesIntegrationTest {
     }
 
     @Test
-    @DisplayName("AC-05 (V27): tên danh mục UNIQUE, chèn trùng bị DB từ chối")
+    @DisplayName("AC-05 (V29): tên danh mục UNIQUE, chèn trùng bị DB từ chối")
     void duplicateNameRejected() {
         assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
                 "insert into catalog.category (category_name, status) values ('Đồng hồ', 'ACTIVE')"));
