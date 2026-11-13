@@ -22,6 +22,22 @@ export const STAFF_AUCTION_PATHS = {
   schedule: '/staff/auction/schedule',
   monitor: '/staff/auction/monitor',
 } as const
+/** Khu tài chính (nhóm FINANCE) */
+export const STAFF_FINANCE_PATHS = {
+  payouts: '/staff/finance/payouts',
+  cod: '/staff/finance/cod',
+  refunds: '/staff/finance/refunds',
+  reports: '/staff/finance/reports',
+  incidents: '/staff/finance/incidents',
+} as const
+/** Khu chăm sóc khách hàng (nhóm SUPPORT) */
+export const STAFF_SUPPORT_PATHS = {
+  complaints: '/staff/support/complaints',
+} as const
+/** Màn xử lý một khiếu nại */
+export const staffComplaintPath = (complaintId: string) => `${STAFF_SUPPORT_PATHS.complaints}/${encodeURIComponent(complaintId)}`
+/** Chi tiết một khoản giải ngân */
+export const staffPayoutDetailPath = (payoutId: string) => `${STAFF_FINANCE_PATHS.payouts}/${encodeURIComponent(payoutId)}`
 /** Màn giám sát một phiên đang chạy */
 export const staffAuctionMonitorPath = (auctionId: string) => `${STAFF_AUCTION_PATHS.monitor}?auction=${encodeURIComponent(auctionId)}`
 /** Màn xét duyệt & đề xuất giá cho một hồ sơ ký gửi */
