@@ -157,7 +157,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     @Override
     @Transactional
     public CreateProductResponse addProduct(Long userId, CreateProductRequest request) {
-        String description = validDescription(request.description());
+        String description = requiredDescription(request.description());
         Long categoryId = PublicId.parse(PublicId.CATEGORY, request.categoryId());
         if (categoryId == null || categoryId < 1) {
             throw badRequest("Invalid categoryId");
@@ -253,7 +253,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         if (requestedChannel != null && product.getSalesChannel() != null && requestedChannel != product.getSalesChannel()) {
             throw new ApiException(HttpStatus.CONFLICT, "sales_channel cannot be changed after the product is created");
         }
-        String description = validDescription(request.description());
+        String description = requiredDescription(request.description());
 
         Long categoryId = PublicId.parse(PublicId.CATEGORY, request.categoryId());
         if (categoryId == null || categoryId < 1) {
@@ -276,6 +276,10 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         }
 
         if (review == ReviewStatus.APPROVED) {
+            if (product.getSalesChannel() == SalesChannel.DIRECT_SALE && invalidDirectSaleDescription(description)) {
+                throw new FieldValidationException("Product is not ready to be submitted for review",
+                        List.of(directSaleDescriptionIssue()));
+            }
             return createRevision(product, category, mine, request, description);
         }
 
@@ -408,9 +412,8 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         }
         if (channel == SalesChannel.DIRECT_SALE) {
             String description = product.getDescription() == null ? "" : product.getDescription().trim();
-            if (description.length() < DESCRIPTION_MIN || description.length() > DESCRIPTION_MAX) {
-                issues.add(new FieldIssue("description",
-                        "description must be " + DESCRIPTION_MIN + " to " + DESCRIPTION_MAX + " characters for direct sale"));
+            if (invalidDirectSaleDescription(description)) {
+                issues.add(directSaleDescriptionIssue());
             }
         }
         if (channel == SalesChannel.CONSIGNMENT && !isPresent(product.getProductCondition())) {
@@ -467,13 +470,21 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
 
     // ------------------------------------------------------------------ helpers
 
-    /** Mô tả bắt buộc, dài 25-250 ký tự sau khi bỏ khoảng trắng hai đầu. */
-    private static String validDescription(String description) {
+    private static String requiredDescription(String description) {
         String trimmed = description == null ? "" : description.trim();
-        if (trimmed.length() < DESCRIPTION_MIN || trimmed.length() > DESCRIPTION_MAX) {
-            throw badRequest("Description must be " + DESCRIPTION_MIN + " to " + DESCRIPTION_MAX + " characters");
+        if (trimmed.isEmpty()) {
+            throw badRequest("Description is required");
         }
         return trimmed;
+    }
+
+    private static boolean invalidDirectSaleDescription(String description) {
+        return description.length() < DESCRIPTION_MIN || description.length() > DESCRIPTION_MAX;
+    }
+
+    private static FieldIssue directSaleDescriptionIssue() {
+        return new FieldIssue("description",
+                "description must be " + DESCRIPTION_MIN + " to " + DESCRIPTION_MAX + " characters for direct sale");
     }
 
     private Warehouse resolveWarehouse(Long warehouseId) {

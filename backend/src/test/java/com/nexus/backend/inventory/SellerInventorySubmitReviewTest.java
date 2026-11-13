@@ -163,6 +163,7 @@ class SellerInventorySubmitReviewTest {
     @Test
     @DisplayName("Ký gửi có tình trạng, có số seri và số lượng 1 -> nộp được")
     void submitConsignmentWithSerial() {
+        product.setDescription("Like new");
         product.setSalesChannel(SalesChannel.CONSIGNMENT);
         product.setDescription(null); // ký gửi không bị ràng buộc độ dài mô tả khi nộp
         product.setSerialNumber("SN-1");
@@ -334,6 +335,17 @@ class SellerInventorySubmitReviewTest {
         verify(productRevisionRepository).insertPending(eq(PRODUCT), anyString());
         verify(staffTaskService).open(TaskTypes.PRODUCT_REVISION_REVIEW, "PRODUCT_REVISION", 31L);
         verify(staffTaskService, never()).open(eq(TaskTypes.PRODUCT_REVIEW), anyString(), anyLong());
+    }
+
+    @Test
+    void directSaleRevisionWithShortDescriptionDoesNotOpenTask() {
+        product.setReviewStatus(ReviewStatus.APPROVED);
+        var request = new UpdateProductRequest("1", "New name", "Good", "Rolex",
+                "Short", BigDecimal.valueOf(99), 5);
+        var failure = assertThrows(FieldValidationException.class,
+                () -> service.updateProduct(SELLER, "6", request));
+        assertTrue(hasField(failure.getErrors(), "description"));
+        verify(staffTaskService, never()).open(anyString(), anyString(), anyLong());
     }
 
     @Test
