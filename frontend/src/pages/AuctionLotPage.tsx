@@ -170,7 +170,7 @@ function AuctionRoom({ auctionId }: { auctionId: string }) {
                   <LotGallery images={product.images ?? []} title={product.productName} />
                 </ProductInfo>
                 <div id="seller" className="scroll-mt-24">
-                  <SellerCard seller={auction.seller} />
+                  <SellerCard seller={auction.seller} sellerId={auction.seller_id} />
                 </div>
                 <div className="max-lg:order-last">
                   <LotBidChart bids={live.bids} startingPrice={auction.starting_price} live={isActive} />

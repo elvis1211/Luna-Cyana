@@ -183,7 +183,7 @@ export function LunaFooter() {
         <div className="flex flex-col items-center justify-between gap-4 border-t border-luna-line/60 pt-8 text-xs text-luna-mist/60 sm:flex-row">
           <span>© 2026 LUNA CYANA. BẢN QUYỀN ĐƯỢC BẢO LƯU.</span>
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-            <Link to="/huong-dan#faq" className="transition-colors hover:text-luna-mist">Điều khoản sử dụng</Link>
+            <Link to="/quy-che" className="transition-colors hover:text-luna-mist">Điều khoản sử dụng</Link>
             <Link to="/huong-dan#faq" className="transition-colors hover:text-luna-mist">Chính sách bảo mật</Link>
             <Link to="/gioi-thieu#cam-ket" className="transition-colors hover:text-luna-mist">Tiêu chuẩn thẩm định</Link>
           </div>

@@ -49,3 +49,51 @@ export interface ComplaintListResponse {
   /** Số khiếu nại theo từng trạng thái (đã áp dụng từ khóa), dùng cho số đếm trên tab */
   counts: Record<ComplaintStatus, number>
 }
+
+export interface ComplaintEvidence {
+  name: string
+  url: string
+  type: 'IMAGE' | 'VIDEO'
+  caption: string
+}
+
+export interface ReturnShipmentEvent {
+  at: string
+  title: string
+  detail: string
+  done: boolean
+}
+
+/** Vận đơn GHN gửi hàng hoàn về kho (tạo khi CSKH chấp thuận) */
+export interface ReturnShipment {
+  carrier: 'GHN'
+  /** Mã vận đơn của GHN, dùng để tra cứu với đối tác */
+  tracking_code: string
+  status_label: string
+  eta: string
+  events: ReturnShipmentEvent[]
+}
+
+export interface ComplaintDecision {
+  verdict: 'ACCEPTED' | 'REJECTED'
+  by: string
+  at: string
+  note: string
+}
+
+/** GET /staff/complaints/{id} (đề xuất) */
+export interface ComplaintDetail extends Complaint {
+  buyer_tier: string | null
+  /** Lời trình bày của người mua */
+  statement: string
+  defect_label: string
+  seal_intact: boolean
+  channel: string
+  delivered_at: string
+  /** Hết hạn cửa sổ khiếu nại 7 ngày kể từ lúc nhận hàng */
+  window_ends_at: string
+  evidence: ComplaintEvidence[]
+  decision: ComplaintDecision | null
+  shipment: ReturnShipment | null
+  refund: { hammer_price: number; shipping_fee: number; storage_fee: number; total: number; method: string }
+}

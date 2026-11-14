@@ -249,10 +249,31 @@ export interface ReturnItem {
   arrived_at: string | null
   resolution: ReturnResolution | null
   completed_at: string | null
+  /** Các trường dưới đây là đề xuất bổ sung cho màn tiếp nhận; backend có thể chưa trả */
+  /** Chỉ với kiện AWAITING: đang trung chuyển, hay đã tới bưu cục phát / cửa kho */
+  transit?: ReturnTransit
+  /** Hàng Premium do BLUEMOON nhận và lưu kho (ký gửi Premium) */
+  premium?: boolean
+  seller_name?: string
+  /** Hạng thành viên của người mua, vd. "VIP Diamond" */
+  buyer_tier?: string | null
+  refund_value?: number
+  /** Thời điểm CSKH chấp thuận khiếu nại */
+  approved_at?: string
+  insured?: boolean
+  /** Lộ trình vận đơn hoàn: điểm đi → trung chuyển → kho */
+  route?: { label: string; at: string | null; done: boolean }[]
+  /** Trạng thái mới nhất từ GHN */
+  transit_status?: string
+  transit_detail?: string
 }
+
+export type ReturnTransit = 'IN_TRANSIT' | 'AT_HUB'
 
 export interface ReturnListParams {
   stage?: ReturnStage
+  transit?: ReturnTransit
+  premium?: boolean
   q?: string
   page: number
   size: number
@@ -261,8 +282,11 @@ export interface ReturnListParams {
 export interface ReturnListResponse {
   data: ReturnItem[]
   pagination: import('./common').Pagination
-  counts: Record<ReturnStage, number>
+  counts: Record<ReturnStage, number> & Partial<Record<ReturnTransit | 'ALL', number>>
   summary: {
+    /** Đề xuất bổ sung: kiện đã nhận & kiểm định trong hôm nay, số biên bản sai lệch niêm phong */
+    completed_today?: number
+    seal_mismatch?: number
     handed_this_shift: number
     avg_inspect_minutes: number
     mismatch_rate: number

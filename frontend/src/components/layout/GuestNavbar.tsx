@@ -31,6 +31,14 @@ export function GuestNavbar() {
         </nav>
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           <Link
+            to="/tim-kiem"
+            aria-label="Tìm kiếm"
+            title="Tìm kiếm"
+            className="flex size-9 items-center justify-center rounded-full text-luna-mist transition-colors hover:text-luna-cyan"
+          >
+            <Icon name="search" className="text-xl" />
+          </Link>
+          <Link
             to="/login"
             aria-label="Đăng nhập"
             className="flex size-9 items-center justify-center rounded-full border border-luna-line text-luna-mist transition-colors hover:text-luna-cyan sm:size-auto sm:border-0 sm:px-3 sm:py-1.5"

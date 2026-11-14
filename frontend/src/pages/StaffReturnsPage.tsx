@@ -7,7 +7,7 @@ import { EvidenceCamera } from '../components/warehouse/EvidenceCamera'
 import type { EvidenceFile } from '../components/warehouse/EvidenceCamera'
 import { getErrorMessage } from '../services/apiError'
 import { warehouseService } from '../services/warehouseService'
-import type { ReturnCheck, ReturnItem, ReturnListResponse, ReturnReason, ReturnResolution, ReturnStage } from '../types/warehouse'
+import type { ReturnCheck, ReturnItem, ReturnListResponse, ReturnReason, ReturnResolution } from '../types/warehouse'
 
 const PAGE_SIZE = 5
 const POLL_MS = 30_000
@@ -18,12 +18,6 @@ const decimal = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
 
 const card = 'rounded-2xl border border-white/5 bg-[#061b2a]'
 const WARN = 'text-[#f5b94a]'
-
-const TABS: { stage: ReturnStage; label: string }[] = [
-  { stage: 'AWAITING', label: 'Chờ bưu tá giao' },
-  { stage: 'INSPECTING', label: 'Đang kiểm tra ngoại quan' },
-  { stage: 'COMPLETED', label: 'Đã xử lý xong' },
-]
 
 const REASON: Record<ReturnReason, { label: string; icon: string }> = {
   DAMAGED: { label: 'Hàng lỗi / vỡ nứt', icon: 'broken_image' },
@@ -44,9 +38,23 @@ const RESOLUTION: Record<ReturnResolution, { label: string; chip: string }> = {
   ESCALATED: { label: 'Đã chuyển cách ly', chip: 'border-red-400/40 bg-red-900 text-red-300' },
 }
 
-/** Hàng trả về: nhận kiện hoàn từ bưu tá, quay video bóc hộp, đối chiếu thẻ NFC và ảnh gốc, rồi nghiệm thu hoặc cảnh báo sai lệch. */
+type Tab = 'ALL' | 'AT_HUB' | 'IN_TRANSIT' | 'INSPECTING' | 'COMPLETED'
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'ALL', label: 'Tất cả' },
+  { id: 'AT_HUB', label: 'Chờ nhập kho' },
+  { id: 'IN_TRANSIT', label: 'Đang trung chuyển' },
+  { id: 'INSPECTING', label: 'Đang kiểm định' },
+  { id: 'COMPLETED', label: 'Đã xử lý xong' },
+]
+const tabParams = (t: Tab) => (t === 'AT_HUB' || t === 'IN_TRANSIT' ? { stage: 'AWAITING' as const, transit: t } : t === 'ALL' ? {} : { stage: t })
+const tabCount = (d: ReturnListResponse, t: Tab) => (t === 'ALL' ? (d.counts.ALL ?? d.counts.AWAITING + d.counts.INSPECTING + d.counts.COMPLETED) : t === 'AT_HUB' || t === 'IN_TRANSIT' ? (d.counts[t] ?? 0) : d.counts[t])
+const vnd = (n: number) => `${n.toLocaleString('vi-VN')} đ`
+const dm = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hour12: false })
+
+/** Hàng trả về: theo dõi vận đơn hoàn GHN, xác nhận nhận kiện tại kho, quay video bóc hộp, đối chiếu thẻ NFC rồi nghiệm thu hoặc cảnh báo sai lệch. */
 export function StaffReturnsPage() {
-  const [stage, setStage] = useState<ReturnStage>('INSPECTING')
+  const [tab, setTab] = useState<Tab>('AT_HUB')
+  const [premiumOnly, setPremiumOnly] = useState(false)
   const [query, setQuery] = useState('')
   const [submitted, setSubmitted] = useState('')
   const [page, setPage] = useState(1)
@@ -59,14 +67,14 @@ export function StaffReturnsPage() {
   const [arriving, setArriving] = useState<string | null>(null)
   const workspaceRef = useRef<HTMLElement>(null)
 
-  const requestKey = JSON.stringify([stage, submitted, page, tick])
+  const requestKey = JSON.stringify([tab, premiumOnly, submitted, page, tick])
   const loading = loadedKey !== requestKey
 
   useEffect(() => {
     let active = true
-    const key = JSON.stringify([stage, submitted, page, tick])
+    const key = JSON.stringify([tab, premiumOnly, submitted, page, tick])
     warehouseService
-      .listReturns({ stage, q: submitted || undefined, page, size: PAGE_SIZE })
+      .listReturns({ ...tabParams(tab), premium: premiumOnly || undefined, q: submitted || undefined, page, size: PAGE_SIZE })
       .then((next) => {
         if (!active) return
         setData(next)
@@ -77,7 +85,7 @@ export function StaffReturnsPage() {
     return () => {
       active = false
     }
-  }, [stage, submitted, page, tick])
+  }, [tab, premiumOnly, submitted, page, tick])
 
   useEffect(() => {
     const id = window.setInterval(() => setTick((t) => t + 1), POLL_MS)
@@ -105,7 +113,7 @@ export function StaffReturnsPage() {
     setError(null)
     try {
       const next = await warehouseService.confirmReturnArrival(item.return_id)
-      setNotice(`Đã nhận "${next.item_name}" từ bưu tá. Kiện chuyển sang bước kiểm tra ngoại quan.`)
+      setNotice(`Đã xác nhận nhận "${next.item_name}" tại kho. Kiện chuyển sang bước kiểm định.`)
       setTick((t) => t + 1)
       inspect(next)
     } catch (cause) {
@@ -116,14 +124,16 @@ export function StaffReturnsPage() {
   }
 
   const s = data?.summary
+  const c = data?.counts
 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <h1 className="bm-ui-title text-[2rem] text-stone-50 sm:text-[2.5rem]">Nhận hàng trả về</h1>
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-amber-300">Kho & vận hành · Trạm tiếp nhận hoàn trả</p>
+          <h1 className="bm-ui-title mt-1 text-[2rem] text-stone-50 sm:text-[2.5rem]">Nhận hàng trả về</h1>
           <p className="mt-1 max-w-2xl text-base text-stone-300">
-            Tiếp nhận và kiểm định hiện vật người mua hoàn trả sau khi khiếu nại được CSKH chấp thuận. Bắt buộc quay video bóc hộp để đối chiếu bảo an.
+            Tiếp nhận, kiểm tra hiện trạng và bóc tách niêm phong các kiện hoàn trả đã được CSKH chấp thuận khiếu nại.
           </p>
         </div>
         {s && (
@@ -134,55 +144,35 @@ export function StaffReturnsPage() {
         )}
       </header>
 
-      <section aria-labelledby="sop-title" className={`${card} overflow-hidden`}>
-        <div className="flex gap-4 p-5 sm:p-6">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#0a2537] text-amber-300">
-            <Icon name="shield" className="text-2xl!" />
-          </span>
-          <div>
-            <h2 id="sop-title" className="text-lg font-bold text-stone-50">Quy chuẩn mở hộp dưới camera giám sát</h2>
-            <p className="mt-1.5 max-w-[75ch] text-sm leading-6 text-stone-300">
-              Mọi kiện hoàn phải được ghi hình liên tục từ trước khi rạch tem niêm phong. Quét thẻ RFID/NFC dán tại xưởng lúc xuất kho và so độ mài mòn với ảnh
-              gốc trước khi chấp thuận hoàn kho. Thẻ không khớp hoặc vết mới không có trong ảnh gốc: dừng nghiệm thu và gửi cảnh báo nghi vấn.
-            </p>
-          </div>
+      <section aria-labelledby="rule-title" className={`${card} flex gap-4 p-5 sm:p-6`}>
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#0a2537] text-amber-300">
+          <Icon name="shield" className="text-2xl!" />
+        </span>
+        <div>
+          <h2 id="rule-title" className="text-base font-bold text-amber-300">Quy chế vận hành kho</h2>
+          <p className="mt-1.5 max-w-[85ch] text-sm leading-6 text-stone-300">
+            <b className="text-stone-50">"Xác nhận đã nhận hàng"</b> là bước kiểm đếm vật lý độc lập tại kho: <b className="text-red-300">không</b> thay đổi trạng thái vận đơn trên hệ thống GHN
+            và <b className="text-red-300">không</b> tự động hoàn tiền cho người mua hay giải ngân cho người bán. Mọi kiện phải được quay video liên tục từ trước khi rạch tem niêm phong.
+          </p>
         </div>
-        <dl className="grid grid-cols-2 border-t border-white/5 lg:grid-cols-4">
-          <Metric label="Nhận trong ca" value={s ? `${s.handed_this_shift} kiện` : '–'} />
-          <Metric label="Thời gian kiểm định TB" value={s ? `${decimal.format(s.avg_inspect_minutes)} phút` : '–'} />
-          <Metric label="Tỷ lệ sai lệch / tráo hàng" value={s ? percent.format(s.mismatch_rate) : '–'} tone={s && s.mismatch_rate > 0 ? 'text-red-300' : undefined} />
-          <Metric
-            label="Khoang cách ly hiện vật"
-            value={s ? s.quarantine_bay.replace('Khoang cách ly ', '') : '–'}
-            note={s ? (s.quarantine_ready ? 'Sẵn sàng tiếp nhận' : 'Đang đầy') : undefined}
-            tone="text-amber-300"
-          />
-        </dl>
       </section>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <nav aria-label="Lọc theo bước xử lý" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          {TABS.map((tab) => {
-            const active = tab.stage === stage
-            return (
-              <button
-                key={tab.stage}
-                type="button"
-                aria-pressed={active}
-                onClick={() => refilter(() => setStage(tab.stage))}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-4 text-sm font-semibold whitespace-nowrap transition ${
-                  active ? 'border-amber-300 bg-amber-300 text-[#04202a]' : 'border-white/10 bg-[#061b2a] text-stone-200 hover:border-amber-300/40 hover:text-stone-50'
-                }`}
-              >
-                {tab.label}
-                {data && (
-                  <span className={`rounded-md px-1.5 text-xs tabular-nums ${active ? 'bg-[#04202a]/15' : 'bg-white/5 text-stone-300'}`}>{data.counts[tab.stage]}</span>
-                )}
-              </button>
-            )
-          })}
-        </nav>
-        <form role="search" onSubmit={search} className="relative w-full lg:max-w-sm">
+      <section aria-label="Tổng quan" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi label="Đang vận chuyển về kho" icon="local_shipping" value={c?.IN_TRANSIT} unit="kiện" note="Vận đơn hoàn GHN đang trung chuyển" />
+        <Kpi label="Đã tới bưu cục / chờ nhập" icon="inventory_2" value={c?.AT_HUB} unit="kiện" note="Bưu tá đang mang tới cửa kho" tone="cyan" />
+        <Kpi label="Đã nhận & kiểm định hôm nay" icon="verified" value={s?.completed_today} unit="kiện" note={s ? `Thời gian kiểm định TB ${decimal.format(s.avg_inspect_minutes)} phút` : ''} />
+        <Kpi
+          label="Sai lệch niêm phong / hiện trạng"
+          icon="warning"
+          value={s?.seal_mismatch}
+          unit="biên bản"
+          note={s ? `Tỷ lệ ${percent.format(s.mismatch_rate)} · khoá hoàn tiền chờ CSKH đối soát` : ''}
+          tone="coral"
+        />
+      </section>
+
+      <div className={`${card} flex flex-col gap-3 p-3 xl:flex-row xl:items-center`}>
+        <form role="search" onSubmit={search} className="relative w-full xl:max-w-xs">
           <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-stone-500" />
           <input
             type="search"
@@ -193,10 +183,33 @@ export function StaffReturnsPage() {
             }}
             maxLength={100}
             aria-label="Tìm kiện hoàn trả"
-            placeholder="Tìm theo hiện vật, người mua, mã vận đơn…"
+            placeholder="Tìm hiện vật, người mua, mã vận đơn…"
             className="h-11 w-full rounded-lg border border-white/10 bg-[#03111c] pl-9 pr-3 text-sm text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none"
           />
         </form>
+        <nav aria-label="Lọc theo bước" className="flex flex-1 flex-wrap gap-1">
+          {TABS.map((t) => {
+            const active = t.id === tab
+            return (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => refilter(() => setTab(t.id))}
+                className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition ${
+                  active ? 'bg-[#0a2537] text-amber-300' : 'text-stone-300 hover:text-stone-50'
+                }`}
+              >
+                {t.label}
+                {data && <span className="rounded-md bg-white/5 px-1.5 text-xs tabular-nums text-stone-300">{tabCount(data, t.id)}</span>}
+              </button>
+            )
+          })}
+        </nav>
+        <label className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 text-sm text-stone-200">
+          <input type="checkbox" checked={premiumOnly} onChange={(e) => refilter(() => setPremiumOnly(e.target.checked))} className="size-4 accent-[#74dce5]" />
+          Chỉ hàng Premium
+        </label>
       </div>
 
       {error && (
@@ -218,73 +231,20 @@ export function StaffReturnsPage() {
         </div>
       )}
 
-      <section aria-label="Danh sách kiện hoàn trả" className={`${card} overflow-hidden`}>
+      <section aria-label="Danh sách kiện hoàn trả" className={`flex flex-col gap-4 ${loading ? 'opacity-60' : ''}`}>
         {!data ? (
-          !error && <p className="p-6 text-sm text-stone-400">Đang tải…</p>
+          !error && <div className={`${card} h-64 animate-pulse`} />
         ) : data.data.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
+          <div className={`${card} flex flex-col items-center gap-2 px-6 py-14 text-center`}>
             <Icon name={submitted ? 'search_off' : 'assignment_return'} className="text-3xl! text-stone-500" />
             <p className="font-semibold text-stone-100">{submitted ? `Không có kiện nào khớp "${submitted}"` : 'Không có kiện nào ở bước này'}</p>
-            <p className="text-sm text-stone-400">{submitted ? 'Kiểm tra lại tên hiện vật hoặc mã vận đơn.' : 'Kiện hoàn mới sẽ hiện ở đây khi khiếu nại được CSKH chấp thuận.'}</p>
+            <p className="text-sm text-stone-400">Kiện hoàn mới sẽ hiện ở đây khi khiếu nại được CSKH chấp thuận.</p>
           </div>
         ) : (
-          <>
-            <table className={`hidden w-full table-fixed text-left lg:table ${loading ? 'opacity-60' : ''}`}>
-              <thead className="bg-[#03111c]/50 text-xs font-semibold tracking-wide text-stone-400 uppercase">
-                <tr>
-                  <th scope="col" className="w-[29%] px-5 py-3">Hiện vật hoàn trả</th>
-                  <th scope="col" className="w-[17%] px-3 py-3">Người mua hoàn trả</th>
-                  <th scope="col" className="w-[19%] px-3 py-3">Lý do khiếu nại</th>
-                  <th scope="col" className="w-[19%] px-3 py-3">Trạng thái kiểm tra</th>
-                  <th scope="col" className="px-5 py-3 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {data.data.map((r) => (
-                  <tr key={r.return_id} className={`align-top transition ${selected?.return_id === r.return_id ? 'bg-amber-300/[0.05]' : 'hover:bg-white/[0.02]'}`}>
-                    <td className="px-5 py-4">
-                      <ItemCell item={r} />
-                    </td>
-                    <td className="px-3 py-4">
-                      <p className="font-medium text-stone-100">{r.buyer_name}</p>
-                      <p className="text-sm text-stone-400">{r.buyer_city}</p>
-                    </td>
-                    <td className="px-3 py-4">
-                      <ReasonCell item={r} />
-                    </td>
-                    <td className="px-3 py-4">
-                      <CheckCell item={r} />
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <RowAction item={r} busy={arriving === r.return_id} onArrive={confirmArrival} onInspect={inspect} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <ul className={`divide-y divide-white/5 lg:hidden ${loading ? 'opacity-60' : ''}`}>
-              {data.data.map((r) => (
-                <li key={r.return_id} className={`flex flex-col gap-3 p-4 ${selected?.return_id === r.return_id ? 'bg-amber-300/[0.05]' : ''}`}>
-                  <ItemCell item={r} />
-                  <div className="grid grid-cols-2 gap-3 text-sm">
-                    <div>
-                      <p className="text-xs text-stone-500">Người mua</p>
-                      <p className="font-medium text-stone-100">{r.buyer_name}</p>
-                      <p className="text-stone-400">{r.buyer_city}</p>
-                    </div>
-                    <ReasonCell item={r} />
-                  </div>
-                  <div className="flex flex-wrap items-end justify-between gap-3">
-                    <CheckCell item={r} />
-                    <RowAction item={r} busy={arriving === r.return_id} onArrive={confirmArrival} onInspect={inspect} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </>
+          data.data.map((r) => <ReturnCard key={r.return_id} item={r} active={selected?.return_id === r.return_id} busy={arriving === r.return_id} onArrive={confirmArrival} onInspect={inspect} />)
         )}
         {data && data.data.length > 0 && (
-          <div className="flex flex-col items-center justify-between gap-3 border-t border-white/5 px-5 py-4 text-sm text-stone-400 sm:flex-row">
+          <div className="flex flex-col items-center justify-between gap-3 text-sm text-stone-400 sm:flex-row">
             <span>
               Hiển thị <b className="text-stone-100">{data.data.length}</b> trên tổng số <b className="text-stone-100">{data.pagination.total_items}</b> kiện
             </span>
@@ -309,7 +269,7 @@ export function StaffReturnsPage() {
           <div className={`${card} flex items-center gap-4 p-5 text-sm text-stone-400`}>
             <Icon name="touch_app" className="shrink-0 text-2xl! text-stone-500" />
             <span>
-              Chọn <b className="text-stone-200">Kiểm định</b> ở một kiện đang kiểm tra để mở khung quay và tiêu chí nghiệm thu.
+              Chọn <b className="text-stone-200">Kiểm định</b> ở một kiện đã nhận để mở khung quay video và tiêu chí nghiệm thu.
             </span>
           </div>
         )}
@@ -318,59 +278,146 @@ export function StaffReturnsPage() {
   )
 }
 
-function Metric({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: string }) {
+function Kpi({ label, icon, value, unit, note, tone }: { label: string; icon: string; value: number | undefined; unit: string; note: string; tone?: 'cyan' | 'coral' }) {
+  const color = tone === 'coral' ? 'text-red-300' : tone === 'cyan' ? 'text-amber-300' : 'text-stone-50'
   return (
-    <div className="border-white/5 px-5 py-4 [&:nth-child(n+3)]:border-t lg:[&:nth-child(n+2)]:border-l lg:[&:nth-child(n+3)]:border-t-0 sm:px-6">
-      <dt className="text-xs font-semibold text-stone-400">{label}</dt>
-      <dd className={`mt-1 text-xl font-bold tabular-nums ${tone ?? 'text-stone-50'}`}>{value}</dd>
-      {note && <dd className="text-xs text-emerald-300">{note}</dd>}
-    </div>
-  )
-}
-
-function ItemCell({ item }: { item: ReturnItem }) {
-  return (
-    <div className="flex min-w-0 items-start gap-3">
-      {item.image_url ? (
-        <Photo url={item.image_url} alt="" className="size-12 shrink-0 rounded-lg border border-white/10 object-cover" />
-      ) : (
-        <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-[#0a2537] text-stone-500">
-          <Icon name="package_2" />
-        </span>
-      )}
-      <div className="min-w-0">
-        <p className="font-semibold leading-snug text-stone-50">{item.item_name}</p>
-        <p className="text-sm text-stone-400">{item.category}</p>
-        <p className="mt-0.5 text-xs text-stone-500">
-          {item.carrier} · <span className="tabular-nums">{item.tracking_code}</span>
-        </p>
-      </div>
-    </div>
-  )
-}
-
-function ReasonCell({ item }: { item: ReturnItem }) {
-  const r = REASON[item.reason]
-  return (
-    <div className="min-w-0">
-      <p className={`flex items-center gap-1.5 text-sm font-semibold ${item.reason === 'DAMAGED' ? 'text-red-300' : 'text-stone-100'}`}>
-        <Icon name={r.icon} className="text-base!" /> {r.label}
+    <div className={`${card} flex flex-col gap-3 p-5 ${tone === 'coral' ? 'border-red-400/30' : ''}`}>
+      <p className="flex items-start justify-between gap-3 text-xs font-semibold uppercase tracking-[0.08em] text-stone-300">
+        <span className={tone === 'coral' ? 'text-red-300' : ''}>{label}</span>
+        <Icon name={icon} className={`text-xl ${color}`} />
       </p>
-      <p className="mt-0.5 text-sm text-stone-400">{item.reason_note}</p>
+      <p className="flex items-baseline gap-2">
+        <span className={`text-[2.25rem] font-bold leading-none tabular-nums ${color}`}>{value === undefined ? '–' : String(value).padStart(2, '0')}</span>
+        <span className="text-sm text-stone-300">{unit}</span>
+      </p>
+      <p className="text-xs text-stone-400">{note}</p>
     </div>
+  )
+}
+
+function Tracker({ item, busy, onArrive }: { item: ReturnItem; busy: boolean; onArrive: (r: ReturnItem) => void }) {
+  const atHub = item.transit !== 'IN_TRANSIT'
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-[#03111c] p-4">
+      <p className="flex items-center justify-between gap-2 text-sm">
+        <span className="flex min-w-0 items-center gap-2 font-mono font-semibold text-stone-100">
+          <Icon name="local_shipping" className="text-base! text-amber-300" />
+          <span className="truncate">
+            {item.carrier} · {item.tracking_code}
+          </span>
+        </span>
+        {item.insured && <span className="shrink-0 rounded bg-amber-300/10 px-1.5 py-0.5 text-[11px] font-semibold text-amber-300">Có bảo hiểm</span>}
+      </p>
+      {item.transit_status && (
+        <div className="rounded-lg bg-[#061b2a] px-3 py-2">
+          <p className="flex items-center gap-2 text-sm font-semibold text-stone-50">
+            <span aria-hidden className={`size-2 rounded-full ${atHub ? 'bg-amber-300' : 'bg-stone-400'}`} />
+            {item.transit_status}
+          </p>
+          {item.transit_detail && <p className="mt-0.5 pl-4 text-xs text-stone-400">{item.transit_detail}</p>}
+        </div>
+      )}
+      {item.route && (
+        <ol className="grid grid-cols-3 gap-1 text-center">
+          {item.route.map((p, i) => (
+            <li key={p.label} className="relative flex flex-col items-center gap-1">
+              {i > 0 && <span aria-hidden className={`absolute right-1/2 top-2 h-px w-full ${p.done ? 'bg-amber-300/60' : 'bg-white/10'}`} />}
+              <span aria-hidden className={`relative grid size-4 place-items-center rounded-full ${p.done ? 'bg-amber-300 text-amber-950' : 'border border-white/20 bg-[#03111c]'}`}>
+                {p.done && <Icon name="check" className="text-[11px]!" />}
+              </span>
+              <span className={`text-[11px] font-semibold ${p.done ? 'text-stone-200' : 'text-stone-500'}`}>{p.label}</span>
+              <span className="font-mono text-[10px] text-stone-500">{p.at && p.done ? dm.format(new Date(p.at)) : '—'}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {atHub ? (
+        <button type="button" onClick={() => onArrive(item)} disabled={busy} className="nx-gold inline-flex min-h-11 items-center justify-center gap-2 px-3 text-sm disabled:opacity-50">
+          <Icon name="inventory" className="text-lg" /> {busy ? 'Đang ghi nhận…' : 'Xác nhận đã nhận hàng'}
+        </button>
+      ) : (
+        <button type="button" disabled className="inline-flex min-h-11 cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-white/5 px-3 text-sm text-stone-500">
+          <Icon name="schedule" className="text-lg" /> Chưa tới kho (đang vận chuyển)
+        </button>
+      )}
+    </div>
+  )
+}
+
+function ReturnCard({ item, active, busy, onArrive, onInspect }: { item: ReturnItem; active: boolean; busy: boolean; onArrive: (r: ReturnItem) => void; onInspect: (r: ReturnItem) => void }) {
+  const reason = REASON[item.reason]
+  return (
+    <article className={`${card} relative grid gap-5 overflow-hidden p-5 lg:grid-cols-[minmax(0,1fr)_360px] ${active ? 'border-amber-300/40' : ''}`}>
+      {item.stage === 'AWAITING' && item.transit !== 'IN_TRANSIT' && <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-amber-300" />}
+      <div className="flex min-w-0 flex-col gap-4 sm:flex-row">
+        <div className="relative shrink-0 self-start">
+          {item.image_url ? (
+            <Photo url={item.image_url} alt="" className="size-28 rounded-xl border border-white/10 object-cover" />
+          ) : (
+            <span className="grid size-28 place-items-center rounded-xl bg-[#0a2537] text-stone-500">
+              <Icon name="package_2" />
+            </span>
+          )}
+          <span className="absolute bottom-1.5 right-1.5 rounded bg-[#03111c]/90 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">{item.category}</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-2 text-xs">
+            {item.premium && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 font-semibold uppercase text-amber-300">
+                <Icon name="workspace_premium" className="text-sm!" /> Hàng Premium do BLUEMOON nhận
+              </span>
+            )}
+            {item.approved_at && <span className="text-stone-400">CSKH duyệt {dm.format(new Date(item.approved_at))}</span>}
+          </p>
+          <h3 className="mt-2 text-lg font-bold leading-snug text-stone-50">{item.item_name}</h3>
+          <dl className="mt-2 space-y-1 text-sm">
+            {item.seller_name && (
+              <div className="flex flex-wrap gap-x-1.5">
+                <dt className="text-stone-400">Người bán:</dt>
+                <dd className="text-stone-100">{item.seller_name}</dd>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-x-1.5">
+              <dt className="text-stone-400">Người hoàn:</dt>
+              <dd className="text-stone-100">
+                {item.buyer_name}
+                {item.buyer_tier && <span className="text-amber-300"> ({item.buyer_tier})</span>} · {item.buyer_city}
+              </dd>
+            </div>
+            {item.refund_value !== undefined && (
+              <div className="flex flex-wrap items-baseline gap-x-1.5">
+                <dt className="text-stone-400">Trị giá hoàn:</dt>
+                <dd className="text-lg font-bold text-amber-300">{vnd(item.refund_value)}</dd>
+              </div>
+            )}
+          </dl>
+          <p className="mt-3 flex items-start gap-2 rounded-lg bg-[#03111c] px-3 py-2 text-sm">
+            <Icon name={reason.icon} className={`mt-0.5 text-base! ${item.reason === 'DAMAGED' ? 'text-red-300' : 'text-stone-400'}`} />
+            <span className="min-w-0">
+              <span className="font-semibold text-stone-100">{reason.label}:</span> <i className="text-stone-300">“{item.reason_note}”</i>
+            </span>
+          </p>
+        </div>
+      </div>
+      {item.stage === 'AWAITING' ? (
+        <Tracker item={item} busy={busy} onArrive={onArrive} />
+      ) : (
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-[#03111c] p-4">
+          <div className="flex flex-col gap-2">
+            <p className="flex items-center gap-2 font-mono text-sm text-stone-300">
+              <Icon name="local_shipping" className="text-base! text-amber-300" /> {item.carrier} · {item.tracking_code}
+            </p>
+            {item.arrived_at && <p className="text-xs text-stone-400">Nhận tại kho lúc {dm.format(new Date(item.arrived_at))}</p>}
+            <CheckCell item={item} />
+          </div>
+          <RowAction item={item} onInspect={onInspect} />
+        </div>
+      )}
+    </article>
   )
 }
 
 function CheckCell({ item }: { item: ReturnItem }) {
-  if (item.stage === 'AWAITING') {
-    return (
-      <div>
-        <span className={`inline-flex items-center gap-1 text-sm font-semibold ${WARN}`}>
-          <Icon name="local_shipping" className="text-base!" /> Đang giao tới kho
-        </span>
-      </div>
-    )
-  }
   const chip = item.stage === 'COMPLETED' && item.resolution ? RESOLUTION[item.resolution] : CHECK[item.check]
   return (
     <div className="flex flex-col items-start gap-1">
@@ -385,27 +432,15 @@ function CheckCell({ item }: { item: ReturnItem }) {
   )
 }
 
-function RowAction({ item, busy, onArrive, onInspect }: { item: ReturnItem; busy: boolean; onArrive: (r: ReturnItem) => void; onInspect: (r: ReturnItem) => void }) {
-  if (item.stage === 'AWAITING') {
-    return (
-      <button
-        type="button"
-        onClick={() => onArrive(item)}
-        disabled={busy}
-        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/10 bg-[#0a2537] px-3 text-sm font-semibold whitespace-nowrap text-stone-100 transition hover:border-amber-300/40 hover:text-amber-300 disabled:opacity-50"
-      >
-        <Icon name="inventory" className="text-base!" /> {busy ? 'Đang ghi nhận…' : 'Xác nhận nhận kiện'}
-      </button>
-    )
-  }
+function RowAction({ item, onInspect }: { item: ReturnItem; onInspect: (r: ReturnItem) => void }) {
   if (item.stage === 'INSPECTING') {
     return (
-      <button type="button" onClick={() => onInspect(item)} className="nx-gold inline-flex min-h-10 items-center gap-1.5 px-3 text-sm! whitespace-nowrap">
+      <button type="button" onClick={() => onInspect(item)} className="nx-gold inline-flex min-h-11 items-center justify-center gap-1.5 px-3 text-sm! whitespace-nowrap">
         <Icon name="videocam" className="text-base!" /> Kiểm định
       </button>
     )
   }
-  return <span className="text-sm text-stone-500">Đã xong</span>
+  return <span className="text-sm text-stone-500">Đã xử lý xong</span>
 }
 
 /** Khu kiểm định một kiện: khung quay + tiêu chí nghiệm thu */

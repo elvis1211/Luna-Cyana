@@ -538,6 +538,37 @@ const RETURN_SEED: ReturnSeed[] = [
   ['Vòng ngọc phỉ thuý Myanmar', 'Trang sức', 'photo-1599643478518-a784e5dc4c8f', 'Đoàn Văn Hiếu', 'Hải Phòng', 'GHN', 'VN884962730', 'NOT_AS_DESCRIBED', 'Độ trong khác mô tả', 'AWAITING', 'PENDING'],
 ]
 
+const TZ = 'Asia/Ho_Chi_Minh'
+const RETURN_SELLERS = ['Bảo Tín Vintage Vault', 'Bảo tàng Sưu tầm Tư nhân Á Châu', 'Gallery Cố Đô', 'Hermès Pre-loved Saigon', 'Leica Collectors HN', 'Kim Hoàn Minh Châu']
+const RETURN_VALUES = [34_500_000, 86_200_000, 18_000_000, 245_000_000, 52_000_000, 120_000_000, 64_000_000, 9_800_000, 52_000_000]
+
+/** Thông tin bổ sung cho màn tiếp nhận: vận đơn GHN, hàng Premium, người bán, trị giá hoàn */
+function returnExtras(i: number, stage: ReturnStage): Partial<ReturnItem> {
+  const approved = Date.now() - (30 + i * 5) * HOUR
+  const atHub = stage === 'AWAITING' ? i % 3 !== 1 : true
+  const iso = (t: number) => new Date(t).toISOString()
+  return {
+    premium: i % 4 !== 3,
+    seller_name: RETURN_SELLERS[i % RETURN_SELLERS.length],
+    buyer_tier: i % 3 === 0 ? 'VIP Diamond' : null,
+    refund_value: RETURN_VALUES[i % RETURN_VALUES.length],
+    approved_at: iso(approved),
+    insured: RETURN_VALUES[i % RETURN_VALUES.length] >= 50_000_000,
+    ...(stage === 'AWAITING'
+      ? {
+          transit: atHub ? 'AT_HUB' : 'IN_TRANSIT',
+          transit_status: atHub ? 'Đã tới bưu cục phát, chờ giao vào kho' : 'Đang vận chuyển liên tỉnh',
+          transit_detail: atHub ? 'Bưu tá đang mang kiện tới cửa nhập kho BLUEMOON.' : `Dự kiến tới kho ${new Date(Date.now() + (6 + i) * HOUR).toLocaleString('vi-VN', { timeZone: TZ, hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}.`,
+          route: [
+            { label: 'Lấy hàng', at: iso(approved + 3 * HOUR), done: true },
+            { label: 'Trung chuyển', at: iso(approved + 12 * HOUR), done: true },
+            { label: 'Kho BLUEMOON', at: atHub ? iso(Date.now() - (i + 1) * 20 * 60_000) : null, done: atHub },
+          ],
+        }
+      : {}),
+  }
+}
+
 const RETURN_REASON_FILL: ReturnReason[] = ['DAMAGED', 'NOT_AS_DESCRIBED', 'LATE_DELIVERY', 'WRONG_ITEM']
 /** Chỉ 1/15 kiện đã xử lý bị cách ly, sát tỷ lệ tráo hàng thực tế */
 const returnResolution = (i: number): ReturnResolution => (i === 7 ? 'ESCALATED' : i % 3 === 1 ? 'RETURNED_TO_SELLER' : 'RESTOCKED')
@@ -564,6 +595,7 @@ const RETURNS: ReturnItem[] = [
       arrived_at: stage === 'AWAITING' ? null : new Date(Date.now() - (i + 1) * HOUR).toISOString(),
       resolution: null,
       completed_at: null,
+      ...returnExtras(i, stage),
     }
   }),
   // 15 kiện đã xử lý xong
@@ -589,9 +621,16 @@ const RETURNS: ReturnItem[] = [
       arrived_at: new Date(Date.now() - (30 + i * 6) * HOUR).toISOString(),
       resolution,
       completed_at: new Date(Date.now() - (28 + i * 6) * HOUR).toISOString(),
+      ...returnExtras(i + 9, 'COMPLETED'),
     }
   }),
 ]
+// Vài kiện xử lý xong trong hôm nay để số liệu "đã nhận & kiểm định hôm nay" có ý nghĩa
+RETURNS.filter((r) => r.stage === 'COMPLETED')
+  .slice(0, 4)
+  .forEach((r, i) => {
+    r.completed_at = new Date(Date.now() - (i + 1) * 40 * 60_000).toISOString()
+  })
 
 /** Mã thẻ NFC dán lúc xuất kho (chỉ server biết). Mock: BM-NFC-<3 số cuối mã khiếu nại> */
 const expectedTag = (r: ReturnItem) => `BM-NFC-${r.return_id.slice(-3)}`
@@ -606,9 +645,13 @@ export async function listReturns(params: ReturnListParams): Promise<ReturnListR
   await mockDelay()
   const q = params.q?.trim().toLowerCase()
   const base = RETURNS.filter((r) => !q || [r.return_id, r.item_name, r.buyer_name, r.tracking_code].some((v) => v.toLowerCase().includes(q)))
-  const counts = { AWAITING: 0, INSPECTING: 0, COMPLETED: 0 }
-  base.forEach((r) => counts[r.stage]++)
-  const rows = params.stage ? base.filter((r) => r.stage === params.stage) : base
+  const scoped = base.filter((r) => !params.premium || r.premium)
+  const counts = { AWAITING: 0, INSPECTING: 0, COMPLETED: 0, IN_TRANSIT: 0, AT_HUB: 0, ALL: scoped.length }
+  scoped.forEach((r) => {
+    counts[r.stage]++
+    if (r.stage === 'AWAITING' && r.transit) counts[r.transit]++
+  })
+  const rows = scoped.filter((r) => (!params.stage || r.stage === params.stage) && (!params.transit || (r.stage === 'AWAITING' && r.transit === params.transit)))
   const start = (params.page - 1) * params.size
   const done = RETURNS.filter((r) => r.stage === 'COMPLETED')
   return {
@@ -623,6 +666,8 @@ export async function listReturns(params: ReturnListParams): Promise<ReturnListR
       quarantine_ready: true,
       camera_name: 'Camera bóc hộp BAY-04',
       camera_online: true,
+      completed_today: done.filter((r) => r.completed_at && new Date(r.completed_at).toLocaleDateString('sv-SE', { timeZone: TZ }) === new Date().toLocaleDateString('sv-SE', { timeZone: TZ })).length,
+      seal_mismatch: RETURNS.filter((r) => r.check === 'SUSPECTED').length,
     },
   }
 }
@@ -631,7 +676,10 @@ export async function confirmReturnArrival(id: string): Promise<ReturnItem> {
   await mockDelay()
   const r = findReturn(id)
   if (r.stage !== 'AWAITING') throw new ApiError(409, 'Kiện này đã được xác nhận nhận từ trước.')
+  if (r.transit === 'IN_TRANSIT') throw new ApiError(409, 'Kiện chưa tới kho, chưa thể xác nhận nhận hàng.')
   r.stage = 'INSPECTING'
+  r.transit = undefined
+  if (r.route) r.route = r.route.map((x) => ({ ...x, done: true, at: x.at ?? new Date().toISOString() }))
   r.arrived_at = new Date().toISOString()
   r.check_note = 'Chưa đối chiếu thẻ NFC'
   return { ...r }

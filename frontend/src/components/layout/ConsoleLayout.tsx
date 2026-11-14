@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../common/Icon'
@@ -7,6 +7,7 @@ import { useAuth } from '../../state/authStore'
 import { getPrimaryRole } from '../../utils/roles'
 import { useNow } from '../../hooks/useNow'
 import { canHandleComplaints, canManageAuctions, canViewFinance, canViewReviewQueue, canViewWarehouse } from '../../utils/permissions'
+import { ADMIN_PATHS } from '../../utils/adminPaths'
 import { STAFF_AUCTION_PATHS, STAFF_FINANCE_PATHS, STAFF_REVIEW_PATH, STAFF_REVIEW_PREFIX, STAFF_SUPPORT_PATHS, STAFF_WAREHOUSE_PATHS } from '../../utils/staffPaths'
 
 interface SidebarItem {
@@ -25,6 +26,8 @@ interface SidebarItem {
   financeOnly?: boolean
   /** Chỉ hiện cho nhóm chăm sóc khách hàng */
   supportOnly?: boolean
+  /** Tiêu đề nhóm trên sidebar (Admin) */
+  group?: string
 }
 
 const HISTORY_PATH = `${STAFF_REVIEW_PREFIX}/history`
@@ -54,6 +57,7 @@ const STAFF_ITEMS: SidebarItem[] = [
       ['Nhận hàng', STAFF_WAREHOUSE_PATHS.inbound, 'move_to_inbox'],
       ['Xuất kho & Bàn giao', STAFF_WAREHOUSE_PATHS.outbound, 'local_shipping'],
       ['Hàng trả về', STAFF_WAREHOUSE_PATHS.returns, 'assignment_return'],
+      ['Điều chỉnh tồn kho', STAFF_WAREHOUSE_PATHS.adjustments, 'tune'],
     ] as const
   ).map(([label, to, icon]) => ({ label, to, icon, warehouseOnly: true, isActive: (p: string) => p.startsWith(to) })),
   ...(
@@ -68,6 +72,7 @@ const STAFF_ITEMS: SidebarItem[] = [
   ...(
     [
       ['Giải ngân', STAFF_FINANCE_PATHS.payouts, 'payments'],
+      ['Duyệt kép', STAFF_FINANCE_PATHS.approvals, 'verified_user'],
       ['Đối soát COD', STAFF_FINANCE_PATHS.cod, 'sync_alt'],
       ['Hoàn tiền', STAFF_FINANCE_PATHS.refunds, 'currency_exchange'],
       ['Báo cáo', STAFF_FINANCE_PATHS.reports, 'monitoring'],
@@ -83,9 +88,21 @@ const STAFF_ITEMS: SidebarItem[] = [
   },
 ]
 
+const OPS = 'Hệ thống & vận hành'
+const AUDIT = 'Kiểm toán & kỹ thuật'
 const ADMIN_ITEMS: SidebarItem[] = [
-  { label: 'Dashboard', to: '/admin/dashboard', icon: 'space_dashboard', isActive: (p) => p === '/admin/dashboard' },
-  { label: 'Tạo nhân viên', to: '/admin/staff/new', icon: 'person_add', isActive: (p) => p.startsWith('/admin/staff') },
+  { group: OPS, label: 'Bảng điều khiển', to: ADMIN_PATHS.dashboard, icon: 'space_dashboard', isActive: (p) => p === ADMIN_PATHS.dashboard },
+  { group: OPS, label: 'Nhân viên', to: ADMIN_PATHS.staff, icon: 'badge', isActive: (p) => p.startsWith(ADMIN_PATHS.staff) },
+  { group: OPS, label: 'Phân quyền', to: ADMIN_PATHS.permissions, icon: 'shield_person', isActive: (p) => p.startsWith(ADMIN_PATHS.permissions) },
+  { group: OPS, label: 'Điều phối task', to: ADMIN_PATHS.tasks, icon: 'assignment_ind', isActive: (p) => p.startsWith(ADMIN_PATHS.tasks) },
+  { group: OPS, label: 'Winner thanh toán', to: ADMIN_PATHS.winnerPayments, icon: 'price_check', isActive: (p) => p.startsWith(ADMIN_PATHS.winnerPayments) },
+  { group: OPS, label: 'Biểu phí ký gửi', to: ADMIN_PATHS.feeTiers, icon: 'request_quote', isActive: (p) => p.startsWith(ADMIN_PATHS.feeTiers) },
+  { group: OPS, label: 'Mẫu thông báo', to: ADMIN_PATHS.templates, icon: 'notifications_active', isActive: (p) => p.startsWith(ADMIN_PATHS.templates) },
+  { group: OPS, label: 'Báo cáo', to: ADMIN_PATHS.business, icon: 'monitoring', isActive: (p) => p.startsWith(ADMIN_PATHS.business) },
+  { group: AUDIT, label: 'Nhật ký audit', to: ADMIN_PATHS.auditLogs, icon: 'history', isActive: (p) => p.startsWith(ADMIN_PATHS.auditLogs) },
+  { group: AUDIT, label: 'Can thiệp ngoại lệ', to: ADMIN_PATHS.interventions, icon: 'warning', isActive: (p) => p.startsWith(ADMIN_PATHS.interventions) },
+  { group: AUDIT, label: 'Phát lại webhook', to: ADMIN_PATHS.webhooks, icon: 'sync_problem', isActive: (p) => p.startsWith(ADMIN_PATHS.webhooks) },
+  { group: AUDIT, label: 'Tác vụ nền', to: ADMIN_PATHS.jobs, icon: 'terminal', isActive: (p) => p.startsWith(ADMIN_PATHS.jobs) },
 ]
 
 /** Nhãn vai trò dưới tên người dùng */
@@ -115,11 +132,15 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <>
       <nav aria-label="Console" className="flex flex-col gap-1 p-4">
-        {items.map((item) => {
+        {items.map((item, index) => {
           const active = item.isActive(pathname, query)
+          const heading = item.group && item.group !== items[index - 1]?.group ? item.group : null
           return (
+            <Fragment key={item.to}>
+            {heading && (
+              <p className={`px-4 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-500 ${index > 0 ? 'mt-4' : ''}`}>{heading}</p>
+            )}
             <Link
-              key={item.to}
               to={item.to}
               onClick={onNavigate}
               aria-current={active ? 'page' : undefined}
@@ -132,6 +153,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               <Icon name={item.icon} className="text-xl" />
               {item.label}
             </Link>
+            </Fragment>
           )
         })}
       </nav>
@@ -259,7 +281,7 @@ export function ConsoleLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   // Dashboard Admin nhiều số liệu nên được dùng thêm chiều ngang của màn hình lớn
   const { pathname } = useLocation()
-  const width = pathname === '/admin/dashboard' ? 'max-w-[1560px]' : pathname.startsWith('/staff/') ? 'max-w-[1280px]' : 'max-w-[1120px]'
+  const width = pathname === ADMIN_PATHS.business ? 'max-w-[1560px]' : pathname.startsWith('/staff/') || pathname.startsWith('/admin/') ? 'max-w-[1280px]' : 'max-w-[1120px]'
   return (
     <div className="min-h-screen lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-white/5 bg-[#061b2a] lg:flex">
