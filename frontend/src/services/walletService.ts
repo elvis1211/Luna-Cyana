@@ -1,5 +1,7 @@
 import { request } from './api/httpClient'
 import { ApiError } from './apiError'
+import { USE_MOCK } from './config'
+import * as mock from './mock-api/walletMock'
 
 export interface WalletTopup {
   reference: string
@@ -17,9 +19,14 @@ export interface BuyerWallet {
   topupEnabled: boolean
   topups: WalletTopup[]
 }
-export const getWallet = () => request<BuyerWallet>('GET', '/wallet')
+
+/** Giới hạn mỗi lần nạp (BR-WAL-02) */
+export const TOPUP_MIN = 10_000
+export const TOPUP_MAX = 50_000_000
+
+export const getWallet = () => (USE_MOCK ? mock.getWallet() : request<BuyerWallet>('GET', '/wallet'))
 export const processTopupReturn = (fields: Record<string, string>) =>
-  request<WalletTopup>('POST', '/wallet/topups/return', fields)
+  USE_MOCK ? mock.processTopupReturn(fields) : request<WalletTopup>('POST', '/wallet/topups/return', fields)
 
 // Keep an uncertain request's amount and key together; a network retry cannot create a second top-up.
 export async function createTopup(amount: number, userId: string): Promise<WalletTopup> {
@@ -28,7 +35,9 @@ export async function createTopup(amount: number, userId: string): Promise<Walle
   const key = saved ?? crypto.randomUUID()
   sessionStorage.setItem(storageKey, key)
   try {
-    const result = await request<WalletTopup>('POST', '/wallet/topups', { amount }, { 'Idempotency-Key': key })
+    const result = USE_MOCK
+      ? await mock.createTopupRequest(amount, key)
+      : await request<WalletTopup>('POST', '/wallet/topups', { amount }, { 'Idempotency-Key': key })
     sessionStorage.removeItem(storageKey)
     return result
   } catch (error) {

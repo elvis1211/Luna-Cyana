@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/common/Icon'
 import { ComplaintTable, SupportFooter } from '../components/support/SupportPanels'
 import { STATUS_LABEL, supportCard } from '../components/support/supportStyles'
@@ -8,7 +8,6 @@ import { useNow } from '../hooks/useNow'
 import { getErrorMessage } from '../services/apiError'
 import { supportService } from '../services/supportService'
 import type { ComplaintListResponse, ComplaintStatus } from '../types/support'
-import { STAFF_SUPPORT_PATHS } from '../utils/staffPaths'
 
 const TABS: ComplaintStatus[] = ['NEW', 'AWAITING_RETURN', 'REJECTED', 'REFUNDED']
 const isTab = (v: string | null): v is ComplaintStatus => TABS.includes(v as ComplaintStatus)
@@ -129,21 +128,5 @@ function SearchBox({ initial, onSearch }: { initial: string; onSearch: (q: strin
         className="h-10 w-full rounded-lg border border-white/5 bg-[#03111c] pl-9 pr-3 text-sm text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none"
       />
     </form>
-  )
-}
-
-/** Màn xử lý một khiếu nại — chờ mockup/đặc tả luồng xử lý */
-export function StaffSupportComplaintDetailPage() {
-  return (
-    <section className={`${supportCard} flex flex-col items-start gap-4 p-8`}>
-      <span className="grid size-12 place-items-center rounded-lg bg-[#0a2537] text-amber-300">
-        <Icon name="construction" className="text-2xl!" />
-      </span>
-      <h1 className="bm-ui-title text-2xl text-stone-50">Màn xử lý khiếu nại đang được xây dựng</h1>
-      <p className="max-w-xl text-base text-stone-300">Luồng tiếp nhận, chấp nhận hoặc từ chối khiếu nại sẽ có ở bản cập nhật tiếp theo.</p>
-      <Link to={STAFF_SUPPORT_PATHS.complaints} className="inline-flex items-center gap-2 text-sm font-semibold text-amber-300 hover:text-amber-200">
-        <Icon name="arrow_back" className="text-lg!" /> Về danh sách khiếu nại
-      </Link>
-    </section>
   )
 }

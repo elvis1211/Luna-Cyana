@@ -122,7 +122,7 @@ const mockAccounts: MockAccount[] = [
       user_mail: 'admin@gmail.com',
       full_name: 'Demo Admin',
       roles: ['ADMIN'],
-      permissions: ['USER.CREATE'],
+      permissions: ['USER.CREATE', 'TASK.VIEW', 'TASK.REASSIGN', 'STAFF_GROUP.MANAGE', 'AUDIT_LOG.VIEW'],
     },
     password: 'Abc@1234',
     verified: true,

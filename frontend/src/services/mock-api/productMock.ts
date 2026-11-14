@@ -1,5 +1,6 @@
 // MOCK API — Product (dùng khi VITE_USE_MOCK_API=true)
 import type {
+  ProductListParams,
   CreateProductRequest,
   CreateProductResponse,
   UpdateProductRequest,
@@ -31,10 +32,26 @@ function mockProducts(): Product[] {
   ]
 }
 
-export async function list(): Promise<ProductListResponse> {
+const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
+
+/** GET /product/product_list — lọc từ khoá (không phân biệt dấu), danh mục, khoảng giá; sắp xếp và phân trang */
+export async function list(params: ProductListParams = {}): Promise<ProductListResponse> {
   await mockDelay()
-  const items = mockProducts()
-  return { page: 1, size: 20, total: items.length, items }
+  const { keyword, categoryId, minPrice, maxPrice, sortBy = 'createdAt', order = 'desc', page = 1, size = 20 } = params
+  const kw = keyword ? fold(keyword.trim()) : ''
+  const rows = mockProducts()
+    .filter(
+      (p) =>
+        (!kw || fold(`${p.productName} ${p.description}`).includes(kw)) &&
+        (!categoryId || p.categoryId === categoryId) &&
+        (minPrice === undefined || p.price >= minPrice) &&
+        (maxPrice === undefined || p.price <= maxPrice),
+    )
+    .sort((a, b) => {
+      const d = sortBy === 'price' ? a.price - b.price : Date.parse(a.createdAt) - Date.parse(b.createdAt)
+      return order === 'asc' ? d : -d
+    })
+  return { page, size, total: rows.length, items: rows.slice((page - 1) * size, page * size) }
 }
 
 // ── My Inventory (seller) ─────────────────────────────────────────────────────

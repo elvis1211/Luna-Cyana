@@ -247,6 +247,10 @@ export interface FailedPaymentAttempt {
   error_code: string
   amount: number
   reason: string
+  /** vnp_ResponseCode của VNPAY (vd. 00, 24, 91, 99); null nếu không nhận được phản hồi */
+  response_code?: string | null
+  /** Kênh thanh toán, vd. "VNPAY QR", "Thẻ quốc tế", "Chuyển khoản" */
+  channel?: string
 }
 
 /** Phiên có người thắng chưa thanh toán trong hạn 24 giờ và có giao dịch lỗi cần xác minh */
@@ -265,4 +269,14 @@ export interface GatewayCase {
   decided_at: string | null
   /** Ghi chú khi xác minh */
   decision_note: string | null
+  /** Các trường dưới đây là đề xuất bổ sung cho hồ sơ đối soát; backend có thể chưa trả */
+  winner_tier?: string | null
+  /** Điểm uy tín 0–100 */
+  reputation_score?: number | null
+  /** Hạn 24 giờ ban đầu (trước gia hạn) */
+  original_deadline_at?: string
+  /** Số giờ gia hạn khi xác nhận lỗi cổng (mức đề xuất) */
+  extension_hours?: number
+  /** Ngân hàng đã trừ / phong toả tiền nhưng hệ thống chưa nhận IPN */
+  account_hold?: { amount: number; ipn_status: string } | null
 }

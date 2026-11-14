@@ -9,6 +9,7 @@ export const STAFF_WAREHOUSE_PATHS = {
   inbound: '/staff/warehouse/inbound',
   outbound: '/staff/warehouse/outbound',
   returns: '/staff/warehouse/returns',
+  adjustments: '/staff/warehouse/adjustments',
 } as const
 /** Màn tiếp nhận (kiểm đếm, chụp ảnh, nhập kho) một đơn gửi kho */
 export const staffInboundReceivePath = (orderId: string) => `${STAFF_WAREHOUSE_PATHS.inbound}/${encodeURIComponent(orderId)}`
@@ -25,6 +26,7 @@ export const STAFF_AUCTION_PATHS = {
 /** Khu tài chính (nhóm FINANCE) */
 export const STAFF_FINANCE_PATHS = {
   payouts: '/staff/finance/payouts',
+  approvals: '/staff/finance/approvals',
   cod: '/staff/finance/cod',
   refunds: '/staff/finance/refunds',
   reports: '/staff/finance/reports',

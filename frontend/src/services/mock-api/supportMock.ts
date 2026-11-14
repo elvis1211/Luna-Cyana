@@ -2,7 +2,21 @@
 // MOCK API — Staff SUPPORT (CSKH): khiếu nại trả hàng & hoàn tiền (dùng khi VITE_USE_MOCK_API=true)
 //   Tài khoản demo: support@gmail.com / Abc@1234
 // =============================================================================
-import type { Complaint, ComplaintListParams, ComplaintListResponse, ComplaintReason, ComplaintStatus, SupportDashboard } from '../../types/support'
+import catWatch from '../../assets/luna/cat-watch.jpg'
+import catAntique from '../../assets/luna/cat-antique.jpg'
+import catJewelry from '../../assets/luna/cat-jewelry.jpg'
+import type {
+  Complaint,
+  ComplaintDetail,
+  ComplaintListParams,
+  ComplaintListResponse,
+  ComplaintReason,
+  ComplaintStatus,
+  ReturnShipment,
+  SupportDashboard,
+} from '../../types/support'
+import { ApiError } from '../apiError'
+import { getMockSessionUser } from './authMock'
 import { startOfTodayVn } from '../../utils/reviewConfig'
 import { mockDelay } from './mockUtils'
 
@@ -102,4 +116,124 @@ export async function listComplaints(params: ComplaintListParams): Promise<Compl
   const counts = Object.fromEntries(STATUSES.map((s) => [s, matched.filter((c) => c.status === s).length])) as Record<ComplaintStatus, number>
   const data = (params.status ? matched.filter((c) => c.status === params.status) : matched).slice().sort(byNewest)
   return { data: data.map((c) => ({ ...c })), counts }
+}
+
+// ---------------------------------------------------------------------------
+// Chi tiết khiếu nại (đề xuất): minh chứng, vận đơn GHN hoàn hàng, giá trị hoàn
+// ---------------------------------------------------------------------------
+const H = 3_600_000
+const STATEMENT: Record<ComplaintReason, [string, string]> = {
+  DAMAGED: ['Hiện vật có vết xước sâu khoảng 2mm trên mặt kính, không được ghi nhận trong biên bản giám định tình trạng của phiên đấu giá. Tem niêm phong đáy hộp vẫn còn nguyên khi nhận.', 'Xước / hư hại bề mặt'],
+  DEFECTIVE: ['Sản phẩm không hoạt động đúng như mô tả ngay khi mở hộp; đã thử theo hướng dẫn nhưng lỗi vẫn lặp lại.', 'Lỗi kỹ thuật'],
+  NOT_AS_DESCRIBED: ['Màu sắc và kích thước thực tế khác rõ rệt so với ảnh và thông số trong tin đăng.', 'Không đúng mô tả'],
+  MISSING_PARTS: ['Hộp và giấy chứng nhận đi kèm theo mô tả không có trong kiện hàng.', 'Thiếu phụ kiện'],
+}
+const PRICE = [85_000_000, 42_000_000, 120_000_000, 18_500_000, 64_000_000]
+const details = new Map<string, Pick<ComplaintDetail, 'decision' | 'shipment'>>()
+
+function shipmentFor(c: Complaint, acceptedAt: number): ReturnShipment {
+  const t = (h: number) => new Date(acceptedAt + h * H).toISOString()
+  const now = Date.now()
+  const events = [
+    { at: t(2), title: 'Bưu tá đã lấy kiện hàng', detail: 'Người mua bàn giao kiện kèm hộp gốc và tem niêm phong.', done: false },
+    { at: t(6), title: 'Đang trung chuyển', detail: 'Kiện đã rời bưu cục và đang về trung tâm khai thác.', done: false },
+    { at: t(30), title: 'Giao tới kho BLUEMOON', detail: 'Bàn giao bộ phận kiểm định để đối chiếu vết lỗi.', done: false },
+  ].map((e) => ({ ...e, done: Date.parse(e.at) <= now }))
+  const last = [...events].reverse().find((e) => e.done)
+  return {
+    carrier: 'GHN',
+    tracking_code: `GHN${c.complaint_id.replace(/\D/g, '').slice(-6)}RT`,
+    status_label: last ? last.title : 'Chờ lấy hàng',
+    eta: t(30),
+    events: events.slice().reverse(),
+  }
+}
+
+function detailOf(c: Complaint): ComplaintDetail {
+  const i = Number(c.complaint_id.replace(/\D/g, '').slice(-3)) || 0
+  const created = Date.parse(c.created_at)
+  const delivered = created - 2 * 24 * H
+  const extra = details.get(c.complaint_id)
+  const hammer = PRICE[i % PRICE.length]
+  const shipping = 1_200_000
+  const decided = c.status !== 'NEW'
+  const decision =
+    extra?.decision ??
+    (decided
+      ? {
+          verdict: c.status === 'REJECTED' ? ('REJECTED' as const) : ('ACCEPTED' as const),
+          by: 'Minh Trang',
+          at: c.updated_at,
+          note:
+            c.status === 'REJECTED'
+              ? 'Video mở hộp bị cắt ghép, không đủ căn cứ xác định lỗi phát sinh trước khi giao.'
+              : 'Đối chiếu video đóng gói tại kho và video mở hộp liên tục của khách: tem niêm phong còn nguyên, lỗi không có trong biên bản giám định. Chấp thuận trả hàng về kho để giám định lại.',
+        }
+      : null)
+  return {
+    ...c,
+    buyer_tier: i % 3 === 0 ? 'Gold VIP' : null,
+    statement: STATEMENT[c.reason][0],
+    defect_label: STATEMENT[c.reason][1],
+    seal_intact: c.reason !== 'MISSING_PARTS',
+    channel: 'Ứng dụng di động',
+    delivered_at: new Date(delivered).toISOString(),
+    window_ends_at: new Date(delivered + 7 * 24 * H).toISOString(),
+    evidence: [
+      { name: 'can-canh-vet-xuoc.jpg', url: catWatch, type: 'IMAGE', caption: 'Cận cảnh vết lỗi' },
+      { name: 'goc-nghieng.jpg', url: catJewelry, type: 'IMAGE', caption: 'Góc nghiêng dưới đèn' },
+      { name: 'tem-niem-phong.jpg', url: catAntique, type: 'IMAGE', caption: 'Tem niêm phong đáy hộp' },
+      { name: 'video-mo-hop.mp4', url: catWatch, type: 'VIDEO', caption: 'Video mở hộp liên tục (03:42)' },
+    ],
+    decision,
+    shipment: extra?.shipment ?? (c.status === 'AWAITING_RETURN' || c.status === 'REFUNDED' ? shipmentFor(c, Date.parse(decision?.at ?? c.updated_at)) : null),
+    refund: { hammer_price: hammer, shipping_fee: shipping, storage_fee: 0, total: hammer + shipping, method: 'Hoàn về ví BLUEMOON' },
+  }
+}
+
+function findComplaint(id: string) {
+  const c = complaints.find((x) => x.complaint_id === id)
+  if (!c) throw new ApiError(404, 'Không tìm thấy khiếu nại')
+  return c
+}
+
+const staffName = () => getMockSessionUser()?.full_name ?? 'Nhân viên CSKH'
+
+export async function getComplaint(id: string): Promise<ComplaintDetail> {
+  await mockDelay()
+  return detailOf(findComplaint(id))
+}
+
+export async function acceptComplaint(id: string, note: string): Promise<ComplaintDetail> {
+  await mockDelay()
+  const c = findComplaint(id)
+  if (c.status !== 'NEW') throw new ApiError(409, 'Khiếu nại đã được xử lý')
+  if (note.trim().length < 20) throw new ApiError(400, 'Căn cứ giải quyết tối thiểu 20 ký tự')
+  if (Date.parse(detailOf(c).window_ends_at) < Date.now()) throw new ApiError(409, 'Đã quá hạn 7 ngày khiếu nại')
+  const now = Date.now()
+  c.status = 'AWAITING_RETURN'
+  c.updated_at = new Date(now).toISOString()
+  details.set(id, { decision: { verdict: 'ACCEPTED', by: staffName(), at: c.updated_at, note: note.trim() }, shipment: shipmentFor(c, now) })
+  return detailOf(c)
+}
+
+export async function rejectComplaint(id: string, reason: string): Promise<ComplaintDetail> {
+  await mockDelay()
+  const c = findComplaint(id)
+  if (c.status !== 'NEW') throw new ApiError(409, 'Khiếu nại đã được xử lý')
+  if (!reason.trim()) throw new ApiError(400, 'Vui lòng nhập lý do từ chối')
+  c.status = 'REJECTED'
+  c.updated_at = new Date().toISOString()
+  details.set(id, { decision: { verdict: 'REJECTED', by: staffName(), at: c.updated_at, note: reason.trim() }, shipment: null })
+  return detailOf(c)
+}
+
+export async function refreshReturnShipment(id: string): Promise<ComplaintDetail> {
+  await mockDelay()
+  const c = findComplaint(id)
+  const d = detailOf(c)
+  if (!d.shipment) throw new ApiError(409, 'Khiếu nại chưa có vận đơn hoàn')
+  const acceptedAt = Date.parse(d.decision?.at ?? c.updated_at)
+  details.set(id, { decision: d.decision, shipment: shipmentFor(c, acceptedAt) })
+  return detailOf(c)
 }

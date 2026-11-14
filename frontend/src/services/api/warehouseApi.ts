@@ -58,7 +58,7 @@ export const handoverOutboundOrders = (orderIds: string[]) =>
 const returnPath = (id: string) => `/staff/warehouse/returns/${encodeURIComponent(id)}`
 
 /** GET /staff/warehouse/returns — kiện hoàn trả theo khiếu nại đã duyệt (đề xuất) */
-export const listReturns = (params: ReturnListParams) => request<ReturnListResponse>('GET', `/staff/warehouse/returns${toQuery({ ...params })}`)
+export const listReturns = (params: ReturnListParams) => request<ReturnListResponse>('GET', `/staff/warehouse/returns${toQuery({ ...params, premium: params.premium ? 'true' : undefined })}`)
 
 /** POST /staff/warehouse/returns/{id}/arrive — xác nhận đã nhận kiện từ bưu tá, chuyển sang kiểm tra */
 export const confirmReturnArrival = (id: string) => request<ReturnItem>('POST', `${returnPath(id)}/arrive`)

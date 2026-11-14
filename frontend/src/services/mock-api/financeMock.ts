@@ -544,10 +544,20 @@ export async function getRevenueReport(params: { from: string; to: string }): Pr
 // Xác minh lỗi cổng thanh toán: người thắng chưa thanh toán trong 24 giờ, có giao dịch lỗi
 // ---------------------------------------------------------------------------
 /** Gia hạn thêm khi xác định do lỗi cổng (đề xuất) */
-const GATEWAY_EXTENSION_HOURS = 24
+const GATEWAY_EXTENSION_HOURS = 12
 const inMin = (m: number) => new Date(loadedAt + m * 60_000).toISOString()
-const attemptsFor = (net: number, list: [number, string, string, string][]) =>
-  list.map(([minutesAgo, gateway, error_code, reason], i) => ({ attempt_no: i + 1, at: agoMs(minutesAgo), gateway, error_code, amount: net, reason }))
+/** [phút trước, cổng, mã lỗi, lý do, vnp_ResponseCode, kênh] */
+const attemptsFor = (net: number, list: [number, string, string, string, (string | null)?, string?][]) =>
+  list.map(([minutesAgo, gateway, error_code, reason, response_code = null, channel = 'VNPAY'], i) => ({
+    attempt_no: i + 1,
+    at: agoMs(minutesAgo),
+    gateway,
+    error_code,
+    amount: net,
+    reason,
+    response_code,
+    channel,
+  }))
 
 const gatewayCases: GatewayCase[] = [
   {
@@ -559,10 +569,15 @@ const gatewayCases: GatewayCase[] = [
     deadline_at: inMin(85),
     status: 'PENDING',
     attempts: attemptsFor(720_000_000, [
-      [180, 'VNPAY', 'ERR_GATEWAY_TIMEOUT', 'Cổng thanh toán phản hồi quá thời gian chờ (Timeout).'],
-      [135, 'VNPAY', 'ERR_INSUFFICIENT_FUNDS', 'Số dư tài khoản không đủ.'],
-      [40, 'VietQR/VNPAY', 'ERR_GATEWAY_502_BAD_GATEWAY', 'Gián đoạn kết nối ngân hàng phát hành thẻ.'],
+      [180, 'VNPAY', 'ERR_USER_CANCELLED', 'Khởi tạo QR, người dùng đóng trình duyệt thanh toán.', '24', 'VNPAY QR'],
+      [135, 'VNPAY', 'ERR_BANK_TIMEOUT', 'Ngân hàng phát hành thẻ không phản hồi (Bank Timeout).', '91', 'Thẻ quốc tế'],
+      [40, 'VNPAY', 'ERR_GATEWAY_504_TIMEOUT', 'DB connection pool exhaustion trên gateway, webhook callback trả HTTP 504.', '99', 'Chuyển khoản VNPAY-IPN'],
     ]),
+    winner_tier: 'Titanium VIP',
+    reputation_score: 100,
+    original_deadline_at: inMin(85),
+    extension_hours: GATEWAY_EXTENSION_HOURS,
+    account_hold: { amount: 720_000_000, ipn_status: 'PENDING_HANDSHAKE' },
     decided_by: null,
     decided_at: null,
     decision_note: null,
@@ -576,9 +591,14 @@ const gatewayCases: GatewayCase[] = [
     deadline_at: inMin(522),
     status: 'PENDING',
     attempts: attemptsFor(3_850_000_000, [
-      [300, 'VNPAY', 'ERR_LIMIT_EXCEEDED', 'Vượt hạn mức giao dịch trong ngày của thẻ.'],
-      [95, 'VNPAY', 'ERR_GATEWAY_TIMEOUT', 'Cổng thanh toán phản hồi quá thời gian chờ (Timeout).'],
+      [300, 'VNPAY', 'ERR_LIMIT_EXCEEDED', 'Vượt hạn mức giao dịch trong ngày của thẻ.', '65', 'Thẻ nội địa'],
+      [95, 'VNPAY', 'ERR_GATEWAY_TIMEOUT', 'Cổng thanh toán phản hồi quá thời gian chờ (Timeout).', '99', 'VNPAY QR'],
     ]),
+    winner_tier: 'Platinum',
+    reputation_score: 96,
+    original_deadline_at: inMin(522),
+    extension_hours: GATEWAY_EXTENSION_HOURS,
+    account_hold: null,
     decided_by: null,
     decided_at: null,
     decision_note: null,
@@ -591,7 +611,12 @@ const gatewayCases: GatewayCase[] = [
     winner_alias: 'Bidder ***042',
     deadline_at: inMin(18),
     status: 'GATEWAY_ERROR',
-    attempts: attemptsFor(405_000_000, [[210, 'VNPAY', 'ERR_GATEWAY_503_UNAVAILABLE', 'Cổng VNPAY bảo trì đột xuất.']]),
+    attempts: attemptsFor(405_000_000, [[210, 'VNPAY', 'ERR_GATEWAY_503_UNAVAILABLE', 'Cổng VNPAY bảo trì đột xuất.', null, 'VNPAY QR']]),
+    winner_tier: 'Gold VIP',
+    reputation_score: 100,
+    original_deadline_at: inMin(18 - GATEWAY_EXTENSION_HOURS * 60),
+    extension_hours: GATEWAY_EXTENSION_HOURS,
+    account_hold: null,
     decided_by: 'Phạm Quốc Bảo',
     decided_at: agoMs(60),
     decision_note: 'VNPAY xác nhận sự cố bảo trì đột xuất 13:00–14:30.',
@@ -605,9 +630,14 @@ const gatewayCases: GatewayCase[] = [
     deadline_at: agoMs(30),
     status: 'NOT_GATEWAY_ERROR',
     attempts: attemptsFor(290_000_000, [
-      [700, 'VNPAY', 'ERR_INSUFFICIENT_FUNDS', 'Số dư tài khoản không đủ.'],
-      [400, 'VNPAY', 'ERR_CARD_DECLINED', 'Ngân hàng phát hành từ chối giao dịch.'],
+      [700, 'VNPAY', 'ERR_INSUFFICIENT_FUNDS', 'Số dư tài khoản không đủ.', '51', 'Thẻ nội địa'],
+      [400, 'VNPAY', 'ERR_CARD_DECLINED', 'Ngân hàng phát hành từ chối giao dịch.', '91', 'Thẻ quốc tế'],
     ]),
+    winner_tier: null,
+    reputation_score: 72,
+    original_deadline_at: agoMs(30),
+    extension_hours: GATEWAY_EXTENSION_HOURS,
+    account_hold: null,
     decided_by: 'Phạm Quốc Bảo',
     decided_at: agoMs(240),
     decision_note: 'Lỗi do thẻ của người mua, cổng hoạt động bình thường.',

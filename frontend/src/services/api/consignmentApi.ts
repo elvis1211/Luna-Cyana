@@ -1,6 +1,7 @@
 // Gọi API thật — dịch vụ ký gửi Online/Premium (Đặc tả bàn giao Dev §5.5)
-import type { ConsignmentDetail, ConsignmentSummary, CreateConsignmentInput, FeePaymentResult } from '../../types/consignment'
+import type { ConsignmentDetail, ConsignmentSummary, CreateConsignmentInput, FeePaymentResult, RelistInput } from '../../types/consignment'
 import { request } from './httpClient'
+import type { DiscrepancyDecision } from '../../types/consignment'
 
 const id = (value: string) => encodeURIComponent(value)
 
@@ -31,5 +32,9 @@ export const payServiceFee = (consignmentId: string, idempotencyKey: string) =>
   request<FeePaymentResult>('POST', `/consignments/${id(consignmentId)}/fee-payments`, undefined, { 'Idempotency-Key': idempotencyKey })
 
 /** POST /seller/consignments/{id}/relist-requests — đấu giá lại sau UNSOLD, không thu thêm phí ký gửi (BR-CON-03) */
-export const requestRelist = (consignmentId: string) =>
-  request<ConsignmentDetail>('POST', `/seller/consignments/${id(consignmentId)}/relist-requests`)
+export const requestRelist = (consignmentId: string, input?: RelistInput) =>
+  request<ConsignmentDetail>('POST', `/seller/consignments/${id(consignmentId)}/relist-requests`, input)
+
+/** Seller phản hồi biên bản sai lệch nhập kho: chấp nhận hiện trạng hoặc khiếu nại (đề xuất) */
+export const respondDiscrepancy = (consignmentId: string, decision: DiscrepancyDecision, note: string) =>
+  request<ConsignmentDetail>('POST', `/seller/consignments/${id(consignmentId)}/inbound/discrepancy-response`, { decision, note })

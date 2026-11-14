@@ -1,6 +1,9 @@
 import { API_BASE_URL } from '../config'
 import { ApiError, defaultMessage } from '../apiError'
 
+/** Sự kiện phát ra khi API trả 503 */
+export const MAINTENANCE_EVENT = 'nexus:maintenance'
+
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 export function toQuery(params?: Record<string, string | number | undefined>): string {
@@ -79,6 +82,12 @@ export async function request<T>(
   const canRefresh = !path.startsWith('/auth/') || path.startsWith('/auth/me')
   if (res.status === 401 && canRefresh && !retried) {
     if (await refreshOnce()) return request<T>(method, path, body, headers, true)
+  }
+
+  // Máy chủ bảo trì: báo cho App hiển thị trang bảo trì (kèm Retry-After nếu có)
+  if (res.status === 503) {
+    const retry = Number(res.headers.get('Retry-After'))
+    window.dispatchEvent(new CustomEvent(MAINTENANCE_EVENT, { detail: { retryAfterSeconds: Number.isFinite(retry) && retry > 0 ? retry : null } }))
   }
 
   const data = await parseBody(res)
