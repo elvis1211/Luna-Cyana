@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../common/Icon'
 import { Logo } from '../common/Logo'
 import { useAuth } from '../../state/authStore'
 import { getPrimaryRole } from '../../utils/roles'
-import { canViewReviewQueue } from '../../utils/permissions'
-import { STAFF_REVIEW_PATH, STAFF_REVIEW_PREFIX } from '../../utils/staffPaths'
+import { useNow } from '../../hooks/useNow'
+import { canHandleComplaints, canManageAuctions, canViewFinance, canViewReviewQueue, canViewWarehouse } from '../../utils/permissions'
+import { ADMIN_PATHS } from '../../utils/adminPaths'
+import { STAFF_AUCTION_PATHS, STAFF_FINANCE_PATHS, STAFF_REVIEW_PATH, STAFF_REVIEW_PREFIX, STAFF_SUPPORT_PATHS, STAFF_WAREHOUSE_PATHS } from '../../utils/staffPaths'
 
 interface SidebarItem {
   label: string
@@ -16,6 +18,16 @@ interface SidebarItem {
   isActive: (pathname: string, search: URLSearchParams) => boolean
   /** Chỉ hiện khi đủ quyền REVIEW */
   reviewOnly?: boolean
+  /** Chỉ hiện cho nhóm kho & vận hành */
+  warehouseOnly?: boolean
+  /** Chỉ hiện cho nhóm đấu giá */
+  auctionOnly?: boolean
+  /** Chỉ hiện cho nhóm tài chính */
+  financeOnly?: boolean
+  /** Chỉ hiện cho nhóm chăm sóc khách hàng */
+  supportOnly?: boolean
+  /** Tiêu đề nhóm trên sidebar (Admin) */
+  group?: string
 }
 
 const HISTORY_PATH = `${STAFF_REVIEW_PREFIX}/history`
@@ -39,33 +51,96 @@ const STAFF_ITEMS: SidebarItem[] = [
     isActive: (p, q) => p === STAFF_REVIEW_PATH && q.get('status') === 'IN_PROGRESS',
   },
   { label: 'Lịch sử duyệt', to: HISTORY_PATH, icon: 'history', reviewOnly: true, isActive: (p) => p.startsWith(HISTORY_PATH) },
+  ...(
+    [
+      ['Đơn gửi kho', STAFF_WAREHOUSE_PATHS.consignments, 'inventory_2'],
+      ['Nhận hàng', STAFF_WAREHOUSE_PATHS.inbound, 'move_to_inbox'],
+      ['Xuất kho & Bàn giao', STAFF_WAREHOUSE_PATHS.outbound, 'local_shipping'],
+      ['Hàng trả về', STAFF_WAREHOUSE_PATHS.returns, 'assignment_return'],
+      ['Điều chỉnh tồn kho', STAFF_WAREHOUSE_PATHS.adjustments, 'tune'],
+    ] as const
+  ).map(([label, to, icon]) => ({ label, to, icon, warehouseOnly: true, isActive: (p: string) => p.startsWith(to) })),
+  ...(
+    [
+      ['Hàng đợi ký gửi', STAFF_AUCTION_PATHS.consignments, 'inventory'],
+      ['Xét duyệt & Đề xuất giá', STAFF_AUCTION_PATHS.pricing, 'price_check'],
+      ['Danh sách phiên', STAFF_AUCTION_PATHS.sessions, 'gavel'],
+      ['Lên lịch phiên', STAFF_AUCTION_PATHS.schedule, 'calendar_month'],
+      ['Giám sát & Hủy phiên', STAFF_AUCTION_PATHS.monitor, 'emergency'],
+    ] as const
+  ).map(([label, to, icon]) => ({ label, to, icon, auctionOnly: true, isActive: (p: string) => p.startsWith(to) })),
+  ...(
+    [
+      ['Giải ngân', STAFF_FINANCE_PATHS.payouts, 'payments'],
+      ['Duyệt kép', STAFF_FINANCE_PATHS.approvals, 'verified_user'],
+      ['Đối soát COD', STAFF_FINANCE_PATHS.cod, 'sync_alt'],
+      ['Hoàn tiền', STAFF_FINANCE_PATHS.refunds, 'currency_exchange'],
+      ['Báo cáo', STAFF_FINANCE_PATHS.reports, 'monitoring'],
+      ['Xác minh sự cố', STAFF_FINANCE_PATHS.incidents, 'shield'],
+    ] as const
+  ).map(([label, to, icon]) => ({ label, to, icon, financeOnly: true, isActive: (p: string) => p.startsWith(to) })),
+  {
+    label: 'Khiếu nại',
+    to: STAFF_SUPPORT_PATHS.complaints,
+    icon: 'inbox',
+    supportOnly: true,
+    isActive: (p) => p.startsWith(STAFF_SUPPORT_PATHS.complaints),
+  },
 ]
 
+const OPS = 'Hệ thống & vận hành'
+const AUDIT = 'Kiểm toán & kỹ thuật'
 const ADMIN_ITEMS: SidebarItem[] = [
-  { label: 'Dashboard', to: '/admin/dashboard', icon: 'space_dashboard', isActive: (p) => p === '/admin/dashboard' },
-  { label: 'Tạo nhân viên', to: '/admin/staff/new', icon: 'person_add', isActive: (p) => p.startsWith('/admin/staff') },
+  { group: OPS, label: 'Bảng điều khiển', to: ADMIN_PATHS.dashboard, icon: 'space_dashboard', isActive: (p) => p === ADMIN_PATHS.dashboard },
+  { group: OPS, label: 'Nhân viên', to: ADMIN_PATHS.staff, icon: 'badge', isActive: (p) => p.startsWith(ADMIN_PATHS.staff) },
+  { group: OPS, label: 'Phân quyền', to: ADMIN_PATHS.permissions, icon: 'shield_person', isActive: (p) => p.startsWith(ADMIN_PATHS.permissions) },
+  { group: OPS, label: 'Điều phối task', to: ADMIN_PATHS.tasks, icon: 'assignment_ind', isActive: (p) => p.startsWith(ADMIN_PATHS.tasks) },
+  { group: OPS, label: 'Winner thanh toán', to: ADMIN_PATHS.winnerPayments, icon: 'price_check', isActive: (p) => p.startsWith(ADMIN_PATHS.winnerPayments) },
+  { group: OPS, label: 'Biểu phí ký gửi', to: ADMIN_PATHS.feeTiers, icon: 'request_quote', isActive: (p) => p.startsWith(ADMIN_PATHS.feeTiers) },
+  { group: OPS, label: 'Mẫu thông báo', to: ADMIN_PATHS.templates, icon: 'notifications_active', isActive: (p) => p.startsWith(ADMIN_PATHS.templates) },
+  { group: OPS, label: 'Báo cáo', to: ADMIN_PATHS.business, icon: 'monitoring', isActive: (p) => p.startsWith(ADMIN_PATHS.business) },
+  { group: AUDIT, label: 'Nhật ký audit', to: ADMIN_PATHS.auditLogs, icon: 'history', isActive: (p) => p.startsWith(ADMIN_PATHS.auditLogs) },
+  { group: AUDIT, label: 'Can thiệp ngoại lệ', to: ADMIN_PATHS.interventions, icon: 'warning', isActive: (p) => p.startsWith(ADMIN_PATHS.interventions) },
+  { group: AUDIT, label: 'Phát lại webhook', to: ADMIN_PATHS.webhooks, icon: 'sync_problem', isActive: (p) => p.startsWith(ADMIN_PATHS.webhooks) },
+  { group: AUDIT, label: 'Tác vụ nền', to: ADMIN_PATHS.jobs, icon: 'terminal', isActive: (p) => p.startsWith(ADMIN_PATHS.jobs) },
 ]
 
 /** Nhãn vai trò dưới tên người dùng */
 function roleLabel(user: ReturnType<typeof useAuth>['user']) {
   if (getPrimaryRole(user?.roles) === 'ADMIN') return 'Quản trị viên'
-  return canViewReviewQueue(user) ? 'Thẩm định & Kiểm duyệt' : 'Nhân viên'
+  if (canViewReviewQueue(user)) return 'Thẩm định & Kiểm duyệt'
+  if (canManageAuctions(user)) return 'Định giá & Vận hành'
+  if (canViewFinance(user)) return 'Chuyên viên Tài chính'
+  if (canHandleComplaints(user)) return 'Chuyên viên CSKH'
+  return canViewWarehouse(user) ? 'Chuyên viên Kho & Logistics' : 'Nhân viên'
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useAuth()
   const role = getPrimaryRole(user?.roles)
-  const items = (role === 'ADMIN' ? ADMIN_ITEMS : STAFF_ITEMS).filter((item) => !item.reviewOnly || canViewReviewQueue(user))
+  const items = (role === 'ADMIN' ? ADMIN_ITEMS : STAFF_ITEMS).filter(
+    (item) =>
+      (!item.reviewOnly || canViewReviewQueue(user)) &&
+      (!item.warehouseOnly || canViewWarehouse(user)) &&
+      (!item.auctionOnly || canManageAuctions(user)) &&
+      (!item.financeOnly || canViewFinance(user)) &&
+      (!item.supportOnly || canHandleComplaints(user)),
+  )
+  const systemLabel = role === 'ADMIN' ? 'Hệ thống quản trị' : canViewReviewQueue(user) ? 'Hệ thống kiểm duyệt' : canViewWarehouse(user) ? 'Staff Ops · Kho & Vận hành' : canManageAuctions(user) ? 'Staff Ops · Đấu giá' : canViewFinance(user) ? 'Staff Ops · Finance' : canHandleComplaints(user) ? 'Staff Ops · CSKH' : 'Hệ thống nhân viên'
   const { pathname, search } = useLocation()
   const query = new URLSearchParams(search)
   return (
     <>
       <nav aria-label="Console" className="flex flex-col gap-1 p-4">
-        {items.map((item) => {
+        {items.map((item, index) => {
           const active = item.isActive(pathname, query)
+          const heading = item.group && item.group !== items[index - 1]?.group ? item.group : null
           return (
+            <Fragment key={item.to}>
+            {heading && (
+              <p className={`px-4 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-500 ${index > 0 ? 'mt-4' : ''}`}>{heading}</p>
+            )}
             <Link
-              key={item.to}
               to={item.to}
               onClick={onNavigate}
               aria-current={active ? 'page' : undefined}
@@ -78,13 +153,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               <Icon name={item.icon} className="text-xl" />
               {item.label}
             </Link>
+            </Fragment>
           )
         })}
       </nav>
       <div className="mt-auto border-t border-white/5 p-4">
         <p className="flex items-center gap-2 px-2 text-sm text-stone-300">
           <Icon name="verified_user" className="text-lg text-amber-300" />
-          {role === 'ADMIN' ? 'Hệ thống quản trị' : 'Hệ thống kiểm duyệt'}
+          {systemLabel}
         </p>
         {/* Trên mobile thanh trên cùng bị ẩn nên đặt nút đăng xuất ở đây */}
         <button
@@ -100,14 +176,22 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
-/** Ô tìm kiếm trên thanh trên cùng: Staff tìm theo mã phiên / tên sản phẩm trong hàng đợi chung. */
-function ConsoleSearch() {
+/** Ô tìm kiếm trên thanh trên cùng: Staff REVIEW tìm hồ sơ trong hàng đợi chung, Staff FINANCE tìm khoản giải ngân. */
+function ConsoleSearch({
+  target = STAFF_REVIEW_PATH,
+  label = 'Tìm hồ sơ',
+  placeholder = 'Tìm kiếm hồ sơ, sản phẩm…',
+}: {
+  target?: string
+  label?: string
+  placeholder?: string
+}) {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   function submit(e: FormEvent) {
     e.preventDefault()
     const q = query.trim()
-    navigate(q ? `${STAFF_REVIEW_PATH}?q=${encodeURIComponent(q)}` : STAFF_REVIEW_PATH)
+    navigate(q ? `${target}?q=${encodeURIComponent(q)}` : target)
   }
   return (
     <form role="search" onSubmit={submit} className="relative w-full max-w-sm">
@@ -117,22 +201,54 @@ function ConsoleSearch() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         maxLength={100}
-        aria-label="Tìm hồ sơ"
-        placeholder="Tìm kiếm hồ sơ, sản phẩm…"
+        aria-label={label}
+        placeholder={placeholder}
         className="h-9 w-full rounded-lg border border-white/5 bg-[#061b2a] pl-9 pr-3 text-xs text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none"
       />
     </form>
   )
 }
 
+const clock = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+
+/** Đồng hồ giờ Việt Nam + trạng thái kết nối bảo mật trên thanh trên cùng của Staff FINANCE */
+function FinanceStatus() {
+  const now = useNow()
+  return (
+    <>
+      <span className="hidden h-9 items-center gap-2 rounded-lg border border-white/5 bg-[#061b2a] px-3 font-mono text-xs xl:inline-flex">
+        <span aria-hidden className="size-2 rounded-full bg-amber-300" />
+        <time className="tabular-nums text-stone-300">{clock.format(now)}</time>
+        <span aria-hidden className="h-3.5 w-px bg-white/10" />
+        <span className="font-semibold text-stone-100">GMT+7</span>
+      </span>
+      <span className="hidden h-9 items-center gap-2 rounded-lg border border-white/5 bg-[#061b2a] px-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-amber-300 xl:inline-flex">
+        <span aria-hidden className="size-1.5 rounded-full bg-amber-300 shadow-[0_0_0_3px_rgb(116_220_229/0.18)]" /> Live secure
+      </span>
+    </>
+  )
+}
+
 function TopBar() {
   const { user, logout } = useAuth()
-  const isStaff = getPrimaryRole(user?.roles) !== 'ADMIN' && canViewReviewQueue(user)
+  const notAdmin = getPrimaryRole(user?.roles) !== 'ADMIN'
+  const isStaff = notAdmin && canViewReviewQueue(user)
+  const isFinance = notAdmin && !isStaff && canViewFinance(user)
+  const isSupport = notAdmin && !isStaff && !isFinance && canHandleComplaints(user)
   const name = user?.full_name || user?.user_name
   return (
     <div className="sticky top-0 z-20 hidden h-20 items-center justify-between gap-6 border-b border-white/5 bg-[#03111c]/90 px-8 backdrop-blur lg:flex">
-      {isStaff ? <ConsoleSearch /> : <span />}
+      {isStaff ? (
+        <ConsoleSearch />
+      ) : isFinance ? (
+        <ConsoleSearch target={STAFF_FINANCE_PATHS.payouts} label="Tìm khoản giải ngân" placeholder="Tìm theo người bán, sản phẩm…" />
+      ) : isSupport ? (
+        <ConsoleSearch target={STAFF_SUPPORT_PATHS.complaints} label="Tìm khiếu nại" placeholder="Tìm đơn hàng, sản phẩm, khách hàng…" />
+      ) : (
+        <span />
+      )}
       <div className="flex items-center gap-5">
+        {isFinance && <FinanceStatus />}
         <span className="grid size-9 place-items-center rounded-full text-stone-300" title="Thông báo">
           <Icon name="notifications" className="text-xl" />
         </span>
@@ -165,12 +281,12 @@ export function ConsoleLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   // Dashboard Admin nhiều số liệu nên được dùng thêm chiều ngang của màn hình lớn
   const { pathname } = useLocation()
-  const width = pathname === '/admin/dashboard' ? 'max-w-[1560px]' : pathname.startsWith('/staff/') ? 'max-w-[1280px]' : 'max-w-[1120px]'
+  const width = pathname === ADMIN_PATHS.business ? 'max-w-[1560px]' : pathname.startsWith('/staff/') || pathname.startsWith('/admin/') ? 'max-w-[1280px]' : 'max-w-[1120px]'
   return (
     <div className="min-h-screen lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-white/5 bg-[#061b2a] lg:flex">
         <div className="flex h-20 items-center border-b border-white/5 px-6">
-          <Logo />
+          <Logo size="sm" />
         </div>
         <SidebarContent />
       </aside>

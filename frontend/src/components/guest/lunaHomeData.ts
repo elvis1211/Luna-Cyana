@@ -202,7 +202,7 @@ export const FOOTER_COLUMNS = [
       { label: 'Phiên đấu giá đang diễn ra', href: '/dau-gia' },
       { label: 'Sản phẩm mua ngay', href: '/mua-ngay' },
       { label: 'Danh mục sản phẩm', href: '/danh-muc' },
-      { label: 'Quy định đấu giá', href: '/dau-gia#quy-dinh' },
+      { label: 'Quy định đấu giá', href: '/quy-che' },
     ],
   },
   {

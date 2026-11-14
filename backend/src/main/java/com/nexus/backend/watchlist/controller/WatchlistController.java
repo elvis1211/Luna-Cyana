@@ -1,5 +1,6 @@
 package com.nexus.backend.watchlist.controller;
 
+import com.nexus.backend.common.security.BlockSeller;
 import com.nexus.backend.common.security.AuthenticatedUser;
 import com.nexus.backend.watchlist.dto.WatchlistMutationResponse;
 import com.nexus.backend.watchlist.dto.WatchlistRequest;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Endpoint: /api/v1/watchlist — icon bookmark trên thẻ lot (GET danh sách watchlist chưa làm). */
+@BlockSeller // SCRUM-519: Seller nhận 403
 @RestController
 @RequestMapping("/api/v1/watchlist")
 @Tag(name = "Watchlist", description = "Theo dõi auction của người mua")

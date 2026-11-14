@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { formatAddedDate } from '../../utils/format'
 import { Icon } from '../common/Icon'
 import type { SellerProfile } from '../../types/auction'
@@ -24,7 +25,7 @@ function Stars({ value }: { value: number }) {
  * Hồ sơ seller: uy tín và độ tin cậy nằm cạnh thông tin lot.
  * Chỉ hiện các số liệu mà BE trả về — không có thì bỏ qua, không bịa.
  */
-export function SellerCard({ seller }: { seller?: SellerProfile }) {
+export function SellerCard({ seller, sellerId }: { seller?: SellerProfile; sellerId?: string }) {
   // Không hiện mã người dùng khi thiếu tên
   const name = seller?.name ?? 'Người bán'
   const stats = [
@@ -46,7 +47,15 @@ export function SellerCard({ seller }: { seller?: SellerProfile }) {
           </span>
         )}
         <div className="min-w-0">
-          <h2 className="truncate text-lg font-semibold text-luna-ink">{name}</h2>
+          <h2 className="truncate text-lg font-semibold text-luna-ink">
+            {sellerId ? (
+              <Link to={`/nguoi-ban/${encodeURIComponent(sellerId)}`} className="hover:text-luna-cyan hover:underline">
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
+          </h2>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-luna-mist">
             {seller?.verified ? (
               <span className="inline-flex items-center gap-1 font-medium text-emerald-400">

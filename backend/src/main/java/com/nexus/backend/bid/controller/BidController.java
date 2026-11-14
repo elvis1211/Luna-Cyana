@@ -1,5 +1,6 @@
 package com.nexus.backend.bid.controller;
 
+import com.nexus.backend.common.security.BlockSeller;
 import com.nexus.backend.bid.dto.request.PlaceBidRequest;
 import com.nexus.backend.bid.dto.response.AuctionBidsResponse;
 import com.nexus.backend.bid.dto.response.BidSummaryResponse;
@@ -48,6 +49,7 @@ public class BidController {
     }
 
     @Operation(summary = "Đặt giá (yêu cầu đã khoá cọc trên auction này); 201 bid mới, 200 khi gửi lại cùng Idempotency-Key")
+    @BlockSeller // SCRUM-519: Seller nhận 403
     @PostMapping("/place-bid")
     public ResponseEntity<PlaceBidResponse> placeBid(@AuthenticationPrincipal AuthenticatedUser user,
                                                      @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,

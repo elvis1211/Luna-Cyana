@@ -20,9 +20,45 @@ import { ConsoleLayout } from './components/layout/ConsoleLayout'
 import { StaffHomePage } from './pages/StaffHomePage'
 import { AdminDashboardPage } from './pages/AdminDashboardPage'
 import { AdminCreateStaffPage } from './pages/AdminCreateStaffPage'
+import { AdminOverviewPage } from './pages/AdminOverviewPage'
+import { AdminStaffPage } from './pages/AdminStaffPage'
+import { AdminTasksPage } from './pages/AdminTasksPage'
+import { AdminAuditLogPage } from './pages/AdminAuditLogPage'
+import { AdminPermissionsPage } from './pages/AdminPermissionsPage'
+import { AdminInterventionsPage } from './pages/AdminInterventionsPage'
+import { AdminWebhooksPage } from './pages/AdminWebhooksPage'
+import { AdminJobsPage } from './pages/AdminJobsPage'
+import { AdminFeeTiersPage } from './pages/AdminFeeTiersPage'
+import { AdminTemplatesPage } from './pages/AdminTemplatesPage'
+import { AdminWinnerPaymentsPage } from './pages/AdminWinnerPaymentsPage'
 import { StaffReviewQueuePage } from './pages/StaffReviewQueuePage'
 import { StaffReviewDetailPage } from './pages/StaffReviewDetailPage'
 import { StaffReviewHistoryPage } from './pages/StaffReviewHistoryPage'
+import { StaffInboundOrdersPage } from './pages/StaffInboundOrdersPage'
+import { StaffOutboundPage } from './pages/StaffOutboundPage'
+import { StaffInboundReceivePage } from './pages/StaffInboundReceivePage'
+import { StaffReturnsPage } from './pages/StaffReturnsPage'
+import { StaffConsignmentQueuePage } from './pages/StaffConsignmentQueuePage'
+import { StaffAppraisalPage } from './pages/StaffAppraisalPage'
+import { StaffAuctionMonitorPage } from './pages/StaffAuctionMonitorPage'
+import { StaffSessionSetupPage } from './pages/StaffSessionSetupPage'
+import { StaffSessionListPage } from './pages/StaffSessionListPage'
+import { StaffFinancePayoutsPage } from './pages/StaffFinancePayoutsPage'
+import { StaffFinanceCodPage } from './pages/StaffFinanceCodPage'
+import { StaffFinanceRefundsPage } from './pages/StaffFinanceRefundsPage'
+import { StaffFinanceReportsPage } from './pages/StaffFinanceReportsPage'
+import { StaffFinanceIncidentsPage } from './pages/StaffFinanceIncidentsPage'
+import { StaffFinanceApprovalsPage } from './pages/StaffFinanceApprovalsPage'
+import { StaffInventoryAdjustmentsPage } from './pages/StaffInventoryAdjustmentsPage'
+import { BuyerAddressBookPage } from './pages/buyer/BuyerAddressBookPage'
+import { SellerRelistPage } from './pages/SellerRelistPage'
+import { SellerInboundTrackingPage } from './pages/SellerInboundTrackingPage'
+import { SearchPage } from './pages/guest/SearchPage'
+import { AuctionRulesPage } from './pages/guest/AuctionRulesPage'
+import { SellerProfilePage } from './pages/guest/SellerProfilePage'
+import { StaffFinancePayoutDetailPage } from './pages/StaffFinancePayoutDetailPage'
+import { StaffSupportComplaintsPage } from './pages/StaffSupportComplaintsPage'
+import { StaffSupportComplaintDetailPage } from './pages/StaffSupportComplaintDetailPage'
 import { FEATURES } from './utils/constants'
 import { STAFF_REVIEW_PATH } from './utils/staffPaths'
 import { BuyerBidHistoryPage } from './pages/buyer/BuyerBidHistoryPage'
@@ -62,6 +98,9 @@ export const router = createBrowserRouter([
   { path: '/dau-gia/:auctionId', element: <GuestAuctionDetailPage /> },
   { path: '/mua-ngay', element: <BuyNowPage /> },
   { path: '/mua-ngay/:productId', element: <GuestProductDetailPage /> },
+  { path: '/tim-kiem', element: <SearchPage /> },
+  { path: '/quy-che', element: <AuctionRulesPage /> },
+  { path: '/nguoi-ban/:sellerId', element: <SellerProfilePage /> },
   {
     path: '/buyer/home',
     element: <RoleGuard role="BUYER"><BuyerDashboardPage /></RoleGuard>,
@@ -76,6 +115,10 @@ export const router = createBrowserRouter([
   {
     path: '/buyer/profile',
     element: <BlockConsoleRoles><BuyerProfilePage /></BlockConsoleRoles>,
+  },
+  {
+    path: '/buyer/addresses',
+    element: <BlockConsoleRoles><BuyerAddressBookPage /></BlockConsoleRoles>,
   },
   {
     path: '/buyer/profile/update',
@@ -138,6 +181,14 @@ export const router = createBrowserRouter([
     element: <RoleGuard role="SELLER"><SellerConsignmentDetailPage /></RoleGuard>,
   },
   {
+    path: '/seller/consignments/:consignmentId/relist',
+    element: <RoleGuard role="SELLER"><SellerRelistPage /></RoleGuard>,
+  },
+  {
+    path: '/seller/consignments/:consignmentId/inbound',
+    element: <RoleGuard role="SELLER"><SellerInboundTrackingPage /></RoleGuard>,
+  },
+  {
     path: '/seller/auctions',
     element: <RoleGuard role="SELLER"><MyAuctionsPage /></RoleGuard>,
   },
@@ -164,6 +215,33 @@ export const router = createBrowserRouter([
       { path: 'review', element: <StaffReviewQueuePage /> },
       { path: 'review/history', element: <StaffReviewHistoryPage /> },
       { path: 'review/:requestId', element: <StaffReviewDetailPage /> },
+      // KHO & VẬN HÀNH (nhóm OPERATIONS)
+      // key khác nhau để hai mục không dùng chung state bộ lọc khi chuyển qua lại
+      { path: 'warehouse/consignments', element: <StaffInboundOrdersPage key="all" /> },
+      { path: 'warehouse/inbound', element: <StaffInboundOrdersPage key="receive" variant="receive" /> },
+      { path: 'warehouse/inbound/:orderId', element: <StaffInboundReceivePage /> },
+      { path: 'warehouse/outbound', element: <StaffOutboundPage /> },
+      { path: 'warehouse/returns', element: <StaffReturnsPage /> },
+      { path: 'warehouse/adjustments', element: <StaffInventoryAdjustmentsPage /> },
+      // ĐẤU GIÁ (nhóm AUCTION)
+      { path: 'auction/consignments', element: <StaffConsignmentQueuePage /> },
+      { path: 'auction/pricing', element: <StaffAppraisalPage /> },
+      { path: 'auction/monitor', element: <StaffAuctionMonitorPage /> },
+      // Lên lịch phiên = cấu hình & xuất bản phiên mới; đường dẫn cũ chuyển về đây
+      { path: 'auction/schedule', element: <StaffSessionSetupPage /> },
+      { path: 'auction/sessions/new', element: <Navigate to="/staff/auction/schedule" replace /> },
+      { path: 'auction/sessions', element: <StaffSessionListPage /> },
+      // TÀI CHÍNH (nhóm FINANCE) — dashboard nằm ở /staff/home
+      { path: 'finance/payouts', element: <StaffFinancePayoutsPage /> },
+      { path: 'finance/payouts/:payoutId', element: <StaffFinancePayoutDetailPage /> },
+      { path: 'finance/cod', element: <StaffFinanceCodPage /> },
+      { path: 'finance/refunds', element: <StaffFinanceRefundsPage /> },
+      { path: 'finance/reports', element: <StaffFinanceReportsPage /> },
+      { path: 'finance/incidents', element: <StaffFinanceIncidentsPage /> },
+      { path: 'finance/approvals', element: <StaffFinanceApprovalsPage /> },
+      // CHĂM SÓC KHÁCH HÀNG (nhóm SUPPORT) — dashboard nằm ở /staff/home
+      { path: 'support/complaints', element: <StaffSupportComplaintsPage /> },
+      { path: 'support/complaints/:complaintId', element: <StaffSupportComplaintDetailPage /> },
       // Đường dẫn cũ (kiểm duyệt phiên đấu giá đã bỏ theo đặc tả v0.7) chuyển về hàng đợi REVIEW
       { path: 'auctions/*', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },
       { path: 'auctions', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },
@@ -175,8 +253,20 @@ export const router = createBrowserRouter([
     element: <RoleGuard role="ADMIN"><ConsoleLayout /></RoleGuard>,
     children: [
       { index: true, element: <Navigate to="/admin/dashboard" replace /> },
-      { path: 'dashboard', element: <AdminDashboardPage /> },
+      // Dashboard điều hành 5 nhóm Staff; số liệu kinh doanh chuyển sang /admin/business
+      { path: 'dashboard', element: <AdminOverviewPage /> },
+      { path: 'business', element: <AdminDashboardPage /> },
+      { path: 'staff', element: <AdminStaffPage /> },
       { path: 'staff/new', element: <AdminCreateStaffPage /> },
+      { path: 'permissions', element: <AdminPermissionsPage /> },
+      { path: 'tasks', element: <AdminTasksPage /> },
+      { path: 'audit-logs', element: <AdminAuditLogPage /> },
+      { path: 'interventions', element: <AdminInterventionsPage /> },
+      { path: 'webhooks', element: <AdminWebhooksPage /> },
+      { path: 'jobs', element: <AdminJobsPage /> },
+      { path: 'fee-tiers', element: <AdminFeeTiersPage /> },
+      { path: 'notification-templates', element: <AdminTemplatesPage /> },
+      { path: 'winner-payments', element: <AdminWinnerPaymentsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

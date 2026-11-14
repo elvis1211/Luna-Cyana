@@ -9,12 +9,12 @@ import { money } from '../../components/guest/lunaFormat'
 import { Icon } from '../../components/common/Icon'
 import { useAuth } from '../../state/authStore'
 import { getErrorMessage } from '../../services/apiError'
-import { createTopup, getWallet, processTopupReturn } from '../../services/walletService'
+import { TOPUP_MAX, TOPUP_MIN, createTopup, getWallet, processTopupReturn } from '../../services/walletService'
 import type { BuyerWallet, WalletTopup } from '../../services/walletService'
 import { useBalanceHidden, MASKED_AMOUNT } from '../../hooks/useBalanceHidden'
 
-const MIN = 10_000
-const MAX = 50_000_000
+const MIN = TOPUP_MIN
+const MAX = TOPUP_MAX
 const QUICK = [1_000_000, 5_000_000, 10_000_000, 50_000_000]
 const STATUS_VIEW = {
   SUCCESS: { label: 'Thành công', tone: 'ok', icon: 'check_circle' },

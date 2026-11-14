@@ -135,7 +135,15 @@ public class ProductServiceImpl implements ProductService {
 
         Integer totalQuantity = null;
         Boolean hasActiveAuction = null;
+        String reviewStatus = null;
+        String rejectReason = null;
+        String salesChannel = null;
+        String serialNumber = null;
         if (owner) {
+            reviewStatus = p.getReviewStatus() == null ? null : p.getReviewStatus().name();
+            rejectReason = p.getRejectReason();
+            salesChannel = p.getSalesChannel() == null ? null : p.getSalesChannel().name();
+            serialNumber = p.getSerialNumber();
             totalQuantity = mine.stream()
                     .mapToInt(i -> i.getTotalQuantity() == null ? 0 : i.getTotalQuantity())
                     .sum();
@@ -158,7 +166,11 @@ public class ProductServiceImpl implements ProductService {
                 blankToNull(p.getProductCondition()),
                 images,
                 totalQuantity,
-                hasActiveAuction);
+                hasActiveAuction,
+                reviewStatus,
+                rejectReason,
+                salesChannel,
+                serialNumber);
     }
 
     private static String blankToNull(String s) {

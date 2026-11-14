@@ -71,6 +71,10 @@ public class Product {
     @Column(name = "submitted_at")
     private OffsetDateTime submittedAt;
 
+    /** Số seri của món hàng (V27). Có số seri thì số lượng phải bằng 1 khi nộp duyệt. */
+    @Column(name = "serial_number", length = 100)
+    private String serialNumber;
+
     /** Sản phẩm đã được duyệt -> được phép hiện công khai / mở phiên đấu giá. */
     public boolean isApproved() {
         return reviewStatus == ReviewStatus.APPROVED;

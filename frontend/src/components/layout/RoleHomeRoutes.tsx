@@ -5,6 +5,7 @@ import { getPrimaryRole, getRoleHome, isConsoleRole } from '../../utils/roles'
 import type { AppRole } from '../../utils/roles'
 import { Splash } from '../common/Splash'
 import { GuestHomePage } from '../../pages/GuestHomePage'
+import { ForbiddenPage } from '../../pages/ForbiddenPage'
 import { consoleSessionEmail } from '../../utils/authMemory'
 import { INTERNAL_LOGIN } from '../auth/authData'
 
@@ -29,7 +30,8 @@ export function RoleGuard({ role, children }: { role: AppRole; children: ReactNo
     return <Navigate to="/login" replace state={{ from }} />
   }
 
-  if (getPrimaryRole(user.roles) !== role) return <Navigate to={getRoleHome(user.roles)} replace />
+  // Sai vai trò: báo rõ 403 thay vì lặng lẽ chuyển trang
+  if (getPrimaryRole(user.roles) !== role) return <ForbiddenPage required={role} />
 
   return children
 }

@@ -24,12 +24,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import com.nexus.backend.common.config.ProductImageResourceResolver;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Số liệu tài chính chỉ dành cho Admin: Staff cũng bị 403. */
 @WebMvcTest(controllers = AdminDashboardController.class)
 @Import({SecurityConfig.class, JwtService.class, AdminDashboardSecurityTest.WebSecurity.class})
+@MockitoBean(types = ProductImageResourceResolver.class)
 class AdminDashboardSecurityTest {
 
     @EnableWebSecurity

@@ -184,7 +184,7 @@ function ProductForm({ productId }: { productId: string | null }) {
       quantity: Number(form.quantity),
       condition: form.condition.trim() || null,
       description: form.description.trim(),
-      price: direct ? price : null,
+      price,
       image_urls: imageUrls,
     }
   }
@@ -397,9 +397,9 @@ function ProductForm({ productId }: { productId: string | null }) {
                 />
               </Field>
 
-              {direct && (
+              {
                 <Field
-                  label="Giá bán (VND)"
+                  label={direct ? 'Giá bán (VND)' : 'Giá mong muốn (VND)'}
                   htmlFor="f-price"
                   required
                   error={errors.price}
@@ -417,7 +417,7 @@ function ProductForm({ productId }: { productId: string | null }) {
                     className={`${inputCls} sm:max-w-xs ${errors.price ? bad : ok}`}
                   />
                 </Field>
-              )}
+              }
             </section>
 
             <section className={reviewCard}>

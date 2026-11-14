@@ -257,6 +257,17 @@ function UserMenu({ role }: { role: AppRole }) {
                 Hồ sơ
               </Link>
             )}
+            {!isConsoleRole(role) && (
+              <Link
+                to="/buyer/addresses"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-stone-300 transition hover:bg-white/5 hover:text-amber-300"
+              >
+                <Icon name="location_on" className="text-lg" />
+                Sổ địa chỉ
+              </Link>
+            )}
             {role === 'SELLER' && (
               <Link
                 to="/seller/dashboard"
@@ -333,7 +344,7 @@ function Shell({
           <Icon name={mobileOpen ? 'close' : 'menu'} className="text-2xl" />
         </button>
 
-        <Logo subtitleClassName={sellerHeader ? 'text-amber-300' : 'text-stone-300'} />
+        <Logo />
 
         {/* Desktop nav */}
         <nav className={`hidden h-full items-stretch md:flex ${sellerHeader ? 'absolute left-1/2 -translate-x-1/2' : 'ml-6 min-w-0 flex-1 justify-center'}`}>
@@ -374,6 +385,7 @@ function BuyerNavbar() {
       guestActions={<GuestActions />}
       actions={
         <>
+          <IconButton id="buyer-search-btn" label="Tìm kiếm" icon="search" onClick={() => navigate('/tim-kiem')} />
           <BalanceChip />
           {FEATURES.cart && <IconButton id="buyer-cart-btn" label="Giỏ hàng" icon="shopping_cart" onClick={() => navigate('/buyer/cart')} />}
           <IconButton id="buyer-notif-btn" label="Thông báo" icon="notifications" badge={2} />

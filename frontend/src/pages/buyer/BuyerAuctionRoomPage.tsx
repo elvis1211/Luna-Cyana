@@ -209,7 +209,7 @@ function Room({ auctionId }: { auctionId: string }) {
             )}
           </div>
 
-          <div id="seller" className="max-lg:order-4 scroll-mt-24"><SellerCard seller={auction.seller} /></div>
+          <div id="seller" className="max-lg:order-4 scroll-mt-24"><SellerCard seller={auction.seller} sellerId={auction.seller_id} /></div>
           <div className="nx-theme max-lg:order-5"><LotBidChart bids={live.bids} startingPrice={auction.starting_price} live={open} /></div>
         </div>
 

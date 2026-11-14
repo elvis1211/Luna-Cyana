@@ -117,10 +117,14 @@ class StaffBuyerEndpointSecurityTest {
         assertEquals(403, statusOf(method, path, tokenOf("STAFF")));
         assertEquals(401, statusOf(method, path));
         assertPassesSecurity(method, path, tokenOf("BUYER"));
-        assertPassesSecurity(method, path, tokenOf("SELLER"));
         assertPassesSecurity(method, path, tokenOf("ADMIN"));
         assertPassesSecurity(method, path, tokenOf("STAFF", "BUYER"));
-        assertPassesSecurity(method, path, tokenOf("STAFF", "SELLER"));
+        // SCRUM-519: place-bid có @BlockSeller (BidController được nạp trong test này) nên SELLER nhận 403;
+        // phần chặn SELLER test ở SellerBuyerFeatureSecurityTest. Đường dẫn khác không có controller ở đây.
+        if (!"/api/v1/bids/place-bid".equals(path)) {
+            assertPassesSecurity(method, path, tokenOf("SELLER"));
+            assertPassesSecurity(method, path, tokenOf("STAFF", "SELLER"));
+        }
     }
 
     @ParameterizedTest(name = "{0} {1}")

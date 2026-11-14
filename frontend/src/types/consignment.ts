@@ -33,6 +33,10 @@ export interface ConsignmentProposal {
   note: string | null
   created_at: string
   status: 'ACTIVE' | 'ACCEPTED' | 'SUPERSEDED'
+  /** Đề xuất bổ sung: hoa hồng trên giá gõ búa khi bán thành công (0.08 = 8%), thu sau */
+  commission_rate?: number | null
+  /** Đề xuất bổ sung: hạn Seller phản hồi đề xuất (vd. 48 giờ kể từ lúc gửi) */
+  respond_by?: string | null
 }
 
 /** Đơn gửi hàng về kho Akatsuki (chỉ Premium, BR-CON-04) */
@@ -42,6 +46,33 @@ export interface InboundOrder {
   status: 'CREATED' | 'IN_TRANSIT' | 'RECEIVED' | 'DISCREPANCY'
   received_at: string | null
   discrepancy_report: string | null
+  /** Các trường dưới đây là đề xuất bổ sung cho trang theo dõi; backend có thể chưa trả */
+  created_at?: string
+  insured_value?: number | null
+  sender?: { name: string; address: string; phone_masked: string } | null
+  warehouse?: { name: string; address: string } | null
+  /** Nhật ký vận hành mới nhất trước */
+  events?: InboundEvent[]
+  discrepancy?: InboundDiscrepancy | null
+}
+
+export interface InboundEvent {
+  at: string
+  title: string
+  detail: string
+  tone: 'info' | 'ok' | 'bad'
+}
+
+export type DiscrepancyDecision = 'ACCEPT' | 'DISPUTE'
+
+/** Biên bản sai lệch khi kho mở niêm phong (BR-CON-04) */
+export interface InboundDiscrepancy {
+  reported_at: string
+  inspector: string
+  photos: string[]
+  seller_response: DiscrepancyDecision | null
+  response_note: string | null
+  responded_at: string | null
 }
 
 export interface ConsignmentSummary {
@@ -66,6 +97,39 @@ export interface ConsignmentDetail extends ConsignmentSummary {
   /** Phiên đã lên lịch (khi SCHEDULED) */
   auction_id: string | null
   auction_start_at: string | null
+  /** Đề xuất bổ sung: kết quả phiên gần nhất (khi UNSOLD) */
+  last_auction?: LastAuctionResult | null
+  /** Đề xuất bổ sung: yêu cầu đấu giá lại đã gửi, chờ AUCTION xếp lịch */
+  relist_request?: RelistRequest | null
+}
+
+export interface LastAuctionResult {
+  title: string
+  ended_at: string
+  starting_price: number
+  reserve_price: number
+  /** null = không có lượt đặt giá */
+  highest_bid: number | null
+  bid_count: number
+  bidder_count: number
+  /** Reserve bộ phận đấu giá khuyến nghị cho phiên sau; null khi chưa có */
+  recommended_reserve: number | null
+  recommended_note: string | null
+}
+
+export type RelistReserveOption = 'KEEP' | 'RECOMMENDED' | 'CUSTOM'
+export type RelistSchedule = 'NEXT_FIT' | 'WEEKEND_EVENING' | 'THEMED'
+
+export interface RelistInput {
+  reserve_option: RelistReserveOption
+  /** Reserve mong muốn cho phiên sau (đ) */
+  reserve_price: number
+  schedule_preference: RelistSchedule
+  note: string | null
+}
+
+export interface RelistRequest extends RelistInput {
+  submitted_at: string
 }
 
 export interface CreateConsignmentInput {

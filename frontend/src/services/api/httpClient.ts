@@ -1,6 +1,9 @@
 import { API_BASE_URL } from '../config'
 import { ApiError, defaultMessage } from '../apiError'
 
+/** Sự kiện phát ra khi API trả 503 */
+export const MAINTENANCE_EVENT = 'nexus:maintenance'
+
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 export function toQuery(params?: Record<string, string | number | undefined>): string {
@@ -26,6 +29,14 @@ export async function parseBody(res: Response): Promise<unknown> {
 export function messageFrom(data: unknown): string | null {
   if (data && typeof data === 'object') {
     const d = data as Record<string, unknown>
+    // 422 khi nộp duyệt: kèm danh sách lỗi theo từng trường {errors: [{field, message}]}
+    if (typeof d.message === 'string' && Array.isArray(d.errors) && d.errors.length > 0) {
+      const detail = d.errors
+        .map((e) => (e && typeof e === 'object' ? (e as Record<string, unknown>).message : null))
+        .filter((m): m is string => typeof m === 'string')
+        .join('; ')
+      if (detail) return `${d.message}: ${detail}`
+    }
     if (typeof d.message === 'string') return d.message
     if (typeof d.error === 'string') return d.error
   }
@@ -79,6 +90,12 @@ export async function request<T>(
   const canRefresh = !path.startsWith('/auth/') || path.startsWith('/auth/me')
   if (res.status === 401 && canRefresh && !retried) {
     if (await refreshOnce()) return request<T>(method, path, body, headers, true)
+  }
+
+  // Máy chủ bảo trì: báo cho App hiển thị trang bảo trì (kèm Retry-After nếu có)
+  if (res.status === 503) {
+    const retry = Number(res.headers.get('Retry-After'))
+    window.dispatchEvent(new CustomEvent(MAINTENANCE_EVENT, { detail: { retryAfterSeconds: Number.isFinite(retry) && retry > 0 ? retry : null } }))
   }
 
   const data = await parseBody(res)

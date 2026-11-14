@@ -37,7 +37,8 @@ Mỗi số migration thuộc đúng một ticket. Không thêm hay sửa migrati
 | V24 | S-02 |
 | V25 | S-03 |
 | V26 | S-04a |
-| V27 | S-14 |
+| V27, V28 | S-04b |
+| V29 | S-14 |
 
 ## Nghiệp vụ và phân quyền
 
