@@ -1,0 +1,3525 @@
+{
+  "info": {
+    "name": "Nexus SCRUM-520 Staff QA matrix",
+    "description": "Run sequentially against a fresh, dedicated development database. See docs/staff-testing.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 — Sign in and verify permissions",
+      "item": [
+        {
+          "name": "Login support",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Login support → 200\", () => pm.response.to.have.status(200));",
+                  "  const cookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value.split(\";\")[0]).find(v => v.startsWith(\"access_token=\"));",
+                  "  pm.test(\"Access cookie issued\", () => pm.expect(cookie).to.be.a(\"string\"));",
+                  "  if (cookie) pm.collectionVariables.set(\"cookie_support\", cookie);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_mail\":\"staff.support@nexus.test\",\"password\":\"{{staff_password}}\"}"
+            }
+          }
+        },
+        {
+          "name": "01 SUPPORT /auth/me",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"01 SUPPORT /auth/me → 200\", () => pm.response.to.have.status(200));",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Expected groups and permissions\", () => {",
+                  "    pm.expect(data.roles).to.deep.equal([\"STAFF\"]);",
+                  "    pm.expect(data.staff_groups).to.deep.equal([\"SUPPORT\"]);",
+                  "    pm.expect(data.permissions).to.include.members([\"TASK.VIEW\",\"TASK.CLAIM\"]);",
+                  "    for (const permission of [\"PRODUCT.APPROVE\",\"REPORT.REVENUE.VIEW\",\"TASK.REASSIGN\",\"STAFF_GROUP.MANAGE\"]) {",
+                  "      pm.expect(data.permissions.some(p => permission.endsWith(\".\") ? p.startsWith(permission) : p === permission), permission).to.equal(false);",
+                  "    }",
+                  "  });",
+                  "  pm.collectionVariables.set(\"user_support\", data.user_id);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_support}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "Login review",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Login review → 200\", () => pm.response.to.have.status(200));",
+                  "  const cookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value.split(\";\")[0]).find(v => v.startsWith(\"access_token=\"));",
+                  "  pm.test(\"Access cookie issued\", () => pm.expect(cookie).to.be.a(\"string\"));",
+                  "  if (cookie) pm.collectionVariables.set(\"cookie_review\", cookie);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_mail\":\"staff.review@nexus.test\",\"password\":\"{{staff_password}}\"}"
+            }
+          }
+        },
+        {
+          "name": "01 REVIEW /auth/me",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"01 REVIEW /auth/me → 200\", () => pm.response.to.have.status(200));",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Expected groups and permissions\", () => {",
+                  "    pm.expect(data.roles).to.deep.equal([\"STAFF\"]);",
+                  "    pm.expect(data.staff_groups).to.deep.equal([\"REVIEW\"]);",
+                  "    pm.expect(data.permissions).to.include.members([\"TASK.VIEW\",\"TASK.CLAIM\",\"PRODUCT.REVIEW\",\"PRODUCT.APPROVE\",\"PRODUCT.REJECT\"]);",
+                  "    for (const permission of [\"CONSIGNMENT.PROPOSE\",\"REPORT.REVENUE.VIEW\",\"TASK.REASSIGN\",\"STAFF_GROUP.MANAGE\"]) {",
+                  "      pm.expect(data.permissions.some(p => permission.endsWith(\".\") ? p.startsWith(permission) : p === permission), permission).to.equal(false);",
+                  "    }",
+                  "  });",
+                  "  pm.collectionVariables.set(\"user_review\", data.user_id);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "Login auction",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Login auction → 200\", () => pm.response.to.have.status(200));",
+                  "  const cookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value.split(\";\")[0]).find(v => v.startsWith(\"access_token=\"));",
+                  "  pm.test(\"Access cookie issued\", () => pm.expect(cookie).to.be.a(\"string\"));",
+                  "  if (cookie) pm.collectionVariables.set(\"cookie_auction\", cookie);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_mail\":\"staff.auction@nexus.test\",\"password\":\"{{staff_password}}\"}"
+            }
+          }
+        },
+        {
+          "name": "01 AUCTION /auth/me",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"01 AUCTION /auth/me → 200\", () => pm.response.to.have.status(200));",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Expected groups and permissions\", () => {",
+                  "    pm.expect(data.roles).to.deep.equal([\"STAFF\"]);",
+                  "    pm.expect(data.staff_groups).to.deep.equal([\"AUCTION\"]);",
+                  "    pm.expect(data.permissions).to.include.members([\"TASK.VIEW\",\"TASK.CLAIM\",\"CONSIGNMENT.PROPOSE\",\"AUCTION.APPROVE\"]);",
+                  "    for (const permission of [\"INBOUND.\",\"OUTBOUND.\",\"REPORT.REVENUE.VIEW\",\"TASK.REASSIGN\",\"STAFF_GROUP.MANAGE\"]) {",
+                  "      pm.expect(data.permissions.some(p => permission.endsWith(\".\") ? p.startsWith(permission) : p === permission), permission).to.equal(false);",
+                  "    }",
+                  "  });",
+                  "  pm.collectionVariables.set(\"user_auction\", data.user_id);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_auction}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "Login operations",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Login operations → 200\", () => pm.response.to.have.status(200));",
+                  "  const cookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value.split(\";\")[0]).find(v => v.startsWith(\"access_token=\"));",
+                  "  pm.test(\"Access cookie issued\", () => pm.expect(cookie).to.be.a(\"string\"));",
+                  "  if (cookie) pm.collectionVariables.set(\"cookie_operations\", cookie);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_mail\":\"staff.operations@nexus.test\",\"password\":\"{{staff_password}}\"}"
+            }
+          }
+        },
+        {
+          "name": "01 OPERATIONS /auth/me",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"01 OPERATIONS /auth/me → 200\", () => pm.response.to.have.status(200));",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Expected groups and permissions\", () => {",
+                  "    pm.expect(data.roles).to.deep.equal([\"STAFF\"]);",
+                  "    pm.expect(data.staff_groups).to.deep.equal([\"OPERATIONS\"]);",
+                  "    pm.expect(data.permissions).to.include.members([\"TASK.VIEW\",\"TASK.CLAIM\",\"INBOUND.RECEIVE\",\"OUTBOUND.DISPATCH\"]);",
+                  "    for (const permission of [\"PAYOUT.\",\"REPORT.REVENUE.VIEW\",\"TASK.REASSIGN\",\"STAFF_GROUP.MANAGE\"]) {",
+                  "      pm.expect(data.permissions.some(p => permission.endsWith(\".\") ? p.startsWith(permission) : p === permission), permission).to.equal(false);",
+                  "    }",
+                  "  });",
+                  "  pm.collectionVariables.set(\"user_operations\", data.user_id);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_operations}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "Login finance",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Login finance → 200\", () => pm.response.to.have.status(200));",
+                  "  const cookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value.split(\";\")[0]).find(v => v.startsWith(\"access_token=\"));",
+                  "  pm.test(\"Access cookie issued\", () => pm.expect(cookie).to.be.a(\"string\"));",
+                  "  if (cookie) pm.collectionVariables.set(\"cookie_finance\", cookie);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_mail\":\"staff.finance@nexus.test\",\"password\":\"{{staff_password}}\"}"
+            }
+          }
+        },
+        {
+          "name": "01 FINANCE /auth/me",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"01 FINANCE /auth/me → 200\", () => pm.response.to.have.status(200));",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Expected groups and permissions\", () => {",
+                  "    pm.expect(data.roles).to.deep.equal([\"STAFF\"]);",
+                  "    pm.expect(data.staff_groups).to.deep.equal([\"FINANCE\"]);",
+                  "    pm.expect(data.permissions).to.include.members([\"TASK.VIEW\",\"TASK.CLAIM\",\"PAYOUT.APPROVE\",\"REPORT.REVENUE.VIEW\"]);",
+                  "    for (const permission of [\"PRODUCT.APPROVE\",\"TASK.REASSIGN\",\"STAFF_GROUP.MANAGE\"]) {",
+                  "      pm.expect(data.permissions.some(p => permission.endsWith(\".\") ? p.startsWith(permission) : p === permission), permission).to.equal(false);",
+                  "    }",
+                  "  });",
+                  "  pm.collectionVariables.set(\"user_finance\", data.user_id);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_finance}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "Login admin",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Login admin → 200\", () => pm.response.to.have.status(200));",
+                  "  const cookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value.split(\";\")[0]).find(v => v.startsWith(\"access_token=\"));",
+                  "  pm.test(\"Access cookie issued\", () => pm.expect(cookie).to.be.a(\"string\"));",
+                  "  if (cookie) pm.collectionVariables.set(\"cookie_admin\", cookie);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_mail\":\"admin@nexus.test\",\"password\":\"{{staff_password}}\"}"
+            }
+          }
+        },
+        {
+          "name": "01 ADMIN /auth/me",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"01 ADMIN /auth/me → 200\", () => pm.response.to.have.status(200));",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Expected groups and permissions\", () => {",
+                  "    pm.expect(data.roles).to.deep.equal([\"ADMIN\"]);",
+                  "    pm.expect(data.staff_groups).to.deep.equal([]);",
+                  "    pm.expect(data.permissions).to.include.members([\"REPORT.REVENUE.VIEW\",\"AUDIT_LOG.VIEW\",\"TASK.REASSIGN\",\"STAFF_GROUP.MANAGE\"]);",
+                  "    for (const permission of []) {",
+                  "      pm.expect(data.permissions.some(p => permission.endsWith(\".\") ? p.startsWith(permission) : p === permission), permission).to.equal(false);",
+                  "    }",
+                  "  });",
+                  "  pm.collectionVariables.set(\"user_admin\", data.user_id);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02–05 — Queue visibility and claims",
+      "item": [
+        {
+          "name": "02 SUPPORT own queue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"02 SUPPORT own queue → 200\", () => pm.response.to.have.status(200));",
+                  "  const fixtures = pm.response.json().data.filter(t => t.queue === \"SUPPORT\" && t.task_type === \"SUPPORT_REQUEST\" && t.status === \"OPEN\");",
+                  "  pm.test(\"Three open QA fixtures\", () => pm.expect(fixtures.length).to.be.at.least(3));",
+                  "  if (fixtures.length >= 3) {",
+                  "   pm.collectionVariables.set(\"task_SUPPORT\", fixtures[0].task_id);",
+                  "   pm.collectionVariables.set(\"last_SUPPORT\", fixtures[2].task_id);",
+                  "  }",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_support}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks?queue=SUPPORT&status=OPEN&page=1&size=100"
+          }
+        },
+        {
+          "name": "03 SUPPORT foreign queue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"03 SUPPORT foreign queue → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_support}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks?queue=REVIEW&status=OPEN"
+          }
+        },
+        {
+          "name": "02 REVIEW own queue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"02 REVIEW own queue → 200\", () => pm.response.to.have.status(200));",
+                  "  const fixtures = pm.response.json().data.filter(t => t.queue === \"REVIEW\" && t.task_type === \"PRODUCT_REVIEW\" && t.status === \"OPEN\");",
+                  "  pm.test(\"Three open QA fixtures\", () => pm.expect(fixtures.length).to.be.at.least(3));",
+                  "  if (fixtures.length >= 3) {",
+                  "   pm.collectionVariables.set(\"task_REVIEW\", fixtures[0].task_id);",
+                  "   pm.collectionVariables.set(\"last_REVIEW\", fixtures[2].task_id);",
+                  "  }",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks?queue=REVIEW&status=OPEN&page=1&size=100"
+          }
+        },
+        {
+          "name": "03 REVIEW foreign queue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"03 REVIEW foreign queue → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks?queue=AUCTION&status=OPEN"
+          }
+        },
+        {
+          "name": "02 AUCTION own queue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"02 AUCTION own queue → 200\", () => pm.response.to.have.status(200));",
+                  "  const fixtures = pm.response.json().data.filter(t => t.queue === \"AUCTION\" && t.task_type === \"AUCTION_REVIEW\" && t.status === \"OPEN\");",
+                  "  pm.test(\"Three open QA fixtures\", () => pm.expect(fixtures.length).to.be.at.least(3));",
+                  "  if (fixtures.length >= 3) {",
+                  "   pm.collectionVariables.set(\"task_AUCTION\", fixtures[0].task_id);",
+                  "   pm.collectionVariables.set(\"last_AUCTION\", fixtures[2].task_id);",
+                  "   fixtures.slice(0, 3).forEach((t, i) => pm.collectionVariables.set(\"auction_\" + i, t.ref_id));",
+                  "  }",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_auction}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks?queue=AUCTION&status=OPEN&page=1&size=100"
+          }
+        },
+        {
+          "name": "03 AUCTION foreign queue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"03 AUCTION foreign queue → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_auction}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks?queue=OPERATIONS&status=OPEN"
+          }
+        },
+        {
+          "name": "02 OPERATIONS own queue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"02 OPERATIONS own queue → 200\", () => pm.response.to.have.status(200));",
+                  "  const fixtures = pm.response.json().data.filter(t => t.queue === \"OPERATIONS\" && t.task_type === \"INBOUND_RECEIVE\" && t.status === \"OPEN\");",
+                  "  pm.test(\"Three open QA fixtures\", () => pm.expect(fixtures.length).to.be.at.least(3));",
+                  "  if (fixtures.length >= 3) {",
+                  "   pm.collectionVariables.set(\"task_OPERATIONS\", fixtures[0].task_id);",
+                  "   pm.collectionVariables.set(\"last_OPERATIONS\", fixtures[2].task_id);",
+                  "  }",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_operations}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks?queue=OPERATIONS&status=OPEN&page=1&size=100"
+          }
+        },
+        {
+          "name": "03 OPERATIONS foreign queue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"03 OPERATIONS foreign queue → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_operations}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks?queue=FINANCE&status=OPEN"
+          }
+        },
+        {
+          "name": "02 FINANCE own queue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"02 FINANCE own queue → 200\", () => pm.response.to.have.status(200));",
+                  "  const fixtures = pm.response.json().data.filter(t => t.queue === \"FINANCE\" && t.task_type === \"PAYOUT_APPROVAL\" && t.status === \"OPEN\");",
+                  "  pm.test(\"Three open QA fixtures\", () => pm.expect(fixtures.length).to.be.at.least(3));",
+                  "  if (fixtures.length >= 3) {",
+                  "   pm.collectionVariables.set(\"task_FINANCE\", fixtures[0].task_id);",
+                  "   pm.collectionVariables.set(\"last_FINANCE\", fixtures[2].task_id);",
+                  "  }",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_finance}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks?queue=FINANCE&status=OPEN&page=1&size=100"
+          }
+        },
+        {
+          "name": "03 FINANCE foreign queue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"03 FINANCE foreign queue → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_finance}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks?queue=SUPPORT&status=OPEN"
+          }
+        },
+        {
+          "name": "02 ADMIN reads REVIEW queue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"02 ADMIN reads REVIEW queue → 200\", () => pm.response.to.have.status(200));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks?queue=REVIEW&status=OPEN"
+          }
+        },
+        {
+          "name": "03 ADMIN reads FINANCE queue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"03 ADMIN reads FINANCE queue → 200\", () => pm.response.to.have.status(200));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks?queue=FINANCE&status=OPEN"
+          }
+        },
+        {
+          "name": "05 SUPPORT cannot claim foreign task",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"05 SUPPORT cannot claim foreign task → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_support}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/{{task_REVIEW}}/claim"
+          }
+        },
+        {
+          "name": "05 REVIEW cannot claim foreign task",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"05 REVIEW cannot claim foreign task → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/{{task_AUCTION}}/claim"
+          }
+        },
+        {
+          "name": "05 AUCTION cannot claim foreign task",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"05 AUCTION cannot claim foreign task → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_auction}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/{{task_OPERATIONS}}/claim"
+          }
+        },
+        {
+          "name": "05 OPERATIONS cannot claim foreign task",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"05 OPERATIONS cannot claim foreign task → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_operations}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/{{task_FINANCE}}/claim"
+          }
+        },
+        {
+          "name": "05 FINANCE cannot claim foreign task",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"05 FINANCE cannot claim foreign task → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_finance}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/{{task_SUPPORT}}/claim"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 and 06 — Claim twice in each group",
+      "item": [
+        {
+          "name": "04 SUPPORT claim first",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"04 SUPPORT claim first → 200\", () => pm.response.to.have.status(200));",
+                  "  const t = pm.response.json();",
+                  "  pm.test(\"Assigned task in expected queue\", () => { pm.expect(t.queue).to.equal(\"SUPPORT\"); pm.expect(t.status).to.equal(\"IN_PROGRESS\"); });",
+                  "  pm.collectionVariables.set(\"first_SUPPORT\", t.task_id);",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_support}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/claim-next",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"queue\":\"SUPPORT\"}"
+            }
+          }
+        },
+        {
+          "name": "06 SUPPORT claim second",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"06 SUPPORT claim second → 200\", () => pm.response.to.have.status(200));",
+                  "  const t = pm.response.json();",
+                  "  pm.test(\"Assigned task in expected queue\", () => { pm.expect(t.queue).to.equal(\"SUPPORT\"); pm.expect(t.status).to.equal(\"IN_PROGRESS\"); });",
+                  "  pm.test(\"Second task has a different ID\", () => pm.expect(t.task_id).not.to.equal(pm.collectionVariables.get(\"first_SUPPORT\")));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_support}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/claim-next",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"queue\":\"SUPPORT\"}"
+            }
+          }
+        },
+        {
+          "name": "04 REVIEW claim first",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"04 REVIEW claim first → 200\", () => pm.response.to.have.status(200));",
+                  "  const t = pm.response.json();",
+                  "  pm.test(\"Assigned task in expected queue\", () => { pm.expect(t.queue).to.equal(\"REVIEW\"); pm.expect(t.status).to.equal(\"IN_PROGRESS\"); });",
+                  "  pm.collectionVariables.set(\"first_REVIEW\", t.task_id);",
+                  "  pm.collectionVariables.set(\"review_product\", t.ref_id);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/claim-next",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"queue\":\"REVIEW\"}"
+            }
+          }
+        },
+        {
+          "name": "06 REVIEW claim second",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"06 REVIEW claim second → 200\", () => pm.response.to.have.status(200));",
+                  "  const t = pm.response.json();",
+                  "  pm.test(\"Assigned task in expected queue\", () => { pm.expect(t.queue).to.equal(\"REVIEW\"); pm.expect(t.status).to.equal(\"IN_PROGRESS\"); });",
+                  "  pm.test(\"Second task has a different ID\", () => pm.expect(t.task_id).not.to.equal(pm.collectionVariables.get(\"first_REVIEW\")));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/claim-next",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"queue\":\"REVIEW\"}"
+            }
+          }
+        },
+        {
+          "name": "04 AUCTION claim first",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"04 AUCTION claim first → 200\", () => pm.response.to.have.status(200));",
+                  "  const t = pm.response.json();",
+                  "  pm.test(\"Assigned task in expected queue\", () => { pm.expect(t.queue).to.equal(\"AUCTION\"); pm.expect(t.status).to.equal(\"IN_PROGRESS\"); });",
+                  "  pm.collectionVariables.set(\"first_AUCTION\", t.task_id);",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_auction}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/claim-next",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"queue\":\"AUCTION\"}"
+            }
+          }
+        },
+        {
+          "name": "06 AUCTION claim second",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"06 AUCTION claim second → 200\", () => pm.response.to.have.status(200));",
+                  "  const t = pm.response.json();",
+                  "  pm.test(\"Assigned task in expected queue\", () => { pm.expect(t.queue).to.equal(\"AUCTION\"); pm.expect(t.status).to.equal(\"IN_PROGRESS\"); });",
+                  "  pm.test(\"Second task has a different ID\", () => pm.expect(t.task_id).not.to.equal(pm.collectionVariables.get(\"first_AUCTION\")));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_auction}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/claim-next",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"queue\":\"AUCTION\"}"
+            }
+          }
+        },
+        {
+          "name": "04 OPERATIONS claim first",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"04 OPERATIONS claim first → 200\", () => pm.response.to.have.status(200));",
+                  "  const t = pm.response.json();",
+                  "  pm.test(\"Assigned task in expected queue\", () => { pm.expect(t.queue).to.equal(\"OPERATIONS\"); pm.expect(t.status).to.equal(\"IN_PROGRESS\"); });",
+                  "  pm.collectionVariables.set(\"first_OPERATIONS\", t.task_id);",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_operations}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/claim-next",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"queue\":\"OPERATIONS\"}"
+            }
+          }
+        },
+        {
+          "name": "06 OPERATIONS claim second",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"06 OPERATIONS claim second → 200\", () => pm.response.to.have.status(200));",
+                  "  const t = pm.response.json();",
+                  "  pm.test(\"Assigned task in expected queue\", () => { pm.expect(t.queue).to.equal(\"OPERATIONS\"); pm.expect(t.status).to.equal(\"IN_PROGRESS\"); });",
+                  "  pm.test(\"Second task has a different ID\", () => pm.expect(t.task_id).not.to.equal(pm.collectionVariables.get(\"first_OPERATIONS\")));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_operations}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/claim-next",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"queue\":\"OPERATIONS\"}"
+            }
+          }
+        },
+        {
+          "name": "04 FINANCE claim first",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"04 FINANCE claim first → 200\", () => pm.response.to.have.status(200));",
+                  "  const t = pm.response.json();",
+                  "  pm.test(\"Assigned task in expected queue\", () => { pm.expect(t.queue).to.equal(\"FINANCE\"); pm.expect(t.status).to.equal(\"IN_PROGRESS\"); });",
+                  "  pm.collectionVariables.set(\"first_FINANCE\", t.task_id);",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_finance}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/claim-next",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"queue\":\"FINANCE\"}"
+            }
+          }
+        },
+        {
+          "name": "06 FINANCE claim second",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"06 FINANCE claim second → 200\", () => pm.response.to.have.status(200));",
+                  "  const t = pm.response.json();",
+                  "  pm.test(\"Assigned task in expected queue\", () => { pm.expect(t.queue).to.equal(\"FINANCE\"); pm.expect(t.status).to.equal(\"IN_PROGRESS\"); });",
+                  "  pm.test(\"Second task has a different ID\", () => pm.expect(t.task_id).not.to.equal(pm.collectionVariables.get(\"first_FINANCE\")));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_finance}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/claim-next",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"queue\":\"FINANCE\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07–12 — Review, admin and buying permissions",
+      "item": [
+        {
+          "name": "07 SUPPORT cannot approve product",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"07 SUPPORT cannot approve product → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_support}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/products/{{review_product}}/approve"
+          }
+        },
+        {
+          "name": "07 AUCTION cannot approve product",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"07 AUCTION cannot approve product → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_auction}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/products/{{review_product}}/approve"
+          }
+        },
+        {
+          "name": "07 OPERATIONS cannot approve product",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"07 OPERATIONS cannot approve product → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_operations}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/products/{{review_product}}/approve"
+          }
+        },
+        {
+          "name": "07 FINANCE cannot approve product",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"07 FINANCE cannot approve product → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_finance}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/products/{{review_product}}/approve"
+          }
+        },
+        {
+          "name": "07 REVIEW approves leased product",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"07 REVIEW approves leased product → 200\", () => pm.response.to.have.status(200));",
+                  "  pm.test(\"Product approved and task done\", () => { const r = pm.response.json(); pm.expect(r.review_status).to.equal(\"APPROVED\"); pm.expect(r.task_status).to.equal(\"DONE\"); });",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/products/{{review_product}}/approve"
+          }
+        },
+        {
+          "name": "08 SUPPORT legacy auction approval",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"08 SUPPORT legacy auction approval → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_support}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/auctions/{{auction_0}}/approve"
+          }
+        },
+        {
+          "name": "09 SUPPORT audit log",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"09 SUPPORT audit log → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_support}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/audit-logs"
+          }
+        },
+        {
+          "name": "10 SUPPORT cannot edit staff groups",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"10 SUPPORT cannot edit staff groups → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_support}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/staff/{{user_review}}/groups",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"staff_groups\":[\"SUPPORT\"]}"
+            }
+          }
+        },
+        {
+          "name": "11 SUPPORT cannot reassign task",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"11 SUPPORT cannot reassign task → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_support}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/tasks/{{last_OPERATIONS}}/reassign",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"assignee_id\":\"{{user_operations}}\",\"reason\":\"SCRUM-520 QA\"}"
+            }
+          }
+        },
+        {
+          "name": "12 SUPPORT cannot register deposit",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"12 SUPPORT cannot register deposit → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_support}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/deposits/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"auction_id\":\"{{auction_0}}\"}"
+            }
+          }
+        },
+        {
+          "name": "12 SUPPORT cannot bid",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"12 SUPPORT cannot bid → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_support}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bids/place-bid",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"auction_id\":\"{{auction_0}}\",\"bid_amount\":120000}"
+            }
+          }
+        },
+        {
+          "name": "08 REVIEW legacy auction approval",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"08 REVIEW legacy auction approval → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/auctions/{{auction_0}}/approve"
+          }
+        },
+        {
+          "name": "09 REVIEW audit log",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"09 REVIEW audit log → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/audit-logs"
+          }
+        },
+        {
+          "name": "10 REVIEW cannot edit staff groups",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"10 REVIEW cannot edit staff groups → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/staff/{{user_review}}/groups",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"staff_groups\":[\"SUPPORT\"]}"
+            }
+          }
+        },
+        {
+          "name": "11 REVIEW cannot reassign task",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"11 REVIEW cannot reassign task → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/tasks/{{last_OPERATIONS}}/reassign",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"assignee_id\":\"{{user_operations}}\",\"reason\":\"SCRUM-520 QA\"}"
+            }
+          }
+        },
+        {
+          "name": "12 REVIEW cannot register deposit",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"12 REVIEW cannot register deposit → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/deposits/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"auction_id\":\"{{auction_0}}\"}"
+            }
+          }
+        },
+        {
+          "name": "12 REVIEW cannot bid",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"12 REVIEW cannot bid → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bids/place-bid",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"auction_id\":\"{{auction_0}}\",\"bid_amount\":120000}"
+            }
+          }
+        },
+        {
+          "name": "08 AUCTION legacy auction approval",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"08 AUCTION legacy auction approval → 200\", () => pm.response.to.have.status(200));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_auction}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/auctions/{{auction_0}}/approve"
+          }
+        },
+        {
+          "name": "09 AUCTION audit log",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"09 AUCTION audit log → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_auction}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/audit-logs"
+          }
+        },
+        {
+          "name": "10 AUCTION cannot edit staff groups",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"10 AUCTION cannot edit staff groups → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_auction}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/staff/{{user_review}}/groups",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"staff_groups\":[\"SUPPORT\"]}"
+            }
+          }
+        },
+        {
+          "name": "11 AUCTION cannot reassign task",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"11 AUCTION cannot reassign task → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_auction}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/tasks/{{last_OPERATIONS}}/reassign",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"assignee_id\":\"{{user_operations}}\",\"reason\":\"SCRUM-520 QA\"}"
+            }
+          }
+        },
+        {
+          "name": "12 AUCTION cannot register deposit",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"12 AUCTION cannot register deposit → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_auction}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/deposits/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"auction_id\":\"{{auction_0}}\"}"
+            }
+          }
+        },
+        {
+          "name": "12 AUCTION cannot bid",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"12 AUCTION cannot bid → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_auction}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bids/place-bid",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"auction_id\":\"{{auction_0}}\",\"bid_amount\":120000}"
+            }
+          }
+        },
+        {
+          "name": "08 OPERATIONS legacy auction approval",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"08 OPERATIONS legacy auction approval → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_operations}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/auctions/{{auction_0}}/approve"
+          }
+        },
+        {
+          "name": "09 OPERATIONS audit log",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"09 OPERATIONS audit log → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_operations}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/audit-logs"
+          }
+        },
+        {
+          "name": "10 OPERATIONS cannot edit staff groups",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"10 OPERATIONS cannot edit staff groups → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_operations}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/staff/{{user_review}}/groups",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"staff_groups\":[\"SUPPORT\"]}"
+            }
+          }
+        },
+        {
+          "name": "11 OPERATIONS cannot reassign task",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"11 OPERATIONS cannot reassign task → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_operations}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/tasks/{{last_OPERATIONS}}/reassign",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"assignee_id\":\"{{user_operations}}\",\"reason\":\"SCRUM-520 QA\"}"
+            }
+          }
+        },
+        {
+          "name": "12 OPERATIONS cannot register deposit",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"12 OPERATIONS cannot register deposit → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_operations}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/deposits/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"auction_id\":\"{{auction_0}}\"}"
+            }
+          }
+        },
+        {
+          "name": "12 OPERATIONS cannot bid",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"12 OPERATIONS cannot bid → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_operations}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bids/place-bid",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"auction_id\":\"{{auction_0}}\",\"bid_amount\":120000}"
+            }
+          }
+        },
+        {
+          "name": "08 FINANCE legacy auction approval",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"08 FINANCE legacy auction approval → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_finance}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/auctions/{{auction_0}}/approve"
+          }
+        },
+        {
+          "name": "09 FINANCE audit log",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"09 FINANCE audit log → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_finance}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/audit-logs"
+          }
+        },
+        {
+          "name": "10 FINANCE cannot edit staff groups",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"10 FINANCE cannot edit staff groups → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_finance}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/staff/{{user_review}}/groups",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"staff_groups\":[\"SUPPORT\"]}"
+            }
+          }
+        },
+        {
+          "name": "11 FINANCE cannot reassign task",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"11 FINANCE cannot reassign task → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_finance}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/tasks/{{last_OPERATIONS}}/reassign",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"assignee_id\":\"{{user_operations}}\",\"reason\":\"SCRUM-520 QA\"}"
+            }
+          }
+        },
+        {
+          "name": "12 FINANCE cannot register deposit",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"12 FINANCE cannot register deposit → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_finance}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/deposits/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"auction_id\":\"{{auction_0}}\"}"
+            }
+          }
+        },
+        {
+          "name": "12 FINANCE cannot bid",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"12 FINANCE cannot bid → 403\", () => pm.response.to.have.status(403));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_finance}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bids/place-bid",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"auction_id\":\"{{auction_0}}\",\"bid_amount\":120000}"
+            }
+          }
+        },
+        {
+          "name": "08 ADMIN legacy auction approval",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"08 ADMIN legacy auction approval → 200\", () => pm.response.to.have.status(200));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/auctions/{{auction_1}}/approve"
+          }
+        },
+        {
+          "name": "09 ADMIN audit log",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"09 ADMIN audit log → 200\", () => pm.response.to.have.status(200));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/audit-logs"
+          }
+        },
+        {
+          "name": "11 ADMIN reassigns operations task",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"11 ADMIN reassigns operations task → 200\", () => pm.response.to.have.status(200));",
+                  "  const numericId = id => Number(String(id).replace(/^USR-/i, \"\"));",
+                  "  pm.test(\"Reassigned to the expected staff account\", () => pm.expect(numericId(pm.response.json().assignee_id)).to.equal(numericId(pm.collectionVariables.get(\"user_operations\"))));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/tasks/{{last_OPERATIONS}}/reassign",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"assignee_id\":\"{{user_operations}}\",\"reason\":\"SCRUM-520 QA\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller submission, public visibility and audit",
+      "item": [
+        {
+          "name": "Login seller",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Login seller → 200\", () => pm.response.to.have.status(200));",
+                  "  const cookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value.split(\";\")[0]).find(v => v.startsWith(\"access_token=\"));",
+                  "  pm.test(\"Access cookie issued\", () => pm.expect(cookie).to.be.a(\"string\"));",
+                  "  if (cookie) pm.collectionVariables.set(\"cookie_seller\", cookie);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_mail\":\"{{seller_email}}\",\"password\":\"{{seller_password}}\"}"
+            }
+          }
+        },
+        {
+          "name": "Login buyer",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Login buyer → 200\", () => pm.response.to.have.status(200));",
+                  "  const cookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value.split(\";\")[0]).find(v => v.startsWith(\"access_token=\"));",
+                  "  pm.test(\"Access cookie issued\", () => pm.expect(cookie).to.be.a(\"string\"));",
+                  "  if (cookie) pm.collectionVariables.set(\"cookie_buyer\", cookie);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_mail\":\"{{buyer_email}}\",\"password\":\"{{buyer_password}}\"}"
+            }
+          }
+        },
+        {
+          "name": "Get an active category for the Seller draft",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{cookie_seller}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/category/category_list?size=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Active category returned\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const category = pm.response.json().items[0];",
+                  "  pm.expect(category.status).to.equal(\"ACTIVE\");",
+                  "  pm.collectionVariables.set(\"qa_category_id\", category.categoryId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seller creates a QA draft",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{cookie_seller}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/product/create_product",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"categoryId\":\"{{qa_category_id}}\",\"productName\":\"SCRUM-520 Seller submission\",\"description\":\"Valid direct sale description for QA.\",\"price\":150000,\"totalQuantity\":1,\"salesChannel\":\"DIRECT_SALE\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Seller draft created\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const product = pm.response.json();",
+                  "  pm.expect(product.reviewStatus).to.equal(\"DRAFT\");",
+                  "  pm.expect(product.productId).to.be.a(\"string\");",
+                  "  pm.collectionVariables.set(\"seller_draft_id\", product.productId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seller uploads three QA images",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{cookie_seller}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/product/{{seller_draft_id}}/images",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "frontend/src/assets/luna/cat-watch.jpg"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "frontend/src/assets/luna/shop-leica.jpg"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "frontend/src/assets/luna/cat-bag.jpg"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Three images uploaded to the Seller draft\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().data).to.have.lengthOf(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seller submits the QA draft",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Seller submits QA draft → 200\", () => pm.response.to.have.status(200));",
+                  "  const r = pm.response.json();",
+                  "  pm.test(\"Product is pending review and task created\", () => { pm.expect(r.reviewStatus).to.equal(\"PENDING_REVIEW\"); pm.expect(r.taskId).to.be.a(\"string\"); });",
+                  "  if (r.taskId) pm.collectionVariables.set(\"submitted_task\", r.taskId);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_seller}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/product/{{seller_draft_id}}/submit-review"
+          }
+        },
+        {
+          "name": "Buyer cannot see the pending product",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Pending product is hidden\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "Cookie"
+                },
+                {
+                  "key": "value",
+                  "value": "{{cookie_buyer}}"
+                },
+                {
+                  "key": "in",
+                  "value": "header"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/v1/product/{{seller_draft_id}}"
+          }
+        },
+        {
+          "name": "Review claims submitted task",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Review claims submitted task → 200\", () => pm.response.to.have.status(200));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/{{submitted_task}}/claim"
+          }
+        },
+        {
+          "name": "Review approves submitted product",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Review approves submitted product → 200\", () => pm.response.to.have.status(200));",
+                  "  pm.test(\"Submitted product approved\", () => pm.expect(pm.response.json().review_status).to.equal(\"APPROVED\"));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/products/{{seller_draft_id}}/approve"
+          }
+        },
+        {
+          "name": "Buyer sees approved product",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Buyer sees approved product → 200\", () => pm.response.to.have.status(200));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "Cookie"
+                },
+                {
+                  "key": "value",
+                  "value": "{{cookie_buyer}}"
+                },
+                {
+                  "key": "in",
+                  "value": "header"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/v1/product/{{seller_draft_id}}"
+          }
+        },
+        {
+          "name": "Admin verifies claim and approval audit",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Admin verifies claim and approval audit → 200\", () => pm.response.to.have.status(200));",
+                  "  const body = pm.response.json();",
+                  "  const ref = value => String(value).replace(/^[A-Z]+-0*/, \"\").replace(/^0+/, \"\");",
+                  "  pm.test(\"Exactly one claim audit and one approval audit for this submission\", () => {",
+                  "   const rows = body.data;",
+                  "   pm.expect(rows.filter(r => r.action === \"TASK_CLAIMED\" && ref(r.target_id) === ref(pm.collectionVariables.get(\"submitted_task\")))).to.have.lengthOf(1);",
+                  "   pm.expect(rows.filter(r => r.action === \"PRODUCT_APPROVED\" && ref(r.target_id) === ref(pm.collectionVariables.get(\"seller_draft_id\")))).to.have.lengthOf(1);",
+                  "  });",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/audit-logs?page=1&size=100"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lease expiration and staff group changes",
+      "item": [
+        {
+          "name": "Review claims remaining QA task",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Review claims remaining QA task → 200\", () => pm.response.to.have.status(200));",
+                  "  const t = pm.response.json();",
+                  "  if (t.ref_id) pm.collectionVariables.set(\"expiring_product\", t.ref_id);",
+                  "  if (t.lease_expires_at) pm.collectionVariables.set(\"lease_deadline\", t.lease_expires_at);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks/{{last_REVIEW}}/claim"
+          }
+        },
+        {
+          "name": "Expired lease rejects decision",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const remaining = Date.parse(pm.collectionVariables.get(\"lease_deadline\")) - Date.now();",
+                  "  pm.test(\"Review lease is short in the test server profile\", () => pm.expect(remaining).to.be.within(-60000, 55000));",
+                  "  if (remaining > 0 && remaining <= 55000) setTimeout(() => {}, remaining + 1100);",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Expired lease rejects decision → 409\", () => pm.response.to.have.status(409));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_review}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/products/{{expiring_product}}/approve"
+          }
+        },
+        {
+          "name": "10 ADMIN changes a group while staff holds a task",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"10 ADMIN changes a group while staff holds a task → 200\", () => pm.response.to.have.status(200));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/staff/{{user_support}}/groups",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"staff_groups\":[\"FINANCE\"]}"
+            }
+          }
+        },
+        {
+          "name": "Changed group's claimed task returns to OPEN",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Changed group's claimed task returns to OPEN → 200\", () => pm.response.to.have.status(200));",
+                  "  pm.test(\"Previously claimed support task is open and unassigned\", () => {",
+                  "   const task = pm.response.json().data.find(t => t.task_id === pm.collectionVariables.get(\"first_SUPPORT\"));",
+                  "   pm.expect(task).to.include({status:\"OPEN\", assignee_id:null});",
+                  "  });",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/staff/tasks?queue=SUPPORT&status=OPEN&page=1&size=100"
+          }
+        },
+        {
+          "name": "Restore Support group",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  pm.test(\"Restore Support group → 200\", () => pm.response.to.have.status(200));",
+                  "  ",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{cookie_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/staff/{{user_support}}/groups",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"staff_groups\":[\"SUPPORT\"]}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
