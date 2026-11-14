@@ -2,7 +2,7 @@ import type { Cart, CartRemoveResult, CartValidation, Voucher } from '../../type
 import { request, toQuery } from './httpClient'
 
 const root = '/carts'
-export const list = (page = 1) => request<Cart>('GET', `${root}/cart_list${toQuery({ page, size: 4 })}`)
+export const list = (page = 1, size = 4) => request<Cart>('GET', `${root}/cart_list${toQuery({ page, size })}`)
 export const count = () => request<{ total_items: number }>('GET', `${root}/count`)
 export const add = (product_id: string, quantity = 1) => request<unknown>('POST', `${root}/items`, { product_id, quantity })
 export const update = (id: string, quantity: number) => request<unknown>('PATCH', `${root}/items/${encodeURIComponent(id)}`, { quantity })

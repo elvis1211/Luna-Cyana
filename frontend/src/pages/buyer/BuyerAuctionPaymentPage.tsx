@@ -1,0 +1,186 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { BuyerLayout } from '../../components/buyer/BuyerLayout'
+import { PageHeader, Pill } from '../../components/buyer/BuyerUi'
+import { btnGhost, btnPrimary, relativeDay } from '../../components/buyer/buyerStyles'
+import { prepareLotCheckout } from '../../components/buyer/checkout/checkoutFlow'
+import { CheckoutForm } from '../../components/buyer/checkout/CheckoutForm'
+import { FallbackImg } from '../../components/guest/LunaCards'
+import { EmptyBlock } from '../../components/guest/LunaUi'
+import { money } from '../../components/guest/lunaFormat'
+import { Icon } from '../../components/common/Icon'
+import { useCountdown } from '../../hooks/useCountdown'
+import { getErrorMessage } from '../../services/apiError'
+import { auctionRoomService } from '../../services/auctionRoomService'
+import { productService } from '../../services/productService'
+import { pad2 } from '../../utils/format'
+import type { AuctionDetail } from '../../types/auction'
+import type { CheckoutSession } from '../../types/payment'
+
+const PAY_HOURS = 24
+
+type Lot = { auction: AuctionDetail; name: string; image: string | null; category: string; won: boolean; winningBid: number }
+
+/**
+ * Thanh toán phiên đấu giá đã thắng (Thanh_toán_đấu_giá_buyer.html).
+ * Nối luồng thật: POST /carts/items → PATCH /carts/selection → POST /payments/checkouts → shipping-quote (GHN) → pay (ví / VNPAY).
+ */
+export function BuyerAuctionPaymentPage() {
+  const { auctionId = '' } = useParams()
+  return (
+    <BuyerLayout title="Thanh toán phiên đấu giá">
+      <Payment key={auctionId} auctionId={auctionId} />
+    </BuyerLayout>
+  )
+}
+
+function Payment({ auctionId }: { auctionId: string }) {
+  const navigate = useNavigate()
+  const [lot, setLot] = useState<Lot | null>(null)
+  const [session, setSession] = useState<CheckoutSession | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [fatal, setFatal] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  const start = useCallback(async (productId: string) => {
+    const s = await prepareLotCheckout(productId)
+    if (s.status === 'pending' || s.status === 'paid') { navigate('/buyer/payment', { replace: true }); return }
+    setSession(s)
+  }, [navigate])
+
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      const room = await auctionRoomService.room(auctionId)
+      const product = await productService.detail(room.auction.product_id)
+      const leader = room.bids?.data[0]
+      const won = room.auction.status === 'ENDED' && !!leader && leader.status === 'LEADING' && leader.is_mine
+      const info: Lot = { auction: room.auction, name: product.productName, image: product.images?.[0]?.url ?? product.imageUrl ?? null, category: product.categoryName, won, winningBid: leader?.bid_amount ?? room.auction.current_price }
+      if (!alive) return
+      setLot(info)
+      if (won && Date.parse(room.auction.end_time) + PAY_HOURS * 3_600_000 > Date.now()) await start(room.auction.product_id)
+    })()
+      .catch((e) => alive && setFatal(getErrorMessage(e)))
+      .finally(() => alive && setLoading(false))
+    return () => { alive = false }
+  }, [auctionId, start])
+
+  const due = lot ? new Date(Date.parse(session?.items[0]?.deadline?.expires_at ?? '') || Date.parse(lot.auction.end_time) + PAY_HOURS * 3_600_000).toISOString() : undefined
+  const dueLeft = useCountdown(due)
+  const overdue = !!dueLeft?.done
+
+  const retry = async () => {
+    if (!lot) return
+    setBusy(true)
+    setFatal('')
+    try { await start(lot.auction.product_id) } catch (e) { setFatal(getErrorMessage(e)) } finally { setBusy(false) }
+  }
+
+  if (loading) return <div className="h-96 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" aria-busy="true" />
+  if (!lot) {
+    return (
+      <EmptyBlock icon="cloud_off" title="Chưa tải được thông tin thanh toán" text={fatal || 'Vui lòng thử lại sau.'}>
+        <Link to="/buyer/orders" className={btnPrimary}>Về đơn mua</Link>
+      </EmptyBlock>
+    )
+  }
+
+  const header = (
+    <>
+      <PageHeader
+        trail={['Tài khoản người mua', 'Đơn mua', 'Thanh toán']}
+        title="Thanh toán phiên đấu giá"
+        text="Thanh toán phần còn lại sau khi cấn trừ tiền cọc, trong vòng 24 giờ kể từ lúc phiên kết thúc."
+      />
+      <LotRibbon lot={lot} due={due} dueLeft={dueLeft} />
+    </>
+  )
+
+  if (!lot.won) {
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <EmptyBlock icon="gavel" title={lot.auction.status === 'ACTIVE' ? 'Phiên chưa kết thúc' : 'Bạn không phải người thắng phiên này'} text="Chỉ người thắng phiên mới thanh toán được, sau khi phiên kết thúc.">
+          <Link to={`/auction/${encodeURIComponent(auctionId)}`} className={btnPrimary}>Về phòng đấu giá</Link>
+        </EmptyBlock>
+      </div>
+    )
+  }
+
+  if (overdue && session?.status !== 'pending') {
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <section className="overflow-hidden rounded-luna border border-luna-alert/40 bg-luna-alert-deep/30">
+          <div className="flex flex-col justify-between gap-4 border-b border-luna-alert/30 p-6 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-4">
+              <span className="grid size-14 place-items-center rounded-full bg-luna-alert/15 text-luna-alert"><Icon name="cancel" className="text-3xl" /></span>
+              <div>
+                <Pill tone="alert">Giao dịch không hoàn tất</Pill>
+                <h2 className="mt-2 text-xl font-semibold text-luna-ink">Quá hạn thanh toán</h2>
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-col gap-4 p-6 text-sm leading-relaxed text-luna-mist">
+            <p>Đã quá {PAY_HOURS} giờ kể từ khi phiên kết thúc. Theo quy định, tiền cọc của phiên bị giữ lại và tài khoản bị trừ điểm uy tín.</p>
+            <div className="flex flex-wrap gap-2">
+              <Link to="/buyer/auctions" className={btnGhost}><Icon name="arrow_back" className="text-base" />Quay lại danh sách đấu giá</Link>
+              <Link to="/huong-dan" className={btnGhost}><Icon name="support_agent" className="text-base" />Xem hướng dẫn / hỗ trợ</Link>
+            </div>
+          </div>
+        </section>
+      </div>
+    )
+  }
+
+  if (!session) {
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <EmptyBlock icon="error" title="Chưa tạo được phiên thanh toán" text={fatal || 'Lô này có thể đã được thanh toán hoặc không còn khả dụng.'}>
+          <button type="button" onClick={() => void retry()} disabled={busy} className={btnPrimary}>Thử lại</button>
+          <Link to="/buyer/orders" className={btnGhost}>Về đơn mua</Link>
+        </EmptyBlock>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {header}
+      <CheckoutForm key={session.id} session={session} blocked={overdue} onRestart={() => start(lot.auction.product_id)} />
+    </div>
+  )
+}
+
+function LotRibbon({ lot, due, dueLeft }: { lot: Lot; due?: string; dueLeft: ReturnType<typeof useCountdown> }) {
+  return (
+    <section className="relative flex flex-col gap-5 overflow-hidden rounded-luna border border-luna-line bg-gradient-to-br from-luna-mid/80 via-luna-low to-luna-deep p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+      <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-luna-cyan/10 blur-3xl" aria-hidden="true" />
+      <div className="relative flex min-w-0 items-center gap-4">
+        <div className="relative size-24 shrink-0 overflow-hidden rounded-luna-sm bg-luna-high">
+          <FallbackImg src={lot.image} categoryName={lot.category} alt="" />
+          {lot.won && <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-emerald-400/90 py-0.5 text-[10px] font-bold text-luna-deep"><Icon name="emoji_events" className="text-xs" />Chiến thắng</span>}
+        </div>
+        <div className="min-w-0">
+          <p className="luna-num text-xs text-luna-mist">Lô #{lot.auction.lot_number ?? lot.auction.auction_id}{lot.auction.auction_name ? ` • ${lot.auction.auction_name}` : ''}</p>
+          <h2 className="mt-1 line-clamp-2 text-lg font-semibold text-luna-ink sm:text-xl">{lot.name}</h2>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-luna-mist">
+            <span className="flex items-center gap-1"><Icon name="gavel" className="text-sm" />Kết thúc: <strong className="text-luna-ink">{relativeDay(lot.auction.end_time, true)}</strong></span>
+            {lot.won && <span className="flex items-center gap-1"><Icon name="badge" className="text-sm" />Giá thắng: <strong className="luna-num text-luna-ink">{money(lot.winningBid)}</strong></span>}
+          </div>
+        </div>
+      </div>
+      {lot.won && due && (
+        <div className={`relative shrink-0 rounded-luna-sm border px-5 py-4 ${dueLeft?.done ? 'border-luna-alert/50 bg-luna-alert-deep/50' : 'border-amber-300/40 bg-amber-950/40'}`}>
+          <p className={`text-[11px] font-semibold uppercase tracking-wider ${dueLeft?.done ? 'text-luna-alert' : 'text-amber-200'}`}>Hạn thanh toán còn</p>
+          <p className="luna-num mt-1 flex items-center gap-2 text-3xl font-bold text-luna-ink">
+            <Icon name="hourglass_top" className="text-2xl text-amber-200" />
+            {dueLeft ? (dueLeft.done ? 'Đã quá hạn' : `${pad2(dueLeft.h)}:${pad2(dueLeft.m)}:${pad2(dueLeft.s)}`) : '—'}
+          </p>
+          <p className="mt-1 text-[11px] text-luna-mist">Hạn chót: {relativeDay(due, true)} ({PAY_HOURS}h sau khi chốt)</p>
+        </div>
+      )}
+    </section>
+  )
+}

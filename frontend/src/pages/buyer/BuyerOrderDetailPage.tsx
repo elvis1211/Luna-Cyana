@@ -1,0 +1,217 @@
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { BuyerLayout } from '../../components/buyer/BuyerLayout'
+import { Pill } from '../../components/buyer/BuyerUi'
+import { btnGhost, btnPrimary, relativeDay } from '../../components/buyer/buyerStyles'
+import { addressLine, sessionFor } from '../../components/buyer/checkout/checkoutFlow'
+import { ORDER_STATE, loadOrder, payHref } from '../../components/buyer/orders/orderData'
+import { Ledger } from '../../components/buyer/room/RoomDialogs'
+import { FallbackImg } from '../../components/guest/LunaCards'
+import { EmptyBlock } from '../../components/guest/LunaUi'
+import { money } from '../../components/guest/lunaFormat'
+import { useAsync } from '../../components/guest/useAsync'
+import { Icon } from '../../components/common/Icon'
+import { getSession, getShipment } from '../../services/paymentService'
+import type { CheckoutSession } from '../../types/payment'
+
+type Shipment = { status: string; tracking_number: string | null; last_error: string | null; warehouse_name: string | null }
+const METHOD_LABEL: Record<string, string> = { vnpay: 'VNPAY', wallet: 'Ví Luna Cyana' }
+const full = (iso?: string) => (iso ? new Date(iso).toLocaleString('vi-VN') : '—')
+
+/**
+ * Chi tiết đơn (Chi_tiết_đơn_buyer.html) cho một phiên đã thắng: GET /bids/me (trạng thái cọc → thanh toán),
+ * checkout hiện tại (biên nhận, địa chỉ, vận đơn GHN) nếu đúng lô này. Chưa có GET /orders/{id}.
+ */
+export function BuyerOrderDetailPage() {
+  const { auctionId = '' } = useParams()
+  return (
+    <BuyerLayout title="Chi tiết đơn hàng">
+      <Detail key={auctionId} auctionId={auctionId} />
+    </BuyerLayout>
+  )
+}
+
+function Detail({ auctionId }: { auctionId: string }) {
+  const order = useAsync(() => loadOrder(auctionId), auctionId)
+  const [session, setSession] = useState<CheckoutSession | null>(null)
+  const [shipments, setShipments] = useState<Shipment[]>([])
+  const o = order.data
+
+  // Biên nhận / vận đơn chỉ có khi checkout gần nhất là của lô này
+  useEffect(() => {
+    if (!o || o.state !== 'PAID') return
+    let alive = true
+    getSession()
+      .then(async (s) => {
+        if (!alive || !sessionFor(s, o.bid.product_id) || s!.status !== 'paid') return
+        setSession(s)
+        const rows = await getShipment(s!.id).catch(() => [] as Shipment[])
+        if (alive) setShipments(rows)
+      })
+      .catch(() => undefined)
+    return () => { alive = false }
+  }, [o])
+
+  if (order.loading) return <div className="h-96 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" aria-busy="true" />
+  if (!o) {
+    return (
+      <EmptyBlock icon="search_off" title="Không tìm thấy đơn hàng" text={order.error || 'Đơn này không tồn tại hoặc không thuộc tài khoản của bạn.'}>
+        <Link to="/buyer/orders" className={btnPrimary}>Về danh sách đơn mua</Link>
+      </EmptyBlock>
+    )
+  }
+
+  const { bid, state } = o
+  const st = ORDER_STATE[state]
+  const tracking = shipments.find((s) => s.tracking_number)?.tracking_number ?? null
+  const receipt = session?.receipt
+  const address = session?.delivery?.address
+
+  const steps: { icon: string; title: string; time?: string; text: string; state: 'done' | 'now' | 'next' | 'fail' }[] = [
+    { icon: 'gavel', title: 'Thắng phiên đấu giá', time: full(bid.end_time), text: `Giá gõ búa ${money(o.price)}. Tiền cọc ${money(bid.deposit.required_amount)} được giữ để cấn trừ.`, state: 'done' },
+    state === 'PAID'
+      ? { icon: 'payments', title: 'Đã thanh toán', time: receipt ? full(receipt.paidAt) : undefined, text: 'Phần còn lại đã được thanh toán, tiền cọc đã cấn trừ.', state: 'done' }
+      : state === 'AWAITING'
+        ? { icon: 'payments', title: 'Chờ thanh toán', time: `Hạn: ${full(o.dueAt)}`, text: 'Thanh toán phần còn lại trong 24 giờ để giữ quyền sở hữu.', state: 'now' }
+        : { icon: 'timer_off', title: state === 'CANCELLED' ? 'Đơn đã huỷ' : 'Quá hạn thanh toán', time: `Hạn: ${full(o.dueAt)}`, text: state === 'CANCELLED' ? 'Tiền cọc đã được hoàn về ví.' : 'Tiền cọc bị giữ lại theo quy định.', state: 'fail' },
+    { icon: 'inventory_2', title: 'Tạo vận đơn GHN', text: tracking ? `Mã vận đơn: ${tracking}` : state === 'PAID' ? 'Người bán / kho đang chuẩn bị đóng gói.' : 'Sau khi thanh toán.', state: tracking ? 'done' : state === 'PAID' ? 'now' : 'next' },
+    { icon: 'local_shipping', title: 'Đang giao & đã giao', text: 'Trạng thái giao hàng sẽ hiển thị khi hệ thống đồng bộ với GHN.', state: 'next' },
+  ]
+
+  return (
+    <div className="flex flex-col gap-6">
+      <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1.5 text-xs text-luna-mist">
+        <Link to="/buyer/home" className="hover:text-luna-cyan">Tài khoản</Link><span>/</span>
+        <Link to="/buyer/orders" className="hover:text-luna-cyan">Đơn mua</Link><span>/</span>
+        <span className="text-luna-ink">Đơn #{bid.auction_id}</span>
+      </nav>
+
+      <header className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div>
+          <div className="flex flex-wrap gap-2">
+            <Pill tone="cyan" icon="gavel">Đơn đấu giá</Pill>
+            <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>
+          </div>
+          <h1 className="mt-3 text-3xl font-semibold text-luna-ink">Chi tiết đơn hàng <span className="luna-num text-luna-cyan">#{session?.orderId ?? bid.auction_id}</span></h1>
+          <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-luna-mist">
+            <span>Ngày chốt: <strong className="text-luna-ink">{relativeDay(bid.end_time, true)}</strong></span>
+            <span>Mã phiên: <strong className="luna-num text-luna-ink">{bid.auction_id}</strong></span>
+          </p>
+        </div>
+        <Link to="/buyer/orders" className={btnGhost}><Icon name="arrow_back" className="text-base" />Quay lại Đơn mua</Link>
+      </header>
+
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
+          {/* Tiến trình */}
+          <Card icon="timeline" title="Tiến trình đơn hàng">
+            <ol className="relative flex flex-col gap-5 border-l border-luna-line pl-6">
+              {steps.map((s) => {
+                const dot = s.state === 'done' ? 'bg-emerald-400 text-luna-deep' : s.state === 'now' ? 'bg-luna-cyan text-luna-deep ring-4 ring-luna-cyan/20' : s.state === 'fail' ? 'bg-luna-alert text-luna-deep' : 'bg-luna-high text-luna-mist'
+                return (
+                  <li key={s.title} className={`relative ${s.state === 'next' ? 'opacity-60' : ''}`}>
+                    <span className={`absolute -left-[37px] grid size-7 place-items-center rounded-full ${dot}`}><Icon name={s.state === 'done' ? 'check' : s.icon} className="text-base" /></span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-semibold text-luna-ink">{s.title}</h3>
+                      {s.state === 'now' && <span className="rounded-full bg-luna-cyan/15 px-2 py-0.5 text-[10px] font-bold text-luna-cyan">Hiện tại</span>}
+                    </div>
+                    {s.time && <p className="luna-num mt-0.5 text-xs text-luna-mist">{s.time}</p>}
+                    <p className="mt-1 text-sm text-luna-mist">{s.text}</p>
+                  </li>
+                )
+              })}
+            </ol>
+          </Card>
+
+          {/* Sản phẩm */}
+          <Card icon="inventory_2" title="Thông tin hiện vật đấu giá">
+            <div className="flex flex-col gap-4 sm:flex-row">
+              <Link to={`/auction/${encodeURIComponent(bid.auction_id)}`} className="size-28 shrink-0 overflow-hidden rounded-luna-sm bg-luna-low"><FallbackImg src={bid.image_url} categoryName="" alt="" /></Link>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-lg font-semibold text-luna-ink">{bid.product_name}</h3>
+                <p className="mt-1 text-xs text-luna-mist">Mã sản phẩm: <span className="luna-num text-luna-ink">{bid.product_id}</span> · Số lượng: <strong className="text-luna-ink">1</strong></p>
+                <div className="mt-3 flex items-baseline justify-between gap-3 rounded-luna-sm border border-luna-line bg-luna-deep/50 px-4 py-3">
+                  <span className="text-sm text-luna-mist">Giá gõ búa</span>
+                  <span className="luna-num text-xl font-bold text-luna-cyan">{money(o.price)}</span>
+                </div>
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:col-span-5">
+          {state === 'AWAITING' && (
+            <section className="rounded-luna border border-amber-300/40 bg-amber-950/30 p-5">
+              <p className="flex items-center gap-2 text-sm font-semibold text-amber-200"><Icon name="timer" className="text-lg" />Chờ thanh toán</p>
+              <p className="mt-2 text-sm text-luna-mist">Hạn chót <strong className="luna-num text-luna-ink">{full(o.dueAt)}</strong>. Quá hạn sẽ mất tiền cọc.</p>
+              <Link to={payHref(bid.auction_id)} className={`${btnPrimary} mt-4 w-full`}><Icon name="account_balance_wallet" className="text-base" />Thanh toán ngay</Link>
+            </section>
+          )}
+
+          <Card icon="local_shipping" title="Vận chuyển GHN">
+            <Row k="Đơn vị vận chuyển" v="GHN Express" />
+            <Row k="Mã vận đơn" v={tracking ? <span className="luna-num font-mono">{tracking}</span> : '—'} />
+            <p className="mt-2 text-xs text-luna-mist">{tracking ? 'Tra cứu hành trình trên GHN bằng mã vận đơn.' : state === 'PAID' ? 'Mã vận đơn hiển thị khi GHN tạo đơn giao.' : 'Có sau khi thanh toán.'}</p>
+          </Card>
+
+          <Card icon="location_on" title="Địa chỉ nhận hàng">
+            {address ? (
+              <div className="text-sm text-luna-mist">
+                <p className="font-semibold text-luna-ink">{address.name} · <span className="luna-num font-normal">{address.phone}</span></p>
+                <p className="mt-1">{addressLine(address)}</p>
+              </div>
+            ) : <p className="text-sm text-luna-mist">{state === 'PAID' ? 'Địa chỉ đã chọn lúc thanh toán (chưa có API tra lại theo đơn).' : 'Chọn khi thanh toán.'}</p>}
+          </Card>
+
+          <Card icon="receipt_long" title="Thanh toán & chi phí">
+            {receipt && session ? (
+              <>
+                <Row k="Phương thức" v={METHOD_LABEL[receipt.method] ?? receipt.method} />
+                <Row k="Mã giao dịch" v={<span className="break-all font-mono text-xs">{receipt.paymentId}</span>} />
+                <Row k="Thời gian" v={full(receipt.paidAt)} />
+                <div className="mt-3">
+                  <Ledger
+                    rows={[
+                      { label: 'Giá gõ búa', value: money(session.subtotal) },
+                      { label: 'Tiền cọc cấn trừ', value: `− ${money(session.depositCredit)}`, tone: 'text-emerald-300' },
+                      { label: 'Thuế VAT', value: money(session.tax) },
+                      { label: 'Phí giao hàng GHN', value: money(receipt.shipping) },
+                      { label: 'Tổng đã thanh toán', value: money(receipt.total), tone: 'text-luna-cyan', strong: true },
+                    ]}
+                  />
+                </div>
+              </>
+            ) : (
+              <Ledger
+                rows={[
+                  { label: 'Giá gõ búa', value: money(o.price) },
+                  { label: 'Tiền cọc', value: money(bid.deposit.required_amount) },
+                  { label: 'Trạng thái', value: st.label, tone: state === 'PAID' ? 'text-emerald-300' : state === 'AWAITING' ? 'text-amber-200' : 'text-luna-alert' },
+                ]}
+              />
+            )}
+          </Card>
+
+          <div className="flex flex-col gap-2">
+            {state === 'PAID' && <Link to={`/buyer/orders/${encodeURIComponent(bid.auction_id)}/tra-hang`} className={`${btnGhost} w-full`}><Icon name="assignment_return" className="text-base" />Yêu cầu trả hàng</Link>}
+            <Link to="/huong-dan" className={`${btnGhost} w-full`}><Icon name="support_agent" className="text-base" />Liên hệ hỗ trợ</Link>
+          </div>
+        </aside>
+      </div>
+    </div>
+  )
+}
+
+function Card({ icon, title, children }: { icon: string; title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)] sm:p-6">
+      <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-luna-ink"><Icon name={icon} className="text-xl text-luna-cyan" />{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Row({ k, v }: { k: string; v: ReactNode }) {
+  return <div className="flex items-start justify-between gap-3 py-1 text-sm"><span className="text-luna-mist">{k}</span><span className="text-right text-luna-ink">{v}</span></div>
+}

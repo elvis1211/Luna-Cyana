@@ -3,6 +3,8 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Icon } from '../common/Icon'
 import { LunaLogo } from '../guest/LunaUi'
 import { NAV_LINKS } from '../guest/lunaHomeData'
+import { useAuth } from '../../state/authStore'
+import { getRoleHome } from '../../utils/roles'
 
 const linkCls = ({ isActive }: { isActive: boolean }) =>
   `transition-colors duration-200 hover:text-luna-cyan ${isActive ? 'text-luna-cyan' : 'text-luna-mist'}`
@@ -13,6 +15,7 @@ const linkCls = ({ isActive }: { isActive: boolean }) =>
  */
 export function GuestNavbar() {
   const { pathname } = useLocation()
+  const { user } = useAuth()
   // Menu mobile nhớ nó được mở ở trang nào: đổi trang là tự đóng, không cần effect
   const [openAt, setOpenAt] = useState<string | null>(null)
   const open = openAt === pathname
@@ -30,6 +33,16 @@ export function GuestNavbar() {
           ))}
         </nav>
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+          {user ? (
+            // Đã đăng nhập (vd. buyer bấm "Mua ngay"/"Danh mục"): thay Đăng nhập/Đăng ký bằng nút về tài khoản
+            <Link
+              to={getRoleHome(user.roles)}
+              className="inline-flex items-center gap-2 rounded-full bg-luna-cyan px-4 py-2 text-xs font-semibold uppercase tracking-wider text-luna-deep shadow-[0_0_16px_rgb(116_220_229/0.35)] transition-colors hover:bg-luna-cyan-hi"
+            >
+              <Icon name="account_circle" className="text-lg" />
+              <span className="hidden sm:inline">Tài khoản</span>
+            </Link>
+          ) : (<>
           <Link
             to="/tim-kiem"
             aria-label="Tìm kiếm"
@@ -53,6 +66,7 @@ export function GuestNavbar() {
           >
             Đăng ký
           </Link>
+          </>)}
           <button
             type="button"
             aria-expanded={open}

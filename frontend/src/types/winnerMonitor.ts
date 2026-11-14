@@ -1,7 +1,8 @@
 // Theo dõi người thắng thanh toán trong hạn 24 giờ (BR-AUC-03/04, FR-DEP-04). Chỉ xem.
 // API dưới đây là đề xuất, chưa có trong API_LIST v0.6.
 import type { Pagination } from './common'
-import type { WinnerPaymentStatus } from './winnerPayment'
+/** Trạng thái thanh toán của người thắng (trước đây ở types/winnerPayment, đã bỏ cùng API winner-payment không có ở backend) */
+export type WinnerPaymentStatus = 'AWAITING_PAYMENT' | 'PAID' | 'TRANSACTION_NOT_COMPLETED'
 
 /** FLAGGED: Tài chính gắn cờ nghi lỗi cổng thanh toán, hạn phạt tạm dừng cho tới khi đối soát xong */
 export type MonitorStatus = WinnerPaymentStatus | 'FLAGGED'
