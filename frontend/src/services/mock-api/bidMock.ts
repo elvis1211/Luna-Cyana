@@ -396,31 +396,6 @@ export async function buyNow(auctionId: string, idempotencyKey: string): Promise
   return res
 }
 
-/** Phiên mà người dùng mock đã thắng (lot đã đóng và mình dẫn đầu, hoặc dòng My Bids WON) — dùng cho winnerPaymentMock */
-export function getMockWin(auctionId: string): { product_name: string; image_url: string | null; winning_price: number; deposit: number; ended_at: string } | null {
-  const lot = findMockLot(auctionId)
-  if (lot) {
-    if (isLive(lot) || !isMockLeader(lot)) return null
-    return {
-      product_name: lot.product_name,
-      image_url: lot.image_url,
-      winning_price: lot.hammer_price ?? lot.current_price,
-      deposit: mockDepositAmount(auctionId),
-      ended_at: lot.end_time,
-    }
-  }
-  const seed = state.find((x) => x.auction === auctionId && x.status === 'WON')
-  if (!seed) return null
-  return {
-    product_name: seed.name,
-    image_url: MOCK_PRODUCT_IMAGE,
-    winning_price: seed.hammer ?? seed.mine,
-    deposit: Math.round(seed.start * 0.1),
-    // Cho dòng mẫu vừa kết thúc để còn trong hạn 24 giờ
-    ended_at: new Date(Date.now() - 2 * H).toISOString(),
-  }
-}
-
 // ── Auto-bid trên lot (autoBidMock gọi vào đây) ──
 
 /** GET /auto-bids/{auction_id} cho lot — null nếu chưa bật, undefined nếu không phải lot */

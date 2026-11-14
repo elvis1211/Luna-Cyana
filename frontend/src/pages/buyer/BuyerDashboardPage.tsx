@@ -1,0 +1,237 @@
+import { Link } from 'react-router-dom'
+import { BuyerLayout } from '../../components/buyer/BuyerLayout'
+import { useBuyerShell } from '../../components/buyer/buyerShell'
+import { useNow } from '../../hooks/useNow'
+import { Banner, StatTile } from '../../components/buyer/BuyerUi'
+import { relativeDay } from '../../components/buyer/buyerStyles'
+import { useAsync } from '../../components/guest/useAsync'
+import { AuctionCard, CardSkeletons, FallbackImg } from '../../components/guest/LunaCards'
+import { EmptyBlock } from '../../components/guest/LunaUi'
+import { money } from '../../components/guest/lunaFormat'
+import { Icon } from '../../components/common/Icon'
+import { liveAuctionService } from '../../services/liveAuctionService'
+import { bidService } from '../../services/bidService'
+import { addressService } from '../../services/addressService'
+import { useBalanceHidden, MASKED_AMOUNT } from '../../hooks/useBalanceHidden'
+import type { MyBid } from '../../types/bid'
+
+const ENDED = new Set(['WON', 'LOST', 'CANCELLED'])
+
+const RESULT: Record<string, { label: string; cls: string; icon: string }> = {
+  WON: { label: 'Đã thắng', cls: 'border-luna-cyan/40 bg-luna-cyan/10 text-luna-cyan', icon: 'emoji_events' },
+  LOST: { label: 'Không trúng (hoàn cọc)', cls: 'border-luna-line bg-luna-high text-luna-mist', icon: 'undo' },
+  CANCELLED: { label: 'Phiên đã huỷ', cls: 'border-luna-line bg-luna-high text-luna-mist', icon: 'block' },
+}
+
+/**
+ * Tổng quan tài khoản người mua (Tổng_quan_buyer.html), dữ liệu thật:
+ * ví (/wallet), tổng quan đặt giá (/bids/me/summary), lịch sử (/bids/me), hồ sơ (/profile/me), địa chỉ, phiên nổi bật (/auction/trending_lots).
+ * Thiết kế có "đăng nhập gần nhất", thông báo, hạn mức đấu giá, VIP… backend chưa có nên không hiển thị.
+ */
+export function BuyerDashboardPage() {
+  return (
+    <BuyerLayout title="Tổng quan tài khoản">
+      <Dashboard />
+    </BuyerLayout>
+  )
+}
+
+function Dashboard() {
+  const { wallet, summary, profile } = useBuyerShell()
+  const { hidden } = useBalanceHidden()
+  const now = useNow()
+  const featured = useAsync(() => liveAuctionService.trendingLots(4).then((r) => r.items), 'trending')
+  const myBids = useAsync(() => bidService.myBids({ page: 1, size: 50 }).then((r) => r.data), 'my-bids')
+  const addresses = useAsync(() => addressService.listAddresses(), 'addresses')
+
+  const show = (v: number | undefined | null) => (hidden ? MASKED_AMOUNT : v == null ? '—' : money(v))
+  const closed = (myBids.data ?? []).filter((b) => ENDED.has(b.status)).sort((a, b) => +new Date(b.end_time) - +new Date(a.end_time)).slice(0, 5)
+  const won = (myBids.data ?? []).filter((b) => b.status === 'WON')
+  const awaiting = summary?.won_awaiting_payment ?? 0
+  // /bids/me không cho biết phiên thắng nào đã trả; chỉ chỉ thẳng tới 1 phiên khi chắc chắn (1 phiên thắng = 1 phiên chờ trả)
+  const onlyOne = awaiting === 1 && won.length === 1 ? won[0] : null
+  const profileMissing = profile != null && (!profile.phone_number || (addresses.data != null && addresses.data.length === 0))
+  const name = profile?.full_name || profile?.user_name
+
+  return (
+    <div className="flex flex-col gap-8">
+      {/* Tiêu đề trang */}
+      <header className="flex flex-col gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.25em] text-luna-cyan">Tài khoản người mua</span>
+        <h1 className="text-3xl font-semibold text-luna-ink sm:text-4xl">Tổng quan tài khoản</h1>
+        {name && <p className="text-sm text-luna-mist">Xin chào, <span className="font-medium text-luna-ink">{name}</span>. Đây là tình hình ví và các phiên đấu giá của bạn.</p>}
+      </header>
+
+      {/* Nhắc việc */}
+      {(awaiting > 0 || profileMissing) && (
+        <div className="flex flex-col gap-3">
+          {awaiting > 0 && (
+            <Banner
+              tone="alert"
+              icon="timer"
+              action={
+                <Link
+                  to={onlyOne ? `/auction/${encodeURIComponent(onlyOne.auction_id)}/pay` : '/buyer/orders?trang-thai=AWAITING'}
+                  className="shrink-0 rounded-full bg-luna-alert px-5 py-2 text-center text-xs font-bold uppercase tracking-wider text-luna-deep transition-colors hover:bg-luna-alert-hi"
+                >
+                  Thanh toán ngay
+                </Link>
+              }
+            >
+              {onlyOne ? (
+                <>Bạn đã thắng phiên <strong>{onlyOne.product_name}</strong>. Hãy thanh toán phần còn lại trước hạn để không mất tiền cọc.</>
+              ) : (
+                <>Bạn có <strong className="luna-num">{awaiting}</strong> phiên đã thắng đang chờ thanh toán. Hãy thanh toán trước hạn để không mất tiền cọc.</>
+              )}
+            </Banner>
+          )}
+          {profileMissing && (
+            <Banner
+              tone="warn"
+              icon="warning"
+              action={
+                <Link to="/buyer/profile" className="shrink-0 rounded-full border border-amber-300/60 px-5 py-2 text-center text-xs font-bold uppercase tracking-wider text-amber-200 transition-colors hover:bg-amber-300/10">
+                  Hoàn thiện hồ sơ
+                </Link>
+              }
+            >
+              <strong>Hồ sơ chưa đủ thông tin:</strong> bổ sung{!profile?.phone_number && ' số điện thoại'}
+              {!profile?.phone_number && addresses.data?.length === 0 && ' và'}
+              {addresses.data?.length === 0 && ' địa chỉ nhận hàng'} để đặt cọc và thanh toán nhanh hơn.
+            </Banner>
+          )}
+        </div>
+      )}
+
+      {/* 4 ô số liệu */}
+      <section aria-label="Số liệu tài khoản" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile
+          label="Số dư khả dụng"
+          icon="account_balance_wallet"
+          value={<span className="text-luna-cyan">{show(wallet?.balance)}</span>}
+          sub="Sẵn sàng đặt cọc"
+          action={<Link to="/buyer/wallet" className="font-semibold text-luna-cyan hover:underline">+ Nạp tiền</Link>}
+        />
+        <StatTile label="Tiền cọc đang khoá" icon="lock_clock" value={show(wallet?.heldBalance)} sub="Tự hoàn khi phiên kết thúc mà bạn không thắng" />
+        <StatTile
+          label="Phiên đang tham gia"
+          icon="gavel"
+          value={summary?.active ?? '—'}
+          sub={summary ? <>Đang dẫn đầu <span className="luna-num font-semibold text-luna-cyan">{summary.leading}</span> phiên</> : 'Đang tải…'}
+          action={<Link to="/buyer/history" className="font-semibold text-luna-cyan hover:underline">Chi tiết</Link>}
+        />
+        <StatTile
+          label="Phiên chờ thanh toán"
+          icon="pending_actions"
+          tone={awaiting > 0 ? 'alert' : 'cyan'}
+          value={summary?.won_awaiting_payment ?? '—'}
+          sub={awaiting > 0 ? 'Cần thanh toán sớm' : 'Không có phiên nào cần thanh toán'}
+          action={awaiting > 0 ? <Link to="/buyer/orders?trang-thai=AWAITING" className="font-semibold text-luna-alert hover:underline">Xem</Link> : undefined}
+        />
+      </section>
+
+      {/* Phiên nổi bật */}
+      <section aria-labelledby="featured-title" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="featured-title" className="text-2xl font-semibold text-luna-ink">Phiên nổi bật</h2>
+            <p className="text-sm text-luna-mist">Các phiên đang diễn ra được quan tâm nhiều nhất.</p>
+          </div>
+          <Link to="/buyer/auctions" className="flex items-center gap-1 text-sm font-semibold text-luna-cyan hover:underline">
+            Xem tất cả phiên <Icon name="chevron_right" className="text-lg" />
+          </Link>
+        </div>
+        {featured.loading ? (
+          <CardSkeletons count={4} grid="grid gap-5 sm:grid-cols-2 2xl:grid-cols-4" />
+        ) : featured.error ? (
+          <EmptyBlock icon="cloud_off" title="Chưa tải được phiên nổi bật" text={featured.error} />
+        ) : !featured.data?.length ? (
+          <EmptyBlock icon="gavel" title="Chưa có phiên nào đang diễn ra" text="Các phiên sắp mở sẽ xuất hiện ở trang Đấu giá.">
+            <Link to="/buyer/auctions" className="mt-2 inline-flex rounded-full bg-luna-cyan px-5 py-2 text-xs font-bold uppercase tracking-wider text-luna-deep">Xem trang Đấu giá</Link>
+          </EmptyBlock>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-4">
+            {featured.data.map((lot) => <AuctionCard key={lot.auction_id} lot={lot} now={now} href={`/auction/${encodeURIComponent(lot.auction_id)}`} />)}
+          </div>
+        )}
+      </section>
+
+      {/* Phiên đã chốt gần đây */}
+      <section aria-labelledby="closed-title" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="closed-title" className="text-2xl font-semibold text-luna-ink">Phiên đã chốt gần đây</h2>
+            <p className="text-sm text-luna-mist">Kết quả các phiên bạn đã tham gia.</p>
+          </div>
+          <Link to="/buyer/history" className="flex items-center gap-1 text-sm font-semibold text-luna-cyan hover:underline">
+            Toàn bộ lịch sử <Icon name="chevron_right" className="text-lg" />
+          </Link>
+        </div>
+        <div className="overflow-hidden rounded-luna border border-luna-line bg-luna-mid/50">
+          {myBids.loading ? (
+            <div className="h-48 motion-safe:animate-pulse" aria-busy="true" />
+          ) : myBids.error ? (
+            <p className="p-6 text-sm text-luna-alert">{myBids.error}</p>
+          ) : closed.length === 0 ? (
+            <p className="p-8 text-center text-sm text-luna-mist">Bạn chưa có phiên nào đã kết thúc.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-left text-sm">
+                <thead className="border-b border-luna-line bg-luna-high/60 text-[11px] uppercase tracking-wider text-luna-mist">
+                  <tr>
+                    <th className="px-5 py-3 font-medium">Sản phẩm</th>
+                    <th className="px-5 py-3 font-medium">Thời gian chốt</th>
+                    <th className="px-5 py-3 font-medium">Kết quả</th>
+                    <th className="px-5 py-3 text-right font-medium">Giá (VND)</th>
+                    <th className="px-5 py-3 text-right font-medium">Hành động</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-luna-line/60">
+                  {closed.map((b) => <ClosedRow key={b.bid_id} bid={b} />)}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function ClosedRow({ bid }: { bid: MyBid }) {
+  const r = RESULT[bid.status] ?? RESULT.CANCELLED
+  const won = bid.status === 'WON'
+  const price = won && bid.hammer_price != null ? bid.hammer_price : bid.my_bid_amount
+  return (
+    <tr className="transition-colors hover:bg-luna-high/40">
+      <td className="px-5 py-3">
+        <div className="flex items-center gap-3">
+          <div className="size-12 shrink-0 overflow-hidden rounded-luna-sm bg-luna-low">
+            <FallbackImg src={bid.image_url} categoryName="" alt="" />
+          </div>
+          <p className="line-clamp-2 font-medium text-luna-ink">{bid.product_name}</p>
+        </div>
+      </td>
+      <td className="px-5 py-3 text-luna-mist">{relativeDay(bid.end_time)}</td>
+      <td className="px-5 py-3">
+        <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${r.cls}`}>
+          <Icon name={r.icon} className="text-sm" />{r.label}
+        </span>
+      </td>
+      <td className="px-5 py-3 text-right">
+        <span className={`luna-num font-semibold ${won ? 'text-luna-cyan' : 'text-luna-ink'}`}>{money(price)}</span>
+        {won && <span className="luna-num block text-[11px] text-luna-mist">Đã cọc: {money(bid.deposit.required_amount)}</span>}
+      </td>
+      <td className="px-5 py-3 text-right">
+        <Link
+          to={won ? `/auction/${encodeURIComponent(bid.auction_id)}/pay` : `/auction/${encodeURIComponent(bid.auction_id)}`}
+          className={`inline-flex rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${
+            won ? 'bg-luna-cyan text-luna-deep hover:bg-luna-cyan-hi' : 'border border-luna-line text-luna-mist hover:text-luna-cyan'
+          }`}
+        >
+          {won ? 'Thanh toán / Xem' : 'Xem lại'}
+        </Link>
+      </td>
+    </tr>
+  )
+}

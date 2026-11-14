@@ -1,11 +1,11 @@
 import { PaymentPage } from './pages/PaymentPage'
-import { BuyerWalletPage } from './pages/BuyerWalletPage'
+import { BuyerWalletPage } from './pages/buyer/BuyerWalletPage'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { GuestOnly } from './components/layout/GuestOnly'
 import { CartPage } from './pages/CartPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
-import { HomePage } from './pages/HomePage'
+import { BuyerDashboardPage } from './pages/buyer/BuyerDashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { InternalLoginPage } from './pages/InternalLoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -25,15 +25,22 @@ import { StaffReviewDetailPage } from './pages/StaffReviewDetailPage'
 import { StaffReviewHistoryPage } from './pages/StaffReviewHistoryPage'
 import { FEATURES } from './utils/constants'
 import { STAFF_REVIEW_PATH } from './utils/staffPaths'
-import { BidHistoryPage } from './pages/BidHistoryPage'
+import { BuyerBidHistoryPage } from './pages/buyer/BuyerBidHistoryPage'
 import { MyAuctionsPage } from './pages/MyAuctionsPage'
 import { SellerAuctionDetailPage } from './pages/SellerAuctionDetailPage'
 import { SellerConsignmentsPage } from './pages/SellerConsignmentsPage'
 import { SellerConsignmentDetailPage } from './pages/SellerConsignmentDetailPage'
-import { BuyerProfilePage } from './pages/BuyerProfilePage'
-import { LiveAuctionsPage } from './pages/LiveAuctionsPage'
-import { AuctionLotPage } from './pages/AuctionLotPage'
-import { WinnerPaymentPage } from './pages/WinnerPaymentPage'
+import { BuyerProfilePage } from './pages/buyer/BuyerProfilePage'
+import { BuyerAuctionsPage } from './pages/buyer/BuyerAuctionsPage'
+import { BuyerAuctionRoomPage } from './pages/buyer/BuyerAuctionRoomPage'
+import { BuyerAuctionPaymentPage } from './pages/buyer/BuyerAuctionPaymentPage'
+import { BuyerCheckoutStatusPage } from './pages/buyer/BuyerCheckoutStatusPage'
+import { BuyerBuyNowPage } from './pages/buyer/BuyerBuyNowPage'
+import { BuyerProductDetailPage } from './pages/buyer/BuyerProductDetailPage'
+import { BuyerOrdersPage } from './pages/buyer/BuyerOrdersPage'
+import { BuyerOrderDetailPage } from './pages/buyer/BuyerOrderDetailPage'
+import { BuyerReturnCreatePage } from './pages/buyer/BuyerReturnCreatePage'
+import { BuyerReturnsPage } from './pages/buyer/BuyerReturnsPage'
 import { AboutPage } from './pages/guest/AboutPage'
 import { GuidePage } from './pages/guest/GuidePage'
 import { CategoriesPage } from './pages/guest/CategoriesPage'
@@ -57,14 +64,14 @@ export const router = createBrowserRouter([
   { path: '/mua-ngay/:productId', element: <GuestProductDetailPage /> },
   {
     path: '/buyer/home',
-    element: <RoleGuard role="BUYER"><HomePage /></RoleGuard>,
+    element: <RoleGuard role="BUYER"><BuyerDashboardPage /></RoleGuard>,
   },
   {
     path: '/buyer/auctions',
-    element: <RoleGuard role="BUYER"><LiveAuctionsPage /></RoleGuard>,
+    element: <RoleGuard role="BUYER"><BuyerAuctionsPage /></RoleGuard>,
   },{
     path: '/buyer/history',
-    element: <RoleGuard role="BUYER"><BidHistoryPage /></RoleGuard>,
+    element: <RoleGuard role="BUYER"><BuyerBidHistoryPage /></RoleGuard>,
   },
   {
     path: '/buyer/profile',
@@ -90,11 +97,18 @@ export const router = createBrowserRouter([
   // Giỏ hàng tạm ngưng (FEATURES.cart): các đường dẫn giỏ/thanh toán giỏ chuyển về lịch sử đấu giá, nơi có nút Thanh toán cho phiên đã thắng
   { path: '/cart', element: <Navigate to={FEATURES.cart ? '/buyer/cart' : '/buyer/history'} replace /> },
   { path: '/buyer/products', element: <BlockConsoleRoles><ComingSoonPage /></BlockConsoleRoles> },
-  { path: '/buyer/payment', element: FEATURES.cart ? <RoleGuard role="BUYER"><PaymentPage /></RoleGuard> : <Navigate to="/buyer/history" replace /> },
+  // Trạng thái checkout (chờ VNPAY / đã thanh toán). Đặt VNPAY_RETURN_URL của backend trỏ về đây
+  { path: '/buyer/payment', element: <RoleGuard role="BUYER">{FEATURES.cart ? <PaymentPage /> : <BuyerCheckoutStatusPage />}</RoleGuard> },
+  { path: '/buyer/orders', element: <RoleGuard role="BUYER"><BuyerOrdersPage /></RoleGuard> },
+  { path: '/buyer/orders/:auctionId', element: <RoleGuard role="BUYER"><BuyerOrderDetailPage /></RoleGuard> },
+  { path: '/buyer/orders/:auctionId/tra-hang', element: <RoleGuard role="BUYER"><BuyerReturnCreatePage /></RoleGuard> },
+  { path: '/buyer/returns', element: <RoleGuard role="BUYER"><BuyerReturnsPage /></RoleGuard> },
+  { path: '/buyer/mua-ngay', element: <RoleGuard role="BUYER"><BuyerBuyNowPage /></RoleGuard> },
+  { path: '/buyer/mua-ngay/:productId', element: <RoleGuard role="BUYER"><BuyerProductDetailPage /></RoleGuard> },
   { path: '/buyer/cart', element: FEATURES.cart ? <RoleGuard role="BUYER"><CartPage /></RoleGuard> : <Navigate to="/buyer/history" replace /> },
   { path: '/buyer/wallet', element: <RoleGuard role="BUYER"><BuyerWalletPage /></RoleGuard> },
-  { path: '/auction/:auctionId', element: <RoleGuard role="BUYER"><AuctionLotPage /></RoleGuard> },
-  { path: '/auction/:auctionId/pay', element: <RoleGuard role="BUYER"><WinnerPaymentPage /></RoleGuard> },
+  { path: '/auction/:auctionId', element: <RoleGuard role="BUYER"><BuyerAuctionRoomPage /></RoleGuard> },
+  { path: '/auction/:auctionId/pay', element: <RoleGuard role="BUYER"><BuyerAuctionPaymentPage /></RoleGuard> },
   {
     path: '/seller/dashboard',
     element: <RoleGuard role="SELLER"><SellerDashboardPage /></RoleGuard>,

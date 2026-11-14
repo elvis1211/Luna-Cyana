@@ -10,8 +10,8 @@ const TIMELINE_ROWS = 5
 
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 })
 const axisMoney = (n: number) => `${compact.format(n)} ₫`
-const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-const dayClock = (iso: string) => `${new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${clock(iso)}`
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const dayClock = (iso: string) => `${new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })} · ${clock(iso)}`
 
 /** Vạch trục giá tròn số (1, 2, 5 x 10^n), khoảng 3-4 vạch */
 function priceTicks(min: number, max: number) {
@@ -53,13 +53,13 @@ function curve(pts: { x: number; y: number }[]) {
 
 function ago(iso: string, now: number) {
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000))
-  if (s < 60) return `${s}s ago`
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`
-  return `${Math.floor(s / 86400)}d ago`
+  if (s < 60) return `${s} giây trước`
+  if (s < 3600) return `${Math.floor(s / 60)} phút trước`
+  if (s < 86400) return `${Math.floor(s / 3600)} giờ trước`
+  return `${Math.floor(s / 86400)} ngày trước`
 }
 
-const who = (b: AuctionBid) => (b.is_mine ? `${b.bidder_alias} (you)` : b.bidder_alias)
+const who = (b: AuctionBid) => (b.is_mine ? `${b.bidder_alias} (bạn)` : b.bidder_alias)
 
 /**
  * Biểu đồ diễn biến giá: mỗi bid là một điểm (thời gian × giá), dữ liệu lấy từ GET /bids/?auction_id=.
@@ -134,10 +134,10 @@ export function LotBidChart({
 
   if (!bids || !geo) {
     return (
-      <section aria-label="Lịch sử đặt giá" className="rounded-xl border border-white/10 bg-[#061b2a] p-5">
-        <h2 className="font-display text-xl text-(--nx-text)">Lịch sử đặt giá</h2>
-        <p className="mt-3 flex items-center gap-2 text-sm text-(--nx-text-muted)">
-          <Icon name="gavel" className="text-lg! text-(--nx-secondary)" />
+      <section aria-label="Lịch sử đặt giá" className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)] sm:p-6">
+        <h2 className="text-xl font-semibold text-luna-ink">Lịch sử đặt giá</h2>
+        <p className="mt-3 flex items-center gap-2 text-sm text-luna-mist">
+          <Icon name="gavel" className="text-lg! text-luna-cyan" />
           {bids ? 'Chưa có lượt đặt giá nào.' : 'Chưa tải được lịch sử đặt giá.'}
         </p>
       </section>
@@ -176,17 +176,17 @@ export function LotBidChart({
   }
 
   return (
-    <section aria-label="Lịch sử đặt giá" className="rounded-xl border border-white/10 bg-[#061b2a] p-5">
+    <section aria-label="Lịch sử đặt giá" className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)] sm:p-6">
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div>
-          <h2 className="font-display text-xl text-(--nx-text)">Lịch sử đặt giá</h2>
+          <h2 className="text-xl font-semibold text-luna-ink">Lịch sử đặt giá</h2>
           {(live || geo.compressed || total > series.length) && (
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-(--nx-text-subtle)">
-              {total > series.length && <span>Latest {series.length} of {total} bids plotted</span>}
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-luna-mist">
+              {total > series.length && <span>Hiển thị {series.length} / {total} lượt gần nhất</span>}
               {geo.compressed && <span>Rút gọn khoảng nghỉ dài, rê chuột để xem giờ chính xác</span>}
               {live && (
-                <span className="inline-flex items-center gap-1 text-(--nx-secondary)">
-                  <span className="size-1.5 animate-pulse rounded-full bg-(--nx-secondary)" /> updating live
+                <span className="inline-flex items-center gap-1 text-luna-cyan">
+                  <span className="size-1.5 animate-pulse rounded-full bg-luna-cyan" /> đang cập nhật trực tiếp
                 </span>
               )}
             </p>
@@ -194,21 +194,21 @@ export function LotBidChart({
         </div>
         <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
           <div>
-            <dt className="text-xs text-(--nx-text-subtle)">Người dẫn đầu</dt>
-            <dd className="mt-0.5 flex items-center gap-1.5 font-medium text-(--nx-text)">
-              <Icon name="military_tech" className="text-base! text-(--nx-secondary)" />
+            <dt className="text-xs text-luna-mist">Người dẫn đầu</dt>
+            <dd className="mt-0.5 flex items-center gap-1.5 font-medium text-luna-ink">
+              <Icon name="military_tech" className="text-base! text-luna-cyan" />
               {who(leader.b)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-(--nx-text-subtle)">Giá cao nhất</dt>
-            <dd key={peak.b.bid_id} className="nx-pop mt-0.5 font-medium tabular-nums text-(--nx-secondary)">
+            <dt className="text-xs text-luna-mist">Giá cao nhất</dt>
+            <dd key={peak.b.bid_id} className="nx-pop mt-0.5 font-medium luna-num text-luna-cyan">
               {formatUsd(peak.b.bid_amount)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-(--nx-text-subtle)">Tăng từ lúc mở</dt>
-            <dd className="mt-0.5 font-medium tabular-nums text-(--nx-text)">+{formatUsd(peak.b.bid_amount - startingPrice)}</dd>
+            <dt className="text-xs text-luna-mist">Tăng từ lúc mở</dt>
+            <dd className="mt-0.5 font-medium luna-num text-luna-ink">+{formatUsd(peak.b.bid_amount - startingPrice)}</dd>
           </div>
         </dl>
       </header>
@@ -243,7 +243,7 @@ export function LotBidChart({
             ))}
             <line x1={M.l} x2={width - M.r} y1={startY} y2={startY} stroke="#c4d2da" strokeOpacity="0.45" strokeDasharray="4 5" />
             <text x={width - M.r} y={startY - 6} textAnchor="end" fontSize="10.5" fill="#c4d2da">
-              Opening {axisMoney(startingPrice)}
+              Khởi điểm {axisMoney(startingPrice)}
             </text>
             <text x={M.l} y={H - 8} fontSize="11" fill="#a7b9c4">
               {dayClock(series[0].bid_time)}
@@ -281,7 +281,7 @@ export function LotBidChart({
                     strokeWidth={isPeak ? 2.5 : dense ? 1.25 : 2}
                     tabIndex={0}
                     role="img"
-                    aria-label={`${who(p.b)} bid ${formatUsd(p.b.bid_amount)} at ${dayClock(p.b.bid_time)}`}
+                    aria-label={`${who(p.b)} đặt ${formatUsd(p.b.bid_amount)} lúc ${dayClock(p.b.bid_time)}`}
                     onFocus={() => setHover(i)}
                     onBlur={() => setHover(null)}
                     className="outline-none focus-visible:stroke-white"
@@ -309,18 +309,18 @@ export function LotBidChart({
           {hp && (
             <div
               role="status"
-              className="pointer-events-none absolute z-10 w-[188px] rounded-lg border border-(--nx-primary)/50 bg-[#061b2a] p-3 text-xs shadow-[0_10px_24px_-8px_rgba(0,0,0,0.7)]"
+              className="pointer-events-none absolute z-10 w-[188px] rounded-lg border border-luna-cyan/50 bg-luna-low p-3 text-xs shadow-[0_10px_24px_-8px_rgba(0,0,0,0.7)]"
               style={{ left: Math.min(Math.max(hp.x - 94, 0), width - 188), top: Math.max(hp.y - 104, 0) }}
             >
-              <div className="font-medium text-(--nx-text)">{who(hp.b)}</div>
-              <div className="mt-1 text-base font-semibold tabular-nums text-(--nx-secondary)">{formatUsd(hp.b.bid_amount)}</div>
-              <div className="mt-1 text-(--nx-text-subtle)">{dayClock(hp.b.bid_time)}</div>
+              <div className="font-medium text-luna-ink">{who(hp.b)}</div>
+              <div className="mt-1 text-base font-semibold luna-num text-luna-cyan">{formatUsd(hp.b.bid_amount)}</div>
+              <div className="mt-1 text-luna-mist">{dayClock(hp.b.bid_time)}</div>
             </div>
           )}
         </div>
 
-        <div className="flex min-w-0 flex-col @min-[640px]:border-l @min-[640px]:border-white/10 @min-[640px]:pl-6">
-        <h3 className="pb-2 text-sm font-medium text-(--nx-text)">Lượt đặt giá gần đây</h3>
+        <div className="flex min-w-0 flex-col @min-[640px]:border-l @min-[640px]:border-luna-line @min-[640px]:pl-6">
+        <h3 className="pb-2 text-sm font-medium text-luna-ink">Lượt đặt giá gần đây</h3>
         <ol aria-label="Lượt đặt giá gần đây" className={`grid flex-1 grid-cols-1 gap-x-6 @min-[420px]:grid-cols-2 @min-[640px]:grid-cols-1 ${recent.length >= 3 ? '@min-[640px]:auto-rows-fr' : '@min-[640px]:content-start'}`}>
           {recent.map((b, i) => {
             const idx = series.indexOf(b)
@@ -330,21 +330,21 @@ export function LotBidChart({
                 key={b.bid_id}
                 onPointerEnter={() => setHover(idx)}
                 onPointerLeave={() => setHover(null)}
-                className={`flex items-center gap-2.5 border-t border-white/10 py-1.5 text-sm ${i === 0 && recent.length % 2 === 1 ? '@min-[420px]:col-span-2 @min-[640px]:col-span-1' : ''} ${b.bid_id === fresh ? 'nx-pop' : ''}`}
+                className={`flex items-center gap-2.5 border-t border-luna-line py-1.5 text-sm ${i === 0 && recent.length % 2 === 1 ? '@min-[420px]:col-span-2 @min-[640px]:col-span-1' : ''} ${b.bid_id === fresh ? 'nx-pop' : ''}`}
               >
-                <span className={`mt-1.5 size-2 shrink-0 self-start rounded-full ${isLead ? 'bg-(--nx-secondary)' : hover === idx ? 'bg-(--nx-text-muted)' : 'bg-white/25'}`} aria-hidden />
+                <span className={`mt-1.5 size-2 shrink-0 self-start rounded-full ${isLead ? 'bg-luna-cyan' : hover === idx ? 'bg-luna-mist' : 'bg-white/25'}`} aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className={`wrap-anywhere ${b.is_mine ? 'text-emerald-400' : 'text-(--nx-text)'}`}>
+                    <span className={`wrap-anywhere ${b.is_mine ? 'text-emerald-400' : 'text-luna-ink'}`}>
                       {who(b)}
-                      {b.is_auto_bid && <span className="ml-1.5 text-xs text-(--nx-text-subtle)">Auto</span>}
+                      {b.is_auto_bid && <span className="ml-1.5 text-xs text-luna-mist">Tự động</span>}
                     </span>
                     {/* Giờ chính xác nằm ở tooltip của biểu đồ khi rê vào dòng này */}
-                    <time dateTime={b.bid_time} title={dayClock(b.bid_time)} className="text-xs whitespace-nowrap text-(--nx-text-subtle)">
+                    <time dateTime={b.bid_time} title={dayClock(b.bid_time)} className="text-xs whitespace-nowrap text-luna-mist">
                       {ago(b.bid_time, now)}
                     </time>
                   </span>
-                  <span className={`mt-0.5 block tabular-nums wrap-anywhere ${i === 0 ? 'font-semibold text-(--nx-secondary)' : 'text-(--nx-text-muted)'}`}>{formatUsd(b.bid_amount)}</span>
+                  <span className={`mt-0.5 block luna-num wrap-anywhere ${i === 0 ? 'font-semibold text-luna-cyan' : 'text-luna-mist'}`}>{formatUsd(b.bid_amount)}</span>
                 </span>
               </li>
             )

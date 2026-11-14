@@ -25,7 +25,14 @@ function clock(endIso: string, now: number) {
 }
 
 /** Thẻ phiên đấu giá dạng lưới — 3 trạng thái ACTIVE / SCHEDULED / ENDED như thiết kế trang Đấu giá. */
-export function AuctionCard({ lot, now }: { lot: LiveAuctionItem; now: number }) {
+export function AuctionCard({ lot, now, href, watch }: {
+  lot: LiveAuctionItem
+  now: number
+  /** Mặc định trang chi tiết khách; buyer truyền /auction/:id */
+  href?: string
+  /** Buyer đã đăng nhập: nút theo dõi thật (POST/DELETE /watchlist) thay cho link đăng nhập */
+  watch?: { active: boolean; onToggle: () => void }
+}) {
   const live = lot.status === 'ACTIVE'
   const upcoming = lot.status === 'SCHEDULED'
   const ended = lot.status === 'ENDED' || lot.status === 'CANCELLED'
@@ -63,7 +70,17 @@ export function AuctionCard({ lot, now }: { lot: LiveAuctionItem; now: number })
           ) : (
             <StatusPill live={live}>{live ? 'Đang diễn ra' : 'Sắp diễn ra'}</StatusPill>
           )}
-          {!ended && <FavoriteLink name={lot.product_name} />}
+          {!ended && (watch ? (
+            <button
+              type="button"
+              onClick={watch.onToggle}
+              aria-pressed={watch.active}
+              aria-label={watch.active ? `Bỏ theo dõi ${lot.product_name}` : `Theo dõi ${lot.product_name}`}
+              className={`flex size-8 items-center justify-center rounded-full bg-luna-deep/70 backdrop-blur transition-colors ${watch.active ? "text-luna-alert" : "text-luna-mist hover:text-luna-alert"}`}
+            >
+              <Icon name="favorite" className={`text-lg ${watch.active ? "[font-variation-settings:'FILL'_1]" : ""}`} />
+            </button>
+          ) : <FavoriteLink name={lot.product_name} />)}
         </div>
       </div>
       <div className="flex flex-1 flex-col justify-between gap-4 p-5">
@@ -83,7 +100,7 @@ export function AuctionCard({ lot, now }: { lot: LiveAuctionItem; now: number })
           </div>
         </div>
         <Link
-          to={auctionHref(lot.auction_id)}
+          to={href ?? auctionHref(lot.auction_id)}
           className={`flex w-full items-center justify-center gap-2 rounded-luna-sm py-2.5 text-xs font-bold uppercase tracking-wider transition-colors ${
             live
               ? 'bg-linear-to-r from-luna-cyan to-luna-teal text-luna-deep shadow-[0_0_16px_rgb(116_220_229/0.3)] hover:from-luna-cyan-hi'
@@ -99,7 +116,7 @@ export function AuctionCard({ lot, now }: { lot: LiveAuctionItem; now: number })
 }
 
 /** Thẻ sản phẩm Mua ngay (giá cố định). */
-export function ProductCard({ product, categoryName }: { product: Product; categoryName: string }) {
+export function ProductCard({ product, categoryName, href }: { product: Product; categoryName: string; /** Mặc định trang khách; buyer truyền /buyer/mua-ngay/:id */ href?: string }) {
   const stock = product.stockQuantity
   return (
     <article className="group flex flex-col overflow-hidden rounded-luna border border-luna-line bg-luna-low shadow-xl transition-colors duration-300 hover:border-luna-cyan/50">
@@ -121,7 +138,7 @@ export function ProductCard({ product, categoryName }: { product: Product; categ
           <span className="luna-num text-lg font-bold text-luna-cyan">{money(product.price)}</span>
         </div>
         <Link
-          to={productHref(product.productId)}
+          to={href ?? productHref(product.productId)}
           className="flex w-full items-center justify-center gap-1.5 rounded-luna-sm border border-luna-cyan/30 bg-luna-high py-2.5 text-xs font-bold uppercase tracking-wider text-luna-cyan transition-colors hover:bg-luna-cyan hover:text-luna-deep"
         >
           <Icon name="visibility" className="text-base" />
