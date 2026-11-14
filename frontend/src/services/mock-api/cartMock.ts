@@ -47,7 +47,7 @@ function read(): StoredCart {
 function available(item: CartItem) {
   return item.item_status === 'AVAILABLE' && (!item.deadline || Date.parse(item.deadline.expires_at) > Date.now())
 }
-function snapshot(state: StoredCart, page = 1): Cart {
+function snapshot(state: StoredCart, page = 1, size = 4): Cart {
   const items = state.items.map(item => ({ ...item, line_total: item.quantity * item.unit_price,
     item_status: item.item_status === 'AVAILABLE' && !available(item) ? 'EXPIRED' as const : item.item_status,
     is_selected: item.is_selected,
@@ -56,11 +56,11 @@ function snapshot(state: StoredCart, page = 1): Cart {
   const subtotal = selected.filter(available).reduce((sum, item) => sum + item.line_total, 0)
   const offer = offers.find(v => v.code === state.code && subtotal >= v.min_order_amount)
   const discount = Math.min(subtotal, offer?.discount_value ?? 0)
-  const pages = Math.max(1, Math.ceil(items.length / 4))
+  const pages = Math.max(1, Math.ceil(items.length / size))
   const current = Math.min(Math.max(1, page), pages)
   return { cart_id: 'NX-70291-VN', currency: 'VND', total_items: items.length, selected_count: selected.length,
-    items: items.slice((current - 1) * 4, current * 4),
-    pagination: { page: current, size: 4, total_items: items.length, total_pages: pages },
+    items: items.slice((current - 1) * size, current * size),
+    pagination: { page: current, size, total_items: items.length, total_pages: pages },
     voucher: offer ? { code: offer.code, discount_amount: discount } : null,
     summary: { subtotal, discount_amount: discount, tax_amount: 0, shipping_fee: 0, total_amount: subtotal - discount },
   }
@@ -75,7 +75,7 @@ function checkQuantity(item: CartItem, quantity: number) {
   if (!available(item)) throw new ApiError(409, 'This allocation is unavailable or expired.')
   if (quantity > (item.stock ?? 1)) throw new ApiError(409, `Only ${item.stock ?? 1} units are available.`)
 }
-export async function list(page = 1) { await mockDelay(); return snapshot(read(), page) }
+export async function list(page = 1, size = 4) { await mockDelay(); return snapshot(read(), page, size) }
 export async function count() { await mockDelay(); return { total_items: read().items.length } }
 export async function reset(empty: boolean) {
   await mockDelay(); save({ items: empty ? [] : seed(), code: empty ? null : 'VIP-HOROLOGY', subscriptions: [] })

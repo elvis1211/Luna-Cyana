@@ -5,6 +5,7 @@ import { useAuth } from '../../state/authStore'
 import { getWallet } from '../../services/walletService'
 import type { BuyerWallet } from '../../services/walletService'
 import { bidService } from '../../services/bidService'
+import { cartService } from '../../services/cartService'
 import { getMyProfile } from '../../services/api/profileApi'
 import type { BidSummary } from '../../types/bid'
 import type { UserProfile } from '../../types/profile'
@@ -16,6 +17,7 @@ import { LunaFooter } from '../guest/LunaInfoSections'
 import { money } from '../guest/lunaFormat'
 import { BuyerShellContext, initials } from './buyerShell'
 import { useSeenBadge } from './useSeenBadge'
+import { CART_CHANGED } from './cart/cartData'
 
 const SITE = 'LUNA CYANA'
 
@@ -93,6 +95,7 @@ function UserMenu({ name, email, rating, onLogout }: { name: string; email: stri
           <div className="flex flex-col p-1.5">
             <Link role="menuitem" to="/buyer/home" className={item}><Icon name="dashboard" className="text-lg" />Tổng quan</Link>
             <Link role="menuitem" to="/buyer/history" className={item}><Icon name="gavel" className="text-lg" />Lịch sử đặt giá</Link>
+            <Link role="menuitem" to="/buyer/cart" className={item}><Icon name="shopping_bag" className="text-lg" />Giỏ đồ</Link>
             <Link role="menuitem" to="/buyer/wallet" className={item}><Icon name="account_balance_wallet" className="text-lg" />Ví của tôi</Link>
             <Link role="menuitem" to="/buyer/profile" className={item}><Icon name="manage_accounts" className="text-lg" />Hồ sơ & địa chỉ</Link>
             <button role="menuitem" type="button" onClick={onLogout} className={`${item} mt-1 border-t border-luna-line pt-2.5 hover:bg-luna-alert-deep hover:text-luna-alert`}>
@@ -143,6 +146,7 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
   const [wallet, setWallet] = useState<BuyerWallet | null>(null)
   const [summary, setSummary] = useState<BidSummary | null>(null)
   const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [cartCount, setCartCount] = useState(0)
   const [drawerAt, setDrawerAt] = useState<string | null>(null)
   const drawerOpen = drawerAt === pathname
 
@@ -155,6 +159,23 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
     load()
     getMyProfile().then(setProfile, () => {})
   }, [load])
+
+  // Số lô trong giỏ: tải khi mở trang, cập nhật ngay khi trang Giỏ đồ báo thay đổi
+  useEffect(() => {
+    const fetchCount = () => { cartService.count().then((r) => setCartCount(r.total_items), () => {}) }
+    const onChanged = (e: Event) => {
+      const n = (e as CustomEvent<number | undefined>).detail
+      if (typeof n === 'number') setCartCount(n)
+      else fetchCount()
+    }
+    fetchCount()
+    window.addEventListener(CART_CHANGED, onChanged)
+    window.addEventListener('focus', fetchCount)
+    return () => {
+      window.removeEventListener(CART_CHANGED, onChanged)
+      window.removeEventListener('focus', fetchCount)
+    }
+  }, [])
 
   useEffect(() => {
     load()
@@ -204,6 +225,10 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
     { label: 'Hồ sơ & địa chỉ', icon: 'badge', to: '/buyer/profile' },
   ]
   const extra: SideItem[] = [
+    {
+      label: 'Giỏ đồ', icon: 'shopping_bag', to: '/buyer/cart',
+      badge: cartCount > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-cyan px-1.5 text-[11px] font-bold text-luna-deep">{cartCount}</span> : undefined,
+    },
     {
       label: 'Đơn mua', icon: 'local_mall', to: '/buyer/orders',
       badge: ordersBadge > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-alert px-1.5 text-[11px] font-bold text-luna-deep">{ordersBadge}</span> : undefined,
@@ -293,6 +318,17 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
                 <Balance value={wallet?.balance} className="text-sm font-semibold text-luna-cyan" />
               </Link>
               <BalanceEye />
+              <Link
+                to="/buyer/cart"
+                title="Giỏ đồ"
+                aria-label={cartCount > 0 ? `Giỏ đồ, ${cartCount} lô` : 'Giỏ đồ'}
+                className="relative grid size-9 place-items-center rounded-full text-luna-mist transition-colors hover:bg-luna-high hover:text-luna-cyan"
+              >
+                <Icon name="shopping_bag" className="text-xl" />
+                {cartCount > 0 && (
+                  <span className="luna-num absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-luna-cyan px-1 text-[10px] font-bold leading-4 text-luna-deep">{cartCount > 99 ? '99+' : cartCount}</span>
+                )}
+              </Link>
               <UserMenu name={name} email={user?.user_mail ?? ''} rating={profile?.rating ?? null} onLogout={onLogout} />
             </div>
           </div>

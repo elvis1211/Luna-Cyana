@@ -88,6 +88,7 @@ function Orders() {
           tone={awaiting.length ? 'alert' : 'cyan'}
           value={data.data ? awaiting.length : '—'}
           sub={awaiting.length ? `Thanh toán trong ${24} giờ sau khi phiên kết thúc` : 'Không có đơn nào cần thanh toán'}
+          action={awaiting.length > 1 ? <Link to="/buyer/cart" className="shrink-0 font-semibold text-luna-cyan hover:underline">Thanh toán gộp</Link> : undefined}
         />
         <StatTile label="Đã thanh toán" icon="verified" value={<span className="text-luna-cyan">{money(paidValue)}</span>} sub={`${count('PAID')} đơn`} />
       </section>

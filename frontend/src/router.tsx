@@ -2,7 +2,6 @@ import { PaymentPage } from './pages/PaymentPage'
 import { BuyerWalletPage } from './pages/buyer/BuyerWalletPage'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { GuestOnly } from './components/layout/GuestOnly'
-import { CartPage } from './pages/CartPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { BuyerDashboardPage } from './pages/buyer/BuyerDashboardPage'
@@ -70,6 +69,8 @@ import { BuyerProfilePage } from './pages/buyer/BuyerProfilePage'
 import { BuyerAuctionsPage } from './pages/buyer/BuyerAuctionsPage'
 import { BuyerAuctionRoomPage } from './pages/buyer/BuyerAuctionRoomPage'
 import { BuyerAuctionPaymentPage } from './pages/buyer/BuyerAuctionPaymentPage'
+import { BuyerCartPage } from './pages/buyer/BuyerCartPage'
+import { BuyerCartCheckoutPage } from './pages/buyer/BuyerCartCheckoutPage'
 import { BuyerCheckoutStatusPage } from './pages/buyer/BuyerCheckoutStatusPage'
 import { BuyerBuyNowPage } from './pages/buyer/BuyerBuyNowPage'
 import { BuyerProductDetailPage } from './pages/buyer/BuyerProductDetailPage'
@@ -137,8 +138,7 @@ export const router = createBrowserRouter([
   },
   // Cổng nội bộ Staff/Admin: tự xử lý trường hợp đã đăng nhập (màn thành công / sai phân vùng) nên không bọc GuestOnly
   { path: '/noi-bo/dang-nhap', element: <InternalLoginPage /> },
-  // Giỏ hàng tạm ngưng (FEATURES.cart): các đường dẫn giỏ/thanh toán giỏ chuyển về lịch sử đấu giá, nơi có nút Thanh toán cho phiên đã thắng
-  { path: '/cart', element: <Navigate to={FEATURES.cart ? '/buyer/cart' : '/buyer/history'} replace /> },
+  { path: '/cart', element: <Navigate to="/buyer/cart" replace /> },
   { path: '/buyer/products', element: <BlockConsoleRoles><ComingSoonPage /></BlockConsoleRoles> },
   // Trạng thái checkout (chờ VNPAY / đã thanh toán). Đặt VNPAY_RETURN_URL của backend trỏ về đây
   { path: '/buyer/payment', element: <RoleGuard role="BUYER">{FEATURES.cart ? <PaymentPage /> : <BuyerCheckoutStatusPage />}</RoleGuard> },
@@ -148,7 +148,9 @@ export const router = createBrowserRouter([
   { path: '/buyer/returns', element: <RoleGuard role="BUYER"><BuyerReturnsPage /></RoleGuard> },
   { path: '/buyer/mua-ngay', element: <RoleGuard role="BUYER"><BuyerBuyNowPage /></RoleGuard> },
   { path: '/buyer/mua-ngay/:productId', element: <RoleGuard role="BUYER"><BuyerProductDetailPage /></RoleGuard> },
-  { path: '/buyer/cart', element: FEATURES.cart ? <RoleGuard role="BUYER"><CartPage /></RoleGuard> : <Navigate to="/buyer/history" replace /> },
+  // Giỏ đồ: lô đã thắng chờ thanh toán, thanh toán nhiều lô một lần
+  { path: '/buyer/cart', element: <RoleGuard role="BUYER"><BuyerCartPage /></RoleGuard> },
+  { path: '/buyer/cart/thanh-toan', element: <RoleGuard role="BUYER"><BuyerCartCheckoutPage /></RoleGuard> },
   { path: '/buyer/wallet', element: <RoleGuard role="BUYER"><BuyerWalletPage /></RoleGuard> },
   { path: '/auction/:auctionId', element: <RoleGuard role="BUYER"><BuyerAuctionRoomPage /></RoleGuard> },
   { path: '/auction/:auctionId/pay', element: <RoleGuard role="BUYER"><BuyerAuctionPaymentPage /></RoleGuard> },
