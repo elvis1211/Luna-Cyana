@@ -180,7 +180,7 @@ function inboundFor(inbound_id: string, tracking_code: string, status: InboundOr
     { at: at(31), title: 'Đang trung chuyển', detail: 'Kiện rời bưu cục, đang về trung tâm khai thác.', tone: 'info' },
   ]
   if (status !== 'CREATED' && status !== 'IN_TRANSIT') {
-    events.push({ at: at(44), title: 'Kiện đến kho BLUEMOON', detail: 'Bàn giao tại cửa nhập kho, đã ký nhận 01 kiện.', tone: 'ok' })
+    events.push({ at: at(44), title: 'Kiện đến kho Luna Cyana', detail: 'Bàn giao tại cửa nhập kho, đã ký nhận 01 kiện.', tone: 'ok' })
   }
   if (status === 'RECEIVED') events.push({ at: at(46), title: 'Kho xác nhận nhận hàng', detail: 'Mở niêm phong dưới camera, hiện trạng khớp hồ sơ.', tone: 'ok' })
   if (status === 'DISCREPANCY') {
@@ -196,7 +196,7 @@ function inboundFor(inbound_id: string, tracking_code: string, status: InboundOr
     created_at: createdAt,
     insured_value: insured,
     sender: { name: 'Người bán', address: '12 Lê Duẩn, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh', phone_masked: '090 ••• ••89' },
-    warehouse: { name: 'Kho BLUEMOON Hà Nội', address: 'Tầng hầm B4, 18 Phố Tràng Tiền, Phường Tràng Tiền, Quận Hoàn Kiếm, Hà Nội' },
+    warehouse: { name: 'Kho Luna Cyana Hà Nội', address: 'Tầng hầm B4, 18 Phố Tràng Tiền, Phường Tràng Tiền, Quận Hoàn Kiếm, Hà Nội' },
     events: events.slice().reverse(),
     discrepancy:
       status === 'DISCREPANCY'

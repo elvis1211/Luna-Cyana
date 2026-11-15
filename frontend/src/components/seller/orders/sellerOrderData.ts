@@ -1,0 +1,76 @@
+// "Đơn bán" & "Doanh thu" dựng từ dữ liệu thật đang có: backend CHƯA có API đơn bán / giao hàng / giải ngân cho người bán,
+// nên mỗi phiên đấu giá đã kết thúc có người thắng (GET /auction/my_auction_list?tab=ENDED) được coi là một đơn bán.
+// Quy tắc theo docs/business-rules.md: người thắng thanh toán trong 24 giờ; quá hạn thì tịch thu cọc (10% giá khởi điểm),
+// chia 70% cho người bán / 30% cho sàn (DEC-05-14); người bán bàn giao GHN trong 48 giờ, tối đa 72 giờ kể từ khi người mua thanh toán (SHIP-02).
+import { sellerAuctionService } from '../../../services/sellerAuctionService'
+import type { SellerAuction } from '../../../types/sellerAuction'
+import type { PillTone } from '../../buyer/BuyerUi'
+import { depositFor } from '../../guest/lunaFormat'
+
+export const PAY_HOURS = 24
+export const SELLER_DEPOSIT_SHARE = 0.7
+const PAGE = 100
+const MAX_PAGES = 10
+
+export type SaleState = 'AWAITING' | 'PAID' | 'FORFEITED'
+
+export const SALE_STATE: Record<SaleState, { label: string; tone: PillTone; icon: string }> = {
+  AWAITING: { label: 'Chờ người mua thanh toán', tone: 'warn', icon: 'timer' },
+  PAID: { label: 'Người mua đã thanh toán', tone: 'ok', icon: 'check_circle' },
+  FORFEITED: { label: 'Người thắng quá hạn · tịch thu cọc', tone: 'alert', icon: 'gavel' },
+}
+
+export interface Sale {
+  auction: SellerAuction
+  state: SaleState
+  price: number
+  /** Hạn người thắng thanh toán */
+  payDue: string
+  /** Tiền cọc của người thắng (ước tính theo 10% giá khởi điểm) */
+  deposit: number
+  /** Phần người bán nhận khi tịch thu cọc */
+  forfeitShare: number
+  buyer: string | null
+}
+
+export function toSale(a: SellerAuction, now = Date.now()): Sale | null {
+  if (a.status !== 'ENDED' || a.hammer_price == null) return null
+  const due = Date.parse(a.end_time) + PAY_HOURS * 3_600_000
+  const state: SaleState = a.settlement_status === 'COMPLETED' ? 'PAID' : due > now ? 'AWAITING' : 'FORFEITED'
+  const deposit = depositFor(a.starting_price ?? a.estimate_low ?? a.hammer_price)
+  return {
+    auction: a,
+    state,
+    price: a.hammer_price,
+    payDue: new Date(due).toISOString(),
+    deposit,
+    forfeitShare: Math.round(deposit * SELLER_DEPOSIT_SHARE),
+    buyer: a.bid_history?.[0]?.bidder_label ?? null,
+  }
+}
+
+/** Mọi phiên đã kết thúc (gom các trang), mới nhất trước */
+export async function loadEnded(): Promise<SellerAuction[]> {
+  const rows: SellerAuction[] = []
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const res = await sellerAuctionService.myAuctions({ tab: 'ENDED', page, size: PAGE })
+    rows.push(...res.data)
+    if (page >= res.pagination.total_pages) break
+  }
+  return rows.sort((a, b) => Date.parse(b.end_time) - Date.parse(a.end_time))
+}
+
+export async function loadSales(): Promise<{ sales: Sale[]; unsold: SellerAuction[] }> {
+  const ended = await loadEnded()
+  const now = Date.now()
+  const sales: Sale[] = []
+  const unsold: SellerAuction[] = []
+  for (const a of ended) {
+    const s = toSale(a, now)
+    if (s) sales.push(s)
+    else unsold.push(a)
+  }
+  return { sales, unsold }
+}
+
+export const saleHref = (auctionId: string) => `/seller/orders/${encodeURIComponent(auctionId)}`

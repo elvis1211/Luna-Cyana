@@ -22,7 +22,17 @@ type Editing = { mode: 'create' } | { mode: 'edit'; id: string } | null
  * Sổ địa chỉ của buyer (/user/addresses): xem, thêm, sửa, xoá, đặt mặc định.
  * Danh sách do trang cha tải (để tính độ hoàn thiện hồ sơ); onChanged báo trang cha tải lại.
  */
-export function BuyerAddressBook({ addresses, loading, error, onChanged }: { addresses: SavedAddress[]; loading: boolean; error: string; onChanged: () => Promise<void> }) {
+export function BuyerAddressBook({ addresses, loading, error, onChanged, index = '02', title = 'Giao hàng / Sổ địa chỉ', text = 'Địa chỉ mặc định được chọn sẵn khi thanh toán phiên thắng.', usage = 'Dùng khi thanh toán' }: {
+  addresses: SavedAddress[]
+  loading: boolean
+  error: string
+  onChanged: () => Promise<void>
+  /** Tuỳ biến tiêu đề khi dùng ngoài trang người mua (vd. địa chỉ lấy hàng của người bán) */
+  index?: string
+  title?: string
+  text?: string
+  usage?: string
+}) {
   const [editing, setEditing] = useState<Editing>(null)
   const [form, setForm] = useState<AddressForm>(emptyAddressForm)
   const [formError, setFormError] = useState('')
@@ -68,9 +78,9 @@ export function BuyerAddressBook({ addresses, loading, error, onChanged }: { add
   return (
     <Panel>
       <SectionTitle
-        index="02"
-        title="Giao hàng / Sổ địa chỉ"
-        text="Địa chỉ mặc định được chọn sẵn khi thanh toán phiên thắng."
+        index={index || undefined}
+        title={title}
+        text={text}
         aside={
           !editing && (
             <button type="button" onClick={openCreate} disabled={loading || atLimit} title={atLimit ? `Lưu tối đa ${MAX_ADDRESSES} địa chỉ` : undefined} className={btnGhost}>
@@ -126,7 +136,7 @@ export function BuyerAddressBook({ addresses, loading, error, onChanged }: { add
                   ) : (
                     <>
                       {a.is_default ? (
-                        <span className="flex items-center gap-1 font-normal text-luna-mist"><Icon name="local_shipping" className="text-sm text-luna-cyan" />Dùng khi thanh toán</span>
+                        <span className="flex items-center gap-1 font-normal text-luna-mist"><Icon name="local_shipping" className="text-sm text-luna-cyan" />{usage}</span>
                       ) : (
                         <button type="button" disabled={busy} onClick={() => run(a.address_id, () => addressService.setDefaultAddress(a.address_id), 'Đã đổi địa chỉ mặc định.')} className="flex items-center gap-1 text-luna-mist hover:text-luna-cyan disabled:opacity-50">
                           <Icon name="radio_button_unchecked" className="text-sm" />{busy ? 'Đang lưu…' : 'Đặt làm mặc định'}

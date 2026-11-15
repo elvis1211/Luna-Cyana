@@ -10,10 +10,15 @@ import { InternalLoginPage } from './pages/InternalLoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { VerifyOtpPage } from './pages/VerifyOtpPage'
-import { SellerDashboardPage } from './pages/SellerDashboardPage'
-import { SellerInventoryPage } from './pages/SellerInventoryPage'
-import { SellerProductFormPage } from './pages/SellerProductFormPage'
-import { SellerProductDetailPage } from './pages/SellerProductDetailPage'
+import { SellerDashboardPage } from './pages/seller/SellerDashboardPage'
+import { SellerOrdersPage } from './pages/seller/SellerOrdersPage'
+import { SellerOrderDetailPage } from './pages/seller/SellerOrderDetailPage'
+import { SellerRevenuePage } from './pages/seller/SellerRevenuePage'
+import { SellerAccountProfilePage } from './pages/seller/SellerProfilePage'
+import { SellerTrustPage } from './pages/seller/SellerTrustPage'
+import { SellerInventoryPage } from './pages/seller/SellerInventoryPage'
+import { SellerProductFormPage } from './pages/seller/SellerProductFormPage'
+import { SellerProductDetailPage } from './pages/seller/SellerProductDetailPage'
 import { BlockConsoleRoles, RoleGuard, RoleHomeRoute } from './components/layout/RoleHomeRoutes'
 import { ConsoleLayout } from './components/layout/ConsoleLayout'
 import { StaffHomePage } from './pages/StaffHomePage'
@@ -50,8 +55,8 @@ import { StaffFinanceIncidentsPage } from './pages/StaffFinanceIncidentsPage'
 import { StaffFinanceApprovalsPage } from './pages/StaffFinanceApprovalsPage'
 import { StaffInventoryAdjustmentsPage } from './pages/StaffInventoryAdjustmentsPage'
 import { BuyerAddressBookPage } from './pages/buyer/BuyerAddressBookPage'
-import { SellerRelistPage } from './pages/SellerRelistPage'
-import { SellerInboundTrackingPage } from './pages/SellerInboundTrackingPage'
+import { SellerRelistPage } from './pages/seller/SellerRelistPage'
+import { SellerInboundTrackingPage } from './pages/seller/SellerInboundTrackingPage'
 import { SearchPage } from './pages/guest/SearchPage'
 import { AuctionRulesPage } from './pages/guest/AuctionRulesPage'
 import { SellerProfilePage } from './pages/guest/SellerProfilePage'
@@ -61,10 +66,10 @@ import { StaffSupportComplaintDetailPage } from './pages/StaffSupportComplaintDe
 import { FEATURES } from './utils/constants'
 import { STAFF_REVIEW_PATH } from './utils/staffPaths'
 import { BuyerBidHistoryPage } from './pages/buyer/BuyerBidHistoryPage'
-import { MyAuctionsPage } from './pages/MyAuctionsPage'
-import { SellerAuctionDetailPage } from './pages/SellerAuctionDetailPage'
-import { SellerConsignmentsPage } from './pages/SellerConsignmentsPage'
-import { SellerConsignmentDetailPage } from './pages/SellerConsignmentDetailPage'
+import { SellerAuctionsPage } from './pages/seller/SellerAuctionsPage'
+import { SellerAuctionDetailPage } from './pages/seller/SellerAuctionDetailPage'
+import { SellerConsignmentsPage } from './pages/seller/SellerConsignmentsPage'
+import { SellerConsignmentDetailPage } from './pages/seller/SellerConsignmentDetailPage'
 import { BuyerProfilePage } from './pages/buyer/BuyerProfilePage'
 import { BuyerAuctionsPage } from './pages/buyer/BuyerAuctionsPage'
 import { BuyerAuctionRoomPage } from './pages/buyer/BuyerAuctionRoomPage'
@@ -192,7 +197,7 @@ export const router = createBrowserRouter([
   },
   {
     path: '/seller/auctions',
-    element: <RoleGuard role="SELLER"><MyAuctionsPage /></RoleGuard>,
+    element: <RoleGuard role="SELLER"><SellerAuctionsPage /></RoleGuard>,
   },
   {
     path: '/seller/auction/:auctionId',
@@ -274,6 +279,11 @@ export const router = createBrowserRouter([
   },
   // Đường dẫn lạ trong khu Buyer/Seller: Staff/Admin về console, còn lại vẫn là 404
   { path: '/buyer/*', element: <BlockConsoleRoles><NotFoundPage /></BlockConsoleRoles> },
+  { path: '/seller/orders', element: <RoleGuard role="SELLER"><SellerOrdersPage /></RoleGuard> },
+  { path: '/seller/orders/:auctionId', element: <RoleGuard role="SELLER"><SellerOrderDetailPage /></RoleGuard> },
+  { path: '/seller/revenue', element: <RoleGuard role="SELLER"><SellerRevenuePage /></RoleGuard> },
+  { path: '/seller/profile', element: <RoleGuard role="SELLER"><SellerAccountProfilePage /></RoleGuard> },
+  { path: '/seller/trust', element: <RoleGuard role="SELLER"><SellerTrustPage /></RoleGuard> },
   { path: '/seller/*', element: <BlockConsoleRoles><NotFoundPage /></BlockConsoleRoles> },
   { path: '*', element: <NotFoundPage /> },
 ])

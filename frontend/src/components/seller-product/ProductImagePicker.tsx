@@ -59,24 +59,24 @@ export function ProductImagePicker({
           setDragging(false)
           if (!disabled && !full) add(Array.from(e.dataTransfer.files))
         }}
-        className={`flex flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center transition ${
-          dragging ? 'border-amber-300 bg-amber-300/[0.06]' : error ? 'border-red-400/70' : 'border-stone-700 bg-[#03111c]/60'
+        className={`flex flex-col items-center gap-2 rounded-luna-sm border-2 border-dashed px-4 py-8 text-center transition ${
+          dragging ? 'border-luna-cyan bg-luna-cyan/5' : error ? 'border-luna-alert/70' : 'border-luna-line bg-luna-deep/50'
         }`}
       >
-        <Icon name="add_photo_alternate" className="text-3xl! text-stone-500" />
-        <p className="text-xs text-stone-400">
-          Kéo thả hoặc{' '}
+        <span className="grid size-12 place-items-center rounded-full bg-luna-cyan/10 text-luna-cyan"><Icon name="cloud_upload" className="text-2xl" /></span>
+        <p className="text-sm text-luna-mist">
+          Kéo thả ảnh vào đây hoặc{' '}
           <button
             type="button"
             disabled={disabled || full}
             onClick={() => inputRef.current?.click()}
-            className="font-semibold text-amber-300 underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-stone-500"
+            className="font-semibold text-luna-cyan underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-luna-mist"
           >
-            chọn ảnh
+            chọn ảnh từ máy
           </button>
         </p>
-        <p className="text-[0.6875rem] text-stone-500">
-          {IMAGE_MIN}–{IMAGE_MAX} ảnh · JPEG, PNG, WebP, TIFF · tối đa {IMAGE_MAX_MB}MB/ảnh · ảnh đầu tiên là ảnh chính
+        <p className="text-xs text-luna-mist/80">
+          {IMAGE_MIN}–{IMAGE_MAX} ảnh · JPEG, PNG, WebP, TIFF · tối đa {IMAGE_MAX_MB}MB/ảnh · ảnh đầu tiên là ảnh bìa
         </p>
         <input
           ref={inputRef}
@@ -92,26 +92,26 @@ export function ProductImagePicker({
       </div>
 
       {images.length > 0 && (
-        <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+        <ul className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5">
           {images.map((img, index) => (
-            <li key={img.id} className="group relative aspect-square overflow-hidden rounded-lg border border-white/5 bg-[#03111c]">
+            <li key={img.id} className={`group relative aspect-square overflow-hidden rounded-luna-sm border bg-luna-deep ${index === 0 ? 'border-luna-cyan/60' : 'border-luna-line'}`}>
               {img.previewUrl ? (
                 <img src={img.previewUrl} alt={`Ảnh ${index + 1}`} className="size-full object-cover" />
               ) : (
-                <span className="grid size-full place-items-center p-2 text-center text-[0.625rem] text-stone-500">
+                <span className="grid size-full place-items-center p-2 text-center text-[0.625rem] text-luna-mist">
                   {img.file?.name ?? 'Ảnh'}
                 </span>
               )}
               {index === 0 ? (
-                <span className="absolute left-1.5 top-1.5 rounded-full bg-amber-300 px-2 py-0.5 text-[0.625rem] font-bold text-amber-950">Ảnh chính</span>
+                <span className="absolute left-1.5 top-1.5 flex items-center gap-0.5 rounded-full bg-luna-cyan px-2 py-0.5 text-[0.625rem] font-bold text-luna-deep"><Icon name="star" className="text-xs" />Ảnh bìa</span>
               ) : (
                 !disabled && (
                   <button
                     type="button"
                     onClick={() => makePrimary(img.id)}
-                    className="absolute left-1.5 top-1.5 rounded-full bg-black/65 px-2 py-0.5 text-[0.625rem] font-semibold text-stone-100 opacity-0 transition group-hover:opacity-100 focus:opacity-100"
+                    className="absolute left-1.5 top-1.5 rounded-full bg-luna-abyss/80 px-2 py-0.5 text-[0.625rem] font-semibold text-luna-ink opacity-0 transition group-hover:opacity-100 focus:opacity-100"
                   >
-                    Đặt làm ảnh chính
+                    Đặt làm ảnh bìa
                   </button>
                 )
               )}
@@ -120,7 +120,7 @@ export function ProductImagePicker({
                   type="button"
                   onClick={() => remove(img.id)}
                   aria-label={`Xoá ảnh ${index + 1}`}
-                  className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-black/65 text-stone-100 hover:bg-red-500"
+                  className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-luna-abyss/80 text-luna-ink hover:bg-luna-alert hover:text-luna-deep"
                 >
                   <Icon name="close" className="text-sm!" />
                 </button>
@@ -130,11 +130,11 @@ export function ProductImagePicker({
         </ul>
       )}
 
-      <p className={`mt-2 text-xs ${error ? 'text-red-400' : 'text-stone-500'}`}>
+      <p className={`mt-3 text-xs ${error ? 'text-luna-alert' : 'text-luna-mist'}`}>
         {error ?? `Đã chọn ${images.length}/${IMAGE_MAX} ảnh.`}
       </p>
       {rejected.length > 0 && (
-        <ul className="mt-1 text-xs text-red-300">
+        <ul className="mt-1 text-xs text-luna-alert">
           {rejected.map((r) => (
             <li key={r}>{r}</li>
           ))}

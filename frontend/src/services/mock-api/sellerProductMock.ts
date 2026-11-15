@@ -330,6 +330,7 @@ function toSummary(p: SellerProductDetail): SellerProductSummary {
     updated_at: p.updated_at,
     revision_status: p.revision?.status ?? null,
     locked_reason: p.locked_reason,
+    reject_reason: p.reject_reason,
   }
 }
 

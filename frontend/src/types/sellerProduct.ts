@@ -36,10 +36,12 @@ export interface SellerProductSummary {
   revision_status: ProductRevision['status'] | null
   /** Có giá trị khi sản phẩm đang ràng buộc phiên đấu giá / đơn hàng nên không sửa được (OPEN-12) */
   locked_reason: string | null
+  /** Phản hồi của bộ phận thẩm định khi hồ sơ không đạt (chỉ có khi status = REJECTED) */
+  reject_reason?: string | null
 }
 
 /** GET /seller/products/{id} */
-export interface SellerProductDetail extends Omit<SellerProductSummary, 'revision_status' | 'name' | 'category_name' | 'cover_url' | 'price' | 'quantity'> {
+export interface SellerProductDetail extends Omit<SellerProductSummary, 'revision_status' | 'name' | 'category_name' | 'cover_url' | 'price' | 'quantity' | 'reject_reason'> {
   category_id: string
   /** Bản đang áp dụng (APPROVED) hoặc bản đã gửi duyệt gần nhất (PENDING_REVIEW / REJECTED) */
   product: ProductSnapshot
