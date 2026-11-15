@@ -1,0 +1,187 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../state/authStore'
+import { getMyProfile } from '../../services/api/profileApi'
+import type { UserProfile } from '../../types/profile'
+import { Icon } from '../common/Icon'
+import { LunaLogo } from '../guest/LunaUi'
+import { LunaFooter } from '../guest/LunaInfoSections'
+import { initials } from '../buyer/buyerShell'
+
+const SITE = 'LUNA CYANA'
+
+/** Menu chính của Kênh người bán (theo Tổng_quan_seller.html) */
+const NAV = [
+  { label: 'Tổng quan', to: '/seller/dashboard', icon: 'dashboard' },
+  { label: 'Kho', to: '/seller/inventory', icon: 'inventory_2' },
+  { label: 'Ký gửi đấu giá', to: '/seller/consignments', icon: 'move_to_inbox' },
+  { label: 'Phiên đấu giá', to: '/seller/auctions', icon: 'gavel', also: '/seller/auction/' },
+  { label: 'Đơn bán', to: '/seller/orders', icon: 'receipt_long' },
+  { label: 'Doanh thu', to: '/seller/revenue', icon: 'payments' },
+]
+
+function Avatar({ name, src, size = 'md' }: { name: string; src?: string | null; size?: 'md' | 'lg' }) {
+  const cls = size === 'lg' ? 'size-11 text-base' : 'size-8 text-xs'
+  return src ? (
+    <img src={src} alt="" className={`${cls} shrink-0 rounded-full object-cover ring-1 ring-luna-cyan/30`} />
+  ) : (
+    <span className={`${cls} grid shrink-0 place-items-center rounded-full bg-luna-high font-semibold text-luna-cyan ring-1 ring-luna-cyan/30`} aria-hidden="true">
+      {initials(name)}
+    </span>
+  )
+}
+
+function UserMenu({ name, email, profile, onLogout }: { name: string; email: string; profile: UserProfile | null; onLogout: () => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const { pathname } = useLocation()
+  const [openAt, setOpenAt] = useState(pathname)
+  const isOpen = open && openAt === pathname
+
+  useEffect(() => {
+    if (!isOpen) return
+    const onDown = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [isOpen])
+
+  const item = 'flex items-center gap-3 rounded-luna-sm px-3 py-2 text-sm text-luna-mist transition-colors hover:bg-luna-high hover:text-luna-cyan'
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => { setOpen((v) => !v); setOpenAt(pathname) }}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-luna-high"
+      >
+        <Avatar name={name} src={profile?.avatar_url} />
+        <span className="hidden max-w-36 truncate text-sm font-medium text-luna-ink md:block">{name}</span>
+        <Icon name="expand_more" className={`hidden text-lg text-luna-mist transition-transform md:block ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+      {isOpen && (
+        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-luna border border-luna-line bg-luna-low shadow-2xl">
+          <div className="flex items-center gap-3 border-b border-luna-line px-4 py-3">
+            <Avatar name={name} src={profile?.avatar_url} size="lg" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-luna-ink">{name}</p>
+              <p className="truncate text-xs text-luna-mist">{email}</p>
+              {profile?.rating != null && (
+                <p className="mt-1 flex items-center gap-1 text-xs text-luna-cyan">
+                  <Icon name="star" className="text-sm" />Điểm uy tín <span className="luna-num font-semibold">{profile.rating}</span>
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex flex-col p-1.5">
+            <Link role="menuitem" to="/seller/profile" className={item}><Icon name="account_circle" className="text-lg" />Hồ sơ người bán</Link>
+            <Link role="menuitem" to="/seller/trust" className={item}><Icon name="hotel_class" className="text-lg" />Điểm uy tín</Link>
+            {profile && <Link role="menuitem" to={`/nguoi-ban/${encodeURIComponent(String(profile.user_id))}`} className={item}><Icon name="storefront" className="text-lg" />Xem trang cửa hàng công khai</Link>}
+            <Link role="menuitem" to="/huong-dan/nguoi-ban" className={item}><Icon name="menu_book" className="text-lg" />Hướng dẫn người bán</Link>
+            <button role="menuitem" type="button" onClick={onLogout} className={`${item} mt-1 border-t border-luna-line pt-2.5 hover:bg-luna-alert-deep hover:text-luna-alert`}>
+              <Icon name="logout" className="text-lg" />Đăng xuất
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Khung chung các trang Seller theo thiết kế Luna Cyana: header có menu ngang "Kênh người bán" + footer.
+ * Màn hẹp: menu chuyển vào ngăn kéo.
+ */
+export function SellerLayout({ title, children }: { title: string; children: ReactNode }) {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [drawerAt, setDrawerAt] = useState<string | null>(null)
+  const drawerOpen = drawerAt === pathname
+
+  useEffect(() => {
+    let alive = true
+    getMyProfile().then((p) => alive && setProfile(p), () => {})
+    return () => { alive = false }
+  }, [])
+
+  useEffect(() => {
+    const prev = document.title
+    document.title = `${title} | ${SITE}`
+    return () => { document.title = prev }
+  }, [title])
+
+  useEffect(() => { window.scrollTo({ top: 0 }) }, [pathname])
+
+  const onLogout = useCallback(() => {
+    void logout().then(() => navigate('/', { replace: true }))
+  }, [logout, navigate])
+
+  const name = profile?.full_name || user?.full_name || user?.user_name || 'Người bán'
+  const active = (n: (typeof NAV)[number]) => pathname === n.to || pathname.startsWith(`${n.to}/`) || (!!n.also && pathname.startsWith(n.also))
+
+  return (
+    <div className="luna min-h-screen antialiased" lang="vi">
+      <header className="fixed inset-x-0 top-0 z-40 h-16 border-b border-luna-line/60 bg-luna-deep/90 backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-[1440px] items-center gap-3 px-4 lg:px-8">
+          <button
+            type="button"
+            onClick={() => setDrawerAt(drawerOpen ? null : pathname)}
+            aria-label={drawerOpen ? 'Đóng menu' : 'Mở menu'}
+            aria-expanded={drawerOpen}
+            className="grid size-9 place-items-center rounded-full border border-luna-line text-luna-mist hover:text-luna-cyan xl:hidden"
+          >
+            <Icon name={drawerOpen ? 'close' : 'menu'} className="text-xl" />
+          </button>
+          <LunaLogo />
+          <span className="hidden whitespace-nowrap rounded-full border border-luna-cyan/30 bg-luna-cyan/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.2em] text-luna-cyan sm:inline">KÊNH NGƯỜI BÁN</span>
+          <nav aria-label="Kênh người bán" className="ml-4 hidden items-center gap-1 xl:flex">
+            {NAV.map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                aria-current={active(n) ? 'page' : undefined}
+                className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${active(n) ? 'bg-luna-cyan/10 text-luna-cyan' : 'text-luna-mist hover:text-luna-ink'}`}
+              >
+                {n.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <UserMenu name={name} email={user?.user_mail ?? ''} profile={profile} onLogout={onLogout} />
+          </div>
+        </div>
+      </header>
+
+      {drawerOpen && (
+        <div className="fixed inset-0 top-16 z-30 xl:hidden">
+          <button type="button" aria-label="Đóng menu" onClick={() => setDrawerAt(null)} className="absolute inset-0 bg-luna-abyss/70 backdrop-blur-sm" />
+          <nav aria-label="Kênh người bán" className="relative flex h-full w-[280px] max-w-[85vw] flex-col gap-1 border-r border-luna-line bg-luna-low p-4 shadow-2xl">
+            {NAV.map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                onClick={() => setDrawerAt(null)}
+                className={`flex items-center gap-3 rounded-luna-sm px-3.5 py-2.5 text-sm ${active(n) ? 'bg-luna-cyan/10 font-semibold text-luna-cyan' : 'text-luna-mist hover:bg-luna-high hover:text-luna-ink'}`}
+              >
+                <Icon name={n.icon} className="text-xl" />{n.label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+      )}
+
+      <div className="pt-16">
+        <main className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">{children}</main>
+        <LunaFooter />
+      </div>
+    </div>
+  )
+}

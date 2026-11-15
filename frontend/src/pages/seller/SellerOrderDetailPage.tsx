@@ -1,0 +1,189 @@
+import { Link, useParams } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { SellerLayout } from '../../components/seller/SellerLayout'
+import { Banner, Pill } from '../../components/buyer/BuyerUi'
+import { btnGhost, btnPrimary, relativeDay } from '../../components/buyer/buyerStyles'
+import { Ledger } from '../../components/buyer/room/RoomDialogs'
+import { FallbackImg } from '../../components/guest/LunaCards'
+import { EmptyBlock } from '../../components/guest/LunaUi'
+import { hmsLeft, money } from '../../components/guest/lunaFormat'
+import { useAsync } from '../../components/guest/useAsync'
+import { Icon } from '../../components/common/Icon'
+import { sellerAuctionHref } from '../../components/seller/dashboard/dashboardData'
+import { PAY_HOURS, SALE_STATE, toSale } from '../../components/seller/orders/sellerOrderData'
+import type { Sale } from '../../components/seller/orders/sellerOrderData'
+import { useNow } from '../../hooks/useNow'
+import { sellerAuctionService } from '../../services/sellerAuctionService'
+import { pad2 } from '../../utils/format'
+
+/** Chi tiết đơn bán (Chi_tiết_đơn_seller.html) — một phiên đấu giá đã có người thắng */
+export function SellerOrderDetailPage() {
+  const { auctionId = '' } = useParams()
+  return (
+    <SellerLayout title="Chi tiết đơn bán">
+      <Detail key={auctionId} auctionId={auctionId} />
+    </SellerLayout>
+  )
+}
+
+function Detail({ auctionId }: { auctionId: string }) {
+  const res = useAsync(async () => toSale(await sellerAuctionService.getAuctionDetail(auctionId)), `sale-${auctionId}`)
+  if (res.loading) return <div className="h-96 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" aria-busy="true" />
+  if (!res.data) {
+    return (
+      <EmptyBlock icon={res.error ? 'cloud_off' : 'search_off'} title={res.error ? 'Không tải được đơn bán' : 'Không có đơn bán cho phiên này'} text={res.error || 'Phiên chưa kết thúc hoặc không có người thắng.'}>
+        <Link to="/seller/orders" className={btnPrimary}>Về đơn bán</Link>
+      </EmptyBlock>
+    )
+  }
+  return <View s={res.data} />
+}
+
+type StepState = 'done' | 'now' | 'todo' | 'fail'
+
+function Step({ state, icon, title, time, children }: { state: StepState; icon: string; title: string; time?: string; children?: ReactNode }) {
+  const dot = state === 'done' ? 'bg-luna-cyan text-luna-deep' : state === 'now' ? 'bg-luna-deep text-luna-cyan ring-2 ring-luna-cyan' : state === 'fail' ? 'bg-luna-alert text-luna-deep' : 'bg-luna-high text-luna-mist'
+  const tag = state === 'done' ? 'Hoàn tất' : state === 'now' ? 'Hiện tại' : state === 'fail' ? 'Không hoàn tất' : 'Sắp diễn ra'
+  return (
+    <li className="relative pl-12">
+      <span className={`absolute left-0 top-0 grid size-8 place-items-center rounded-full ${dot}`}><Icon name={state === 'done' ? 'check' : state === 'fail' ? 'close' : icon} className="text-base" /></span>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className={`text-sm font-semibold ${state === 'todo' ? 'text-luna-mist' : 'text-luna-ink'}`}>{title}</h3>
+        <span className={`text-[10px] font-bold uppercase tracking-wider ${state === 'now' ? 'text-luna-cyan' : state === 'fail' ? 'text-luna-alert' : 'text-luna-mist/70'}`}>{tag}</span>
+      </div>
+      {time && <p className="text-xs text-luna-mist">{time}</p>}
+      {children && <div className="mt-1 text-sm leading-relaxed text-luna-mist">{children}</div>}
+    </li>
+  )
+}
+
+function View({ s }: { s: Sale }) {
+  const now = useNow(1000)
+  const a = s.auction
+  const st = SALE_STATE[s.state]
+  const left = s.state === 'AWAITING' ? hmsLeft(s.payDue, now) : null
+  const paid = s.state === 'PAID'
+  const failed = s.state === 'FORFEITED'
+
+  return (
+    <div className="flex flex-col gap-6">
+      <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-luna-cyan">
+        <Link to="/seller/dashboard" className="hover:underline">Kênh người bán</Link>
+        <Icon name="chevron_right" className="text-sm text-luna-mist/60" />
+        <Link to="/seller/orders" className="hover:underline">Đơn bán</Link>
+        <Icon name="chevron_right" className="text-sm text-luna-mist/60" />
+        <span>#{a.auction_id}</span>
+      </nav>
+
+      <header className="flex flex-col gap-3">
+        <h1 className="text-3xl font-semibold text-luna-ink sm:text-4xl">Đơn bán #{a.auction_id}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <Pill tone="mute" icon="gavel">Đấu giá</Pill>
+          <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>
+          <span className="flex items-center gap-1 text-xs text-luna-mist"><Icon name="schedule" className="text-sm" />Kết thúc phiên {relativeDay(a.end_time, true)}</span>
+        </div>
+      </header>
+
+      {s.state === 'AWAITING' && left && (
+        <section className="flex flex-col gap-4 rounded-luna border border-amber-300/40 bg-amber-950/30 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <Icon name="hourglass_top" className="shrink-0 text-3xl text-amber-200" />
+            <div>
+              <p className="luna-num text-lg font-semibold text-luna-ink">Hạn người thắng thanh toán: còn {pad2(left.h)}:{pad2(left.m)}:{pad2(left.s)}</p>
+              <p className="text-sm text-luna-mist">Quá {PAY_HOURS} giờ, cọc của người thắng bị tịch thu: bạn nhận 70%, sàn nhận 30%. Lô không chuyển cho người khác.</p>
+            </div>
+          </div>
+        </section>
+      )}
+      {paid && (
+        <Banner tone="info" icon="local_shipping" title="Chuẩn bị bàn giao cho GHN" action={<button type="button" disabled className={`${btnGhost} opacity-50`}>Tạo vận đơn GHN · Sắp có</button>}>
+          Người mua đã thanh toán. Đóng gói và bàn giao trong 48 giờ (tối đa 72 giờ). Quá 72 giờ đơn có thể bị huỷ, hoàn tiền người mua và bạn có thể bị trừ 20 điểm uy tín.
+        </Banner>
+      )}
+      {failed && (
+        <Banner tone="alert" icon="gavel" title="Người thắng không thanh toán đúng hạn">
+          Cọc của người thắng bị tịch thu; bạn nhận 70% (≈ <span className="luna-num font-semibold">{money(s.forfeitShare)}</span>). Hiện vật vẫn thuộc quyền sở hữu của bạn.
+        </Banner>
+      )}
+
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
+          <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 sm:p-6">
+            <h2 className="mb-5 flex items-center gap-2 text-lg font-semibold text-luna-ink"><Icon name="alt_route" className="text-xl text-luna-cyan" />Tiến trình đơn</h2>
+            <ol className="relative flex flex-col gap-6 before:absolute before:bottom-4 before:left-4 before:top-4 before:w-px before:bg-luna-line">
+              <Step state="done" icon="gavel" title="Phiên kết thúc, có người thắng" time={relativeDay(a.end_time, true)}>
+                Giá gõ búa <span className="luna-num font-semibold text-luna-ink">{money(s.price)}</span>{s.buyer ? <> · người thắng {s.buyer}</> : null}
+              </Step>
+              <Step state={paid ? 'done' : failed ? 'fail' : 'now'} icon="payments" title="Người mua thanh toán" time={`Hạn ${relativeDay(s.payDue, true)}`}>
+                {paid ? 'Đã thanh toán qua ví Luna Cyana hoặc VNPAY.' : failed ? 'Quá hạn thanh toán, cọc bị tịch thu.' : 'Đang chờ người thắng thanh toán phần còn lại sau khi cấn trừ cọc.'}
+              </Step>
+              {!failed && (
+                <>
+                  <Step state={paid ? 'now' : 'todo'} icon="inventory_2" title="Đóng gói & bàn giao GHN">Trong 48 giờ, tối đa 72 giờ kể từ khi người mua thanh toán.</Step>
+                  <Step state="todo" icon="local_shipping" title="Giao hàng tới người mua">Người mua kiểm tra niêm phong trước khi ký nhận.</Step>
+                  <Step state="todo" icon="account_balance_wallet" title="Nhận tiền bán">Tiền được giữ 7 ngày sau khi giao; chuyển cho bạn nếu không có yêu cầu trả hàng.</Step>
+                </>
+              )}
+            </ol>
+          </section>
+
+          <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 sm:p-6">
+            <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-luna-ink"><Icon name="inventory_2" className="text-xl text-luna-cyan" />Sản phẩm</h2>
+            <div className="flex flex-col gap-4 sm:flex-row">
+              <div className="aspect-square w-full shrink-0 overflow-hidden rounded-luna-sm bg-luna-high sm:w-40"><FallbackImg src={a.image_url} categoryName={a.category} alt={a.product_name} /></div>
+              <div className="min-w-0">
+                <p className="text-xs text-luna-mist">{[a.category, a.brand].filter(Boolean).join(' · ')}</p>
+                <h3 className="mt-1 text-xl font-semibold text-luna-ink">{a.product_name}</h3>
+                {a.description && <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-luna-mist">{a.description}</p>}
+                <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                  <div><dt className="text-xs text-luna-mist">Mã phiên</dt><dd className="luna-num text-luna-ink">#{a.auction_id}</dd></div>
+                  <div><dt className="text-xs text-luna-mist">Số lượng</dt><dd className="luna-num text-luna-ink">01</dd></div>
+                </dl>
+                <Link to={sellerAuctionHref(a.auction_id)} className="mt-3 inline-flex items-center gap-1 text-sm text-luna-cyan hover:underline">Xem chi tiết phiên<Icon name="arrow_forward" className="text-base" /></Link>
+              </div>
+            </div>
+          </section>
+
+          {paid && (
+            <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 sm:p-6">
+              <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-luna-ink"><Icon name="security" className="text-xl text-luna-cyan" />Hướng dẫn đóng gói</h2>
+              <ol className="grid gap-3 sm:grid-cols-3">
+                {[
+                  { icon: 'photo_camera', t: 'Chụp ảnh hiện vật', d: 'Chụp các góc và số serial trước khi cho vào hộp, làm bằng chứng nếu có tranh chấp.' },
+                  { icon: 'lock', t: 'Niêm phong', d: 'Dán tem niêm phong đè lên mép hộp để người mua kiểm tra khi nhận.' },
+                  { icon: 'inventory_2', t: 'Hộp chống sốc', d: 'Thùng carton nhiều lớp, chèn xốp kín các mặt với hàng giá trị cao.' },
+                ].map((x, i) => (
+                  <li key={x.t} className="rounded-luna-sm border border-luna-line bg-luna-deep/50 p-4">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-luna-ink"><span className="luna-num grid size-6 place-items-center rounded-full bg-luna-cyan/15 text-[11px] font-bold text-luna-cyan">{i + 1}</span><Icon name={x.icon} className="text-lg text-luna-cyan" />{x.t}</p>
+                    <p className="mt-2 text-xs leading-relaxed text-luna-mist">{x.d}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </div>
+
+        <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:col-span-4">
+          <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5">
+            <h2 className="mb-4 text-base font-semibold text-luna-ink">Giá trị đơn</h2>
+            <Ledger
+              rows={[
+                { label: 'Giá gõ búa', value: money(s.price) },
+                { label: 'Cọc của người thắng (ước tính)', value: money(s.deposit) },
+                ...(failed
+                  ? [{ label: 'Bạn nhận (70% cọc)', value: money(s.forfeitShare), tone: 'text-luna-cyan', strong: true }]
+                  : [{ label: paid ? 'Người mua đã trả' : 'Người mua cần trả', value: money(s.price), tone: 'text-luna-cyan', strong: true }]),
+              ]}
+            />
+            <p className="mt-3 text-xs leading-relaxed text-luna-mist">Hoa hồng và phí dịch vụ được khấu trừ khi giải ngân, theo đề xuất ký gửi bạn đã đồng ý.</p>
+          </section>
+          <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 text-sm leading-relaxed text-luna-mist">
+            <h2 className="mb-2 flex items-center gap-2 font-semibold text-luna-ink"><Icon name="person" className="text-lg text-luna-cyan" />Người mua</h2>
+            {s.buyer ?? 'Ẩn danh'}
+            <p className="mt-1 text-xs">Thông tin giao hàng hiện khi hệ thống có dữ liệu đơn hàng.</p>
+          </section>
+        </aside>
+      </div>
+    </div>
+  )
+}

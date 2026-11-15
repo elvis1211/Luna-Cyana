@@ -25,3 +25,7 @@ export const updateAuction = (auctionId: string, payload: SellerAuctionUpsertPay
 /** GET /auction/{auctionId}/detail */
 export const getAuctionDetail = (auctionId: string) =>
   request<SellerAuction>('GET', `/auction/${encodeURIComponent(auctionId)}/detail`)
+
+/** PATCH /auction/cancel_auction/{auctionId} — huỷ khi còn DRAFT / SCHEDULED hoặc chưa có lượt đặt giá hợp lệ; bắt buộc lý do (≤ 500 ký tự) */
+export const cancelAuction = (auctionId: string, reason: string) =>
+  request<SellerAuction>('PATCH', `/auction/cancel_auction/${encodeURIComponent(auctionId)}`, { reason })

@@ -274,3 +274,15 @@ export async function getAuctionDetail(auctionId: string): Promise<SellerAuction
   return found
 }
 
+
+export async function cancelAuction(auctionId: string, reason: string): Promise<SellerAuction> {
+  await mockDelay()
+  const current = mockAuctions().find((a) => a.auction_id === auctionId)
+  if (!current) throw new Error('Không tìm thấy phiên đấu giá')
+  if (!reason.trim()) throw new Error('Vui lòng nhập lý do huỷ phiên')
+  const cancellable = current.status === 'DRAFT' || current.status === 'SCHEDULED' || current.bid_count === 0
+  if (!cancellable || current.status === 'ENDED' || current.status === 'CANCELLED') throw new Error('Phiên đã có lượt đặt giá hợp lệ nên không thể huỷ')
+  const updated: SellerAuction = { ...current, status: 'CANCELLED' }
+  auctionOverrides = [...auctionOverrides.filter((a) => a.auction_id !== auctionId), updated]
+  return updated
+}

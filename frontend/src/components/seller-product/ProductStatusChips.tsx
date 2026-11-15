@@ -1,11 +1,12 @@
 import type { SellerProductSummary } from '../../types/sellerProduct'
-import { chipCoral, chipCyan, chipLight, chipMuted } from '../staff/reviewStyles'
+import { Pill } from '../buyer/BuyerUi'
+import type { PillTone } from '../buyer/BuyerUi'
 
-const STATUS: Record<SellerProductSummary['status'], { label: string; cls: string }> = {
-  DRAFT: { label: 'Bản nháp', cls: chipMuted },
-  PENDING_REVIEW: { label: 'Chờ duyệt', cls: chipLight },
-  APPROVED: { label: 'Đã duyệt', cls: chipCyan },
-  REJECTED: { label: 'Không đạt', cls: chipCoral },
+const STATUS: Record<SellerProductSummary['status'], { label: string; tone: PillTone; icon: string }> = {
+  DRAFT: { label: 'Bản nháp', tone: 'mute', icon: 'draft' },
+  PENDING_REVIEW: { label: 'Chờ duyệt', tone: 'warn', icon: 'hourglass_top' },
+  APPROVED: { label: 'Đã duyệt', tone: 'ok', icon: 'check_circle' },
+  REJECTED: { label: 'Không đạt', tone: 'alert', icon: 'cancel' },
 }
 
 /** Nhãn trạng thái duyệt + bản sửa + khoá chỉnh sửa của một sản phẩm trong kho Seller. */
@@ -20,13 +21,14 @@ export function ProductStatusChips({
   revisionStatus: SellerProductSummary['revision_status']
   locked: boolean
 }) {
+  const s = STATUS[status]
   return (
     <span className="flex flex-wrap gap-1.5">
-      <span className={STATUS[status].cls}>{STATUS[status].label}</span>
-      {submissionNo > 1 && <span className={chipMuted}>Lần gửi {submissionNo}</span>}
-      {revisionStatus === 'PENDING_REVIEW' && <span className={chipLight}>Bản sửa chờ duyệt</span>}
-      {revisionStatus === 'REJECTED' && <span className={chipCoral}>Bản sửa không đạt</span>}
-      {locked && <span className={chipMuted}>Đang khoá chỉnh sửa</span>}
+      <Pill tone={s.tone} icon={s.icon}>{s.label}</Pill>
+      {submissionNo > 1 && <Pill tone="mute">Lần gửi {submissionNo}</Pill>}
+      {revisionStatus === 'PENDING_REVIEW' && <Pill tone="warn">Bản sửa chờ duyệt</Pill>}
+      {revisionStatus === 'REJECTED' && <Pill tone="alert">Bản sửa không đạt</Pill>}
+      {locked && <Pill tone="mute" icon="lock">Đang khoá chỉnh sửa</Pill>}
     </span>
   )
 }

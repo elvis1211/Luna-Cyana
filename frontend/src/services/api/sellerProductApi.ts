@@ -70,6 +70,7 @@ function toSummary(item: BackendListItem): SellerProductSummary {
     updated_at: item.created_at,
     revision_status: null,
     locked_reason: item.has_active_auction ? LOCKED_BY_AUCTION : null,
+    reject_reason: item.reject_reason,
   }
 }
 
