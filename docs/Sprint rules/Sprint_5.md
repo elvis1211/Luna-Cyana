@@ -1,0 +1,17 @@
+## Cảnh báo chung cho cả sprint 5
+
+1. **Không sửa migration cũ.** Mọi thay đổi database nằm trong file Flyway mới, đánh số tiếp từ V28 (kiểm tra số cuối cùng đã merge trước khi đặt tên). `flyway.out-of-order: true` chỉ bật trong `application-dev.yml`.
+2. **Nguồn nghiệp vụ là Đặc tả v0.7 (11/11/2026).** Không dùng `docs/business-rules.md` v0.6 làm căn cứ khi hai bản khác nhau. Mục đánh dấu [CẦN CHỐT] hoặc [NGOÀI MVP] không tự triển khai; hỏi BA trước.
+3. **Không làm những việc v0.7 đã bỏ:** Auto/Proxy Bid, duyệt kép (Dual Approval) cho giải ngân và điều chỉnh tồn kho, eKYC, module chứng thư, thẩm định sơ bộ (Preliminary Valuation), can thiệp phiên trực tiếp từ trang giám sát của Staff (tạm dừng, tiếp tục, hủy, rút bid, đình chỉ bidder).
+4. **Kiểm tra quyền ở backend**, theo role + nhóm Staff + scope. Không dựa vào việc ẩn nút ở frontend. Mọi API mới phải có `@PreAuthorize` hoặc kiểm tra tương đương và test cho ít nhất một nhóm bị chặn (403).
+5. **Audit bắt buộc cho thao tác của Staff và Admin.** Gọi `AuditService.record` trong cùng transaction với thay đổi dữ liệu (`Propagation.MANDATORY`). Lỗi audit phải rollback cả thao tác. Hủy phiên, từ chối, thu hồi task đều cần lý do.
+6. **Task Staff:** mọi API quyết định gọi `requireLease` đầu tiên. Không thêm giới hạn số task đang giữ. Admin chỉ giao lại hoặc thu hồi, không claim như Staff. Task hết lease hoặc Staff mất quyền phải về OPEN ngay, không giữ nguyên `created_at`/SLA khi trả lại.
+7. **Tách trạng thái, không gộp:** Order tách Payment; Product tách Auction Service Request, Premium Inbound và Auction Event. COD có thể đã xác nhận nhưng Payment vẫn UNPAID cho đến khi đối soát.
+8. **Tiền và cọc phải idempotent.** Callback VNPAY, GHN, job quét hết hạn có thể chạy lặp: ghi nhận một lần, không cộng trừ ví hai lần, không hoàn hoặc tịch thu cọc hai lần. Ghi sổ giao dịch ví cho mọi biến động.
+9. **Chống chạy đua.** Bid, Mua ngay, claim task, giữ hàng 15 phút dùng khóa hoặc cập nhật có điều kiện trong database. Viết test hai thread trên PostgreSQL local, không dùng Testcontainers.
+10. **Không hardcode** các tham số còn có thể đổi: thời gian lease, cửa sổ thanh toán 24 giờ, bước giá, mức phí, ngưỡng điểm. Đọc từ cấu hình.
+11. **Chưa chốt thì không tự quyết:** hướng làm tròn cọc (BR-DEP-02), ngưỡng điểm uy tín (REP-08), sửa nhanh giá và số lượng không cần duyệt lại, biểu phí ký gửi theo tier, cách tính phí 6% + 3.000đ khi voucher, nhiều Seller, trả hàng. Giữ nguyên hành vi hiện tại và ghi chú trong ticket.
+12. **Seed và dữ liệu mẫu:** bid mẫu luôn có cọc LOCKED. Seeder chỉ chạy khi `app.seed.staff.enabled=true`. Bảng audit chống xóa, muốn đặt lại dữ liệu phải tạo lại database phát triển.
+13. **File dễ xung đột:** `SecurityConfig.java`, `AuthServiceImpl.java`, `StaffTaskService.java`, `AuditAction.java`. Trước khi sửa, báo người đang sửa file đó và merge thường xuyên. Mở rộng API có sẵn, không tạo controller hoặc service song song.
+14. **Trước khi merge:** chạy test của module bạn sửa và chạy lại bộ Newman `nexus-staff-matrix.json` (hiện 93/93 request, 134/134 kiểm tra) để chắc phân quyền Staff không bị hỏng. Phân trang dùng `page=1`.
+15. **Mô tả ticket bằng tiếng Việt.** Mã ticket sprint 5 dùng đúng mã trong bảng task (S5-01 đến S5-41); ghi mã Jira thật vào chân ticket sau khi tạo.
