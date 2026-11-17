@@ -1,5 +1,6 @@
 package com.nexus.backend.auction.service;
 
+import com.nexus.backend.audit.service.AuditService;
 import com.nexus.backend.auction.dto.response.AuctionReviewDetailResponse;
 import com.nexus.backend.auction.dto.response.AuctionReviewDetailResponse.SellerSummary;
 import com.nexus.backend.auction.dto.response.AuctionReviewListResponse;
@@ -21,6 +22,7 @@ import com.nexus.backend.product.entity.Product;
 import com.nexus.backend.product.entity.ProductImage;
 import com.nexus.backend.product.repository.ProductImageRepository;
 import com.nexus.backend.user.entity.UserRating;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -58,13 +60,15 @@ public class StaffAuctionService {
     private final ProductImageRepository productImageRepository;
     private final UserRatingRepository userRatingRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditService auditService;
 
     public StaffAuctionService(AuctionRepository auctionRepository, ProductImageRepository productImageRepository,
-                               UserRatingRepository userRatingRepository, ApplicationEventPublisher eventPublisher) {
+                               UserRatingRepository userRatingRepository, ApplicationEventPublisher eventPublisher, AuditService auditService) {
         this.auctionRepository = auctionRepository;
         this.productImageRepository = productImageRepository;
         this.userRatingRepository = userRatingRepository;
         this.eventPublisher = eventPublisher;
+        this.auditService = auditService;
     }
 
     /**
@@ -82,7 +86,8 @@ public class StaffAuctionService {
                 base.auctionId(), base.productName(), base.category(), base.brand(), base.sellerName(),
                 base.description(), base.imageUrls(), base.startingPrice(), base.buyNowPrice(), base.reservePrice(),
                 base.startTime(), base.endTime(), base.createdAt(), base.submittedAt(), base.status(), base.rejectReason(), base.reviewedAt(),
-                BidIncrements.of(auction.getStartPrice()),
+                BidIncrements.of(auction, auction.getStartPrice()),
+                auction.getBidIncrementPercent(),
                 DepositAmounts.of(auction.getStartPrice()),
                 loadSellerSummary(productId));
     }
@@ -211,6 +216,25 @@ public class StaffAuctionService {
                 auctionRepository.countByStatus(PENDING_REVIEW),
                 auctionRepository.countApprovedSince(startOfDay),
                 auctionRepository.countRejectedSince(startOfDay));
+    }
+
+    @Transactional
+    public void selectBidIncrement(Long reviewerId, Long auctionId, BigDecimal percent) {
+        Auction auction = pendingAuction(reviewerId, auctionId);
+        if (auction.getBidIncrementPercent() == null) {
+            throw new ApiException(HttpStatus.CONFLICT, "Legacy auctions retain their increment policy");
+        }
+        if (percent == null || percent.compareTo(new BigDecimal("5")) < 0
+                || percent.scale() > 4 || percent.compareTo(new BigDecimal("999999.9999")) > 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "bid_increment_percent must be at least 5, with at most 4 decimal places");
+        }
+        Map<String, Object> before = Map.of("bid_increment_percent", auction.getBidIncrementPercent(), "bid_increment", auction.getBidIncrement());
+        auction.setBidIncrementPercent(percent);
+        auction.setBidIncrement(BidIncrements.fromStartingPrice(auction.getStartPrice(), percent));
+        auctionRepository.save(auction);
+        auditService.record(reviewerId, "AUCTION_INCREMENT_SELECTED", "AUCTION",
+                PublicId.format(PublicId.AUCTION, auctionId), null, null, before,
+                Map.of("bid_increment_percent", percent, "bid_increment", auction.getBidIncrement()));
     }
 
     @Transactional

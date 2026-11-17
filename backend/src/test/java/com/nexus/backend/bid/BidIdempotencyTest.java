@@ -56,7 +56,7 @@ class BidIdempotencyTest {
         when(lock.acquire(AUCTION_ID)).thenReturn(Optional.of(auction));
 
         service = new BidPlacementServiceImpl(mock(AuctionRepository.class), lock, mock(AuctionDepositRepository.class),
-                bidRepository, mock(UserRepository.class), mock(AutoBidEngine.class), mock(ApplicationEventPublisher.class));
+                bidRepository, mock(UserRepository.class), mock(AutoBidEngine.class), mock(ApplicationEventPublisher.class), mock(com.nexus.backend.auction.service.AuctionAntiSniping.class));
     }
 
     @Test

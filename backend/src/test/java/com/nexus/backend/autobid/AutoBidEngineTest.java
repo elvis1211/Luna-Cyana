@@ -131,7 +131,7 @@ class AutoBidEngineTest {
 
     private int resolve(AutoBid... autoBids) {
         when(autoBidRepository.findActiveByAuctionId(any())).thenReturn(List.of(autoBids));
-        return new AutoBidEngine(bidRepository, autoBidRepository).resolve(auction);
+        return new AutoBidEngine(bidRepository, autoBidRepository, mock(com.nexus.backend.auction.service.AuctionAntiSniping.class)).resolve(auction);
     }
 
     private List<String> savedAmounts(int count) {

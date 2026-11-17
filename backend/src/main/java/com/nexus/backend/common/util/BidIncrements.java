@@ -1,13 +1,11 @@
 package com.nexus.backend.common.util;
 
+import com.nexus.backend.auction.entity.Auction;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 
-/**
- * Bước giá của auction: 5% giá hiện tại, làm tròn còn 1 chữ số có nghĩa, tối thiểu 10.000đ.
- * Ví dụ: 1.234.000 -> 61.700 -> 60.000; 1.500.000 -> 75.000 -> 80.000.
- */
+/** Starting-price policy for new auctions, with explicit legacy dispatch for existing ones. */
 public final class BidIncrements {
 
     private static final BigDecimal RATE = new BigDecimal("0.05");
@@ -17,6 +15,22 @@ public final class BidIncrements {
     private BidIncrements() {
     }
 
+    /** Null percentage identifies auctions created before the new policy. */
+    public static BigDecimal of(Auction auction, BigDecimal currentPrice) {
+        return auction.getBidIncrementPercent() == null ? of(currentPrice)
+                : fromStartingPrice(auction.getStartPrice(), auction.getBidIncrementPercent());
+    }
+
+    public static BigDecimal fromStartingPrice(BigDecimal startingPrice, BigDecimal percent) {
+        if (percent == null || percent.compareTo(new BigDecimal("5")) < 0) {
+            throw new IllegalArgumentException("Bid increment must be at least 5% of starting price");
+        }
+        BigDecimal raw = startingPrice.multiply(percent).movePointLeft(2);
+        BigDecimal unit = raw.compareTo(MINIMUM) < 0 ? new BigDecimal("1000") : MINIMUM;
+        return raw.divide(unit, 0, RoundingMode.CEILING).multiply(unit).setScale(2);
+    }
+
+    /** Legacy policy, retained for existing auctions. */
     public static BigDecimal of(BigDecimal currentPrice) {
         return currentPrice.multiply(RATE)
                 .round(ONE_SIGNIFICANT_DIGIT)

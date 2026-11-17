@@ -3,6 +3,7 @@ package com.nexus.backend.autobid.service;
 import com.nexus.backend.autobid.repository.AutoBidRepository;
 import com.nexus.backend.bid.repository.BidRepository;
 import com.nexus.backend.auction.entity.Auction;
+import com.nexus.backend.auction.service.AuctionAntiSniping;
 import com.nexus.backend.autobid.entity.AutoBid;
 import com.nexus.backend.bid.entity.Bid;
 import com.nexus.backend.common.util.BidIncrements;
@@ -32,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * Hàm {@link #resolve(Auction)} dùng chung cho mọi nơi làm giá thay đổi: gọi sau khi user bật/sửa auto-bid
  * và ngay sau khi lưu một bid thủ công (place-bid) để các auto-bid khác phản ứng lại.
- * Việc gia hạn anti-sniping do nơi gọi xử lý (Auction#extendIfSniping).
+ * Mỗi bid thực sự được ghi đều áp dụng anti-sniping trong cùng transaction/khoá.
  */
 @Component
 public class AutoBidEngine {
@@ -42,10 +43,12 @@ public class AutoBidEngine {
 
     private final BidRepository bidRepository;
     private final AutoBidRepository autoBidRepository;
+    private final AuctionAntiSniping antiSniping;
 
-    public AutoBidEngine(BidRepository bidRepository, AutoBidRepository autoBidRepository) {
+    public AutoBidEngine(BidRepository bidRepository, AutoBidRepository autoBidRepository, AuctionAntiSniping antiSniping) {
         this.bidRepository = bidRepository;
         this.autoBidRepository = autoBidRepository;
+        this.antiSniping = antiSniping;
     }
 
     /** Một lượt đặt giá trong cuộc đua, chưa ghi DB. */
@@ -75,7 +78,7 @@ public class AutoBidEngine {
         List<PlannedBid> race = new ArrayList<>();
 
         while (true) {
-            BigDecimal minNext = price == null ? auction.getStartPrice() : price.add(BidIncrements.of(price));
+            BigDecimal minNext = price == null ? auction.getStartPrice() : price.add(BidIncrements.of(auction, price));
 
             AutoBid challenger = null;
             BigDecimal amount = minNext;
@@ -131,10 +134,15 @@ public class AutoBidEngine {
             }
         }
         if (loser != null) {
-            bidRepository.save(toBid(auction, loser, bidTime));
+            saveBid(auction, loser, bidTime);
         }
-        bidRepository.save(toBid(auction, winner, bidTime));
+        saveBid(auction, winner, bidTime);
         return loser != null ? 2 : 1;
+    }
+
+    private void saveBid(Auction auction, PlannedBid planned, OffsetDateTime bidTime) {
+        bidRepository.save(toBid(auction, planned, bidTime));
+        antiSniping.extend(auction, planned.autoBid().getUser().getUserId(), bidTime);
     }
 
     private static Bid toBid(Auction auction, PlannedBid planned, OffsetDateTime bidTime) {
