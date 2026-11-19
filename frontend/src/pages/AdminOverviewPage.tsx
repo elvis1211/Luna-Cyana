@@ -6,7 +6,7 @@ import { GROUP_META, GROUP_ORDER, TARGET_LABEL, TASK_TYPE_LABEL, adminCard, admi
 import { useTaskActions } from '../components/admin/useTaskActions'
 import { useNow } from '../hooks/useNow'
 import { getErrorMessage } from '../services/apiError'
-import { adminStaffService } from '../services/adminStaffService'
+import { adminStaffService, listAllStaff } from '../services/adminStaffService'
 import type { AdminStaff, AdminTask, AuditLog, QueueSummary } from '../types/adminStaff'
 import type { StaffGroupCode } from '../types/user'
 import { formatCount } from '../utils/format'
@@ -28,13 +28,13 @@ const clock = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', h
 async function loadOverview(): Promise<Overview> {
   const [summary, staff, taskPages, audits] = await Promise.all([
     adminStaffService.getQueueSummary(),
-    adminStaffService.listStaff({ size: 200 }),
+    listAllStaff(),
     Promise.all(GROUP_ORDER.map((queue) => adminStaffService.listTasks({ queue, size: 50 }))),
     adminStaffService.listAuditLogs({ size: 6 }),
   ])
   return {
     summary: summary.queues,
-    staff: staff.data,
+    staff,
     tasks: taskPages.flatMap((page) => page.data),
     audits: audits.data,
     syncedAt: Date.now(),

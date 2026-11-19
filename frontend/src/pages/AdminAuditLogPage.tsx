@@ -5,7 +5,7 @@ import { Pagination } from '../components/common/Pagination'
 import { AuditActionPill } from '../components/admin/staffAdminUi'
 import { TARGET_LABEL, VALUE_LABEL, adminCard, staffName } from '../components/admin/staffAdminConfig'
 import { getErrorMessage } from '../services/apiError'
-import { adminStaffService } from '../services/adminStaffService'
+import { adminStaffService, listAllStaff } from '../services/adminStaffService'
 import type { AdminStaff, AuditLog, AuditLogList } from '../types/adminStaff'
 import { formatViDateTime } from '../utils/format'
 
@@ -64,9 +64,8 @@ export function AdminAuditLogPage() {
   const [tick, setTick] = useState(0)
 
   useEffect(() => {
-    adminStaffService
-      .listStaff({ size: 200 })
-      .then((res) => setStaff(res.data))
+    listAllStaff()
+      .then(setStaff)
       .catch(() => setStaff([]))
   }, [])
 

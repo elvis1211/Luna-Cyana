@@ -1,7 +1,8 @@
 import type { Pagination } from './common'
 
 export type BidStatus = 'LEADING' | 'OUTBID' | 'WON' | 'LOST' | 'CANCELLED'
-export type DepositStatus = 'LOCKED' | 'HELD' | 'CLEARED' | 'REFUNDED' | 'FORFEITED'
+/** PENDING: backend trả khi bid chưa có cọc đi kèm (required_amount = 0) */
+export type DepositStatus = 'PENDING' | 'LOCKED' | 'HELD' | 'CLEARED' | 'REFUNDED' | 'FORFEITED'
 
 /** Một dòng của GET /bids/me — bid mới nhất của user trên từng auction */
 export interface MyBid {

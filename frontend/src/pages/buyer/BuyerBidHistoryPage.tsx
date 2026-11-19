@@ -41,7 +41,10 @@ const STATUS_VIEW: Record<BidStatus, { label: string; tone: PillTone; icon?: str
 }
 
 /** Trạng thái tiền cọc theo deposit.status của backend */
-const DEPOSIT_VIEW: Record<DepositStatus, { label: string; icon: string; cls: string; sign?: string }> = {
+type DepositView = { label: string; icon: string; cls: string; sign?: string }
+
+const DEPOSIT_VIEW: Record<DepositStatus, DepositView> = {
+  PENDING: { label: 'Chưa có cọc', icon: 'pending', cls: 'text-luna-mist' },
   LOCKED: { label: 'Cọc đang khoá', icon: 'lock', cls: 'text-luna-cyan' },
   HELD: { label: 'Cọc đang giữ chờ thanh toán', icon: 'lock_clock', cls: 'text-amber-200' },
   CLEARED: { label: 'Cọc đã cấn trừ', icon: 'price_check', cls: 'text-emerald-300', sign: '−' },
@@ -261,7 +264,9 @@ function BidCard({ bid, now, hidden }: { bid: MyBid; now: number; hidden: boolea
   const st = STATUS_VIEW[bid.status]
   const live = isLive(bid.status)
   const left = hmsLeft(bid.end_time, now)
-  const dep = DEPOSIT_VIEW[bid.deposit.status]
+  // Trạng thái lạ từ backend không được làm sập cả trang
+  const dep = DEPOSIT_VIEW[bid.deposit?.status] ?? DEPOSIT_VIEW.PENDING
+  const noDeposit = !bid.deposit || bid.deposit.status === 'PENDING' || !bid.deposit.required_amount
   const href = `/auction/${encodeURIComponent(bid.auction_id)}`
   const hammer = bid.hammer_price ?? bid.current_price
 
@@ -310,7 +315,7 @@ function BidCard({ bid, now, hidden }: { bid: MyBid; now: number; hidden: boolea
           </div>
           <p className={`flex items-center gap-1.5 text-xs ${dep.cls}`}>
             <Icon name={dep.icon} className="text-base" />
-            {dep.label}: <strong className="luna-num">{dep.sign}{hidden ? MASKED_AMOUNT : money(bid.deposit.required_amount)}</strong>
+            {noDeposit ? dep.label : <>{dep.label}: <strong className="luna-num">{dep.sign}{hidden ? MASKED_AMOUNT : money(bid.deposit.required_amount)}</strong></>}
           </p>
           <BidAction bid={bid} href={href} />
         </div>

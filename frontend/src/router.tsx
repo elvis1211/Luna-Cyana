@@ -65,6 +65,7 @@ import { StaffSupportComplaintsPage } from './pages/StaffSupportComplaintsPage'
 import { StaffSupportComplaintDetailPage } from './pages/StaffSupportComplaintDetailPage'
 import { FEATURES } from './utils/constants'
 import { STAFF_REVIEW_PATH } from './utils/staffPaths'
+import { StaffGroupGuard } from './components/layout/StaffGroupGuard'
 import { BuyerBidHistoryPage } from './pages/buyer/BuyerBidHistoryPage'
 import { SellerAuctionsPage } from './pages/seller/SellerAuctionsPage'
 import { SellerAuctionDetailPage } from './pages/seller/SellerAuctionDetailPage'
@@ -219,36 +220,36 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/staff/home" replace /> },
       { path: 'home', element: <StaffHomePage /> },
       // REVIEW: hàng đợi chung và chi tiết yêu cầu kiểm duyệt sản phẩm
-      { path: 'review', element: <StaffReviewQueuePage /> },
-      { path: 'review/history', element: <StaffReviewHistoryPage /> },
-      { path: 'review/:requestId', element: <StaffReviewDetailPage /> },
+      { path: 'review', element: <StaffGroupGuard area="review"><StaffReviewQueuePage /></StaffGroupGuard> },
+      { path: 'review/history', element: <StaffGroupGuard area="review"><StaffReviewHistoryPage /></StaffGroupGuard> },
+      { path: 'review/:requestId', element: <StaffGroupGuard area="review"><StaffReviewDetailPage /></StaffGroupGuard> },
       // KHO & VẬN HÀNH (nhóm OPERATIONS)
       // key khác nhau để hai mục không dùng chung state bộ lọc khi chuyển qua lại
-      { path: 'warehouse/consignments', element: <StaffInboundOrdersPage key="all" /> },
-      { path: 'warehouse/inbound', element: <StaffInboundOrdersPage key="receive" variant="receive" /> },
-      { path: 'warehouse/inbound/:orderId', element: <StaffInboundReceivePage /> },
-      { path: 'warehouse/outbound', element: <StaffOutboundPage /> },
-      { path: 'warehouse/returns', element: <StaffReturnsPage /> },
-      { path: 'warehouse/adjustments', element: <StaffInventoryAdjustmentsPage /> },
+      { path: 'warehouse/consignments', element: <StaffGroupGuard area="warehouse"><StaffInboundOrdersPage key="all" /></StaffGroupGuard> },
+      { path: 'warehouse/inbound', element: <StaffGroupGuard area="warehouse"><StaffInboundOrdersPage key="receive" variant="receive" /></StaffGroupGuard> },
+      { path: 'warehouse/inbound/:orderId', element: <StaffGroupGuard area="warehouse"><StaffInboundReceivePage /></StaffGroupGuard> },
+      { path: 'warehouse/outbound', element: <StaffGroupGuard area="warehouse"><StaffOutboundPage /></StaffGroupGuard> },
+      { path: 'warehouse/returns', element: <StaffGroupGuard area="warehouse"><StaffReturnsPage /></StaffGroupGuard> },
+      { path: 'warehouse/adjustments', element: <StaffGroupGuard area="warehouse"><StaffInventoryAdjustmentsPage /></StaffGroupGuard> },
       // ĐẤU GIÁ (nhóm AUCTION)
-      { path: 'auction/consignments', element: <StaffConsignmentQueuePage /> },
-      { path: 'auction/pricing', element: <StaffAppraisalPage /> },
-      { path: 'auction/monitor', element: <StaffAuctionMonitorPage /> },
+      { path: 'auction/consignments', element: <StaffGroupGuard area="auction"><StaffConsignmentQueuePage /></StaffGroupGuard> },
+      { path: 'auction/pricing', element: <StaffGroupGuard area="auction"><StaffAppraisalPage /></StaffGroupGuard> },
+      { path: 'auction/monitor', element: <StaffGroupGuard area="auction"><StaffAuctionMonitorPage /></StaffGroupGuard> },
       // Lên lịch phiên = cấu hình & xuất bản phiên mới; đường dẫn cũ chuyển về đây
-      { path: 'auction/schedule', element: <StaffSessionSetupPage /> },
+      { path: 'auction/schedule', element: <StaffGroupGuard area="auction"><StaffSessionSetupPage /></StaffGroupGuard> },
       { path: 'auction/sessions/new', element: <Navigate to="/staff/auction/schedule" replace /> },
-      { path: 'auction/sessions', element: <StaffSessionListPage /> },
+      { path: 'auction/sessions', element: <StaffGroupGuard area="auction"><StaffSessionListPage /></StaffGroupGuard> },
       // TÀI CHÍNH (nhóm FINANCE) — dashboard nằm ở /staff/home
-      { path: 'finance/payouts', element: <StaffFinancePayoutsPage /> },
-      { path: 'finance/payouts/:payoutId', element: <StaffFinancePayoutDetailPage /> },
-      { path: 'finance/cod', element: <StaffFinanceCodPage /> },
-      { path: 'finance/refunds', element: <StaffFinanceRefundsPage /> },
-      { path: 'finance/reports', element: <StaffFinanceReportsPage /> },
-      { path: 'finance/incidents', element: <StaffFinanceIncidentsPage /> },
-      { path: 'finance/approvals', element: <StaffFinanceApprovalsPage /> },
+      { path: 'finance/payouts', element: <StaffGroupGuard area="finance"><StaffFinancePayoutsPage /></StaffGroupGuard> },
+      { path: 'finance/payouts/:payoutId', element: <StaffGroupGuard area="finance"><StaffFinancePayoutDetailPage /></StaffGroupGuard> },
+      { path: 'finance/cod', element: <StaffGroupGuard area="finance"><StaffFinanceCodPage /></StaffGroupGuard> },
+      { path: 'finance/refunds', element: <StaffGroupGuard area="finance"><StaffFinanceRefundsPage /></StaffGroupGuard> },
+      { path: 'finance/reports', element: <StaffGroupGuard area="finance"><StaffFinanceReportsPage /></StaffGroupGuard> },
+      { path: 'finance/incidents', element: <StaffGroupGuard area="finance"><StaffFinanceIncidentsPage /></StaffGroupGuard> },
+      { path: 'finance/approvals', element: <StaffGroupGuard area="finance"><StaffFinanceApprovalsPage /></StaffGroupGuard> },
       // CHĂM SÓC KHÁCH HÀNG (nhóm SUPPORT) — dashboard nằm ở /staff/home
-      { path: 'support/complaints', element: <StaffSupportComplaintsPage /> },
-      { path: 'support/complaints/:complaintId', element: <StaffSupportComplaintDetailPage /> },
+      { path: 'support/complaints', element: <StaffGroupGuard area="support"><StaffSupportComplaintsPage /></StaffGroupGuard> },
+      { path: 'support/complaints/:complaintId', element: <StaffGroupGuard area="support"><StaffSupportComplaintDetailPage /></StaffGroupGuard> },
       // Đường dẫn cũ (kiểm duyệt phiên đấu giá đã bỏ theo đặc tả v0.7) chuyển về hàng đợi REVIEW
       { path: 'auctions/*', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },
       { path: 'auctions', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },

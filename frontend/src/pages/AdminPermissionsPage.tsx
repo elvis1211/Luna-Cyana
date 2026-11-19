@@ -17,7 +17,7 @@ import {
   StaffEffectivePanel,
 } from '../components/admin/PermissionPanels'
 import { getErrorMessage } from '../services/apiError'
-import { adminStaffService } from '../services/adminStaffService'
+import { adminStaffService, listAllStaff } from '../services/adminStaffService'
 import type { AdminStaff } from '../types/adminStaff'
 import type { GroupPolicy, GroupPolicyUpdate, PolicyGroup } from '../types/permission'
 
@@ -60,11 +60,11 @@ export function AdminPermissionsPage() {
 
   useEffect(() => {
     let active = true
-    Promise.all([adminStaffService.listGroupPolicies(), adminStaffService.listStaff({ size: 200 })])
+    Promise.all([adminStaffService.listGroupPolicies(), listAllStaff()])
       .then(([p, s]) => {
         if (!active) return
         setPolicies(p.groups)
-        setStaff(s.data)
+        setStaff(s)
         setError(null)
       })
       .catch((cause) => active && setError(getErrorMessage(cause)))
