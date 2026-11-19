@@ -721,8 +721,8 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             currentBid = a.getHammerPrice() != null ? a.getHammerPrice() : highestBid;
         }
 
-        String settlementStatus = null;
-        if ("ENDED".equals(a.getStatus())) {
+        String settlementStatus = a.getSettlementStatus();
+        if (settlementStatus == null && "ENDED".equals(a.getStatus())) {
             settlementStatus = a.getWinnerId() != null ? "AWAITING_PAYMENT" : null;
         }
 

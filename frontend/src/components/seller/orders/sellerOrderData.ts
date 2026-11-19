@@ -33,10 +33,12 @@ export interface Sale {
   buyer: string | null
 }
 
-export function toSale(a: SellerAuction, now = Date.now()): Sale | null {
+export function toSale(a: SellerAuction): Sale | null {
   if (a.status !== 'ENDED' || a.hammer_price == null) return null
   const due = Date.parse(a.end_time) + PAY_HOURS * 3_600_000
-  const state: SaleState = a.settlement_status === 'COMPLETED' ? 'PAID' : due > now ? 'AWAITING' : 'FORFEITED'
+  // The backend confirms forfeiture; an overdue VNPay payment can still be awaiting reconciliation.
+  const state: SaleState = a.settlement_status === 'COMPLETED' ? 'PAID'
+    : a.settlement_status === 'NOT_COMPLETED' ? 'FORFEITED' : 'AWAITING'
   const deposit = depositFor(a.starting_price ?? a.estimate_low ?? a.hammer_price)
   return {
     auction: a,
@@ -62,11 +64,10 @@ export async function loadEnded(): Promise<SellerAuction[]> {
 
 export async function loadSales(): Promise<{ sales: Sale[]; unsold: SellerAuction[] }> {
   const ended = await loadEnded()
-  const now = Date.now()
   const sales: Sale[] = []
   const unsold: SellerAuction[] = []
   for (const a of ended) {
-    const s = toSale(a, now)
+    const s = toSale(a)
     if (s) sales.push(s)
     else unsold.push(a)
   }

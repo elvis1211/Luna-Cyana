@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import com.nexus.backend.cart.repository.CartRepository;
 import com.nexus.backend.cart.repository.CartRepository.Lot;
 import com.nexus.backend.cart.service.CartService;
+import com.nexus.backend.cart.service.AuctionForfeitureService;
 import com.nexus.backend.common.exception.ApiException;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -49,7 +50,7 @@ class CartServiceAddReviewTest {
 
     @BeforeEach
     void setUp() {
-        service = new CartService(repository, 24);
+        service = new CartService(repository, org.mockito.Mockito.mock(AuctionForfeitureService.class), 24);
         when(repository.lockBuyer(USER)).thenReturn(true);
         when(repository.isBuyer(USER)).thenReturn(true);
         when(repository.productAvailable(PRODUCT)).thenReturn(true);
