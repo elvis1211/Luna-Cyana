@@ -3,6 +3,7 @@ package com.nexus.backend.review.controller;
 import com.nexus.backend.common.security.AuthenticatedUser;
 import com.nexus.backend.common.security.StaffScope;
 import com.nexus.backend.review.dto.ReviewQueueListResponse;
+import com.nexus.backend.review.dto.ReviewHistoryListResponse;
 import com.nexus.backend.review.dto.RejectRequest;
 import com.nexus.backend.review.dto.ReviewRequestDetailResponse;
 import com.nexus.backend.review.service.StaffReviewService;
@@ -13,6 +14,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.OffsetDateTime;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -37,6 +40,28 @@ public class StaffReviewController {
     public StaffReviewController(StaffReviewService reviewService, StaffProductReviewService decisions) {
         this.reviewService = reviewService;
         this.decisions = decisions;
+    }
+
+    @Operation(summary = "Lịch sử quyết định của chính người gọi, mới nhất trước; page bắt đầu từ 1")
+    @GetMapping("/review/history")
+    @PreAuthorize("hasAuthority('PRODUCT.REVIEW')")
+    public ReviewHistoryListResponse history(@AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam(name = "decided_from", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime decidedFrom,
+            @RequestParam(name = "decided_to", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime decidedTo,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String result,
+            @RequestParam(name = "request_type", required = false) String requestType,
+            @RequestParam(name = "inventory_type", required = false) String inventoryType,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean adminScope = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()))
+                && StaffScope.hasAllScope(authentication, "PRODUCT.REVIEW");
+        return reviewService.listHistory(user.userId(), adminScope, decidedFrom, decidedTo, keyword, result,
+                requestType, inventoryType, page, size);
     }
 
     @Operation(summary = "Hàng đợi REVIEW: OPEN = hồ sơ chờ nhận, IN_PROGRESS = hồ sơ mình đang giữ; cũ nhất trước")
