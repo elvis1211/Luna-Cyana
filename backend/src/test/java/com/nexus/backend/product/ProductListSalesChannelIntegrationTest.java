@@ -1,0 +1,106 @@
+package com.nexus.backend.product;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.nexus.backend.common.util.PublicId;
+import com.nexus.backend.product.enums.ReviewStatus;
+import jakarta.servlet.Filter;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.WebApplicationContext;
+
+/** GET /product/product_list: trang Mua ngay chỉ có hàng bán thẳng đã duyệt (APPROVED + DIRECT_SALE). */
+@SpringBootTest
+@Transactional
+class ProductListSalesChannelIntegrationTest {
+    private static final String PRODUCT_LIST = "/api/v1/product/product_list";
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private WebApplicationContext context;
+
+    @Autowired
+    @Qualifier("springSecurityFilterChain")
+    private Filter security;
+
+    private MockMvc mvc;
+
+    @BeforeEach
+    void setUp() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
+    }
+
+    @Test
+    @DisplayName("Mỗi kênh x mỗi trạng thái duyệt: chỉ APPROVED + DIRECT_SALE (và hàng cũ chưa có kênh) hiện ở Mua ngay")
+    void onlyApprovedDirectSaleIsListed() throws Exception {
+        String name = "channel-list-" + UUID.randomUUID();
+        Set<String> expected = new HashSet<>();
+        for (String channel : new String[] {"DIRECT_SALE", "CONSIGNMENT", null}) {
+            for (ReviewStatus review : ReviewStatus.values()) {
+                long id = createProduct(name + "-" + channel + "-" + review, review, channel);
+                boolean visible = review == ReviewStatus.APPROVED && !"CONSIGNMENT".equals(channel);
+                if (visible) {
+                    expected.add(PublicId.format(PublicId.PRODUCT, id));
+                }
+            }
+        }
+        // 2 sản phẩm: APPROVED + DIRECT_SALE và APPROVED + chưa có kênh (hàng cũ trước V26)
+        org.junit.jupiter.api.Assertions.assertEquals(2, expected.size());
+        mvc.perform(get(PRODUCT_LIST).param("keyword", name).param("size", "50"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[?(@.productId=='" + first(expected) + "')]").exists());
+    }
+
+    @Test
+    @DisplayName("Hàng ký gửi đã duyệt không hiện ở Mua ngay dù APPROVED")
+    void approvedConsignmentIsHidden() throws Exception {
+        String name = "consignment-hidden-" + UUID.randomUUID();
+        createProduct(name, ReviewStatus.APPROVED, "CONSIGNMENT");
+        mvc.perform(get(PRODUCT_LIST).param("keyword", name))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0))
+                .andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    @Test
+    @DisplayName("Tham số cũ keyword, page, size vẫn dùng được")
+    void legacyParametersStillWork() throws Exception {
+        String name = "legacy-params-" + UUID.randomUUID();
+        createProduct(name + "-a", ReviewStatus.APPROVED, "DIRECT_SALE");
+        createProduct(name + "-b", ReviewStatus.APPROVED, "DIRECT_SALE");
+        mvc.perform(get(PRODUCT_LIST).param("keyword", name).param("page", "2").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items.length()").value(1));
+    }
+
+    private static String first(Set<String> ids) {
+        return ids.iterator().next();
+    }
+
+    private long createProduct(String name, ReviewStatus reviewStatus, String salesChannel) {
+        return jdbc.queryForObject("""
+                insert into catalog.product (category_id, product_name, price, status, review_status, sales_channel)
+                select min(category_id), ?, 1000, 'ACTIVE', ?, ? from catalog.category
+                returning product_id
+                """, Long.class, name, reviewStatus.name(), salesChannel);
+    }
+}

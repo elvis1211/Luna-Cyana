@@ -55,6 +55,9 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     private static final List<String> LIVE_AUCTION_STATUSES = List.of("PENDING_REVIEW", "SCHEDULED", "ACTIVE");
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_KEYWORD_LENGTH = 100;
+    private static final String SORT_CREATED_AT = "createdAt";
+    private static final String SORT_PRICE = "price";
+    private static final String SORT_QUANTITY = "quantity";
     private static final String INITIAL_STATUS = "ACTIVE";
     private static final int DESCRIPTION_MIN = 25;
     private static final int DESCRIPTION_MAX = 250;
@@ -99,6 +102,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     @Override
     @Transactional(readOnly = true)
     public MyProductsResponse listMyProducts(Long userId, String keyword, String categoryId, String status,
+                                             String salesChannel, String reviewStatus,
                                              String sortBy, String order, int page, int size) {
         if (page < 1 || size < 1 || size > MAX_PAGE_SIZE) {
             throw badRequest("Invalid page or size (page >= 1, 1 <= size <= " + MAX_PAGE_SIZE + ")");
@@ -106,17 +110,34 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         if (keyword != null && keyword.length() > MAX_KEYWORD_LENGTH) {
             throw badRequest("Keyword is too long");
         }
-        if (isPresent(sortBy) && !"createdAt".equals(sortBy.trim())) {
-            throw badRequest("Invalid sortBy (only createdAt is supported)");
-        }
+        String sortKey = parseSortBy(sortBy);
         Sort.Direction direction = parseDirection(order);
         String statusFilter = parseStatus(status);
         long categoryFilter = parseCategoryId(categoryId);
+        SalesChannel channelFilter = parseSalesChannel(salesChannel);
+        ReviewStatus reviewFilter = parseReviewStatus(reviewStatus);
+        // Không lọc -> truyền đủ mọi giá trị enum kèm cờ false (tập rỗng/null làm PostgreSQL không suy được kiểu).
+        boolean filterChannel = channelFilter != null;
+        boolean filterReview = reviewFilter != null;
+        List<SalesChannel> channels = filterChannel ? List.of(channelFilter) : List.of(SalesChannel.values());
+        List<ReviewStatus> reviews = filterReview ? List.of(reviewFilter) : List.of(ReviewStatus.values());
+        String pattern = likePattern(keyword);
 
-        // Mới nhất trước (mặc định). productId làm khoá phụ để phân trang ổn định khi trùng thời điểm tạo.
-        Sort sort = Sort.by(direction, "createdAt").and(Sort.by(direction, "productId"));
-        Page<Product> result = productRepository.searchSellerProducts(
-                userId, likePattern(keyword), categoryFilter, statusFilter, PageRequest.of(page - 1, size, sort));
+        // Mặc định mới nhất trước. productId làm khoá phụ để phân trang ổn định khi trùng giá trị sắp xếp.
+        Page<Product> result;
+        if (SORT_QUANTITY.equals(sortKey)) {
+            // Tồn kho nằm ở bảng inventory (tổng theo seller) nên sắp ở query chứ không qua Sort của Pageable.
+            PageRequest unsorted = PageRequest.of(page - 1, size);
+            result = direction == Sort.Direction.ASC
+                    ? productRepository.searchSellerProductsByQuantityAsc(userId, pattern, categoryFilter, statusFilter,
+                            filterChannel, channels, filterReview, reviews, unsorted)
+                    : productRepository.searchSellerProductsByQuantityDesc(userId, pattern, categoryFilter, statusFilter,
+                            filterChannel, channels, filterReview, reviews, unsorted);
+        } else {
+            Sort sort = Sort.by(direction, sortKey).and(Sort.by(direction, "productId"));
+            result = productRepository.searchSellerProducts(userId, pattern, categoryFilter, statusFilter,
+                    filterChannel, channels, filterReview, reviews, PageRequest.of(page - 1, size, sort));
+        }
 
         List<Long> ids = result.getContent().stream().map(Product::getProductId).toList();
         Map<Long, String> primaryImages = new HashMap<>();
@@ -505,6 +526,43 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
             case "asc" -> Sort.Direction.ASC;
             default -> throw badRequest("Invalid order (asc or desc)");
         };
+    }
+
+    /** Mặc định createdAt. Chỉ nhận createdAt, price, quantity (tồn kho). */
+    private static String parseSortBy(String sortBy) {
+        if (!isPresent(sortBy)) {
+            return SORT_CREATED_AT;
+        }
+        return switch (sortBy.trim()) {
+            case SORT_CREATED_AT -> SORT_CREATED_AT;
+            case SORT_PRICE -> SORT_PRICE;
+            case SORT_QUANTITY -> SORT_QUANTITY;
+            default -> throw badRequest("Invalid sortBy (createdAt, price or quantity)");
+        };
+    }
+
+    /** null = không lọc. */
+    private static SalesChannel parseSalesChannel(String salesChannel) {
+        if (!isPresent(salesChannel)) {
+            return null;
+        }
+        try {
+            return SalesChannel.valueOf(salesChannel.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw badRequest("Invalid sales_channel (DIRECT_SALE or CONSIGNMENT)");
+        }
+    }
+
+    /** null = không lọc. */
+    private static ReviewStatus parseReviewStatus(String reviewStatus) {
+        if (!isPresent(reviewStatus)) {
+            return null;
+        }
+        try {
+            return ReviewStatus.valueOf(reviewStatus.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw badRequest("Invalid review_status (DRAFT, PENDING_REVIEW, APPROVED or REJECTED)");
+        }
     }
 
     /** "" = không lọc. */
