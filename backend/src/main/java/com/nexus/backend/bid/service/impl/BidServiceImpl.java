@@ -208,7 +208,7 @@ public class BidServiceImpl implements BidService {
             AutoBid ab = autoBids.get(a.getAuctionId());
             MyBidResponse.AutoBidInfo autoBid = ab == null
                     ? null
-                    : new MyBidResponse.AutoBidInfo(live && ab.isActive(), ab.getMaxBidAmount(), BidIncrements.of(r.topAmount()));
+                    : new MyBidResponse.AutoBidInfo(live && ab.isActive(), ab.getMaxBidAmount(), BidIncrements.of(a, r.topAmount()));
 
             return new MyBidResponse(
                     PublicId.format(PublicId.BID, r.bid().getBidId()),
@@ -218,7 +218,7 @@ public class BidServiceImpl implements BidService {
                     images.get(product.getProductId()),
                     r.bid().getBidAmount(),
                     r.topAmount(),
-                    BidIncrements.of(r.topAmount()),
+                    BidIncrements.of(a, r.topAmount()),
                     a.getStartPrice(),
                     status,
                     a.getEndTime().toInstant(),
