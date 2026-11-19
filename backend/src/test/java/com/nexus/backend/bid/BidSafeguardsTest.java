@@ -41,48 +41,48 @@ class BidSafeguardsTest {
     }
 
     @Test
-    @DisplayName("Bid trong 5 phút cuối gia hạn 5 phút, tối đa 7 lần")
-    void antiSniping_stopsAfterSevenExtensions() {
+    @DisplayName("Bid trong 10 phút cuối gia hạn 3 phút, không giới hạn")
+    void antiSniping_hasNoExtensionLimit() {
         OffsetDateTime now = OffsetDateTime.now();
         Auction auction = new Auction();
         auction.setEndTime(now.plusMinutes(1));
 
-        for (int i = 1; i <= Auction.MAX_EXTENSIONS; i++) {
+        for (int i = 1; i <= 20; i++) {
             OffsetDateTime before = auction.getEndTime();
             // Luôn đặt giá ngay trước giờ kết thúc mới để bid rơi vào cửa sổ cuối
-            assertTrue(auction.extendIfSniping(before.minusSeconds(30)));
-            assertEquals(before.plusMinutes(5), auction.getEndTime());
+            assertTrue(auction.extendIfSniping(before.minusSeconds(30), java.time.Duration.ofMinutes(10), java.time.Duration.ofMinutes(3)));
+            assertEquals(before.plusMinutes(3), auction.getEndTime());
             assertEquals(i, auction.getExtensionCount());
         }
 
         OffsetDateTime last = auction.getEndTime();
-        assertFalse(auction.extendIfSniping(last.minusSeconds(30)));
-        assertEquals(last, auction.getEndTime());
-        assertEquals(7, auction.getExtensionCount());
+        assertTrue(auction.extendIfSniping(last.minusSeconds(30), java.time.Duration.ofMinutes(10), java.time.Duration.ofMinutes(3)));
+        assertEquals(last.plusMinutes(3), auction.getEndTime());
+        assertEquals(21, auction.getExtensionCount());
     }
 
     @Test
-    @DisplayName("Bid ngoài 5 phút cuối không gia hạn và không tốn lượt")
+    @DisplayName("Bid ngoài 10 phút cuối không gia hạn và không tốn lượt")
     void antiSniping_outsideWindow_doesNothing() {
         OffsetDateTime now = OffsetDateTime.now();
         Auction auction = new Auction();
-        auction.setEndTime(now.plusMinutes(6));
+        auction.setEndTime(now.plusMinutes(11));
 
-        assertFalse(auction.extendIfSniping(now));
+        assertFalse(auction.extendIfSniping(now, java.time.Duration.ofMinutes(10), java.time.Duration.ofMinutes(3)));
         assertEquals(0, auction.getExtensionCount());
     }
 
     @Test
-    @DisplayName("Phiên tắt extended_bidding thì không gia hạn")
-    void antiSniping_disabledBySeller() {
+    @DisplayName("Phiên tắt extended_bidding vẫn gia hạn")
+    void antiSniping_ignoresSellerFlag() {
         OffsetDateTime now = OffsetDateTime.now();
         Auction auction = new Auction();
         auction.setExtendedBidding(false);
         auction.setEndTime(now.plusMinutes(1));
 
-        assertFalse(auction.extendIfSniping(now));
-        assertEquals(now.plusMinutes(1), auction.getEndTime());
-        assertEquals(0, auction.getExtensionCount());
+        assertTrue(auction.extendIfSniping(now, java.time.Duration.ofMinutes(10), java.time.Duration.ofMinutes(3)));
+        assertEquals(now.plusMinutes(4), auction.getEndTime());
+        assertEquals(1, auction.getExtensionCount());
     }
 
     @Test

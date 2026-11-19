@@ -85,7 +85,7 @@ public class AutoBidServiceImpl implements AutoBidService {
         BigDecimal max = request.maxBidAmount().setScale(2, RoundingMode.HALF_UP);
 
         BigDecimal topAmount = topAmount(auctionId);
-        BigDecimal increment = BidIncrements.of(topAmount == null ? auction.getStartPrice() : topAmount);
+        BigDecimal increment = BidIncrements.of(auction, topAmount == null ? auction.getStartPrice() : topAmount);
         BigDecimal nextMinimum = topAmount == null
                 ? auction.getStartPrice()
                 : topAmount.add(increment);
@@ -110,7 +110,6 @@ public class AutoBidServiceImpl implements AutoBidService {
 
         // Chạy ngay: nếu đang bị vượt giá, auto-bid sẽ đặt giá lấy lại vị trí dẫn đầu
         if (engine.resolve(auction) > 0) {
-            auction.extendIfSniping(OffsetDateTime.now());
             eventPublisher.publishEvent(new AuctionChangedEvent(auctionId));
         }
 
@@ -170,7 +169,7 @@ public class AutoBidServiceImpl implements AutoBidService {
 
     private BigDecimal currentIncrement(Auction auction) {
         BigDecimal topAmount = topAmount(auction.getAuctionId());
-        return BidIncrements.of(topAmount == null ? auction.getStartPrice() : topAmount);
+        return BidIncrements.of(auction, topAmount == null ? auction.getStartPrice() : topAmount);
     }
 
     private AutoBid findMine(Long userId, String auctionPublicId) {
