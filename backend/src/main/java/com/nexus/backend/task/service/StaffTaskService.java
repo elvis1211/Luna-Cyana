@@ -20,8 +20,11 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Hàng đợi task của Staff ops.staff_task (S-03, SCRUM-515, BR-TASK-01, BR-TASK-05). Chủ file: S-03.
@@ -54,6 +57,7 @@ public class StaffTaskService {
     public static final String ADMIN_CANNOT_CLAIM = "Admin cannot claim tasks";
     public static final String NOT_ASSIGNEE = "Task is not assigned to you";
     public static final String INVALID_QUEUE = "Invalid queue";
+    public static final String ACCOUNT_LOCKED = "Account locked";
 
     /** Số task tối đa TaskLeaseScheduler trả về OPEN trong một lượt. */
     static final int LEASE_BATCH_SIZE = 100;
@@ -63,12 +67,17 @@ public class StaffTaskService {
     private final AuditService auditService;
     private final TaskLeaseProperties leaseProperties;
 
+    /** Transaction riêng để requireLease trả task hết lease về OPEN dù transaction của người gọi rollback do 409. */
+    private final TransactionTemplate newTransaction;
+
     public StaffTaskService(StaffTaskRepository repository, UserRepository userRepository, AuditService auditService,
-                            TaskLeaseProperties leaseProperties) {
+                            TaskLeaseProperties leaseProperties, PlatformTransactionManager transactionManager) {
         this.repository = repository;
         this.userRepository = userRepository;
         this.auditService = auditService;
         this.leaseProperties = leaseProperties;
+        this.newTransaction = new TransactionTemplate(transactionManager);
+        this.newTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     // ------------------------------------------------------------------ chữ ký đã chốt
@@ -106,6 +115,14 @@ public class StaffTaskService {
      */
     @Transactional
     public StaffTask requireLease(Long taskId, Long userId) {
+        StaffTask snapshot = repository.findById(taskId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, TASK_NOT_FOUND));
+        if (leaseExpired(snapshot, now())) {
+            // Hết lease: trả về OPEN ngay (AC-01) trong transaction riêng, vì 409 dưới đây làm transaction của
+            // người gọi rollback. SKIP LOCKED nên không chờ nếu dòng đang bị khoá; khi đó scheduler/lượt sau xử lý.
+            newTransaction.executeWithoutResult(s -> reopenExpiredLeases(taskId));
+            throw new ApiException(HttpStatus.CONFLICT, LEASE_LOST);
+        }
         StaffTask task = repository.findByIdForUpdate(taskId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, TASK_NOT_FOUND));
         if (!holdsValidLease(task, userId, now())) {
@@ -154,9 +171,12 @@ public class StaffTaskService {
     @Transactional
     public StaffTask claim(Long taskId, Long userId) {
         rejectAdmin(userId);
+        rejectLocked(userId);
         StaffTask task = repository.findById(taskId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, TASK_NOT_FOUND));
         requireQueueMember(userId, task.queue());
+        // Task REVIEW hết lease được trả về OPEN ngay để claim được luôn, không chờ scheduler (AC-01)
+        reopenExpiredLeases(taskId);
         OffsetDateTime now = now();
         StaffTask claimed = repository.claimIfOpen(taskId, userId, now, leaseExpiry(task.queue(), now))
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, NOT_OPEN));
@@ -173,7 +193,9 @@ public class StaffTaskService {
     public StaffTask claimNext(String queue, Long userId) {
         String q = normalizeQueue(queue);
         rejectAdmin(userId);
+        rejectLocked(userId);
         requireQueueMember(userId, q);
+        reopenExpiredLeases(null);
         OffsetDateTime now = now();
         StaffTask claimed = repository.claimOldestOpen(q, userId, now, leaseExpiry(q, now))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, QUEUE_EMPTY));
@@ -222,8 +244,9 @@ public class StaffTaskService {
     /**
      * GET /staff/tasks. allScope (TASK.VIEW:ALL, Admin): toàn hệ thống. Ngược lại: task OPEN của các nhóm có TASK.VIEW
      * và task giao cho mình. Cũ nhất trước. page từ 1, size mặc định 20, tối đa 100.
+     * Trước khi đọc, task hết lease được trả về OPEN ngay (AC-01) nên hiện lại trong danh sách mà không chờ scheduler.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public StaffTaskPage list(Long viewerId, boolean allScope, String queue, String status, Integer page, Integer size) {
         String q = normalizeOptionalQueue(queue);
         String st = normalizeStatus(status);
@@ -231,18 +254,21 @@ public class StaffTaskService {
         if (q != null && !allScope && !repository.queuesWithGroupPermission(viewerId, PERMISSION_VIEW).contains(q)) {
             throw new ApiException(HttpStatus.FORBIDDEN, WRONG_GROUP);
         }
+        reopenExpiredLeases(null);
         return search(viewerId, allScope, q, st, null, page, size);
     }
 
-    /** GET /staff/tasks/mine: task IN_PROGRESS của chính mình, cũ nhất trước. */
-    @Transactional(readOnly = true)
+    /** GET /staff/tasks/mine: task IN_PROGRESS của chính mình, cũ nhất trước (task hết lease không còn ở đây). */
+    @Transactional
     public StaffTaskPage mine(Long viewerId, Integer page, Integer size) {
+        reopenExpiredLeases(null);
         return search(viewerId, false, null, StaffTask.IN_PROGRESS, viewerId, page, size);
     }
 
     /** GET /staff/tasks/summary: số task OPEN / IN_PROGRESS / của mình theo từng hàng người gọi được xem. */
-    @Transactional(readOnly = true)
+    @Transactional
     public List<StaffTaskRepository.QueueCount> summary(Long viewerId, boolean allScope) {
+        reopenExpiredLeases(null);
         List<String> queues = allScope ? TaskTypes.QUEUES : repository.queuesWithGroupPermission(viewerId, PERMISSION_VIEW);
         Map<String, StaffTaskRepository.QueueCount> counts = new LinkedHashMap<>();
         for (StaffTaskRepository.QueueCount c : repository.countByQueue(queues, viewerId)) {
@@ -312,6 +338,7 @@ public class StaffTaskService {
             throw new ApiException(HttpStatus.CONFLICT, "Task is already closed");
         }
         if (assigneeId == null || userRepository.findRoleNamesByUserId(assigneeId).contains(ADMIN_ROLE)
+                || isLocked(assigneeId)
                 || !repository.memberHasGroupPermission(assigneeId, task.queue(), PERMISSION_CLAIM)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "Assignee must be a staff member of the task queue");
         }
@@ -340,7 +367,16 @@ public class StaffTaskService {
      */
     @Transactional
     public int expireLeases() {
-        List<ExpiredLease> expired = repository.expireLeases(now(), LEASE_BATCH_SIZE);
+        return reopenExpiredLeases(null);
+    }
+
+    /**
+     * Trả task hết lease về OPEN (tối đa {@value #LEASE_BATCH_SIZE}; taskId khác null => chỉ task đó) và ghi audit
+     * TASK_LEASE_EXPIRED, trong transaction hiện tại. Dùng chung cho scheduler và cho list/claim/requireLease (AC-01).
+     * Giữ nguyên created_at và sla_due_at.
+     */
+    private int reopenExpiredLeases(Long taskId) {
+        List<ExpiredLease> expired = repository.expireLeases(now(), LEASE_BATCH_SIZE, taskId);
         for (ExpiredLease e : expired) {
             Map<String, Object> before = new LinkedHashMap<>();
             before.put("status", StaffTask.IN_PROGRESS);
@@ -364,6 +400,23 @@ public class StaffTaskService {
         return StaffTask.IN_PROGRESS.equals(task.status())
                 && task.assigneeId() != null && task.assigneeId().equals(userId)
                 && (task.leaseExpiresAt() == null || task.leaseExpiresAt().isAfter(now));
+    }
+
+    /** Task đang IN_PROGRESS có lease và lease đã hết. */
+    static boolean leaseExpired(StaffTask task, OffsetDateTime now) {
+        return StaffTask.IN_PROGRESS.equals(task.status())
+                && task.leaseExpiresAt() != null && !task.leaseExpiresAt().isAfter(now);
+    }
+
+    /** Tài khoản bị khoá không nhận task mới, kể cả khi token cũ (tối đa 15 phút) còn hạn. */
+    private void rejectLocked(Long userId) {
+        if (isLocked(userId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, ACCOUNT_LOCKED);
+        }
+    }
+
+    private boolean isLocked(Long userId) {
+        return repository.isUserLocked(userId);
     }
 
     private OffsetDateTime leaseExpiry(String queue, OffsetDateTime claimedAt) {
