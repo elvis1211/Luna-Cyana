@@ -17,8 +17,12 @@ public final class BidIncrements {
 
     /** Null percentage identifies auctions created before the new policy. */
     public static BigDecimal of(Auction auction, BigDecimal currentPrice) {
-        return auction.getBidIncrementPercent() == null ? of(currentPrice)
-                : fromStartingPrice(auction.getStartPrice(), auction.getBidIncrementPercent());
+        return of(auction.getStartPrice(), auction.getBidIncrementPercent(), currentPrice);
+    }
+
+    /** Same policy for JDBC projections and managed auctions; null percent preserves legacy behavior. */
+    public static BigDecimal of(BigDecimal startingPrice, BigDecimal percent, BigDecimal currentPrice) {
+        return percent == null ? of(currentPrice) : fromStartingPrice(startingPrice, percent);
     }
 
     public static BigDecimal fromStartingPrice(BigDecimal startingPrice, BigDecimal percent) {

@@ -6,6 +6,8 @@ export interface User {
   user_mail: string
   roles: string[]
   permissions?: string[]
+  /** Nhóm được backend trả về từ /auth/me; không suy nhóm từ permission. */
+  staff_groups?: import('./user').StaffGroupCode[]
   /** Họ tên hiển thị (tuỳ chọn; thiếu thì dùng user_name) */
   full_name?: string
 }
