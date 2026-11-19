@@ -91,8 +91,8 @@ export function StaffAuctionDashboardPage() {
     .filter((s) => !category || s.category === category)
     .sort((a, b) => Date.parse(a.ends_at) - Date.parse(b.ends_at))
   const visible = showAll || monitor ? sessions : sessions.slice(0, PREVIEW_SIZE)
-  const priorityCount = data?.live_sessions.filter((s) => s.priority).length ?? 0
-  const delta = kpis?.hammer_rate_delta ?? 0
+  const priorityCount = data?.live_sessions.some((s) => s.priority == null) ? '–' : data?.live_sessions.filter((s) => s.priority).length ?? 0
+  const delta = kpis?.hammer_rate_delta
 
   return (
     <div className="flex flex-col gap-8">
@@ -179,7 +179,7 @@ export function StaffAuctionDashboardPage() {
                   <span>
                     <b className="tabular-nums text-stone-100">{formatCount(kpis.live_bids)}</b> lượt đặt giá
                   </span>
-                  <span className="font-semibold text-amber-300">{kpis.live_activity === 'ACTIVE' ? 'Tích cực' : 'Ổn định'}</span>
+                  <span className="font-semibold text-amber-300">{kpis.live_activity == null ? 'Chưa có dữ liệu' : kpis.live_activity === 'ACTIVE' ? 'Tích cực' : 'Ổn định'}</span>
                 </span>
                 <span className="block">
                   Định giá mở: <b className="tabular-nums text-stone-100">{formatDong(kpis.live_opening_value)}</b>
@@ -191,15 +191,15 @@ export function StaffAuctionDashboardPage() {
         <Kpi
           title="Ký gửi chờ xét duyệt"
           icon="pending_actions"
-          value={kpis && pad2(kpis.pending_consignments)}
+          value={kpis?.pending_consignments == null ? undefined : pad2(kpis.pending_consignments)}
           unit="hiện vật lưu kho"
           note={
             kpis && (
               <span className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-red-400">
-                  <Icon name="diamond" className="text-base" /> {pad2(kpis.vip_priority)} hiện vật ưu tiên VIP
+                  <Icon name="diamond" className="text-base" /> {kpis.vip_priority == null ? '–' : pad2(kpis.vip_priority)} hiện vật ưu tiên VIP
                 </span>
-                <span className="rounded-md bg-[#0a2537] px-2 py-0.5 text-xs text-stone-300">{kpis.vip_tier}</span>
+                <span className="rounded-md bg-[#0a2537] px-2 py-0.5 text-xs text-stone-300">{kpis.vip_tier ?? 'Chưa có dữ liệu'}</span>
               </span>
             )
           }
@@ -212,7 +212,7 @@ export function StaffAuctionDashboardPage() {
           note={
             kpis && (
               <span className="inline-flex items-center gap-1.5">
-                <Icon name="lock" className="text-base text-amber-300" /> {kpis.upcoming_note}
+                <Icon name="lock" className="text-base text-amber-300" /> {kpis.upcoming_note ?? 'Chưa có dữ liệu chuẩn bị phiên'}
               </span>
             )
           }
@@ -220,10 +220,10 @@ export function StaffAuctionDashboardPage() {
         <Kpi
           title="Tỷ lệ gõ búa thành công"
           icon="gavel"
-          value={kpis && formatRate(kpis.hammer_rate)}
+          value={kpis?.hammer_rate == null ? undefined : formatRate(kpis.hammer_rate)}
           accentValue
           unit={
-            kpis && (
+            delta != null && (
               <span className={`inline-flex items-center text-sm font-bold ${delta >= 0 ? 'text-amber-300' : 'text-red-400'}`}>
                 <Icon name={delta >= 0 ? 'arrow_upward' : 'arrow_downward'} className="text-base" />
                 {delta >= 0 ? '+' : '−'}
@@ -231,7 +231,7 @@ export function StaffAuctionDashboardPage() {
               </span>
             )
           }
-          note={range === 'TODAY' ? 'So sánh với cùng ngày tuần trước' : 'So sánh với 7 ngày trước đó'}
+          note={delta == null ? 'Chưa có dữ liệu so sánh' : range === 'TODAY' ? 'So sánh với cùng ngày tuần trước' : 'So sánh với 7 ngày trước đó'}
         />
       </section>
 
@@ -289,10 +289,10 @@ export function StaffAuctionDashboardPage() {
 
           {data && (
             <div className={`${auctionCard} flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between`}>
-              <p className="flex items-start gap-3 text-sm text-stone-300">
+              {data.anti_snipe && <p className="flex items-start gap-3 text-sm text-stone-300">
                 <Icon name="terminal" className="mt-0.5 text-lg text-amber-300" />
                 Hệ thống tự động gia hạn {data.anti_snipe.extend_minutes} phút khi có lượt đặt giá ở {data.anti_snipe.window_seconds} giây cuối.
-              </p>
+              </p>}
               {!monitor && sessions.length > PREVIEW_SIZE && (
                 <button
                   type="button"
@@ -308,8 +308,12 @@ export function StaffAuctionDashboardPage() {
         </section>
 
         <aside className="flex flex-col gap-6">
-          <AppraisalPanel items={data?.urgent_appraisals} total={data?.appraisal_total ?? 0} now={now} />
-          <AnomalyPanel anomaly={data?.anomaly ?? null} engine={data?.guard_engine} onChange={updateAnomaly} />
+          {data?.urgent_appraisals === null ? (
+            <p className={`${auctionCard} p-5 text-sm text-stone-400`}>Chưa có dữ liệu ký gửi cần thẩm định.</p>
+          ) : <AppraisalPanel items={data?.urgent_appraisals} total={data?.appraisal_total ?? 0} now={now} />}
+          {data?.unavailable_fields?.includes('anomaly') ? (
+            <p className={`${auctionCard} p-5 text-sm text-stone-400`}>Chưa có dữ liệu giám sát bước giá bất thường.</p>
+          ) : <AnomalyPanel anomaly={data?.anomaly ?? null} engine={data?.guard_engine} onChange={updateAnomaly} />}
         </aside>
       </div>
     </div>

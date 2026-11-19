@@ -118,6 +118,7 @@ public class SecurityConfig {
                         // Lịch sử trả giá (/bids) và ảnh của seller (/product/{id}/images) vẫn cần đăng nhập.
                         .requestMatchers(HttpMethod.GET, "/api/v1/auction/auction_detail/*", "/api/v1/product/*").permitAll()
                         // Kiểm duyệt đấu giá: theo quyền AUCTION.* — Staff có qua nhóm AUCTION, Admin qua role
+                        .requestMatchers(HttpMethod.GET, "/api/v1/staff/auctions/dashboard").hasAuthority("AUCTION.VIEW")
                         .requestMatchers(HttpMethod.POST, "/api/v1/staff/auctions/*/approve").hasAuthority("AUCTION.APPROVE")
                         .requestMatchers(HttpMethod.POST, "/api/v1/staff/auctions/*/reject").hasAuthority("AUCTION.REJECT")
                         .requestMatchers(HttpMethod.GET, "/api/v1/staff/auctions", "/api/v1/staff/auctions/**").hasAuthority("AUCTION.REVIEW")

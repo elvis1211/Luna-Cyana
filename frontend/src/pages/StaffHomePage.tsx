@@ -38,7 +38,7 @@ interface DashboardData {
   slaAtRisk: number | null
   doneToday: number | null
   recent: ReviewHistoryItem[] | null
-  errors: { inProgress?: string; open?: string; history?: string; detail?: string }
+  errors: { inProgress?: string; open?: string; doneToday?: string; recent?: string; detail?: string }
 }
 
 const reason = (r: PromiseSettledResult<unknown>) => (r.status === 'rejected' ? getErrorMessage(r.reason) : undefined)
@@ -53,7 +53,8 @@ async function loadDashboard(userId: number | string | undefined): Promise<Dashb
   const errors: DashboardData['errors'] = {
     inProgress: reason(inProgress),
     open: reason(open),
-    history: reason(today) ?? reason(recent),
+    doneToday: reason(today),
+    recent: reason(recent),
   }
 
   const mine = inProgress.status === 'fulfilled'
@@ -221,7 +222,7 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
           unit={`/ ${REVIEW_DAILY_TARGET} hồ sơ mốc`}
           icon="verified"
           highlight
-          note={errs.history ? <span className="text-red-300">Không tải được lịch sử duyệt</span> : <span className="text-amber-300">Đạt {percent}% chỉ tiêu ca trực</span>}
+          note={errs.doneToday ? <span className="text-red-300">Không tải được lịch sử duyệt hôm nay. {errs.doneToday}</span> : <span className="text-amber-300">Đạt {percent}% chỉ tiêu ca trực</span>}
         />
         <KpiCard
           title="Sắp quá hạn SLA"
@@ -276,7 +277,7 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
           </div>
         </div>
         {!data ? null : !data.recent ? (
-          <BlockError>Không tải được lịch sử duyệt. {errs.history}</BlockError>
+          <BlockError>Không tải được lịch sử duyệt. {errs.recent}</BlockError>
         ) : data.recent.length === 0 ? (
           <p className={`text-sm text-stone-400 ${reviewCard}`}>Bạn chưa hoàn thành hồ sơ nào.</p>
         ) : (

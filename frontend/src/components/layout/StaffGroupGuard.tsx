@@ -5,7 +5,7 @@ import type { User } from '../../types/auth'
 import { canHandleComplaints, canManageAuctions, canViewFinance, canViewReviewQueue, canViewWarehouse } from '../../utils/permissions'
 import { Icon } from '../common/Icon'
 
-type Check = (user: Pick<User, 'permissions'> | null | undefined) => boolean
+type Check = (user: Pick<User, 'permissions' | 'staff_groups'> | null | undefined) => boolean
 
 /** Khu vực trong console Staff và quyền cần có. Dùng cùng hàm với menu ConsoleLayout để route và menu luôn khớp. */
 const STAFF_AREAS = {

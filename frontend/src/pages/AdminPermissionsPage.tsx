@@ -60,12 +60,16 @@ export function AdminPermissionsPage() {
 
   useEffect(() => {
     let active = true
-    Promise.all([adminStaffService.listGroupPolicies(), listAllStaff()])
+    Promise.allSettled([adminStaffService.listGroupPolicies(), listAllStaff()])
       .then(([p, s]) => {
         if (!active) return
-        setPolicies(p.groups)
-        setStaff(s)
-        setError(null)
+        setPolicies(p.status === 'fulfilled' ? p.value.groups : null)
+        setStaff(s.status === 'fulfilled' ? s.value : null)
+        const errors = [
+          p.status === 'rejected' ? `Không tải được chính sách quyền. ${getErrorMessage(p.reason)}` : null,
+          s.status === 'rejected' ? `Không tải được danh sách nhân viên. ${getErrorMessage(s.reason)}` : null,
+        ].filter(Boolean)
+        setError(errors.length ? errors.join(' ') : null)
       })
       .catch((cause) => active && setError(getErrorMessage(cause)))
     return () => {
