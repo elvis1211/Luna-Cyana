@@ -25,6 +25,8 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Hàng đợi task của Staff ops.staff_task (S-03, SCRUM-515, BR-TASK-01, BR-TASK-05). Chủ file: S-03.
@@ -115,16 +117,19 @@ public class StaffTaskService {
      */
     @Transactional
     public StaffTask requireLease(Long taskId, Long userId) {
-        StaffTask snapshot = repository.findById(taskId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, TASK_NOT_FOUND));
-        if (leaseExpired(snapshot, now())) {
-            // Hết lease: trả về OPEN ngay (AC-01) trong transaction riêng, vì 409 dưới đây làm transaction của
-            // người gọi rollback. SKIP LOCKED nên không chờ nếu dòng đang bị khoá; khi đó scheduler/lượt sau xử lý.
-            newTransaction.executeWithoutResult(s -> reopenExpiredLeases(taskId));
-            throw new ApiException(HttpStatus.CONFLICT, LEASE_LOST);
-        }
         StaffTask task = repository.findByIdForUpdate(taskId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, TASK_NOT_FOUND));
+        if (leaseExpired(task, now())) {
+            // Wait until this transaction releases the task lock. A REQUIRES_NEW update here would
+            // skip our own locked row; reopening in this transaction would be undone by the 409.
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    newTransaction.executeWithoutResult(s -> reopenExpiredLeases(taskId));
+                }
+            });
+            throw new ApiException(HttpStatus.CONFLICT, LEASE_LOST);
+        }
         if (!holdsValidLease(task, userId, now())) {
             throw new ApiException(HttpStatus.CONFLICT, LEASE_LOST);
         }
@@ -195,7 +200,7 @@ public class StaffTaskService {
         rejectAdmin(userId);
         rejectLocked(userId);
         requireQueueMember(userId, q);
-        reopenExpiredLeases(null);
+        reopenAllExpiredLeases();
         OffsetDateTime now = now();
         StaffTask claimed = repository.claimOldestOpen(q, userId, now, leaseExpiry(q, now))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, QUEUE_EMPTY));
@@ -254,21 +259,21 @@ public class StaffTaskService {
         if (q != null && !allScope && !repository.queuesWithGroupPermission(viewerId, PERMISSION_VIEW).contains(q)) {
             throw new ApiException(HttpStatus.FORBIDDEN, WRONG_GROUP);
         }
-        reopenExpiredLeases(null);
+        reopenAllExpiredLeases();
         return search(viewerId, allScope, q, st, null, page, size);
     }
 
     /** GET /staff/tasks/mine: task IN_PROGRESS của chính mình, cũ nhất trước (task hết lease không còn ở đây). */
     @Transactional
     public StaffTaskPage mine(Long viewerId, Integer page, Integer size) {
-        reopenExpiredLeases(null);
+        reopenAllExpiredLeases();
         return search(viewerId, false, null, StaffTask.IN_PROGRESS, viewerId, page, size);
     }
 
     /** GET /staff/tasks/summary: số task OPEN / IN_PROGRESS / của mình theo từng hàng người gọi được xem. */
     @Transactional
     public List<StaffTaskRepository.QueueCount> summary(Long viewerId, boolean allScope) {
-        reopenExpiredLeases(null);
+        reopenAllExpiredLeases();
         List<String> queues = allScope ? TaskTypes.QUEUES : repository.queuesWithGroupPermission(viewerId, PERMISSION_VIEW);
         Map<String, StaffTaskRepository.QueueCount> counts = new LinkedHashMap<>();
         for (StaffTaskRepository.QueueCount c : repository.countByQueue(queues, viewerId)) {
@@ -332,13 +337,15 @@ public class StaffTaskService {
      */
     @Transactional
     public StaffTask reassign(Long taskId, Long adminId, Long assigneeId, String reason) {
+        // Account -> task is also the lock order used by setLocked/claim. Never take these in reverse.
+        boolean assigneeLocked = assigneeId != null && isLocked(assigneeId);
         StaffTask task = repository.findByIdForUpdate(taskId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, TASK_NOT_FOUND));
         if (!StaffTask.OPEN.equals(task.status()) && !StaffTask.IN_PROGRESS.equals(task.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "Task is already closed");
         }
         if (assigneeId == null || userRepository.findRoleNamesByUserId(assigneeId).contains(ADMIN_ROLE)
-                || isLocked(assigneeId)
+                || assigneeLocked
                 || !repository.memberHasGroupPermission(assigneeId, task.queue(), PERMISSION_CLAIM)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "Assignee must be a staff member of the task queue");
         }
@@ -368,6 +375,13 @@ public class StaffTaskService {
     @Transactional
     public int expireLeases() {
         return reopenExpiredLeases(null);
+    }
+
+    /** Interactive reads/claim-next must see the whole expired backlog, not only one scheduler batch. */
+    private void reopenAllExpiredLeases() {
+        while (reopenExpiredLeases(null) == LEASE_BATCH_SIZE) {
+            // Each batch clears status/lease, so the next query advances to the remaining rows.
+        }
     }
 
     /**

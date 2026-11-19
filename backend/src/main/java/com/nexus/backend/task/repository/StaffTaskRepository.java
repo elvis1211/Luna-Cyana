@@ -154,9 +154,9 @@ public class StaffTaskRepository {
                 rs.getObject(4, OffsetDateTime.class)), args.toArray());
     }
 
-    /** identity.users.is_locked đọc thẳng từ DB (không qua cache JPA) để khoá có hiệu lực ngay. */
+    /** Lock the account before assigning tasks, in the same order as Admin account locking. */
     public boolean isUserLocked(Long userId) {
-        List<Boolean> rows = jdbc.queryForList("select is_locked from identity.users where user_id = ?",
+        List<Boolean> rows = jdbc.queryForList("select is_locked from identity.users where user_id = ? for update",
                 Boolean.class, userId);
         return !rows.isEmpty() && Boolean.TRUE.equals(rows.get(0));
     }
