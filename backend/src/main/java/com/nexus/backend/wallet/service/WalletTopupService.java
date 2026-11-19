@@ -36,7 +36,7 @@ public class WalletTopupService {
     public Wallet wallet(long user) {
         buyer(user);
         var w=jdbc.queryForMap("select balance,held_balance,status,currency from commerce.wallet where user_id=?",user);
-        boolean enabled=gateway.enabled() && "ACTIVE".equals(w.get("status")) && "VND".equals(w.get("currency"));
+        boolean enabled=topupEnabled() && gateway.enabled() && "ACTIVE".equals(w.get("status")) && "VND".equals(w.get("currency"));
         return new Wallet((BigDecimal)w.get("balance"),(BigDecimal)w.get("held_balance"),w.get("status").toString(),enabled,
             jdbc.query("select * from commerce.wallet_topup where user_id=? order by created_at desc,reference desc limit 20",mapper(),user));
     }
@@ -47,6 +47,7 @@ public class WalletTopupService {
     }
     public Topup create(long user, UUID key, BigDecimal amount, String ip) {
         buyer(user);
+        if (!topupEnabled()) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"Wallet top-up is disabled in this environment");
         if (amount==null || amount.compareTo(new BigDecimal("10000"))<0 || amount.compareTo(new BigDecimal("50000000"))>0 || amount.stripTrailingZeros().scale()>0)
             throw new ApiException(HttpStatus.BAD_REQUEST,"Enter a whole VND amount from 10,000 to 50,000,000");
         var previous=jdbc.query("select * from commerce.wallet_topup where user_id=? and idempotency_key=?",mapper(),user,key);
@@ -63,6 +64,9 @@ public class WalletTopupService {
         String url=gateway.paymentUrl(reference,amount,expires,ip,returnUrl);
         jdbc.update("insert into commerce.wallet_topup(reference,user_id,idempotency_key,amount,payment_url,expires_at) values (?,?,?,?,?,?)",reference,user,key,amount,url,expires);
         return get(user,reference);
+    }
+    private boolean topupEnabled() {
+        return env.getProperty("app.wallet.topup-enabled", Boolean.class, false);
     }
     public Map<String,String> ipn(Map<String,String> fields) {
         if (!gateway.verify(fields)) return ack("97","Invalid signature");
