@@ -54,19 +54,26 @@ public class SellerInventoryController {
 
     @Operation(summary = "Danh sách sản phẩm trong inventory của tôi — lọc/tìm/sắp xếp/phân trang",
             description = "keyword: tìm theo tên, thương hiệu, danh mục. status: DRAFT|ACTIVE|INACTIVE. "
-                    + "sortBy=createdAt, order=desc (mặc định, mới thêm nhất trước) hoặc asc. page bắt đầu từ 1.")
+                    + "sales_channel: DIRECT_SALE|CONSIGNMENT. review_status: DRAFT|PENDING_REVIEW|APPROVED|REJECTED. "
+                    + "category_id (hoặc categoryId): CAT-001 hoặc 1. "
+                    + "sortBy=createdAt (mặc định) | price | quantity (tồn kho), order=desc (mặc định) hoặc asc. "
+                    + "page bắt đầu từ 1, size tối đa 100. Chỉ trả sản phẩm của chính seller.")
     @GetMapping("/my_products")
     public MyProductsResponse myProducts(
             @AuthenticationPrincipal AuthenticatedUser principal,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String categoryId,
+            @RequestParam(name = "category_id", required = false) String categoryIdSnake,
             @RequestParam(required = false) String status,
+            @RequestParam(name = "sales_channel", required = false) String salesChannel,
+            @RequestParam(name = "review_status", required = false) String reviewStatus,
             @RequestParam(required = false) String sortBy,
             @RequestParam(required = false) String order,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
+        String category = categoryId != null && !categoryId.isBlank() ? categoryId : categoryIdSnake;
         return inventoryService.listMyProducts(
-                principal.userId(), keyword, categoryId, status, sortBy, order, page, size);
+                principal.userId(), keyword, category, status, salesChannel, reviewStatus, sortBy, order, page, size);
     }
 
     @Operation(summary = "Thêm sản phẩm mới vào inventory của tôi (trạng thái khởi tạo DRAFT)")

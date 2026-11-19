@@ -22,6 +22,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     String PUBLIC_PRODUCT_FILTER = """
             where p.reviewStatus = com.nexus.backend.product.enums.ReviewStatus.APPROVED
+              and p.salesChannel = com.nexus.backend.product.enums.SalesChannel.DIRECT_SALE
+              and p.status = 'ACTIVE'
               and (lower(p.productName) like :pattern escape '!'
                    or lower(coalesce(p.description, '')) like :pattern escape '!'
                    or lower(coalesce(p.productBranch, '')) like :pattern escape '!'
@@ -55,14 +57,62 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                    or lower(c.categoryName) like :pattern escape '!')
               and (:categoryId = 0L or c.categoryId = :categoryId)
               and (:status = '' or p.status = :status)
+              and (:channelFilter = false or p.salesChannel in :channels)
+              and (:reviewFilter = false or p.reviewStatus in :reviews)
             """;
 
+    /**
+     * Tồn kho của seller cho sản phẩm (tổng các dòng inventory của chính seller đó) — dùng để sắp xếp theo tồn kho.
+     * Phải khớp cách tính quantities trong SellerInventoryServiceImpl.listMyProducts.
+     */
+    String SELLER_QUANTITY = """
+            (select coalesce(sum(coalesce(iq.totalQuantity, 0)), 0) from Inventory iq
+              where iq.product = p and iq.user.userId = :userId)
+            """;
+
+    /**
+     * :channelFilter / :reviewFilter = false nghĩa là không lọc (khi đó :channels / :reviews vẫn phải khác rỗng —
+     * truyền toàn bộ giá trị enum — để không đưa tập rỗng/null vào PostgreSQL). Sản phẩm cũ có sales_channel NULL
+     * chỉ hiện khi không lọc kênh.
+     */
     @Query(value = "select p from Product p join fetch p.category c " + SELLER_PRODUCT_FILTER,
             countQuery = "select count(p) from Product p join p.category c " + SELLER_PRODUCT_FILTER)
     Page<Product> searchSellerProducts(@Param("userId") Long userId,
                                        @Param("pattern") String pattern,
                                        @Param("categoryId") long categoryId,
                                        @Param("status") String status,
+                                       @Param("channelFilter") boolean channelFilter,
+                                       @Param("channels") Collection<com.nexus.backend.product.enums.SalesChannel> channels,
+                                       @Param("reviewFilter") boolean reviewFilter,
+                                       @Param("reviews") Collection<com.nexus.backend.product.enums.ReviewStatus> reviews,
+                                       Pageable pageable);
+
+    /** Cùng bộ lọc với searchSellerProducts nhưng sắp theo tồn kho tăng dần (productId làm khoá phụ). */
+    @Query(value = "select p from Product p join fetch p.category c " + SELLER_PRODUCT_FILTER
+            + " order by " + SELLER_QUANTITY + " asc, p.productId asc",
+            countQuery = "select count(p) from Product p join p.category c " + SELLER_PRODUCT_FILTER)
+    Page<Product> searchSellerProductsByQuantityAsc(@Param("userId") Long userId,
+                                       @Param("pattern") String pattern,
+                                       @Param("categoryId") long categoryId,
+                                       @Param("status") String status,
+                                       @Param("channelFilter") boolean channelFilter,
+                                       @Param("channels") Collection<com.nexus.backend.product.enums.SalesChannel> channels,
+                                       @Param("reviewFilter") boolean reviewFilter,
+                                       @Param("reviews") Collection<com.nexus.backend.product.enums.ReviewStatus> reviews,
+                                       Pageable pageable);
+
+    /** Như trên nhưng giảm dần. */
+    @Query(value = "select p from Product p join fetch p.category c " + SELLER_PRODUCT_FILTER
+            + " order by " + SELLER_QUANTITY + " desc, p.productId desc",
+            countQuery = "select count(p) from Product p join p.category c " + SELLER_PRODUCT_FILTER)
+    Page<Product> searchSellerProductsByQuantityDesc(@Param("userId") Long userId,
+                                       @Param("pattern") String pattern,
+                                       @Param("categoryId") long categoryId,
+                                       @Param("status") String status,
+                                       @Param("channelFilter") boolean channelFilter,
+                                       @Param("channels") Collection<com.nexus.backend.product.enums.SalesChannel> channels,
+                                       @Param("reviewFilter") boolean reviewFilter,
+                                       @Param("reviews") Collection<com.nexus.backend.product.enums.ReviewStatus> reviews,
                                        Pageable pageable);
 
     /** Id các sản phẩm (trong danh sách truyền vào) đang có phiên đấu giá ở một trong các trạng thái cho trước. */

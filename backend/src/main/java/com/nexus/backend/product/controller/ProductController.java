@@ -26,7 +26,7 @@ public class ProductController {
         this.productService = productService;
     }
 
-    @Operation(summary = "Danh sách sản phẩm công khai đã được duyệt")
+    @Operation(summary = "Danh sách Mua ngay: sản phẩm ACTIVE, đã duyệt và thuộc kênh DIRECT_SALE")
     @GetMapping("/product_list")
     public ProductListResponse list(@ModelAttribute ProductListFilter filter) {
         return productService.listPublicProducts(filter);

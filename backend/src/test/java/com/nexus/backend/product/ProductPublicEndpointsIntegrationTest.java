@@ -147,8 +147,8 @@ class ProductPublicEndpointsIntegrationTest {
 
     private long createProduct(String name, ReviewStatus reviewStatus) {
         return jdbc.queryForObject("""
-                insert into catalog.product (category_id, product_name, price, status, review_status)
-                select min(category_id), ?, 1000, 'ACTIVE', ? from catalog.category
+                insert into catalog.product (category_id, product_name, price, status, review_status, sales_channel)
+                select min(category_id), ?, 1000, 'ACTIVE', ?, 'DIRECT_SALE' from catalog.category
                 returning product_id
                 """, Long.class, name, reviewStatus.name());
     }
