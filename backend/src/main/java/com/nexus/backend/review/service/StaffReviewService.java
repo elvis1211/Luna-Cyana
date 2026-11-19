@@ -4,6 +4,8 @@ import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.response.PaginationResponse;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.review.dto.ProductSnapshotResponse;
+import com.nexus.backend.review.dto.ReviewHistoryItemResponse;
+import com.nexus.backend.review.dto.ReviewHistoryListResponse;
 import com.nexus.backend.review.dto.ReviewQueueListResponse;
 import com.nexus.backend.review.dto.ReviewQueueTaskResponse;
 import com.nexus.backend.review.dto.ReviewRequestDetailResponse;
@@ -20,6 +22,8 @@ import com.nexus.backend.task.TaskTypes;
 import com.nexus.backend.task.repository.StaffTaskRepository;
 import com.nexus.backend.task.service.StaffTaskService;
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -57,6 +61,71 @@ public class StaffReviewService {
         this.reviewRepository = reviewRepository;
         this.taskRepository = taskRepository;
         this.json = json;
+    }
+
+    /** Phạm vi luôn cá nhân, kể cả Admin/ALL; kiểm tra lại quyền REVIEW để token cũ không giữ quyền đã bị thu hồi. */
+    @Transactional(readOnly = true)
+    public ReviewHistoryListResponse listHistory(Long viewerId, boolean adminScope, OffsetDateTime decidedFrom,
+            OffsetDateTime decidedTo, String keyword, String result, String requestType, String inventoryType,
+            Integer page, Integer size) {
+        if (!adminScope && !taskRepository.queuesWithGroupPermission(viewerId, "PRODUCT.REVIEW").contains(QUEUE)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, StaffTaskService.WRONG_GROUP);
+        }
+        int p = page == null ? 1 : page;
+        int s = size == null ? DEFAULT_SIZE : size;
+        if (p < 1 || s < 1 || s > MAX_SIZE) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid pagination");
+        }
+        if (decidedFrom != null && decidedTo != null && !decidedFrom.isBefore(decidedTo)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "decided_from must be before decided_to");
+        }
+        String decision = historyFilter(result, "result", "APPROVED", "REJECTED");
+        String type = historyFilter(requestType, "request_type", "CREATE", "EDIT");
+        String channel = historyFilter(inventoryType, "inventory_type", "DIRECT_SALE", "CONSIGNMENT");
+        String kw = blankToNull(keyword);
+        if (kw != null && kw.length() > MAX_KEYWORD) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "keyword is too long");
+        }
+        Long taskId = null;
+        Long sellerId = null;
+        String text = null;
+        if (kw != null) {
+            if (ID_KEYWORD.matcher(kw).matches()) {
+                taskId = Long.parseLong(kw.replaceAll("(?i)^(REV|TSK)-?", ""));
+            } else if (kw.matches("(?i)^(USR-)?[0-9]{1,18}$")) {
+                sellerId = PublicId.parse(PublicId.USER, kw);
+            } else {
+                text = "%" + escapeLike(kw) + "%";
+            }
+        }
+        var rows = reviewRepository.searchHistory(viewerId, decidedFrom, decidedTo, decision, type, channel,
+                taskId, text, sellerId, s, (long) (p - 1) * s);
+        long total = reviewRepository.countHistory(viewerId, decidedFrom, decidedTo, decision, type, channel,
+                taskId, text, sellerId);
+        return new ReviewHistoryListResponse(rows.stream().map(this::toHistoryItem).toList(),
+                PaginationResponse.of(p, s, total));
+    }
+
+    private ReviewHistoryItemResponse toHistoryItem(StaffReviewRepository.HistoryItemRow row) {
+        List<String> changes = row.changedFieldsJson() == null ? List.of()
+                : Arrays.asList(json.readValue(row.changedFieldsJson(), String[].class));
+        return new ReviewHistoryItemResponse(requestId(row.taskId()), StaffTaskService.publicId(row.taskId()),
+                PublicId.format(PublicId.PRODUCT, row.productId()), row.productName(),
+                blankToNull(row.productBrand()) == null ? row.categoryName() : row.productBrand(), row.coverUrl(),
+                row.revisionId() == null ? "CREATE" : "EDIT",
+                row.salesChannel() == null ? "DIRECT_SALE" : row.salesChannel(), changes, row.sellerId(),
+                row.sellerName(), row.decision(), "REJECTED".equals(row.decision()) ? row.reason() : null,
+                row.decidedAt());
+    }
+
+    private static String historyFilter(String value, String field, String... allowed) {
+        String normalized = blankToNull(value);
+        if (normalized == null) return null;
+        normalized = normalized.toUpperCase(Locale.ROOT);
+        if (!Arrays.asList(allowed).contains(normalized)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid " + field);
+        }
+        return normalized;
     }
 
     // ------------------------------------------------------------------ hàng đợi
