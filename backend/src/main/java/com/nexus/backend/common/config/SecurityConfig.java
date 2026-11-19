@@ -116,7 +116,8 @@ public class SecurityConfig {
                         // Trang khách: xem chi tiết phiên đấu giá và sản phẩm (chỉ đọc). Phải nằm SAU rule
                         // GET /product/my_products ở trên, vì "/api/v1/product/*" cũng khớp đường dẫn đó.
                         // Lịch sử trả giá (/bids) và ảnh của seller (/product/{id}/images) vẫn cần đăng nhập.
-                        .requestMatchers(HttpMethod.GET, "/api/v1/auction/auction_detail/*", "/api/v1/product/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auction/auction_detail/*",
+                                "/api/v1/auction/*/detail", "/api/v1/auction/detail/*", "/api/v1/product/*").permitAll()
                         // Kiểm duyệt đấu giá: theo quyền AUCTION.* — Staff có qua nhóm AUCTION, Admin qua role
                         .requestMatchers(HttpMethod.POST, "/api/v1/staff/auctions/*/bid-increment").hasAuthority("AUCTION.APPROVE")
                         .requestMatchers(HttpMethod.POST, "/api/v1/staff/auctions/*/approve").hasAuthority("AUCTION.APPROVE")

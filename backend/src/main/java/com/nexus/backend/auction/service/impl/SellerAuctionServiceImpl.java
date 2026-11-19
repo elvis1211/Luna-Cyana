@@ -313,6 +313,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
     @Transactional(readOnly = true)
     public SellerAuctionResponse getAuctionDetail(Long userId, Long auctionId) {
         Auction auction = auctionRepository.findById(auctionId)
+                .filter(a -> userId != null || !a.isHiddenFromBuyers())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
 
         Long productId = auction.getProduct().getProductId();
@@ -331,7 +332,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         }
 
         // Load bid history
-        List<Bid> bids = auctionRepository.findValidBidsForAuction(auctionId);
+        List<Bid> bids = userId == null ? List.of() : auctionRepository.findValidBidsForAuction(auctionId);
         List<SellerAuctionBidRecordResponse> bidHistory = new ArrayList<>();
         int totalBids = bids.size();
         for (int i = 0; i < totalBids; i++) {
@@ -347,7 +348,17 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             ));
         }
 
-        return buildAuctionResponse(auction, productImagesMap, bidStatsMap, depositCountsMap, bidHistory);
+        SellerAuctionResponse response = buildAuctionResponse(auction, productImagesMap, bidStatsMap, depositCountsMap,
+                userId == null ? null : bidHistory);
+        if (userId == null) {
+            response.setReservePrice(null);
+            response.setWinnerId(null);
+            response.setSettlementStatus(null);
+            response.setRejectReason(null);
+            response.setCancelEvidence(null);
+            response.setCancelReason(null);
+        }
+        return response;
     }
 
     @Override

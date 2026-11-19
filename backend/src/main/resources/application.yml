@@ -44,6 +44,8 @@ spring:
 
 # CORS: các origin của frontend được phép gọi API
 app:
+  wallet:
+    topup-enabled: ${WALLET_TOPUP_ENABLED:false}
   auction:
     anti-sniping:
       window: ${AUCTION_SNIPING_WINDOW:10m}

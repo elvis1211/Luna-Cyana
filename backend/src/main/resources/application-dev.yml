@@ -26,6 +26,8 @@ logging:
     org.hibernate.SQL: debug       # In câu SQL ra console khi dev
 
 app:
+  wallet:
+    topup-enabled: ${WALLET_TOPUP_ENABLED:true}
   security:
     jwt:
       secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}

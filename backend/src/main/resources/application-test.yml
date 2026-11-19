@@ -1,0 +1,4 @@
+# Enable the existing VNPay flow for QA. Supply sandbox credentials via environment; never commit secrets.
+app:
+  wallet:
+    topup-enabled: ${WALLET_TOPUP_ENABLED:true}
