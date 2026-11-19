@@ -14,6 +14,9 @@ unavailable_fields; the UI shows missing data rather than measured zero.
 - Bid counts: VALID bids on ACTIVE auctions.
 - Opening value: sum of opening prices of ACTIVE auctions.
 - Current price: maximum VALID bid, falling back to opening price.
+- Bid increment: shared BidIncrements policy, identical to the bidding API. New
+  auctions use the saved percentage of opening price; legacy null percentages
+  use the current-price policy. The cached bid_increment column is not used.
 - Upcoming 24h: SCHEDULED auctions starting in [snapshot, snapshot + 24h).
 - Categories: distinct category names of returned live sessions.
 - generated_at: snapshot time in Asia/Ho_Chi_Minh.
@@ -42,8 +45,9 @@ is available, so this note is prepared for handoff and has not been sent.
 Targeted tests cover dashboard routing, membership and permissions, range
 validation, live-row mapping and unavailable metrics, alongside review,
 Staff/Buyer/Seller and Auto-bid regression tests. Frontend TypeScript and
-production build pass. SQL has not been exercised against live PostgreSQL
-in this session.
+production build pass. StaffAuctionDashboardIntegrationTest exercises live
+PostgreSQL and compares dashboard increments with the bidding API for legacy
+auctions, no-bid auctions, and new auctions using 5%, 10% and custom 7.5%.
 
 ## Supplementary documents reviewed
 
@@ -59,11 +63,10 @@ continue to govern this change.
   evidence and audit, rather than defining a read-only monitoring page. This
   ticket still explicitly restricts the dashboard namespace to reads; no cancel
   or intervention APIs are introduced here.
-- v0.7 BR-BID-02 specifies a 10-minute window / 3-minute extension. The current
-  Auction entity implements 5 / 5. This discrepancy is outside the route fix;
-  neither bidding behavior nor dashboard policy constants are changed. The
-  dashboard anti_snipe field remains unavailable rather than advertising a
-  policy different from runtime behavior.
+- Main now includes SCRUM-547's configured 10-minute window / 3-minute extension.
+  Both the exact dashboard AUCTION.VIEW rule and the bid-increment AUCTION.APPROVE
+  rule are retained when merging SecurityConfig. The dashboard anti_snipe field
+  remains unavailable because its complete telemetry contract is not defined.
 - None of these documents defines the complete AuctionOpsDashboard response or
   the activity/VIP/priority, success-rate comparison and monitoring telemetry
   rules. They do not resolve the outstanding S-17 questions.

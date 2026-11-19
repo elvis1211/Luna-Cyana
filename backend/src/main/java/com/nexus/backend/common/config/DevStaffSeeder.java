@@ -40,6 +40,8 @@ public class DevStaffSeeder implements ApplicationRunner {
         jdbc.query("select pg_advisory_xact_lock(520)", (rs, row) -> 0);
         String hash = encoder.encode(password);
         account("admin", "ADMIN", null, hash);
+        jdbc.update("insert into identity.role(role_name) values ('SELLER') on conflict(role_name) do nothing");
+        account("seller.scrum540", "SELLER", null, hash);
         for (String group : TaskTypes.QUEUES) {
             account("staff." + group.toLowerCase(Locale.ROOT), "STAFF", group, hash);
         }
@@ -91,15 +93,32 @@ public class DevStaffSeeder implements ApplicationRunner {
         var existing = jdbc.queryForList("select product_id from catalog.product where product_name = ?",
                 Long.class, name);
         if (!existing.isEmpty()) {
+            ensureOwner(existing.getFirst());
             return existing.getFirst();
         }
-        return jdbc.queryForObject("""
+        long id = jdbc.queryForObject("""
                 insert into catalog.product(category_id, product_name, description, price, status,
                     review_status, sales_channel, submitted_at)
                 values ((select min(category_id) from catalog.category where status = 'ACTIVE'), ?,
                     'Synthetic product for the Sprint 4 QA matrix.', 150000, 'ACTIVE', ?, 'DIRECT_SALE', now())
                 returning product_id
                 """, Long.class, name, reviewStatus);
+        ensureOwner(id);
+        return id;
+    }
+
+    /** Repair ownerless fixtures on rerun; never replace an actual seller's inventory. */
+    private void ensureOwner(long productId) {
+        if (Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from catalog.inventory where product_id=?)",
+                Boolean.class, productId))) return;
+        Long warehouse = jdbc.queryForObject("select min(warehouse_id) from catalog.warehouse", Long.class);
+        if (warehouse == null) {
+            warehouse = jdbc.queryForObject("insert into catalog.warehouse(warehouse_name,warehouse_address) values ('Nexus QA Warehouse','QA fixture') returning warehouse_id", Long.class);
+        }
+        jdbc.update("""
+                insert into catalog.inventory(user_id,warehouse_id,product_id,sku,total_quantity)
+                select user_id,?,?,?,1 from identity.users where user_mail='seller.scrum540@nexus.test'
+                """, warehouse, productId, "QA-STAFF-" + productId);
     }
 
     private long auction(int index) {

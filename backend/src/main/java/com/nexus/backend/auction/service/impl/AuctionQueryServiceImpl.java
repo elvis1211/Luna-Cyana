@@ -163,7 +163,7 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
                 owner != null ? PublicId.format(PublicId.USER, owner.getUser().getUserId()) : null,
                 a.getStartPrice(),
                 currentPrice,
-                BidIncrements.of(currentPrice),
+                BidIncrements.of(a, currentPrice),
                 a.getStatus(),
                 a.getStartTime().toInstant(),
                 a.getEndTime().toInstant(),

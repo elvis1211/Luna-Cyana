@@ -72,6 +72,8 @@ class StaffAuctionServiceTest {
     private UserRatingRepository userRatingRepository;
     @Mock
     private ApplicationEventPublisher eventPublisher;
+    @Mock
+    private com.nexus.backend.audit.service.AuditService auditService;
     @InjectMocks
     private StaffAuctionService service;
 
@@ -555,5 +557,32 @@ class StaffAuctionServiceTest {
         ZoneId vn = ZoneId.of("Asia/Ho_Chi_Minh");
         assertEquals(LocalDate.now(vn).atStartOfDay(vn).toInstant(), since.getValue().toInstant());
         assertEquals("+07:00", since.getValue().getOffset().getId());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"5", "10", "15", "7.5"})
+    void selectsIncrementOnNewAuction(String percent) {
+        auction.setBidIncrementPercent(new BigDecimal("5"));
+        auction.setBidIncrement(new BigDecimal("51000000"));
+        auction.setStartPrice(new BigDecimal("1020000000"));
+        service.selectBidIncrement(STAFF_ID, AUCTION_ID, new BigDecimal(percent));
+        assertEquals(new BigDecimal(percent), auction.getBidIncrementPercent());
+        assertEquals(BidIncrements.fromStartingPrice(auction.getStartPrice(), new BigDecimal(percent)), auction.getBidIncrement());
+    }
+
+    @Test
+    void rejectsThreePercent() {
+        auction.setBidIncrementPercent(new BigDecimal("5"));
+        assertRefused(HttpStatus.BAD_REQUEST, () -> service.selectBidIncrement(STAFF_ID, AUCTION_ID, new BigDecimal("3")));
+        assertEquals(new BigDecimal("5"), auction.getBidIncrementPercent());
+    }
+
+    @Test
+    void cannotChangeLegacyOrActiveAuction() {
+        assertRefused(HttpStatus.CONFLICT, () -> service.selectBidIncrement(STAFF_ID, AUCTION_ID, BigDecimal.TEN));
+        auction.setBidIncrementPercent(new BigDecimal("5"));
+        auction.setStatus("ACTIVE");
+        assertRefused(HttpStatus.CONFLICT, () -> service.selectBidIncrement(STAFF_ID, AUCTION_ID, BigDecimal.TEN));
+        assertEquals(new BigDecimal("5"), auction.getBidIncrementPercent());
     }
 }

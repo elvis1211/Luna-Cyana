@@ -4,6 +4,7 @@ import com.nexus.backend.auction.entity.Auction;
 import com.nexus.backend.auction.event.AuctionChangedEvent;
 import com.nexus.backend.auction.repository.AuctionRepository;
 import com.nexus.backend.auction.service.AuctionBidLock;
+import com.nexus.backend.auction.service.AuctionAntiSniping;
 import com.nexus.backend.auctiondeposit.entity.AuctionDeposit;
 import com.nexus.backend.auctiondeposit.repository.AuctionDepositRepository;
 import com.nexus.backend.auth.repository.UserRepository;
@@ -43,6 +44,7 @@ public class BidPlacementServiceImpl implements BidPlacementService {
 
     private final AuctionRepository auctionRepository;
     private final AuctionBidLock auctionBidLock;
+    private final AuctionAntiSniping antiSniping;
     private final AuctionDepositRepository depositRepository;
     private final BidRepository bidRepository;
     private final UserRepository userRepository;
@@ -55,7 +57,7 @@ public class BidPlacementServiceImpl implements BidPlacementService {
                                    BidRepository bidRepository,
                                    UserRepository userRepository,
                                    AutoBidEngine autoBidEngine,
-                                   ApplicationEventPublisher eventPublisher) {
+                                   ApplicationEventPublisher eventPublisher, AuctionAntiSniping antiSniping) {
         this.auctionRepository = auctionRepository;
         this.auctionBidLock = auctionBidLock;
         this.depositRepository = depositRepository;
@@ -63,6 +65,7 @@ public class BidPlacementServiceImpl implements BidPlacementService {
         this.userRepository = userRepository;
         this.autoBidEngine = autoBidEngine;
         this.eventPublisher = eventPublisher;
+        this.antiSniping = antiSniping;
     }
 
     @Override
@@ -74,7 +77,7 @@ public class BidPlacementServiceImpl implements BidPlacementService {
 
         Bid top = topBid(auction.getAuctionId());
         BigDecimal currentPrice = top == null ? auction.getStartPrice() : top.getBidAmount();
-        BigDecimal increment = BidIncrements.of(currentPrice);
+        BigDecimal increment = BidIncrements.of(auction, currentPrice);
         BigDecimal next = nextMinimum(auction, top);
         return new NextMinimumBidResponse(
                 PublicId.format(PublicId.AUCTION, auction.getAuctionId()),
@@ -129,6 +132,7 @@ public class BidPlacementServiceImpl implements BidPlacementService {
         HighBidGuard.requireConfirmation(amount, top == null ? auction.getStartPrice() : top.getBidAmount(), request.confirmHighAmount());
 
         OffsetDateTime now = OffsetDateTime.now();
+        requireOpen(auction, now);
         Bid bid = new Bid();
         bid.setUser(userRepository.getReferenceById(userId));
         bid.setAuction(auction);
@@ -138,7 +142,7 @@ public class BidPlacementServiceImpl implements BidPlacementService {
         bid.setIdempotencyKey(key);
         bid = bidRepository.save(bid);
 
-        boolean extended = auction.extendIfSniping(now);
+        boolean extended = antiSniping.extend(auction, userId, now);
 
         // Auto-bid của người khác phản ứng ngay (có thể vượt giá vừa đặt)
         autoBidEngine.resolve(auction);
@@ -215,7 +219,10 @@ public class BidPlacementServiceImpl implements BidPlacementService {
     }
 
     private static void requireOpen(Auction auction) {
-        OffsetDateTime now = OffsetDateTime.now();
+        requireOpen(auction, OffsetDateTime.now());
+    }
+
+    private static void requireOpen(Auction auction, OffsetDateTime now) {
         if (!AUCTION_ACTIVE.equals(auction.getStatus())
                 || now.isBefore(auction.getStartTime()) || !now.isBefore(auction.getEndTime())) {
             throw new ApiException(HttpStatus.GONE, "Auction has not started or has already ended");
@@ -228,8 +235,8 @@ public class BidPlacementServiceImpl implements BidPlacementService {
                 .orElse(null);
     }
 
-    /** Chưa có bid: đúng giá khởi điểm; có rồi: giá cao nhất + bước giá tính theo giá đó. */
+    /** Chưa có bid: đúng giá khởi điểm; có rồi: giá cao nhất + bước giá theo chính sách của phiên. */
     private static BigDecimal nextMinimum(Auction auction, Bid top) {
-        return top == null ? auction.getStartPrice() : top.getBidAmount().add(BidIncrements.of(top.getBidAmount()));
+        return top == null ? auction.getStartPrice() : top.getBidAmount().add(BidIncrements.of(auction, top.getBidAmount()));
     }
 }

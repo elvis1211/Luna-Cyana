@@ -1,6 +1,7 @@
 package com.nexus.backend.auction.service;
 
 import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.util.BidIncrements;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
@@ -27,7 +28,7 @@ public class StaffAuctionDashboardService {
         }
         OffsetDateTime now = OffsetDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
         List<Map<String, Object>> sessions = jdbc.query("""
-                select a.auction_id, p.product_name, c.category_name, a.end_time, a.bid_increment,
+                select a.auction_id, p.product_name, c.category_name, a.end_time, a.bid_increment_percent,
                        a.start_price,
                        (select count(*) from trading.bid b where b.auction_id = a.auction_id
                            and b.status = 'VALID') as bid_count,
@@ -47,7 +48,8 @@ public class StaffAuctionDashboardService {
                     session.put("category", row.getString("category_name"));
                     session.put("image_url", java.util.Objects.requireNonNullElse(row.getString("image_url"), ""));
                     session.put("ends_at", row.getObject("end_time", OffsetDateTime.class));
-                    session.put("bid_increment", row.getBigDecimal("bid_increment"));
+                    session.put("bid_increment", BidIncrements.of(row.getBigDecimal("start_price"),
+                            row.getBigDecimal("bid_increment_percent"), row.getBigDecimal("current_price")));
                     session.put("opening_price", row.getBigDecimal("start_price"));
                     session.put("bid_count", row.getLong("bid_count"));
                     session.put("current_price", row.getBigDecimal("current_price"));

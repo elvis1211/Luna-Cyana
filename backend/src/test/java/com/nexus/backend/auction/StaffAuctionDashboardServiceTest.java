@@ -53,6 +53,7 @@ class StaffAuctionDashboardServiceTest {
         assertEquals(List.of("Ceramics"), response.get("categories"));
         var sessions = (List<Map<String, Object>>) response.get("live_sessions");
         assertEquals(new BigDecimal("1400"), sessions.getFirst().get("current_price"));
+        assertEquals(0, new BigDecimal("10000").compareTo((BigDecimal) sessions.getFirst().get("bid_increment")));
         assertNull(sessions.getFirst().get("priority"));
     }
 }

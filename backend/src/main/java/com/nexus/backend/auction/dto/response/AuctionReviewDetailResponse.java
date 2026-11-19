@@ -28,6 +28,7 @@ public record AuctionReviewDetailResponse(
         @JsonProperty("reject_reason") String rejectReason,
         @JsonProperty("reviewed_at") OffsetDateTime reviewedAt,
         @JsonProperty("bid_increment") BigDecimal bidIncrement,
+        @JsonProperty("bid_increment_percent") BigDecimal bidIncrementPercent,
         @JsonProperty("required_deposit") BigDecimal requiredDeposit,
         @JsonProperty("seller") SellerSummary seller) {
 

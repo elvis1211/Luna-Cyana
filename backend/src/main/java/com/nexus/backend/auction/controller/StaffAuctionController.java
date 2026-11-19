@@ -77,6 +77,17 @@ public class StaffAuctionController {
         return staffAuctionService.reject(user.userId(), parseAuctionId(auctionId), body.reason());
     }
 
+    public record BidIncrementSelection(
+            @com.fasterxml.jackson.annotation.JsonProperty("bid_increment_percent") java.math.BigDecimal percent) {}
+
+    @PostMapping("/{auctionId}/bid-increment")
+    @Operation(summary = "AUCTION chọn bước giá trước duyệt: 5%, 10%, 15% hoặc tuỳ chỉnh >= 5%")
+    public void selectBidIncrement(@AuthenticationPrincipal AuthenticatedUser user,
+                                   @PathVariable String auctionId,
+                                   @RequestBody BidIncrementSelection body) {
+        staffAuctionService.selectBidIncrement(user.userId(), parseAuctionId(auctionId), body.percent());
+    }
+
     private Long parseAuctionId(String rawId) {
         try {
             return Long.parseLong(rawId.replaceAll("(?i)^AUC-?", "").trim());

@@ -192,4 +192,15 @@ class StaffAuctionSecurityTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Invalid submittedFrom (expected yyyy-MM-dd)"));
     }
+
+    @Test
+    void incrementSelectionRequiresAuctionApprovalPermission() throws Exception {
+        String path = BASE + "/10/bid-increment";
+        String body = "{\"bid_increment_percent\":10}";
+        mockMvc.perform(post(path).cookie(tokenOf("STAFF", List.of("AUCTION.REVIEW")))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+        mockMvc.perform(post(path).cookie(tokenOf("STAFF", List.of("AUCTION.APPROVE")))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
+        verify(staffAuctionService).selectBidIncrement(1L, 10L, new java.math.BigDecimal("10"));
+    }
 }
