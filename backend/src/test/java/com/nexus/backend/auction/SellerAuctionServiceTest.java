@@ -159,6 +159,21 @@ class SellerAuctionServiceTest {
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.NullSource
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"0", "-1", "999999"})
+    void createRejectsMissingOrInvalidReserve(String reserve) {
+        when(productRepository.findById(1L)).thenReturn(Optional.of(mockProduct(1L, "Watch")));
+        when(auctionRepository.countInventoryByProductAndUser(1L, SELLER_ID)).thenReturn(1L);
+        CreateAuctionRequest request = new CreateAuctionRequest(
+                "1", null, null, null, 1, null, null, null,
+                OffsetDateTime.now().plusDays(1), OffsetDateTime.now().plusDays(2),
+                null, reserve == null ? null : new BigDecimal(reserve), true, null, "DRAFT");
+        ApiException ex = assertThrows(ApiException.class, () -> sellerAuctionService.createAuction(SELLER_ID, request));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+        verify(auctionRepository, never()).save(any());
+    }
+
     // ------------------------------------------------- Act-03 Tests
 
     @Test

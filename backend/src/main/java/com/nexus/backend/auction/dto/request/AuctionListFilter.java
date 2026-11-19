@@ -33,7 +33,7 @@ public record AuctionListFilter(
 
     /** Các tab trên trang Live Auctions. */
     public enum Tab {
-        LIVE_NOW, ENDING_SOON, UPCOMING, MOST_POPULAR, ENDED
+        LIVE_NOW, ENDING_SOON, UPCOMING, MOST_POPULAR, ENDED, UNSOLD
     }
 
     public enum Sort {

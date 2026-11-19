@@ -31,7 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
  *  5. Cọc LOCKED: người thắng -> HELD (giữ lại để cấn trừ khi thanh toán), người khác -> REFUNDED
  *     (trả tiền từ held_balance về balance và ghi wallet_transaction DEPOSIT_REFUND).
  *
- * Phiên không có bid nào vẫn được chốt (ENDED, không có người thắng) và hoàn cọc cho tất cả.
+ * Không đạt reserve (kể cả không có bid): UNSOLD, không winner/hammer, hoàn mọi cọc.
+ * Reserve null (phiên cũ): giữ hành vi ENDED trước đây. Lỗi hoàn cọc rollback toàn bộ transaction.
  */
 @Slf4j
 @Service
@@ -39,6 +40,7 @@ public class AuctionCloseService {
 
     private static final String AUCTION_ACTIVE = "ACTIVE";
     private static final String AUCTION_ENDED = "ENDED";
+    private static final String AUCTION_UNSOLD = "UNSOLD";
     private static final String BID_VALID = "VALID";
 
     private static final String DEPOSIT_LOCKED = "LOCKED";
@@ -85,12 +87,15 @@ public class AuctionCloseService {
         Bid top = bidRepository
                 .findFirstByAuction_AuctionIdAndStatusOrderByBidAmountDescBidIdAsc(auctionId, BID_VALID)
                 .orElse(null);
-        Long winnerId = top == null ? null : top.getUser().getUserId();
+        // Legacy auctions without a reserve retain the previous closing behavior.
+        boolean unsold = auction.getReservePrice() != null
+                && (top == null || top.getBidAmount().compareTo(auction.getReservePrice()) < 0);
+        Long winnerId = top == null || unsold ? null : top.getUser().getUserId();
 
-        auction.setStatus(AUCTION_ENDED);
+        auction.setStatus(unsold ? AUCTION_UNSOLD : AUCTION_ENDED);
         auction.setClosedAt(now);
         auction.setWinnerId(winnerId);
-        auction.setHammerPrice(top == null ? null : top.getBidAmount());
+        auction.setHammerPrice(winnerId == null ? null : top.getBidAmount());
 
         autoBidRepository.endAllByAuctionId(auctionId, now);
 
@@ -107,24 +112,24 @@ public class AuctionCloseService {
         }
 
         eventPublisher.publishEvent(new AuctionChangedEvent(auctionId));
-        log.info("Auction {} ENDED: winner={}, hammer={}, deposits={}", auctionId, winnerId, auction.getHammerPrice(), deposits.size());
+        log.info("Auction {} {}: winner={}, hammer={}, deposits={}", auctionId, auction.getStatus(), winnerId, auction.getHammerPrice(), deposits.size());
         return true;
     }
 
-    /** Hoàn cọc: held_balance -> balance, ghi lịch sử ví. Không có ví thì bỏ qua (giữ LOCKED, báo lỗi để xử lý tay). */
+    /** Hoàn cọc: held_balance -> balance, ghi lịch sử ví. Lỗi ví/số dư ném exception để rollback cả lần đóng phiên. */
     private void refund(AuctionDeposit deposit, OffsetDateTime now) {
         Long userId = deposit.getUser().getUserId();
         Wallet wallet = walletRepository.findByUserIdForUpdate(userId).orElse(null);
         if (wallet == null) {
             log.error("Không hoàn được cọc {}: user {} chưa có ví", deposit.getDepositId(), userId);
-            return;
+            throw new IllegalStateException("Deposit refund failed: wallet missing for user " + userId);
         }
 
         BigDecimal amount = deposit.getRequiredAmount();
         if (wallet.getHeldBalance().compareTo(amount) < 0) {
             // Dữ liệu lệch (held_balance nhỏ hơn số cọc): không tạo tiền từ hư không, dừng và báo lỗi.
             log.error("Không hoàn được cọc {}: held_balance {} < {}", deposit.getDepositId(), wallet.getHeldBalance(), amount);
-            return;
+            throw new IllegalStateException("Deposit refund failed: insufficient held balance for user " + userId);
         }
         wallet.setHeldBalance(wallet.getHeldBalance().subtract(amount));
         wallet.setBalance(wallet.getBalance().add(amount));

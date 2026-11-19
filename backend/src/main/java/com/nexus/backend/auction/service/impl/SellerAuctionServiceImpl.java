@@ -56,7 +56,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_KEYWORD_LENGTH = 100;
     private static final Set<String> ALLOWED_CREATE_STATUSES = Set.of("DRAFT", "SCHEDULED");
-    private static final Set<String> VALID_AUCTION_STATUSES = Set.of("DRAFT", "PENDING_REVIEW", "REJECTED", "SCHEDULED", "ACTIVE", "ENDED", "CANCELLED");
+    private static final Set<String> VALID_AUCTION_STATUSES = Set.of("DRAFT", "PENDING_REVIEW", "REJECTED", "SCHEDULED", "ACTIVE", "ENDED", "UNSOLD", "CANCELLED");
     /** Seller xuất bản thì phiên chờ Staff duyệt; chỉ Staff mới chuyển được sang SCHEDULED. */
     private static final String PENDING_REVIEW = "PENDING_REVIEW";
     private static final int MAX_CANCEL_REASON_LENGTH = 500;
@@ -208,12 +208,11 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         }
 
         BigDecimal reservePrice = request.reservePrice();
-        if (reservePrice != null && reservePrice.compareTo(BigDecimal.ZERO) > 0) {
-            if (reservePrice.compareTo(startingPrice) < 0) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "Reserve price must be greater than or equal to starting price");
-            }
-        } else {
-            reservePrice = null;
+        if (reservePrice == null || reservePrice.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Reserve price is required and must be greater than 0");
+        }
+        if (reservePrice.compareTo(startingPrice) < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Reserve price must be greater than or equal to starting price");
         }
 
         Boolean extendedBidding = request.extendedBidding() != null ? request.extendedBidding() : Boolean.TRUE;
@@ -499,7 +498,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         if ("CANCELLED".equals(status)) {
             throw new ApiException(HttpStatus.CONFLICT, "Auction has already been cancelled");
         }
-        if ("ENDED".equals(status)) {
+        if ("ENDED".equals(status) || "UNSOLD".equals(status)) {
             throw new ApiException(HttpStatus.CONFLICT, "Auction has already ended and cannot be cancelled");
         }
         if ("ACTIVE".equals(status)) {
@@ -621,6 +620,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 case "PENDING_REVIEW" -> PENDING_REVIEW;
                 case "REJECTED" -> "REJECTED";
                 case "ENDED" -> "ENDED";
+                case "UNSOLD" -> "UNSOLD";
                 case "CANCELLED" -> "CANCELLED";
                 case "ALL" -> "";
                 default -> "";
