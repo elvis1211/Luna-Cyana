@@ -307,19 +307,8 @@ export function StaffSessionListPage() {
         )}
       </section>
 
-      <section aria-label="Thông tin vận hành" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <section aria-label="Thông tin vận hành" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <LiveFocus session={focus} now={now} />
-        <div className={`${auctionCard} flex flex-col p-5`}>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-300">
-            <Icon name="shield_lock" className="text-lg text-amber-300" /> Kiểm định pháp lý sàn · ISO/IEC 27001
-          </p>
-          <p className="mt-4 flex-1 text-sm leading-6 text-stone-300">
-            Toàn bộ dữ liệu giá gõ búa, danh tính người trả giá ủy thác và biên bản bàn giao lưu ký đều được mã hóa và ký số tự động.
-          </p>
-          <p className="mt-4 flex items-center gap-2 text-xs text-stone-400">
-            <span aria-hidden className="size-1.5 rounded-full bg-amber-300" /> Hệ thống ký quỹ: đảm bảo 100%
-          </p>
-        </div>
         <div className="flex flex-col rounded-2xl border border-red-400/15 bg-[linear-gradient(160deg,#2a1520_0%,#061b2a_60%)] p-5">
           <p className="text-xs font-bold uppercase tracking-wider text-stone-400">Hỗ trợ phiên đấu giá</p>
           <p className="mt-2 text-lg font-bold text-stone-50">Cần can thiệp khẩn cấp phiên đấu giá?</p>

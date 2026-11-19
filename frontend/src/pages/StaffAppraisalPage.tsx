@@ -13,7 +13,7 @@ import { staffAuctionService } from '../services/staffAuctionService'
 import { useAuth } from '../state/authStore'
 import type { ConsignmentAppraisal, ConsignmentQueueItem, PricingProposal } from '../types/staffAuction'
 import { formatDong, pad2 } from '../utils/format'
-import { STAFF_AUCTION_PATHS, staffAuctionPricingPath } from '../utils/staffPaths'
+import { MISSING_CONSIGNMENT_MESSAGE, STAFF_AUCTION_PATHS, pricingPathAfterClaim, staffAuctionPricingPath } from '../utils/staffPaths'
 
 const decimal1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
 const grouped = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
@@ -580,7 +580,9 @@ function OutcomeCard({ appraisal }: { appraisal: ConsignmentAppraisal }) {
     setError(null)
     try {
       const task = await staffAuctionService.claimNextConsignment()
-      navigate(staffAuctionPricingPath(task.consignment_id))
+      const path = pricingPathAfterClaim(task)
+      if (path) navigate(path)
+      else setError(MISSING_CONSIGNMENT_MESSAGE)
     } catch (cause) {
       setError(getErrorMessage(cause))
     } finally {

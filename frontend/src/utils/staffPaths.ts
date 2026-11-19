@@ -44,3 +44,15 @@ export const staffPayoutDetailPath = (payoutId: string) => `${STAFF_FINANCE_PATH
 export const staffAuctionMonitorPath = (auctionId: string) => `${STAFF_AUCTION_PATHS.monitor}?auction=${encodeURIComponent(auctionId)}`
 /** Màn xét duyệt & đề xuất giá cho một hồ sơ ký gửi */
 export const staffAuctionPricingPath = (consignmentId: string) => `${STAFF_AUCTION_PATHS.pricing}?consignment=${encodeURIComponent(consignmentId)}`
+
+/**
+ * Đường dẫn thẩm định sau khi nhận hồ sơ ký gửi. Backend có thể trả task chung (StaffTaskResponse) không kèm
+ * consignment_id: khi đó trả về null để nơi gọi chặn điều hướng, không mở ?consignment=undefined.
+ */
+export function pricingPathAfterClaim(task: { consignment_id?: string | null } | null | undefined, fallbackConsignmentId?: string): string | null {
+  const id = task?.consignment_id || fallbackConsignmentId
+  return id ? staffAuctionPricingPath(id) : null
+}
+
+export const MISSING_CONSIGNMENT_MESSAGE =
+  'Đã nhận hồ sơ nhưng hệ thống chưa trả mã hồ sơ ký gửi nên chưa mở được trang thẩm định. Hồ sơ đang nằm trong mục bạn đang xử lý.'
