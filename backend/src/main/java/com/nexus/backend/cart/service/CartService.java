@@ -18,9 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class CartService {
     private final CartRepository repository;
+    private final AuctionForfeitureService forfeitures;
     private final long paymentHours;
-    public CartService(CartRepository repository, @Value("${app.cart.payment-window-hours:24}") long paymentHours) {
+    public CartService(CartRepository repository, AuctionForfeitureService forfeitures,
+            @Value("${app.cart.payment-window-hours:24}") long paymentHours) {
         this.repository = repository;
+        this.forfeitures = forfeitures;
         if (paymentHours < 1) throw new IllegalArgumentException("Payment window must be positive");
         this.paymentHours = paymentHours;
     }
@@ -149,18 +152,11 @@ public class CartService {
 
     /**
      * Removing a won lot that can still be paid means declining to pay (FR-CART-02): the buyer's deposit for that
-     * auction is forfeited. Expired or unavailable lots carry no payment obligation, so nothing is forfeited.
-     * Same lock order as checkout and auction closing: auction -> deposit -> wallet.
+     * auction is forfeited. Overdue winner lots use the same settlement, rather than leaving a HELD deposit behind.
      */
     private BigDecimal forfeitDeposit(long userId, Item item) {
         if (item.auctionId() == null) return BigDecimal.ZERO;
-        repository.lockLot(item.auctionId());
-        var deposit = repository.deposit(userId, item.auctionId()).filter(d -> Set.of("HELD", "LOCKED").contains(d.status()));
-        if (deposit.isEmpty()) return BigDecimal.ZERO; // nothing held for this lot: nothing to forfeit
-        var wallet = repository.walletForUpdate(userId).orElseThrow(() -> conflict("Your Nexus wallet has not been created"));
-        if (wallet.held().compareTo(deposit.get().amount()) < 0) throw conflict("Held deposit balance is inconsistent. Contact support");
-        repository.forfeit(wallet, deposit.get());
-        return deposit.get().amount();
+        return forfeitures.decline(userId,item.auctionId());
     }
 
     /** Removes the lots all-or-nothing (one transaction); returns the cart as it is afterwards. */
@@ -170,7 +166,7 @@ public class CartService {
         for (Item item : targets) if (repository.paymentPending(item.productId())) throw conflict(LOT_BEING_PAID);
         BigDecimal forfeited = BigDecimal.ZERO;
         for (Item item : targets.stream().sorted(Comparator.comparing(i -> i.auctionId() == null ? 0L : i.auctionId())).toList()) {
-            if ("AVAILABLE".equals(statusOf(item, userId, now))) forfeited = forfeited.add(forfeitDeposit(userId, item));
+            if (Set.of("AVAILABLE","EXPIRED").contains(statusOf(item,userId,now))) forfeited = forfeited.add(forfeitDeposit(userId,item));
             repository.delete(userId, item.id());
         }
         List<Map<String, Object>> rows = repository.items(userId).stream().map(i -> response(i, userId, now)).toList();

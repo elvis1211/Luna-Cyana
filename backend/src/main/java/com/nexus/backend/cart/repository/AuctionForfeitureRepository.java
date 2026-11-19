@@ -1,0 +1,99 @@
+package com.nexus.backend.cart.repository;
+
+import com.nexus.backend.cart.repository.CartRepository.HeldDeposit;
+import com.nexus.backend.cart.repository.CartRepository.WalletHold;
+import com.nexus.backend.common.exception.ApiException;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class AuctionForfeitureRepository {
+    private final JdbcTemplate jdbc;
+    public AuctionForfeitureRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    public record Winner(long auction, long product, String status, OffsetDateTime endTime, Long user) {}
+
+    /** Same authoritative winner/legacy fallback as the cart; never look up a runner-up after a default. */
+    public Optional<Winner> winner(long auction) {
+        return jdbc.query("""
+                select a.auction_id,a.product_id,a.status,a.end_time,
+                    case when a.closed_at is not null then a.winner_id else b.user_id end as winner
+                from auction.auction a left join lateral (
+                    select user_id from trading.bid where auction_id=a.auction_id and status='VALID'
+                    order by bid_amount desc,bid_id limit 1) b on true
+                where a.auction_id=?
+                """, (r,n) -> new Winner(r.getLong(1),r.getLong(2),r.getString(3),
+                r.getObject(4,OffsetDateTime.class),r.getObject(5,Long.class)), auction).stream().findFirst();
+    }
+
+    public List<Long> overdueAuctions(OffsetDateTime deadline) {
+        // Independent of cart rows; pending/successful payments cannot starve the default queue.
+        return jdbc.queryForList("""
+                select a.auction_id from auction.auction a
+                join auction.auction_deposit d on d.auction_id=a.auction_id and d.status='HELD'
+                where a.status='ENDED' and a.end_time<=?
+                  and d.user_id=case when a.closed_at is not null then a.winner_id else (
+                      select b.user_id from trading.bid b where b.auction_id=a.auction_id and b.status='VALID'
+                      order by b.bid_amount desc,b.bid_id limit 1) end
+                  and not exists(select 1 from commerce.deposit_forfeiture f where f.auction_id=a.auction_id)
+                  and not exists(select 1 from trading.order_product op join commerce.orders o using(order_id)
+                      left join commerce.payment p using(order_id) where op.product_id=a.product_id
+                      and (p.status in ('SUCCESS','PENDING') or o.order_status in ('PAID','PROCESSING','SHIPPING','SHIPPED','DELIVERED','COMPLETED')))
+                order by a.end_time,a.auction_id
+                """, Long.class, deadline);
+    }
+
+    public boolean alreadyForfeited(long auction) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from commerce.deposit_forfeiture where auction_id=?)", Boolean.class, auction));
+    }
+
+    public boolean paidOrPending(long product) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists(select 1 from trading.order_product op join commerce.orders o using(order_id)
+                    left join commerce.payment p using(order_id) where op.product_id=?
+                    and (p.status in ('SUCCESS','PENDING') or o.order_status in ('PAID','PROCESSING','SHIPPING','SHIPPED','DELIVERED','COMPLETED')))
+                """, Boolean.class, product));
+    }
+
+    public long seller(long product) {
+        // Lock the actual ownership rows until the financial snapshot commits; two vaults of one Seller are valid.
+        var sellers = jdbc.queryForList("select user_id from catalog.inventory where product_id=? order by inventory_id for share", Long.class, product)
+                .stream().distinct().toList();
+        if (sellers.size() != 1) throw conflict("Auction seller is missing or ambiguous; contact support");
+        return sellers.getFirst();
+    }
+
+    public void record(Winner lot, long buyer, long seller, HeldDeposit deposit, WalletHold wallet,
+            BigDecimal sellerPercent, int penalty, String reason, BigDecimal sellerShare, BigDecimal platformShare) {
+        jdbc.update("""
+                insert into commerce.deposit_forfeiture(auction_id,deposit_id,buyer_id,seller_id,amount,seller_share_percent,penalty_points,reason)
+                values (?,?,?,?,?,?,?,?)
+                """, lot.auction(),deposit.id(),buyer,seller,deposit.amount(),sellerPercent,penalty,reason);
+        int debited = jdbc.update("update commerce.wallet set held_balance=held_balance-? where wallet_id=? and currency='VND' and held_balance>=?",
+                deposit.amount(),wallet.id(),deposit.amount());
+        if (debited != 1) throw conflict("Held deposit balance or wallet currency is inconsistent. Contact support");
+        jdbc.update("insert into commerce.wallet_transaction(wallet_id,transaction_type,amount,status,auction_id) values (?,'DEPOSIT_FORFEIT',?,'SUCCESS',?)",
+                wallet.id(),deposit.amount(),lot.auction());
+        jdbc.update("""
+                insert into commerce.deposit_forfeiture_entry(auction_id,beneficiary,beneficiary_user_id,amount)
+                values (?,'SELLER',?,?),(?,'PLATFORM',null,?)
+                """, lot.auction(),seller,sellerShare,lot.auction(),platformShare);
+        int changed = jdbc.update("update auction.auction_deposit set status='FORFEITED' where deposit_id=? and status in ('HELD','LOCKED')", deposit.id());
+        if (changed != 1) throw conflict("Deposit state changed; retry the operation");
+        jdbc.update("update auction.auction set settlement_status='NOT_COMPLETED' where auction_id=?", lot.auction());
+        jdbc.update("delete from trading.cart_product where auction_id=?", lot.auction());
+        // Ready checkouts hold no stock/payment. Invalidate their snapshot without inventing an order or a new UI state.
+        jdbc.update("""
+                update commerce.checkout_session cs set snapshot=jsonb_set(snapshot,'{status}','"failed"'::jsonb)
+                where user_id=? and snapshot->>'status'='ready' and exists (
+                    select 1 from jsonb_array_elements(cs.snapshot->'items') item where item->>'lot_number'=?)
+                """, buyer, Long.toString(lot.auction()));
+    }
+
+    private static ApiException conflict(String message) { return new ApiException(HttpStatus.CONFLICT,message); }
+}

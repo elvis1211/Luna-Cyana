@@ -11,11 +11,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.nexus.backend.cart.repository.CartRepository;
-import com.nexus.backend.cart.repository.CartRepository.HeldDeposit;
 import com.nexus.backend.cart.repository.CartRepository.Item;
 import com.nexus.backend.cart.repository.CartRepository.Lot;
-import com.nexus.backend.cart.repository.CartRepository.WalletHold;
 import com.nexus.backend.cart.service.CartService;
+import com.nexus.backend.cart.service.AuctionForfeitureService;
 import com.nexus.backend.common.exception.ApiException;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -46,12 +45,14 @@ class CartServiceRemoveTest {
 
     @Mock
     private CartRepository repository;
+    @Mock
+    private AuctionForfeitureService forfeitures;
     private CartService service;
     private final List<Item> cart = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
-        service = new CartService(repository, 24);
+        service = new CartService(repository, forfeitures, 24);
         when(repository.lockBuyer(USER)).thenReturn(true);
         when(repository.isBuyer(USER)).thenReturn(true);
         when(repository.items(USER)).thenAnswer(inv -> List.copyOf(cart));
@@ -60,7 +61,7 @@ class CartServiceRemoveTest {
         when(repository.ordered(anyLong())).thenReturn(false);
         when(repository.paymentPending(anyLong())).thenReturn(false);
         when(repository.forfeited(anyLong(), anyLong())).thenReturn(false);
-        when(repository.walletForUpdate(USER)).thenReturn(Optional.of(new WalletHold(70L, new BigDecimal("100000"))));
+        when(forfeitures.decline(eq(USER), anyLong())).thenReturn(DEPOSIT);
         when(repository.delete(eq(USER), anyLong())).thenAnswer(inv -> {
             long id = inv.getArgument(1);
             return cart.removeIf(i -> i.id() == id) ? 1 : 0;
@@ -71,7 +72,6 @@ class CartServiceRemoveTest {
     private void lot(long id, long endedHoursAgo, boolean selected) {
         OffsetDateTime end = OffsetDateTime.now(ZoneOffset.UTC).minusHours(endedHoursAgo);
         when(repository.latestLot(id * 10)).thenReturn(Optional.of(new Lot(id * 100, id * 10, "ENDED", end, USER, PRICE)));
-        when(repository.deposit(USER, id * 100)).thenReturn(Optional.of(new HeldDeposit(id * 1000, DEPOSIT, "HELD")));
         cart.add(new Item(id, id * 10, id * 100, "Lot " + id, "Mint", "ACTIVE", "img", "Vault", 1, PRICE, selected));
     }
 
@@ -79,7 +79,6 @@ class CartServiceRemoveTest {
     private void mismatchedLot(long id, boolean selected) {
         OffsetDateTime end = OffsetDateTime.now(ZoneOffset.UTC).minusHours(1);
         when(repository.latestLot(id * 10)).thenReturn(Optional.of(new Lot(id * 100, id * 10, "ENDED", end, USER, PRICE.add(BigDecimal.ONE))));
-        when(repository.deposit(USER, id * 100)).thenReturn(Optional.of(new HeldDeposit(id * 1000, DEPOSIT, "HELD")));
         cart.add(new Item(id, id * 10, id * 100, "Lot " + id, "Mint", "ACTIVE", "img", "Vault", 1, PRICE, selected));
     }
 
@@ -101,7 +100,7 @@ class CartServiceRemoveTest {
         lot(2, 3, true);  // AVAILABLE, selected
         Map<String, Object> result = service.remove(USER, "CP-1");
 
-        verify(repository).forfeit(any(WalletHold.class), eq(new HeldDeposit(1000L, DEPOSIT, "HELD")));
+        verify(forfeitures).decline(USER, 100L);
         verify(repository).delete(USER, 1L);
         assertEquals("Removed from cart", result.get("message"));
         assertEquals(1, result.get("removed_count"));
@@ -114,14 +113,13 @@ class CartServiceRemoveTest {
     }
 
     @Test
-    @DisplayName("remove an EXPIRED lot: row deleted, deposit untouched")
-    void removeExpiredKeepsDeposit() {
+    @DisplayName("remove an EXPIRED winner lot: settle through the shared forfeiture service")
+    void removeExpiredUsesSharedForfeiture() {
         lot(1, 30, false);
         Map<String, Object> result = service.remove(USER, "CP-1");
         verify(repository).delete(USER, 1L);
-        verify(repository, never()).forfeit(any(), any());
-        verify(repository, never()).deposit(anyLong(), anyLong());
-        assertEquals(0, ((BigDecimal) result.get("forfeited_amount")).signum());
+        verify(forfeitures).decline(USER, 100L);
+        assertEquals(DEPOSIT, result.get("forfeited_amount"));
         assertEquals(0, result.get("total_items"));
     }
 
@@ -131,17 +129,16 @@ class CartServiceRemoveTest {
         mismatchedLot(1, false);
         service.remove(USER, "CP-1");
         verify(repository).delete(USER, 1L);
-        verify(repository, never()).forfeit(any(), any());
+        verify(forfeitures, never()).decline(anyLong(), anyLong());
     }
 
     @Test
     @DisplayName("remove a won lot that has no held deposit: just removed, nothing to forfeit")
     void removeWonLotWithoutDeposit() {
         lot(1, 2, true);
-        when(repository.deposit(USER, 100L)).thenReturn(Optional.empty());
+        when(forfeitures.decline(USER, 100L)).thenReturn(BigDecimal.ZERO);
         Map<String, Object> result = service.remove(USER, "CP-1");
         verify(repository).delete(USER, 1L);
-        verify(repository, never()).forfeit(any(), any());
         assertEquals(0, ((BigDecimal) result.get("forfeited_amount")).signum());
     }
 
@@ -149,9 +146,9 @@ class CartServiceRemoveTest {
     @DisplayName("remove: an already refunded/cleared deposit is never forfeited")
     void removeWonLotWithSettledDeposit() {
         lot(1, 2, true);
-        when(repository.deposit(USER, 100L)).thenReturn(Optional.of(new HeldDeposit(1000L, DEPOSIT, "REFUNDED")));
+        when(forfeitures.decline(USER, 100L)).thenReturn(BigDecimal.ZERO);
         service.remove(USER, "CP-1");
-        verify(repository, never()).forfeit(any(), any());
+        verify(forfeitures).decline(USER, 100L);
         verify(repository).delete(USER, 1L);
     }
 
@@ -179,17 +176,16 @@ class CartServiceRemoveTest {
         assertEquals(HttpStatus.CONFLICT, e.getStatus());
         assertEquals("This lot is being paid and cannot be removed", e.getMessage());
         verify(repository, never()).delete(anyLong(), anyLong());
-        verify(repository, never()).forfeit(any(), any());
+        verify(forfeitures, never()).decline(anyLong(), anyLong());
     }
 
     @Test
     @DisplayName("held balance lower than the deposit -> 409, nothing forfeited and nothing removed")
     void removeInconsistentHeldBalance() {
         lot(1, 2, true);
-        when(repository.walletForUpdate(USER)).thenReturn(Optional.of(new WalletHold(70L, BigDecimal.ONE)));
+        when(forfeitures.decline(USER, 100L)).thenThrow(new ApiException(HttpStatus.CONFLICT, "Inconsistent held balance"));
         ApiException e = thrown(() -> service.remove(USER, "CP-1"));
         assertEquals(HttpStatus.CONFLICT, e.getStatus());
-        verify(repository, never()).forfeit(any(), any());
         verify(repository, never()).delete(anyLong(), anyLong());
     }
 
@@ -211,9 +207,9 @@ class CartServiceRemoveTest {
         lot(4, 40, false);  // EXPIRED -> stays
         Map<String, Object> result = service.removeSelected(USER);
 
-        verify(repository).forfeit(any(WalletHold.class), eq(new HeldDeposit(1000L, DEPOSIT, "HELD")));
-        verify(repository).forfeit(any(WalletHold.class), eq(new HeldDeposit(2000L, DEPOSIT, "HELD")));
-        verify(repository, times(2)).forfeit(any(), any());
+        verify(forfeitures).decline(USER, 100L);
+        verify(forfeitures).decline(USER, 200L);
+        verify(forfeitures, times(2)).decline(anyLong(), anyLong());
         verify(repository).delete(USER, 1L);
         verify(repository).delete(USER, 2L);
         verify(repository, never()).delete(USER, 3L);
@@ -236,7 +232,7 @@ class CartServiceRemoveTest {
         ApiException e = thrown(() -> service.removeSelected(USER));
         assertEquals(HttpStatus.CONFLICT, e.getStatus());
         assertEquals("This lot is being paid and cannot be removed", e.getMessage());
-        verify(repository, never()).forfeit(any(), any());
+        verify(forfeitures, never()).decline(anyLong(), anyLong());
         verify(repository, never()).delete(anyLong(), anyLong());
     }
 

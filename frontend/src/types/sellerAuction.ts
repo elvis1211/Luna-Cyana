@@ -2,7 +2,7 @@ import type { Pagination } from './common'
 
 export type SellerAuctionStatus = 'DRAFT' | 'PENDING_REVIEW' | 'REJECTED' | 'SCHEDULED' | 'ACTIVE' | 'ENDED' | 'CANCELLED'
 export type SellerAuctionFormat = 'LIVE_STREAMING' | 'TIMED' | 'EVENING_SALE'
-export type SettlementStatus = 'COMPLETED' | 'AWAITING_PAYMENT'
+export type SettlementStatus = 'COMPLETED' | 'AWAITING_PAYMENT' | 'NOT_COMPLETED'
 
 export interface SellerAuctionBidRecord {
   sequence: number

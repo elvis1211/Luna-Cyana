@@ -79,6 +79,15 @@ app:
       max-failed-attempts: 5
       lock-duration: 15m
 
+  # ===== Giỏ hàng / tịch thu cọc của người thắng (SCRUM-549) =====
+  cart:
+    payment-window-hours: ${CART_PAYMENT_WINDOW_HOURS:24}
+    cleanup-interval-ms: ${CART_CLEANUP_INTERVAL_MS:60000}
+    cleanup-initial-delay-ms: ${CART_CLEANUP_INITIAL_DELAY_MS:10000}
+    forfeiture:
+      seller-share-percent: ${CART_FORFEIT_SELLER_PERCENT:70}
+      penalty-points: ${CART_FORFEIT_PENALTY_POINTS:20}
+
   # ===== Hàng đợi task Staff (S-03): lease theo từng hàng, tính từ lúc claim; hàng không khai báo = không có lease =====
   task:
     lease:
