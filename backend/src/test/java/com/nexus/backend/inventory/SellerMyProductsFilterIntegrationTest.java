@@ -59,14 +59,14 @@ class SellerMyProductsFilterIntegrationTest {
     void noFilterReturnsEveryChannelAndStatus() throws Exception {
         long seller = createUser();
         String kw = "mp-all-" + UUID.randomUUID();
-        for (String channel : new String[] {"DIRECT_SALE", "CONSIGNMENT"}) {
+        for (String channel : new String[] {"DIRECT_SALE", "CONSIGNMENT", null}) {
             for (String review : new String[] {"DRAFT", "PENDING_REVIEW", "APPROVED", "REJECTED"}) {
                 createOwned(seller, kw + "-" + channel + "-" + review, channel, review, 1000, 1);
             }
         }
         mvc.perform(get(MY_PRODUCTS).param("keyword", kw).cookie(sellerCookie(seller)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(8))
+                .andExpect(jsonPath("$.total").value(12))
                 .andExpect(jsonPath("$.items[?(@.sales_channel=='CONSIGNMENT' && @.review_status=='APPROVED')]").exists());
     }
 

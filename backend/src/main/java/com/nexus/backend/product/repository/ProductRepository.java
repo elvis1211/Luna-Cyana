@@ -22,7 +22,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     String PUBLIC_PRODUCT_FILTER = """
             where p.reviewStatus = com.nexus.backend.product.enums.ReviewStatus.APPROVED
-              and (p.salesChannel = com.nexus.backend.product.enums.SalesChannel.DIRECT_SALE or p.salesChannel is null)
+              and p.salesChannel = com.nexus.backend.product.enums.SalesChannel.DIRECT_SALE
+              and p.status = 'ACTIVE'
               and (lower(p.productName) like :pattern escape '!'
                    or lower(coalesce(p.description, '')) like :pattern escape '!'
                    or lower(coalesce(p.productBranch, '')) like :pattern escape '!'

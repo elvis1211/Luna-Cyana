@@ -46,25 +46,24 @@ class ProductListSalesChannelIntegrationTest {
     }
 
     @Test
-    @DisplayName("Mỗi kênh x mỗi trạng thái duyệt: chỉ APPROVED + DIRECT_SALE (và hàng cũ chưa có kênh) hiện ở Mua ngay")
+    @DisplayName("Mỗi kênh x mỗi trạng thái duyệt: chỉ APPROVED + DIRECT_SALE hiện ở Mua ngay")
     void onlyApprovedDirectSaleIsListed() throws Exception {
         String name = "channel-list-" + UUID.randomUUID();
         Set<String> expected = new HashSet<>();
         for (String channel : new String[] {"DIRECT_SALE", "CONSIGNMENT", null}) {
             for (ReviewStatus review : ReviewStatus.values()) {
                 long id = createProduct(name + "-" + channel + "-" + review, review, channel);
-                boolean visible = review == ReviewStatus.APPROVED && !"CONSIGNMENT".equals(channel);
+                boolean visible = review == ReviewStatus.APPROVED && "DIRECT_SALE".equals(channel);
                 if (visible) {
                     expected.add(PublicId.format(PublicId.PRODUCT, id));
                 }
             }
         }
-        // 2 sản phẩm: APPROVED + DIRECT_SALE và APPROVED + chưa có kênh (hàng cũ trước V26)
-        org.junit.jupiter.api.Assertions.assertEquals(2, expected.size());
+        org.junit.jupiter.api.Assertions.assertEquals(1, expected.size());
         mvc.perform(get(PRODUCT_LIST).param("keyword", name).param("size", "50"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(2))
-                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[?(@.productId=='" + first(expected) + "')]").exists());
     }
 
@@ -77,6 +76,20 @@ class ProductListSalesChannelIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(0))
                 .andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    @Test
+    @DisplayName("Mua ngay không công khai sản phẩm DRAFT/INACTIVE dù đã duyệt và là DIRECT_SALE")
+    void inactiveAndDraftProductsAreNotForSale() throws Exception {
+        String name = "not-active-" + UUID.randomUUID();
+        for (String state : new String[]{"DRAFT", "INACTIVE"}) {
+            long id = createProduct(name + state, ReviewStatus.APPROVED, "DIRECT_SALE");
+            jdbc.update("update catalog.product set status=? where product_id=?", state, id);
+        }
+        mvc.perform(get(PRODUCT_LIST).param("keyword", name)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get(PRODUCT_LIST).param("keyword", name).param("status", "INACTIVE")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0));
     }
 
     @Test
