@@ -3,8 +3,8 @@
 -- Mục đích: test carousel "Featured" (top 5 giá bid cao nhất) ở trang Buyer Home
 --           và mục "Curated Auction Sessions".
 -- =====================================================================
--- CÁCH CHẠY (SAU KHI đã chạy seed_data_with_identity.sql — cần có buyer/seller, category, warehouse):
---   docker exec -i nexus-postgres psql -U postgres -d Nexus < seed_featured_carousel.sql
+-- CÁCH CHẠY: sau Flyway hiện tại và seed_data_all_tables.sql (buyer/seller, category, warehouse).
+--   psql -U postgres -d Nexus -v ON_ERROR_STOP=1 -f "seed data/seed_active&upcoming_auctions.sql"
 --   (hoặc mở file này bằng DBeaver / pgAdmin rồi chạy cả file)
 --
 -- QUY ƯỚC
@@ -12,13 +12,17 @@
 --   * Phiên 1..10  = ACTIVE   : bắt đầu cách đây ~2 ngày, kết thúc sau ~8.5 – 10 ngày. Có 1–4 bid VALID của buyer@gmail.com
 --                               nên current_price = bid cao nhất (khác giá khởi điểm).
 --   * Phiên 11..20 = SCHEDULED: bắt đầu sau 1, 2, ... 10 ngày, mỗi phiên kéo dài 10 ngày. Chưa có bid.
---   * KHÔNG tạo auction_deposit / auto_bid / thay đổi ví -> không làm lệch held_balance của seed gốc.
---   * Chạy lại an toàn: nếu đã có SKU 'FC-%' thì bỏ qua và báo NOTICE. Muốn xoá để seed lại: xem mục DỌN DẸP cuối file.
+--   * Bid có cọc LOCKED đúng DepositAmounts (10% khởi điểm, giữ cách làm tròn hiện tại).
+--     Thiếu số dư thì nạp đúng phần thiếu bằng TOP_UP, rồi chuyển balance -> held_balance + DEPOSIT_LOCK.
+--   * Chạy lại: giữ lot/bid hiện có, sửa cọc FC ACTIVE bị thiếu/PENDING; không cộng tiền hay khoá cọc hai lần.
+--     Không mở lại phiên đã đóng hoặc cọc đã xử lý (HELD/REFUNDED/FORFEITED).
+--   * Chỉ dùng ở DB phát triển/QA; muốn đặt lại dùng DB mới, không xoá audit hay dữ liệu thanh toán.
 --
 -- ẢNH: giống seed gốc, URL = v_image_base || '/' || <1..10> || '.png'. Sửa v_image_base nếu thư mục ảnh khác.
 -- =====================================================================
 
 BEGIN;
+SELECT pg_advisory_xact_lock(540);
 
 DO $seed$
 DECLARE
@@ -36,12 +40,10 @@ DECLARE
     v_start numeric;  v_inc numeric;
     v_st timestamptz;  v_en timestamptz;
     v_status text;
+    v_wallet bigint; v_balance numeric; v_required numeric; v_delta numeric; v_credit numeric;
+    v_deposit bigint; v_old_amount numeric; v_deposit_status text;
+    funding record;
 BEGIN
-    IF EXISTS (SELECT 1 FROM catalog.inventory WHERE sku LIKE 'FC-%') THEN
-        RAISE NOTICE 'Đã có dữ liệu FC-* (seed_featured_carousel) -> bỏ qua. Xoá bằng mục DỌN DẸP cuối file nếu muốn seed lại.';
-        RETURN;
-    END IF;
-
     SELECT user_id INTO v_seller FROM identity.users WHERE user_mail = 'seller@gmail.com';
     SELECT user_id INTO v_buyer  FROM identity.users WHERE user_mail = 'buyer@gmail.com';
     IF v_seller IS NULL OR v_buyer IS NULL THEN
@@ -83,6 +85,9 @@ BEGIN
         ) AS v(n, p_name, p_brand, p_cond, p_descr, p_price, p_category)
         ORDER BY n
     LOOP
+        IF EXISTS (SELECT 1 FROM catalog.inventory WHERE sku = 'FC-' || lpad(t.n::text, 3, '0')) THEN
+            CONTINUE;
+        END IF;
         -- ---------- catalog: product + ảnh + inventory ----------
         -- Danh mục theo tên (1 trong 15 danh mục chuẩn của V23_1, BR-CAT-01)
         SELECT category_id INTO v_cat FROM catalog.category
@@ -107,7 +112,7 @@ BEGIN
 
         -- ---------- auction ----------
         v_start := GREATEST(1000000, floor(t.p_price * 0.60 / 1000000) * 1000000);
-        v_inc   := GREATEST(1000000, floor(t.p_price * 0.02 / 1000000) * 1000000);
+        v_inc   := ceil(v_start * 0.05 / 10000) * 10000;
 
         IF t.n <= 10 THEN
             -- ACTIVE: đã mở ~2 ngày, còn lại ~8.5 – 10 ngày (mỗi phiên lệch nhau 4 giờ)
@@ -122,8 +127,8 @@ BEGIN
         END IF;
 
         INSERT INTO auction.auction (product_id, start_time, end_time, bid_increment, start_price,
-                                     spot_price, status, created_at)
-        VALUES (pid, v_st, v_en, v_inc, v_start, t.p_price, v_status, LEAST(v_st, now()) - interval '1 day')
+                                     bid_increment_percent, reserve_price, spot_price, status, created_at)
+        VALUES (pid, v_st, v_en, v_inc, v_start, 5, v_start, t.p_price, v_status, LEAST(v_st, now()) - interval '1 day')
         RETURNING auction_id INTO aid;
 
         -- ---------- bid: chỉ phiên ACTIVE; 1–4 bid tăng dần của buyer ----------
@@ -138,7 +143,44 @@ BEGIN
         END IF;
     END LOOP;
 
-    RAISE NOTICE 'Đã tạo 10 phiên ACTIVE + 10 phiên SCHEDULED (SKU FC-001..FC-020).';
+    -- Repair original FC fixtures too; each (bidder, lot) locks one deposit, not one per bid.
+    FOR funding IN
+        SELECT b.user_id, b.auction_id, a.start_price, min(b.bid_time) AS first_bid
+        FROM trading.bid b JOIN auction.auction a USING (auction_id)
+        WHERE b.status='VALID' AND a.status='ACTIVE'
+          AND EXISTS (SELECT 1 FROM catalog.inventory i WHERE i.product_id=a.product_id
+                      AND i.sku ~ '^FC-[0-9]{3}$')
+        GROUP BY b.user_id, b.auction_id, a.start_price
+        ORDER BY b.user_id, b.auction_id
+    LOOP
+        INSERT INTO commerce.wallet(user_id) VALUES (funding.user_id) ON CONFLICT(user_id) DO NOTHING;
+        SELECT wallet_id, balance INTO v_wallet, v_balance FROM commerce.wallet
+        WHERE user_id=funding.user_id FOR UPDATE;
+        SELECT deposit_id, required_amount, status INTO v_deposit, v_old_amount, v_deposit_status
+        FROM auction.auction_deposit WHERE auction_id=funding.auction_id AND user_id=funding.user_id FOR UPDATE;
+        IF v_deposit_status IS NOT NULL AND v_deposit_status NOT IN ('LOCKED','PENDING') THEN
+            CONTINUE; -- Do not undo a real settlement/refund/forfeiture on rerun.
+        END IF;
+        v_required := ceil(funding.start_price * 0.10 / 10000) * 10000;
+        v_delta := v_required - CASE WHEN v_deposit_status='LOCKED' THEN v_old_amount ELSE 0 END;
+        v_credit := greatest(0, v_delta-v_balance);
+        IF v_credit > 0 THEN
+            UPDATE commerce.wallet SET balance=balance+v_credit WHERE wallet_id=v_wallet;
+            INSERT INTO commerce.wallet_transaction(wallet_id,transaction_type,amount,status)
+            VALUES(v_wallet,'TOP_UP',v_credit,'SUCCESS');
+        END IF;
+        IF v_delta <> 0 THEN
+            UPDATE commerce.wallet SET balance=balance-v_delta, held_balance=held_balance+v_delta WHERE wallet_id=v_wallet;
+            INSERT INTO commerce.wallet_transaction(wallet_id,transaction_type,amount,status)
+            VALUES(v_wallet,CASE WHEN v_delta>0 THEN 'DEPOSIT_LOCK' ELSE 'DEPOSIT_REFUND' END,abs(v_delta),'SUCCESS');
+        END IF;
+        INSERT INTO auction.auction_deposit(auction_id,user_id,required_amount,status,paid_at)
+        VALUES(funding.auction_id,funding.user_id,v_required,'LOCKED',funding.first_bid-interval '1 second')
+        ON CONFLICT(auction_id,user_id) DO UPDATE
+        SET required_amount=excluded.required_amount, status='LOCKED',
+            paid_at=coalesce(auction.auction_deposit.paid_at,excluded.paid_at), refunded_at=NULL;
+    END LOOP;
+    RAISE NOTICE 'FC QA seed ready: lots preserved, ACTIVE bids have funded deposits.';
 END
 $seed$;
 
@@ -157,20 +199,5 @@ COMMIT;
 --  ORDER BY current_price DESC, a.auction_id
 --  LIMIT 5;
 
--- =====================================================================
--- DỌN DẸP: xoá toàn bộ dữ liệu của file này (bỏ comment rồi chạy) để seed lại từ đầu
--- =====================================================================
--- BEGIN;
--- CREATE TEMP TABLE _fc ON COMMIT DROP AS
---   SELECT i.product_id, a.auction_id
---     FROM catalog.inventory i
---     LEFT JOIN auction.auction a ON a.product_id = i.product_id
---    WHERE i.sku LIKE 'FC-%';
--- DELETE FROM trading.bid            WHERE auction_id IN (SELECT auction_id FROM _fc);
--- DELETE FROM trading.auto_bid       WHERE auction_id IN (SELECT auction_id FROM _fc);
--- DELETE FROM auction.auction_deposit WHERE auction_id IN (SELECT auction_id FROM _fc);
--- DELETE FROM auction.auction        WHERE auction_id IN (SELECT auction_id FROM _fc);
--- DELETE FROM catalog.product_image  WHERE product_id IN (SELECT product_id FROM _fc);
--- DELETE FROM catalog.inventory      WHERE sku LIKE 'FC-%';
--- DELETE FROM catalog.product        WHERE product_id IN (SELECT product_id FROM _fc);
--- COMMIT;
+-- Muốn đặt lại toàn bộ dữ liệu: tạo DB phát triển mới rồi chạy Flyway và seed.
+-- Không xoá cọc/giao dịch/ví/audit riêng lẻ vì sẽ làm lệch sổ tiền.

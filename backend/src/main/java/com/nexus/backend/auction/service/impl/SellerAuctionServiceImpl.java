@@ -56,7 +56,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_KEYWORD_LENGTH = 100;
     private static final Set<String> ALLOWED_CREATE_STATUSES = Set.of("DRAFT", "SCHEDULED");
-    private static final Set<String> VALID_AUCTION_STATUSES = Set.of("DRAFT", "PENDING_REVIEW", "REJECTED", "SCHEDULED", "ACTIVE", "ENDED", "CANCELLED");
+    private static final Set<String> VALID_AUCTION_STATUSES = Set.of("DRAFT", "PENDING_REVIEW", "REJECTED", "SCHEDULED", "ACTIVE", "ENDED", "UNSOLD", "CANCELLED");
     /** Seller xuất bản thì phiên chờ Staff duyệt; chỉ Staff mới chuyển được sang SCHEDULED. */
     private static final String PENDING_REVIEW = "PENDING_REVIEW";
     private static final int MAX_CANCEL_REASON_LENGTH = 500;
@@ -208,12 +208,11 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         }
 
         BigDecimal reservePrice = request.reservePrice();
-        if (reservePrice != null && reservePrice.compareTo(BigDecimal.ZERO) > 0) {
-            if (reservePrice.compareTo(startingPrice) < 0) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "Reserve price must be greater than or equal to starting price");
-            }
-        } else {
-            reservePrice = null;
+        if (reservePrice == null || reservePrice.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Reserve price is required and must be greater than 0");
+        }
+        if (reservePrice.compareTo(startingPrice) < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Reserve price must be greater than or equal to starting price");
         }
 
         Boolean extendedBidding = request.extendedBidding() != null ? request.extendedBidding() : Boolean.TRUE;
@@ -224,7 +223,8 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         Auction auction = new Auction();
         auction.setProduct(product);
         auction.setStartPrice(startingPrice);
-        auction.setBidIncrement(BidIncrements.of(startingPrice)); // cột NOT NULL; khi đấu giá bước giá được tính theo giá hiện tại
+        auction.setBidIncrementPercent(new BigDecimal("5"));
+        auction.setBidIncrement(BidIncrements.of(auction, startingPrice));
         auction.setStartTime(startTime);
         auction.setEndTime(endTime);
         auction.setSpotPrice(buyNowPrice);
@@ -313,6 +313,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
     @Transactional(readOnly = true)
     public SellerAuctionResponse getAuctionDetail(Long userId, Long auctionId) {
         Auction auction = auctionRepository.findById(auctionId)
+                .filter(a -> userId != null || !a.isHiddenFromBuyers())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
 
         Long productId = auction.getProduct().getProductId();
@@ -331,7 +332,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         }
 
         // Load bid history
-        List<Bid> bids = auctionRepository.findValidBidsForAuction(auctionId);
+        List<Bid> bids = userId == null ? List.of() : auctionRepository.findValidBidsForAuction(auctionId);
         List<SellerAuctionBidRecordResponse> bidHistory = new ArrayList<>();
         int totalBids = bids.size();
         for (int i = 0; i < totalBids; i++) {
@@ -347,7 +348,17 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             ));
         }
 
-        return buildAuctionResponse(auction, productImagesMap, bidStatsMap, depositCountsMap, bidHistory);
+        SellerAuctionResponse response = buildAuctionResponse(auction, productImagesMap, bidStatsMap, depositCountsMap,
+                userId == null ? null : bidHistory);
+        if (userId == null) {
+            response.setReservePrice(null);
+            response.setWinnerId(null);
+            response.setSettlementStatus(null);
+            response.setRejectReason(null);
+            response.setCancelEvidence(null);
+            response.setCancelReason(null);
+        }
+        return response;
     }
 
     @Override
@@ -394,7 +405,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         // Giá khởi điểm luôn theo giá seller nhập ở inventory, cả khi đổi sản phẩm hoặc đã sửa giá sản phẩm
         BigDecimal startingPrice = startingPriceOf(auction.getProduct());
         auction.setStartPrice(startingPrice);
-        auction.setBidIncrement(BidIncrements.of(startingPrice));
+        auction.setBidIncrement(BidIncrements.of(auction, startingPrice));
 
         if (request.startTime() != null) {
             auction.setStartTime(request.startTime());
@@ -499,7 +510,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         if ("CANCELLED".equals(status)) {
             throw new ApiException(HttpStatus.CONFLICT, "Auction has already been cancelled");
         }
-        if ("ENDED".equals(status)) {
+        if ("ENDED".equals(status) || "UNSOLD".equals(status)) {
             throw new ApiException(HttpStatus.CONFLICT, "Auction has already ended and cannot be cancelled");
         }
         if ("ACTIVE".equals(status)) {
@@ -621,6 +632,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 case "PENDING_REVIEW" -> PENDING_REVIEW;
                 case "REJECTED" -> "REJECTED";
                 case "ENDED" -> "ENDED";
+                case "UNSOLD" -> "UNSOLD";
                 case "CANCELLED" -> "CANCELLED";
                 case "ALL" -> "";
                 default -> "";
@@ -736,7 +748,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 .estimateLow(estimateLow)
                 .estimateHigh(estimateHigh)
                 .startingPrice(a.getStartPrice())
-                .bidIncrement(BidIncrements.of(currentBid != null ? currentBid : a.getStartPrice()))
+                .bidIncrement(BidIncrements.of(a, currentBid != null ? currentBid : a.getStartPrice()))
                 .buyNowPrice(a.getSpotPrice())
                 .extendedBidding(a.getExtendedBidding() != null ? a.getExtendedBidding() : true)
                 .reservePrice(a.getReservePrice())

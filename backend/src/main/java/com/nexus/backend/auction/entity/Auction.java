@@ -20,10 +20,6 @@ import org.hibernate.annotations.DynamicInsert;
 @NoArgsConstructor
 public class Auction {
 
-    public static final int MAX_EXTENSIONS = 7;
-    private static final Duration SNIPING_WINDOW = Duration.ofMinutes(5);
-    private static final Duration EXTENSION = Duration.ofMinutes(5);
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "auction_id")
@@ -41,6 +37,10 @@ public class Auction {
 
     @Column(name = "bid_increment", nullable = false, precision = 18, scale = 2)
     private BigDecimal bidIncrement;
+
+    /** Null for legacy auctions; percentage points (5 means 5%). */
+    @Column(name = "bid_increment_percent", precision = 10, scale = 4)
+    private BigDecimal bidIncrementPercent;
 
     @Column(name = "start_price", nullable = false, precision = 18, scale = 2)
     private BigDecimal startPrice;
@@ -110,16 +110,15 @@ public class Auction {
     private int extensionCount;
 
     /**
-     * Anti-sniping: phiên bật extended_bidding mà bid rơi vào 5 phút cuối thì gia hạn thêm 5 phút,
-     * tối đa {@link #MAX_EXTENSIONS} lần mỗi phiên.
+     * Anti-sniping uses configured durations, without a flag or extension limit.
      *
      * @return true nếu phiên vừa được gia hạn
      */
-    public boolean extendIfSniping(OffsetDateTime bidTime) {
-        if (!Boolean.TRUE.equals(extendedBidding) || extensionCount >= MAX_EXTENSIONS || Duration.between(bidTime, endTime).compareTo(SNIPING_WINDOW) > 0) {
+    public boolean extendIfSniping(OffsetDateTime bidTime, Duration window, Duration extension) {
+        if (!bidTime.isBefore(endTime) || Duration.between(bidTime, endTime).compareTo(window) > 0) {
             return false;
         }
-        endTime = endTime.plus(EXTENSION);
+        endTime = endTime.plus(extension);
         extensionCount++;
         return true;
     }

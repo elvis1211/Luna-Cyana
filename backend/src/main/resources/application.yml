@@ -44,6 +44,12 @@ spring:
 
 # CORS: các origin của frontend được phép gọi API
 app:
+  wallet:
+    topup-enabled: ${WALLET_TOPUP_ENABLED:false}
+  auction:
+    anti-sniping:
+      window: ${AUCTION_SNIPING_WINDOW:10m}
+      extension: ${AUCTION_SNIPING_EXTENSION:3m}
   mail:
     from: ${spring.mail.username}   # địa chỉ hiển thị ở ô "From"; Gmail bắt buộc trùng với username
     from-name: ${MAIL_FROM_NAME:Luna System}   # tên hiển thị người gửi, cũng dùng trong tiêu đề mail "[Luna System] ..."

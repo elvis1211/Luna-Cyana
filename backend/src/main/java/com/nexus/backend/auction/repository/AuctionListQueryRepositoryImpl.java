@@ -228,6 +228,7 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
                     params.put("minBids", POPULAR_MIN_BIDS);
                 }
                 case ENDED -> where.add("a.status = 'ENDED'");
+                case UNSOLD -> where.add("a.status = 'UNSOLD'");
             }
         }
         // Act-02: mỗi từ khoá phải khớp ít nhất một trường; "rolex 1971" -> có "rolex" VÀ có "1971"

@@ -17,7 +17,7 @@ import {
   StaffEffectivePanel,
 } from '../components/admin/PermissionPanels'
 import { getErrorMessage } from '../services/apiError'
-import { adminStaffService } from '../services/adminStaffService'
+import { adminStaffService, listAllStaff } from '../services/adminStaffService'
 import type { AdminStaff } from '../types/adminStaff'
 import type { GroupPolicy, GroupPolicyUpdate, PolicyGroup } from '../types/permission'
 
@@ -60,12 +60,16 @@ export function AdminPermissionsPage() {
 
   useEffect(() => {
     let active = true
-    Promise.all([adminStaffService.listGroupPolicies(), adminStaffService.listStaff({ size: 200 })])
+    Promise.allSettled([adminStaffService.listGroupPolicies(), listAllStaff()])
       .then(([p, s]) => {
         if (!active) return
-        setPolicies(p.groups)
-        setStaff(s.data)
-        setError(null)
+        setPolicies(p.status === 'fulfilled' ? p.value.groups : null)
+        setStaff(s.status === 'fulfilled' ? s.value : null)
+        const errors = [
+          p.status === 'rejected' ? `Không tải được chính sách quyền. ${getErrorMessage(p.reason)}` : null,
+          s.status === 'rejected' ? `Không tải được danh sách nhân viên. ${getErrorMessage(s.reason)}` : null,
+        ].filter(Boolean)
+        setError(errors.length ? errors.join(' ') : null)
       })
       .catch((cause) => active && setError(getErrorMessage(cause)))
     return () => {

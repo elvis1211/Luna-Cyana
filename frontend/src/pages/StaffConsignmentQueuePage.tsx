@@ -18,7 +18,7 @@ import type {
   OwnerTier,
 } from '../types/staffAuction'
 import { formatDong, formatRate, pad2 } from '../utils/format'
-import { staffAuctionPricingPath } from '../utils/staffPaths'
+import { MISSING_CONSIGNMENT_MESSAGE, pricingPathAfterClaim, staffAuctionPricingPath } from '../utils/staffPaths'
 
 const PAGE_SIZE = 5
 /** Tự đồng bộ hàng đợi mỗi 15 giây để thấy hồ sơ người khác vừa nhận */
@@ -111,12 +111,18 @@ export function StaffConsignmentQueuePage() {
   }
 
   /** Nhận hồ sơ rồi chuyển thẳng sang màn thẩm định & đề xuất giá */
-  async function claim(taskId?: string) {
+  async function claim(taskId?: string, consignmentId?: string) {
     setBusy(taskId ?? 'next')
     setActionError(null)
     try {
       const task = taskId ? await staffAuctionService.claimConsignment(taskId) : await staffAuctionService.claimNextConsignment()
-      navigate(staffAuctionPricingPath(task.consignment_id))
+      const path = pricingPathAfterClaim(task, consignmentId)
+      if (path) {
+        navigate(path)
+      } else {
+        setActionError(MISSING_CONSIGNMENT_MESSAGE)
+        reload()
+      }
     } catch (cause) {
       setActionError(getErrorMessage(cause))
       reload()
@@ -316,7 +322,7 @@ export function StaffConsignmentQueuePage() {
                     mine={isMine(item)}
                     busy={busy === item.task_id}
                     disabled={busy != null}
-                    onClaim={() => void claim(item.task_id)}
+                    onClaim={() => void claim(item.task_id, item.consignment_id)}
                   />
                 ))}
               </tbody>

@@ -34,7 +34,11 @@ export const requestBidderOtp = (auctionId: string) =>
 export const listConsignmentQueue = (params: ConsignmentQueueParams) =>
   request<ConsignmentQueueResponse>('GET', `/staff/auction/consignment-queue${toQuery({ ...params })}`)
 
-/** POST /staff/tasks/claim-next — nhận hồ sơ OPEN kế tiếp của hàng AUCTION (FIFO, BR-TASK-01) */
+/**
+ * POST /staff/tasks/claim-next — nhận hồ sơ OPEN kế tiếp của hàng AUCTION (FIFO, BR-TASK-01).
+ * Lưu ý (cả claimConsignment): backend hiện trả StaffTaskResponse (task chung), chưa kèm consignment_id.
+ * Nơi gọi phải dùng pricingPathAfterClaim (utils/staffPaths) để không điều hướng tới ?consignment=undefined.
+ */
 export const claimNextConsignment = () =>
   request<ConsignmentQueueItem>('POST', '/staff/tasks/claim-next', { queue: 'AUCTION' })
 

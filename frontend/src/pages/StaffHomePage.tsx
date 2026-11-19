@@ -27,36 +27,72 @@ const POLL_MS = 30_000
 const todayLabel = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
 const clock = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
 
+/** Mỗi khối tải độc lập: một API lỗi chỉ làm khối đó báo lỗi, không làm hỏng cả trang. null = khối đó lỗi */
 interface DashboardData {
+  /** null khi không đọc được danh sách đang xử lý */
+  holding: number | null
   mine: ReviewQueueTask | null
   detail: ReviewRequestDetail | null
-  openCount: number
+  openCount: number | null
   avgWaitMinutes: number | null
-  slaAtRisk: number
-  doneToday: number
-  recent: ReviewHistoryItem[]
+  slaAtRisk: number | null
+  doneToday: number | null
+  recent: ReviewHistoryItem[] | null
+  errors: { inProgress?: string; open?: string; doneToday?: string; recent?: string; detail?: string }
 }
 
+const reason = (r: PromiseSettledResult<unknown>) => (r.status === 'rejected' ? getErrorMessage(r.reason) : undefined)
+
 async function loadDashboard(userId: number | string | undefined): Promise<DashboardData> {
-  const [inProgress, open, today, recent] = await Promise.all([
+  const [inProgress, open, today, recent] = await Promise.allSettled([
     reviewTaskService.listReviewTasks({ status: 'IN_PROGRESS', size: 100 }),
     reviewTaskService.listReviewTasks({ status: 'OPEN', size: 100 }),
     reviewTaskService.listMyReviewHistory({ decided_from: startOfTodayVn(), size: 1 }),
     reviewTaskService.listMyReviewHistory({ size: 4 }),
   ])
-  const mine = inProgress.data.find((t) => userId != null && String(t.assignee_id) === String(userId)) ?? null
-  const detail = mine ? await reviewTaskService.getReviewRequest(mine.review.request_id) : null
+  const errors: DashboardData['errors'] = {
+    inProgress: reason(inProgress),
+    open: reason(open),
+    doneToday: reason(today),
+    recent: reason(recent),
+  }
+
+  const mine = inProgress.status === 'fulfilled'
+    ? inProgress.value.data.find((t) => userId != null && String(t.assignee_id) === String(userId)) ?? null
+    : null
+  let detail: ReviewRequestDetail | null = null
+  if (mine) {
+    try {
+      detail = await reviewTaskService.getReviewRequest(mine.review.request_id)
+    } catch (cause) {
+      errors.detail = getErrorMessage(cause)
+    }
+  }
+
   const now = Date.now()
-  const waits = open.data.map((t) => now - Date.parse(t.created_at)).filter((ms) => ms >= 0)
+  const openRows = open.status === 'fulfilled' ? open.value.data : null
+  const waits = (openRows ?? []).map((t) => now - Date.parse(t.created_at)).filter((ms) => ms >= 0)
   return {
+    holding: inProgress.status === 'fulfilled' ? (mine ? 1 : 0) : null,
     mine,
     detail,
-    openCount: open.pagination.total_items,
+    openCount: open.status === 'fulfilled' ? open.value.pagination.total_items : null,
     avgWaitMinutes: waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length / 60_000) : null,
-    slaAtRisk: open.data.filter((t) => t.review.sla_due_at && Date.parse(t.review.sla_due_at) - now <= REVIEW_SLA_WARNING_MS).length,
-    doneToday: today.pagination.total_items,
-    recent: recent.data,
+    slaAtRisk: openRows ? openRows.filter((t) => t.review.sla_due_at && Date.parse(t.review.sla_due_at) - now <= REVIEW_SLA_WARNING_MS).length : null,
+    doneToday: today.status === 'fulfilled' ? today.value.pagination.total_items : null,
+    recent: recent.status === 'fulfilled' ? recent.value.data : null,
+    errors,
   }
+}
+
+/** Dòng báo lỗi nhỏ của một khối */
+function BlockError({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="flex items-start gap-2 rounded-lg border border-red-400/30 bg-red-900/30 px-3 py-2 text-xs text-red-300">
+      <Icon name="error" className="text-base!" />
+      <span>{children}</span>
+    </p>
+  )
 }
 
 function waitText(minutes: number) {
@@ -116,8 +152,9 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
     return () => window.clearInterval(id)
   }, [])
 
-  const holding = data?.mine ? 1 : 0
-  const percent = data ? Math.round((data.doneToday / REVIEW_DAILY_TARGET) * 100) : 0
+  const holding = data?.holding ?? 0
+  const percent = data?.doneToday != null ? Math.round((data.doneToday / REVIEW_DAILY_TARGET) * 100) : 0
+  const errs = data?.errors ?? {}
 
   return (
     <div className="flex flex-col gap-8">
@@ -157,10 +194,10 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
       <section aria-label="Số liệu" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           title="Đang xử lý"
-          value={data ? holding : null}
+          value={data?.holding ?? null}
           unit={`/ ${REVIEW_MAX_IN_PROGRESS} tối đa`}
           icon="lock"
-          note={holding ? `${holding} hồ sơ đang khoá quyền thẩm định` : 'Chưa giữ hồ sơ nào'}
+          note={errs.inProgress ? <span className="text-red-300">Không tải được: {errs.inProgress}</span> : holding ? `${holding} hồ sơ đang khoá quyền thẩm định` : 'Chưa giữ hồ sơ nào'}
         />
         <KpiCard
           title="Chờ nhận trong hàng đợi"
@@ -168,7 +205,9 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
           unit="hồ sơ khả dụng"
           icon="schedule"
           note={
-            data?.avgWaitMinutes != null ? (
+            errs.open ? (
+              <span className="text-red-300">Không tải được: {errs.open}</span>
+            ) : data?.avgWaitMinutes != null ? (
               <>
                 Thời gian chờ TB: <b className="text-stone-100">{waitText(data.avgWaitMinutes)}</b>
               </>
@@ -183,7 +222,7 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
           unit={`/ ${REVIEW_DAILY_TARGET} hồ sơ mốc`}
           icon="verified"
           highlight
-          note={<span className="text-amber-300">Đạt {percent}% chỉ tiêu ca trực</span>}
+          note={errs.doneToday ? <span className="text-red-300">Không tải được lịch sử duyệt hôm nay. {errs.doneToday}</span> : <span className="text-amber-300">Đạt {percent}% chỉ tiêu ca trực</span>}
         />
         <KpiCard
           title="Sắp quá hạn SLA"
@@ -191,12 +230,19 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
           unit="hồ sơ tồn đọng"
           icon={data?.slaAtRisk ? 'priority_high' : 'check_circle'}
           danger={!!data?.slaAtRisk}
-          note={data?.slaAtRisk ? <span className="text-red-400">Cần ưu tiên nhận xử lý ngay</span> : 'Không có hồ sơ sắp quá hạn'}
+          note={errs.open ? <span className="text-red-300">Không tải được hàng đợi</span> : data?.slaAtRisk ? <span className="text-red-400">Cần ưu tiên nhận xử lý ngay</span> : 'Không có hồ sơ sắp quá hạn'}
         />
       </section>
 
       {!data ? (
         !error && <p className="text-sm text-stone-400">Đang tải…</p>
+      ) : errs.inProgress ? (
+        <BlockError>Không tải được hồ sơ bạn đang giữ. {errs.inProgress}</BlockError>
+      ) : data.mine && !data.detail ? (
+        <BlockError>
+          Bạn đang giữ một hồ sơ nhưng không tải được chi tiết. {errs.detail}{' '}
+          <Link to={staffReviewDetailPath(data.mine.review.request_id)} className="font-semibold underline">Mở hồ sơ</Link>
+        </BlockError>
       ) : data.mine && data.detail ? (
         <CurrentTask
           task={data.mine}
@@ -215,7 +261,7 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
           <div className="flex items-center gap-3">
             <span aria-hidden className="h-7 w-1.5 rounded-full bg-amber-300" />
             <h2 id="recent-title" className="text-2xl font-bold text-stone-50">Hoàn thành gần đây</h2>
-            {data && (
+            {data?.recent && (
               <span className="rounded-full bg-[#0a2537] px-2.5 py-0.5 font-mono text-[0.6875rem] font-bold text-stone-300">
                 {data.recent.length} HỒ SƠ
               </span>
@@ -230,10 +276,12 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
             </Link>
           </div>
         </div>
-        {data && data.recent.length === 0 ? (
+        {!data ? null : !data.recent ? (
+          <BlockError>Không tải được lịch sử duyệt. {errs.recent}</BlockError>
+        ) : data.recent.length === 0 ? (
           <p className={`text-sm text-stone-400 ${reviewCard}`}>Bạn chưa hoàn thành hồ sơ nào.</p>
         ) : (
-          data && <ReviewHistoryTable rows={data.recent} />
+          <ReviewHistoryTable rows={data.recent} />
         )}
       </section>
     </div>

@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -11,6 +12,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.nexus.backend.auction.controller.StaffAuctionController;
+import com.nexus.backend.auction.controller.StaffAuctionDashboardController;
+import com.nexus.backend.auction.service.StaffAuctionDashboardService;
+import com.nexus.backend.staffgroup.repository.StaffGroupMemberRepository;
 import com.nexus.backend.auction.service.StaffAuctionService;
 import com.nexus.backend.common.config.SecurityConfig;
 import com.nexus.backend.common.exception.ApiException;
@@ -18,6 +22,7 @@ import com.nexus.backend.common.security.AuthCookieFactory;
 import com.nexus.backend.common.security.JwtService;
 import jakarta.servlet.http.Cookie;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,7 +38,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** API kiểm duyệt qua filter chain thật và JWT thật: Staff/Admin vào được, Buyer/Seller 403. */
-@WebMvcTest(controllers = StaffAuctionController.class)
+@WebMvcTest(controllers = {StaffAuctionController.class, StaffAuctionDashboardController.class})
 @Import({SecurityConfig.class, JwtService.class, StaffAuctionSecurityTest.WebSecurity.class})
 @MockitoBean(types = ProductImageResourceResolver.class)
 class StaffAuctionSecurityTest {
@@ -52,6 +57,10 @@ class StaffAuctionSecurityTest {
     private JwtService jwtService;
     @MockitoBean
     private StaffAuctionService staffAuctionService;
+    @MockitoBean
+    private StaffAuctionDashboardService dashboardService;
+    @MockitoBean
+    private StaffGroupMemberRepository members;
 
     private Cookie tokenOf(String role, List<String> permissions) {
         return new Cookie(AuthCookieFactory.ACCESS_COOKIE, jwtService.createAccessToken(1L, List.of(role), permissions));
@@ -87,6 +96,60 @@ class StaffAuctionSecurityTest {
     void detailNeedsReviewPermissionAndValidId() throws Exception {
         mockMvc.perform(get(BASE + "/10").cookie(tokenOf("STAFF", List.of("AUCTION.APPROVE")))).andExpect(status().isForbidden());
         mockMvc.perform(get(BASE + "/abc").cookie(tokenOf("STAFF", REVIEW_PERMISSIONS))).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void legacyPrefixedDetailIdStillWorks() throws Exception {
+        mockMvc.perform(get(BASE + "/AUC-010").cookie(tokenOf("STAFF", REVIEW_PERMISSIONS)))
+                .andExpect(status().isOk());
+        verify(staffAuctionService).get(10L);
+    }
+
+    @Test
+    @DisplayName("Dashboard dùng AUCTION.VIEW và không bị route chi tiết bắt mất")
+    void dashboardDoesNotResolveToReviewDetail() throws Exception {
+        when(members.findGroupCodesByUserId(1L)).thenReturn(List.of("AUCTION"));
+        when(dashboardService.get("TODAY")).thenReturn(Map.of("live_total", 0, "live_sessions", List.of()));
+        mockMvc.perform(get(BASE + "/dashboard").cookie(tokenOf("STAFF", List.of("AUCTION.VIEW"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.live_total").value(0))
+                .andExpect(jsonPath("$.live_sessions").isArray());
+        verify(dashboardService).get("TODAY");
+        verifyNoInteractions(staffAuctionService);
+    }
+
+    @Test
+    void dashboardForwardsRange() throws Exception {
+        when(members.findGroupCodesByUserId(1L)).thenReturn(List.of("AUCTION"));
+        mockMvc.perform(get(BASE + "/dashboard").param("range", "LAST_7_DAYS")
+                .cookie(tokenOf("STAFF", List.of("AUCTION.VIEW"))))
+                .andExpect(status().isOk());
+        verify(dashboardService).get("LAST_7_DAYS");
+    }
+
+    @Test
+    void supportWithAuctionViewCannotReadAuctionDashboard() throws Exception {
+        when(members.findGroupCodesByUserId(1L)).thenReturn(List.of("SUPPORT"));
+        mockMvc.perform(get(BASE + "/dashboard").cookie(tokenOf("STAFF", List.of("AUCTION.VIEW"))))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(dashboardService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"BUYER", "SELLER"})
+    void nonStaffCannotReadDashboardEvenWithView(String role) throws Exception {
+        mockMvc.perform(get(BASE + "/dashboard").cookie(tokenOf(role, List.of("AUCTION.VIEW"))))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(dashboardService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"AUCTION.REVIEW", "PRODUCT.REVIEW", "WAREHOUSE.VIEW", "FINANCE.VIEW", "SUPPORT.VIEW"})
+    @DisplayName("Staff không có AUCTION.VIEW: dashboard trả 403")
+    void dashboardRequiresViewPermission(String permission) throws Exception {
+        mockMvc.perform(get(BASE + "/dashboard").cookie(tokenOf("STAFF", List.of(permission))))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(staffAuctionService);
     }
 
     @Test
@@ -128,5 +191,16 @@ class StaffAuctionSecurityTest {
         mockMvc.perform(get(BASE).cookie(token).param("submittedFrom", "bad"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Invalid submittedFrom (expected yyyy-MM-dd)"));
+    }
+
+    @Test
+    void incrementSelectionRequiresAuctionApprovalPermission() throws Exception {
+        String path = BASE + "/10/bid-increment";
+        String body = "{\"bid_increment_percent\":10}";
+        mockMvc.perform(post(path).cookie(tokenOf("STAFF", List.of("AUCTION.REVIEW")))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+        mockMvc.perform(post(path).cookie(tokenOf("STAFF", List.of("AUCTION.APPROVE")))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
+        verify(staffAuctionService).selectBidIncrement(1L, 10L, new java.math.BigDecimal("10"));
     }
 }

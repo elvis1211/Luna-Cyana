@@ -120,11 +120,28 @@ public class StaffTaskRepository {
      * SKIP LOCKED để không chờ task đang được người giữ thao tác.
      */
     public List<ExpiredLease> expireLeases(OffsetDateTime now, int batchSize) {
+        return expireLeases(now, batchSize, null);
+    }
+
+    /**
+     * Như {@link #expireLeases(OffsetDateTime, int)}, giới hạn vào một task khi taskId khác null (claim/requireLease).
+     * Chỉ đổi status/assignee/claimed_at/lease_expires_at; created_at và sla_due_at giữ nguyên để thứ tự FIFO và SLA
+     * không bị tính lại.
+     */
+    public List<ExpiredLease> expireLeases(OffsetDateTime now, int batchSize, Long taskId) {
+        List<Object> args = new java.util.ArrayList<>();
+        args.add(now);
+        String onlyTask = "";
+        if (taskId != null) {
+            onlyTask = " and task_id = ?";
+            args.add(taskId);
+        }
+        args.add(batchSize);
         return jdbc.query("""
                 with expired as (
                     select task_id, assignee_id, lease_expires_at
                     from ops.staff_task
-                    where status = 'IN_PROGRESS' and lease_expires_at is not null and lease_expires_at <= ?
+                    where status = 'IN_PROGRESS' and lease_expires_at is not null and lease_expires_at <= ?%s
                     order by lease_expires_at, task_id
                     limit ?
                     for update skip locked)
@@ -133,8 +150,15 @@ public class StaffTaskRepository {
                 from expired e
                 where t.task_id = e.task_id
                 returning t.task_id, t.queue, e.assignee_id, e.lease_expires_at
-                """, (rs, i) -> new ExpiredLease(rs.getLong(1), rs.getString(2), rs.getLong(3),
-                rs.getObject(4, OffsetDateTime.class)), now, batchSize);
+                """.formatted(onlyTask), (rs, i) -> new ExpiredLease(rs.getLong(1), rs.getString(2), rs.getLong(3),
+                rs.getObject(4, OffsetDateTime.class)), args.toArray());
+    }
+
+    /** Lock the account before assigning tasks, in the same order as Admin account locking. */
+    public boolean isUserLocked(Long userId) {
+        List<Boolean> rows = jdbc.queryForList("select is_locked from identity.users where user_id = ? for update",
+                Boolean.class, userId);
+        return !rows.isEmpty() && Boolean.TRUE.equals(rows.get(0));
     }
 
     /** Người dùng thuộc nhóm queue và nhóm đó có quyền permissionCode (đọc DB nên đổi nhóm có hiệu lực ngay). */

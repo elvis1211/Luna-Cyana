@@ -49,6 +49,7 @@ const mockAccounts: MockAccount[] = [
       user_id: 3,
       user_name: 'staff_demo',
       user_mail: 'staff@gmail.com',
+      staff_groups: ['REVIEW'],
       full_name: 'Trần Nhật Minh',
       roles: ['STAFF'],
       // Nhóm REVIEW theo V23__staff_groups_permissions.sql
@@ -62,6 +63,7 @@ const mockAccounts: MockAccount[] = [
       user_id: 5,
       user_name: 'ops_demo',
       user_mail: 'ops@gmail.com',
+      staff_groups: ['OPERATIONS'],
       full_name: 'Hoàng Nam',
       roles: ['STAFF'],
       // Nhóm OPERATIONS theo V23__staff_groups_permissions.sql
@@ -75,6 +77,7 @@ const mockAccounts: MockAccount[] = [
       user_id: 6,
       user_name: 'auction_demo',
       user_mail: 'auction@gmail.com',
+      staff_groups: ['AUCTION'],
       full_name: 'Lê Hoàng Sơn',
       roles: ['STAFF'],
       // Nhóm AUCTION theo V23__staff_groups_permissions.sql
@@ -91,6 +94,7 @@ const mockAccounts: MockAccount[] = [
       user_id: 7,
       user_name: 'finance_demo',
       user_mail: 'finance@gmail.com',
+      staff_groups: ['FINANCE'],
       full_name: 'Mai Linh',
       roles: ['STAFF'],
       // Nhóm FINANCE theo V23__staff_groups_permissions.sql
@@ -104,6 +108,7 @@ const mockAccounts: MockAccount[] = [
       user_id: 8,
       user_name: 'support_demo',
       user_mail: 'support@gmail.com',
+      staff_groups: ['SUPPORT'],
       full_name: 'Minh Trang',
       roles: ['STAFF'],
       // Nhóm SUPPORT theo V23__staff_groups_permissions.sql (+ COMPLAINT.* đề xuất cho xử lý khiếu nại)
@@ -199,6 +204,7 @@ export function addMockStaffAccount(payload: CreateStaffPayload): number {
       user_mail: mail,
       full_name: payload.full_name,
       roles: ['STAFF'],
+      staff_groups: [...payload.staff_groups],
       permissions: ['AUCTION.LIST', 'AUCTION.APPROVE'],
     },
     password: payload.password,

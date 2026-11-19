@@ -11,17 +11,17 @@ export interface AuctionOpsKpis {
   /** Tổng giá mở của các phiên đang chạy (VND) */
   live_opening_value: number
   /** Nhịp đặt giá trong các phiên đang chạy */
-  live_activity: 'ACTIVE' | 'CALM'
-  pending_consignments: number
-  vip_priority: number
-  vip_tier: string
+  live_activity: 'ACTIVE' | 'CALM' | null
+  pending_consignments: number | null
+  vip_priority: number | null
+  vip_tier: string | null
   upcoming_24h: number
   /** Ghi chú trạng thái chuẩn bị các phiên sắp mở */
-  upcoming_note: string
+  upcoming_note: string | null
   /** Tỷ lệ gõ búa thành công (0–1) */
-  hammer_rate: number
+  hammer_rate: number | null
   /** Chênh lệch so với kỳ trước (điểm %, 0.042 = +4,2%) */
-  hammer_rate_delta: number
+  hammer_rate_delta: number | null
 }
 
 export interface LiveSession {
@@ -34,7 +34,7 @@ export interface LiveSession {
   ends_at: string
   flag: LiveSessionFlag | null
   /** Phiên cần ưu tiên giám sát */
-  priority: boolean
+  priority: boolean | null
   /** Bí danh người đang dẫn đầu (không lộ danh tính) */
   leader_alias?: string
   leader_tier?: string
@@ -75,12 +75,13 @@ export interface AuctionOpsDashboard {
   live_total: number
   live_sessions: LiveSession[]
   categories: string[]
-  appraisal_total: number
-  urgent_appraisals: UrgentAppraisal[]
+  appraisal_total: number | null
+  urgent_appraisals: UrgentAppraisal[] | null
   anomaly: BidAnomaly | null
   /** Thời gian tự gia hạn khi có giá ở những giây cuối */
-  anti_snipe: { window_seconds: number; extend_minutes: number }
-  guard_engine: { name: string; healthy: boolean; socket_latency_ms: number }
+  anti_snipe: { window_seconds: number; extend_minutes: number } | null
+  guard_engine: { name: string; healthy: boolean; socket_latency_ms: number } | null
+  unavailable_fields?: string[]
 }
 
 // ---------------------------------------------------------------------------
