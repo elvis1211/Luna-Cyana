@@ -24,4 +24,5 @@ export const CONSIGNMENT_STATUS: Record<ConsignmentStatus, { label: string; tone
   SCHEDULED: { label: 'Đã lên lịch phiên', tone: 'ok' },
   UNSOLD: { label: 'Phiên không bán được', tone: 'alert' },
   WITHDRAWN: { label: 'Đã rút yêu cầu', tone: 'mute' },
+  REJECTED: { label: 'Không được nhận ký gửi', tone: 'alert' },
 }

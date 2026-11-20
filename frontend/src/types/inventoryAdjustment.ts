@@ -61,8 +61,8 @@ export interface AdjustmentList {
     approved_today: { count: number; amount: number }
     rejected: { count: number; amount: number }
   }
-  /** Từ mức này (giá trị tuyệt đối) cần người duyệt thứ hai */
-  l2_threshold: number
+  /** Từ mức này (giá trị tuyệt đối) cần người duyệt thứ hai; null = không còn bước duyệt (Đặc tả v0.7 bỏ duyệt kép) */
+  l2_threshold: number | null
 }
 
 export interface AdjustmentInput {

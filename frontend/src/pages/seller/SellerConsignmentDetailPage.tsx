@@ -164,7 +164,9 @@ function ConsignmentView({ consignmentId }: { consignmentId: string }) {
       {notice && <Banner tone="ok" icon="check_circle" action={<button type="button" onClick={() => setNotice(null)} className={btnGhost}>Đóng</button>}>{notice}</Banner>}
       {error && <Banner tone="alert" icon="error">{error}</Banner>}
 
-      {data.status !== 'WITHDRAWN' ? <ConsignmentStepper c={data} /> : <Banner tone="info" icon="block" title="Hồ sơ đã được rút">Yêu cầu ký gửi này đã dừng. Sản phẩm vẫn nằm trong kho ký gửi của bạn.</Banner>}
+      {data.status === 'REJECTED' ? (
+        <Banner tone="alert" icon="cancel" title="Bộ phận đấu giá không nhận ký gửi">{data.reject_reason || 'Hồ sơ không đạt điều kiện ký gửi.'} Sản phẩm vẫn nằm trong kho ký gửi của bạn.</Banner>
+      ) : data.status !== 'WITHDRAWN' ? <ConsignmentStepper c={data} /> : <Banner tone="info" icon="block" title="Hồ sơ đã được rút">Yêu cầu ký gửi này đã dừng. Sản phẩm vẫn nằm trong kho ký gửi của bạn.</Banner>}
 
       {/* Đề xuất */}
       <section className="rounded-luna border border-luna-cyan/30 bg-luna-mid/50 p-5 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)] sm:p-6">

@@ -36,8 +36,9 @@ export const listConsignmentQueue = (params: ConsignmentQueueParams) =>
 
 /**
  * POST /staff/tasks/claim-next — nhận hồ sơ OPEN kế tiếp của hàng AUCTION (FIFO, BR-TASK-01).
- * Lưu ý (cả claimConsignment): backend hiện trả StaffTaskResponse (task chung), chưa kèm consignment_id.
- * Nơi gọi phải dùng pricingPathAfterClaim (utils/staffPaths) để không điều hướng tới ?consignment=undefined.
+ * Lưu ý (cả claimConsignment): backend trả StaffTaskResponse (task chung). Từ SCRUM-552 có consignment_id
+ * ("CSG-042") khi task tham chiếu ký gửi (ref_type CONSIGNMENT), null với loại khác. Nơi gọi vẫn dùng
+ * pricingPathAfterClaim (utils/staffPaths) để không điều hướng tới ?consignment=undefined khi mã null.
  */
 export const claimNextConsignment = () =>
   request<ConsignmentQueueItem>('POST', '/staff/tasks/claim-next', { queue: 'AUCTION' })

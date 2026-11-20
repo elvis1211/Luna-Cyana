@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../common/Icon'
 import { Logo } from '../common/Logo'
+import { StaffNotificationBell } from '../staff/StaffNotificationBell'
 import { useAuth } from '../../state/authStore'
 import { getPrimaryRole } from '../../utils/roles'
 import { useNow } from '../../hooks/useNow'
@@ -249,9 +250,7 @@ function TopBar() {
       )}
       <div className="flex items-center gap-5">
         {isFinance && <FinanceStatus />}
-        <span className="grid size-9 place-items-center rounded-full text-stone-300" title="Thông báo">
-          <Icon name="notifications" className="text-xl" />
-        </span>
+        <StaffNotificationBell />
         <span aria-hidden className="h-8 w-px bg-white/10" />
         <span className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-lg bg-amber-300 text-amber-950" title={name}>
