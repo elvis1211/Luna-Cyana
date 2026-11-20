@@ -126,20 +126,21 @@ public class BidPlacementServiceImpl implements BidPlacementService {
         }
 
         Bid top = topBid(auctionId);
-        if (top != null && top.getUser().getUserId().equals(userId)) {
-            throw new ApiException(HttpStatus.CONFLICT, "You are already the highest bidder");
-        }
         BigDecimal amount = request.bidAmount().setScale(2, RoundingMode.HALF_UP);
-        if (amount.compareTo(nextMinimum(auction, top)) < 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "Bid is lower than current_price + bid_increment");
-        }
         // BID-10: bid từ giá Mua ngay trở lên không ghi như bid thường; FE hiện hộp xác nhận rồi gọi buy-now.
         // Chỉ áp dụng khi Mua ngay còn dùng được (giá hiện tại chưa chạm giá Mua ngay).
         BigDecimal spot = auction.getSpotPrice();
-        if (spot != null && amount.compareTo(spot) >= 0 && (top == null || top.getBidAmount().compareTo(spot) < 0)) {
+        BigDecimal currentPrice = top == null ? auction.getStartPrice() : top.getBidAmount();
+        if (spot != null && amount.compareTo(spot) >= 0 && currentPrice.compareTo(spot) < 0) {
             throw new CodedApiException(HttpStatus.CONFLICT, BUY_NOW_CONFIRM_REQUIRED,
                     "Bid reaches the buy now price. Confirm buy now instead",
                     Map.of("buy_now_price", spot, "bid_amount", amount));
+        }
+        if (top != null && top.getUser().getUserId().equals(userId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "You are already the highest bidder");
+        }
+        if (amount.compareTo(nextMinimum(auction, top)) < 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "Bid is lower than current_price + bid_increment");
         }
         HighBidGuard.requireConfirmation(amount, top == null ? auction.getStartPrice() : top.getBidAmount(), request.confirmHighAmount());
 

@@ -35,12 +35,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.DirtiesContext;
 
 /**
  * Mua ngay (S-27) trên PostgreSQL local, không Testcontainers. Dữ liệu được COMMIT thật vì hai thread cần thấy
  * cùng một phiên; mỗi ca tự dọn dữ liệu đã tạo ở @AfterEach.
  */
 @SpringBootTest(properties = "app.auction.close-interval-ms=3600000")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class BuyNowIntegrationTest {
 
     private static final BigDecimal START = new BigDecimal("1000.00");

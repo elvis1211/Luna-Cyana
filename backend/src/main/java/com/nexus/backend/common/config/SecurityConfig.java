@@ -72,6 +72,7 @@ public class SecurityConfig {
      * Chỉ chặn tài khoản CHỈ có role STAFF, role khác không bị ảnh hưởng (xem notStaffOnly).
      */
     private static final String[] STAFF_BLOCKED_ENDPOINTS = {
+            "/api/v1/auctions/*/buy-now",                         // SCRUM-548: same buyer restrictions as bidding
             "/api/v1/carts/**",                                  // CART.*
             "/api/v1/payments/options",                          // CHECKOUT.START
             "/api/v1/payments/checkouts",

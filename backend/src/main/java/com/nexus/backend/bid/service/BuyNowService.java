@@ -40,7 +40,6 @@ public class BuyNowService {
 
     private static final String AUCTION_ACTIVE = "ACTIVE";
     private static final String DEPOSIT_LOCKED = "LOCKED";
-    private static final String DEPOSIT_HELD = "HELD";
     private static final String BID_VALID = "VALID";
     private static final int MAX_IDEMPOTENCY_KEY_LENGTH = 100;
 
@@ -60,6 +59,7 @@ public class BuyNowService {
         this.depositRepository = depositRepository;
         this.bidRepository = bidRepository;
         this.auctionCloseService = auctionCloseService;
+        if (paymentHours < 1) throw new IllegalArgumentException("Payment window must be positive");
         this.paymentHours = paymentHours;
     }
 
@@ -87,7 +87,7 @@ public class BuyNowService {
         // Gửi lại cùng key sau lỗi mạng: trả kết quả cũ thay vì 410
         if (key != null && auction.isClosedByBuyNow() && userId.equals(auction.getWinnerId())
                 && key.equals(auction.getBuyNowIdempotencyKey())) {
-            return toResponse(auction, deposit(userId, auctionId));
+            return toResponse(auction);
         }
 
         // PostgreSQL lưu tới micro giây: cắt trước để payment_due_at trả về khớp giá trị đã lưu (và khớp lần gửi lại)
@@ -109,24 +109,34 @@ public class BuyNowService {
         }
         Bid top = bidRepository.findFirstByAuction_AuctionIdAndStatusOrderByBidAmountDescBidIdAsc(auctionId, BID_VALID)
                 .orElse(null);
-        if (top != null && top.getBidAmount().compareTo(spot) >= 0) {
+        BigDecimal currentPrice = top == null ? auction.getStartPrice() : top.getBidAmount();
+        if (currentPrice.compareTo(spot) >= 0) {
             throw new CodedApiException(HttpStatus.CONFLICT, BUY_NOW_NOT_AVAILABLE, MSG_PRICE_REACHED,
-                    Map.of("buy_now_price", spot, "current_price", top.getBidAmount()));
+                    Map.of("buy_now_price", spot, "current_price", currentPrice));
         }
 
+        // Existing history, room and payment screens identify the winner through the leading VALID bid.
+        // The auction lock prevents a competing bid; the purchase's idempotency key lives on the auction only.
+        Bid purchase = new Bid();
+        purchase.setAuction(auction);
+        purchase.setUser(deposit.getUser());
+        purchase.setBidAmount(spot);
+        purchase.setBidTime(now);
+        purchase.setStatus(BID_VALID);
+        bidRepository.saveAndFlush(purchase);
+        auction.setBuyNowDepositApplied(deposit.getRequiredAmount());
         auctionCloseService.closeByBuyNow(auction, userId, key, now);
         auctionRepository.flush();
-        return toResponse(auction, deposit);
+        return toResponse(auction);
     }
 
     private AuctionDeposit deposit(Long userId, Long auctionId) {
         return depositRepository.findByUser_UserIdAndAuction_AuctionId(userId, auctionId).orElse(null);
     }
 
-    private BuyNowResponse toResponse(Auction auction, AuctionDeposit deposit) {
+    private BuyNowResponse toResponse(Auction auction) {
         BigDecimal price = auction.getHammerPrice();
-        BigDecimal applied = deposit != null && DEPOSIT_HELD.equals(deposit.getStatus())
-                ? deposit.getRequiredAmount() : BigDecimal.ZERO;
+        BigDecimal applied = auction.getBuyNowDepositApplied();
         BigDecimal remaining = price.subtract(applied).max(BigDecimal.ZERO);
         return new BuyNowResponse("Buy now successful", PublicId.format(PublicId.AUCTION, auction.getAuctionId()),
                 price, applied, remaining, auction.getEndTime().plusHours(paymentHours).toInstant());

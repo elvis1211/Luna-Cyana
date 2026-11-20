@@ -2,6 +2,7 @@ package com.nexus.backend.auctiondeposit;
 
 import com.nexus.backend.auction.entity.Auction;
 import com.nexus.backend.auction.repository.AuctionRepository;
+import com.nexus.backend.auction.service.AuctionBidLock;
 import com.nexus.backend.auctiondeposit.dto.response.DepositRequirementResponse;
 import com.nexus.backend.auctiondeposit.entity.AuctionDeposit;
 import com.nexus.backend.auctiondeposit.repository.AuctionDepositRepository;
@@ -34,6 +35,8 @@ class DepositServiceTest {
 
     @Mock
     private AuctionRepository auctionRepository;
+    @Mock
+    private AuctionBidLock auctionBidLock;
     @Mock
     private AuctionDepositRepository depositRepository;
     @Mock
@@ -76,7 +79,7 @@ class DepositServiceTest {
     @DisplayName("Đủ số dư: khoá cọc, chuyển balance sang held_balance")
     void register_locksDeposit() {
         Wallet w = wallet("20000000");
-        when(auctionRepository.findById(AUCTION_ID)).thenReturn(Optional.of(auction));
+        when(auctionBidLock.acquire(AUCTION_ID)).thenReturn(Optional.of(auction));
         when(walletRepository.findByUserIdForUpdate(USER_ID)).thenReturn(Optional.of(w));
         when(depositRepository.findByUser_UserIdAndAuction_AuctionId(USER_ID, AUCTION_ID)).thenReturn(Optional.empty());
         when(depositRepository.save(any(AuctionDeposit.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -95,7 +98,7 @@ class DepositServiceTest {
     @DisplayName("Không đủ số dư -> 402, ví không đổi")
     void register_insufficientBalance() {
         Wallet w = wallet("1000000");
-        when(auctionRepository.findById(AUCTION_ID)).thenReturn(Optional.of(auction));
+        when(auctionBidLock.acquire(AUCTION_ID)).thenReturn(Optional.of(auction));
         when(walletRepository.findByUserIdForUpdate(USER_ID)).thenReturn(Optional.of(w));
         when(depositRepository.findByUser_UserIdAndAuction_AuctionId(USER_ID, AUCTION_ID)).thenReturn(Optional.empty());
 
@@ -110,7 +113,7 @@ class DepositServiceTest {
     @DisplayName("Phiên đã kết thúc -> 409")
     void register_auctionEnded() {
         auction.setEndTime(OffsetDateTime.now().minusMinutes(1));
-        when(auctionRepository.findById(AUCTION_ID)).thenReturn(Optional.of(auction));
+        when(auctionBidLock.acquire(AUCTION_ID)).thenReturn(Optional.of(auction));
 
         ApiException ex = assertThrows(ApiException.class, () -> depositService.register(USER_ID, "AUC-001"));
 
@@ -121,7 +124,7 @@ class DepositServiceTest {
     @Test
     @DisplayName("Seller không được đặt cọc trên phiên của mình -> 403")
     void register_ownAuction() {
-        when(auctionRepository.findById(AUCTION_ID)).thenReturn(Optional.of(auction));
+        when(auctionBidLock.acquire(AUCTION_ID)).thenReturn(Optional.of(auction));
         when(auctionRepository.countInventoryByProductAndUser(50L, USER_ID)).thenReturn(1L);
 
         ApiException ex = assertThrows(ApiException.class, () -> depositService.register(USER_ID, "AUC-001"));
@@ -137,7 +140,7 @@ class DepositServiceTest {
         existing.setAuction(auction);
         existing.setStatus("LOCKED");
         existing.setRequiredAmount(new BigDecimal("12000000"));
-        when(auctionRepository.findById(AUCTION_ID)).thenReturn(Optional.of(auction));
+        when(auctionBidLock.acquire(AUCTION_ID)).thenReturn(Optional.of(auction));
         when(walletRepository.findByUserIdForUpdate(USER_ID)).thenReturn(Optional.of(w));
         when(depositRepository.findByUser_UserIdAndAuction_AuctionId(USER_ID, AUCTION_ID)).thenReturn(Optional.of(existing));
 

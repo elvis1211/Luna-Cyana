@@ -2,6 +2,7 @@ package com.nexus.backend.auctiondeposit.service.impl;
 
 import com.nexus.backend.auction.entity.Auction;
 import com.nexus.backend.auction.repository.AuctionRepository;
+import com.nexus.backend.auction.service.AuctionBidLock;
 import com.nexus.backend.auctiondeposit.dto.response.DepositRequirementResponse;
 import com.nexus.backend.auctiondeposit.dto.response.RegisterDepositResponse;
 import com.nexus.backend.auctiondeposit.entity.AuctionDeposit;
@@ -36,17 +37,20 @@ public class DepositServiceImpl implements DepositService {
     private static final String TXN_SUCCESS = "SUCCESS";
 
     private final AuctionRepository auctionRepository;
+    private final AuctionBidLock auctionBidLock;
     private final AuctionDepositRepository depositRepository;
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository walletTransactionRepository;
     private final UserRepository userRepository;
 
     public DepositServiceImpl(AuctionRepository auctionRepository,
+                              AuctionBidLock auctionBidLock,
                               AuctionDepositRepository depositRepository,
                               WalletRepository walletRepository,
                               WalletTransactionRepository walletTransactionRepository,
                               UserRepository userRepository) {
         this.auctionRepository = auctionRepository;
+        this.auctionBidLock = auctionBidLock;
         this.depositRepository = depositRepository;
         this.walletRepository = walletRepository;
         this.walletTransactionRepository = walletTransactionRepository;
@@ -77,7 +81,8 @@ public class DepositServiceImpl implements DepositService {
     @Override
     @Transactional
     public RegisterResult register(Long userId, String auctionPublicId) {
-        Auction auction = findAuction(auctionPublicId);
+        // Auction first, then wallet: registration cannot insert a new LOCKED deposit after closing snapshots it.
+        Auction auction = findAuction(auctionPublicId, true);
 
         OffsetDateTime now = OffsetDateTime.now();
         String status = auction.getStatus();
@@ -131,6 +136,10 @@ public class DepositServiceImpl implements DepositService {
     }
 
     private Auction findAuction(String auctionPublicId) {
+        return findAuction(auctionPublicId, false);
+    }
+
+    private Auction findAuction(String auctionPublicId, boolean lock) {
         if (auctionPublicId == null || auctionPublicId.isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "auction_id is required");
         }
@@ -138,7 +147,7 @@ public class DepositServiceImpl implements DepositService {
         if (auctionId == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Auction not found");
         }
-        return auctionRepository.findById(auctionId)
+        return (lock ? auctionBidLock.acquire(auctionId) : auctionRepository.findById(auctionId))
                 .filter(a -> !a.isHiddenFromBuyers()) // phiên chưa được duyệt không mở cho người mua
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
     }
