@@ -85,10 +85,12 @@ export function ForgotPasswordPage({ portal = 'customer' }: { portal?: AuthPorta
       <Link to={loginPath} state={{ email: email.trim() }} className="text-luna-cyan hover:underline">← Quay lại đăng nhập</Link>
     </div>
   )
+  // Có lỗi ở bước nào thì cả khung (trăng + dòng bảo mật) chuyển sang đỏ
+  const noteTone = errors.email || errors.otp || errors.pw || errors.pw2 || error ? 'blood' : 'silver'
   const note = internal ? (
-    <SecureNote>Khu vực dành riêng cho nhân viên. Mọi yêu cầu đều được ghi nhật ký.</SecureNote>
+    <SecureNote tone={noteTone}>Khu vực dành riêng cho nhân viên. Mọi yêu cầu đều được ghi nhật ký.</SecureNote>
   ) : (
-    <SecureNote>Thông tin của bạn được mã hóa và bảo mật.</SecureNote>
+    <SecureNote tone={noteTone}>Thông tin của bạn được mã hóa và bảo mật.</SecureNote>
   )
 
   if (step === 'email') {
@@ -96,6 +98,7 @@ export function ForgotPasswordPage({ portal = 'customer' }: { portal?: AuthPorta
       <AuthShell
         portal={portal}
         closeTo={loginPath}
+        tone={errors.email || error ? 'blood' : 'silver'}
         badge={badge}
         onSubmit={sendCode}
         busy={busy}
@@ -122,7 +125,6 @@ export function ForgotPasswordPage({ portal = 'customer' }: { portal?: AuthPorta
           name="user_mail"
           type="email"
           autoComplete="email"
-          placeholder={internal ? 'ten.nhanvien@lunacyana.vn' : 'minh.anh@gmail.com'}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           error={errors.email}
@@ -132,7 +134,7 @@ export function ForgotPasswordPage({ portal = 'customer' }: { portal?: AuthPorta
     )
   }
 
-  const tone = errors.otp && !!error ? 'blood' : 'silver'
+  const tone = errors.otp || errors.pw || errors.pw2 || !!error ? 'blood' : 'silver'
   return (
     <AuthShell
       portal={portal}
