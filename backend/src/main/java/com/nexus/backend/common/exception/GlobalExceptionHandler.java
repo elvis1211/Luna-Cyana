@@ -1,5 +1,6 @@
 package com.nexus.backend.common.exception;
 
+import com.nexus.backend.common.response.CodedErrorResponse;
 import com.nexus.backend.common.response.MessageResponse;
 import com.nexus.backend.common.response.ValidationErrorResponse;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,13 @@ import org.springframework.web.multipart.MultipartException;
 /** Gom lỗi về một dạng duy nhất {"message": "..."} để FE hiển thị (xem messageFrom() trong httpClient.ts). */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    /** Lỗi nghiệp vụ có mã (vd BUY_NOW_CONFIRM_REQUIRED): giữ message như cũ, thêm code và details. */
+    @ExceptionHandler(CodedApiException.class)
+    public ResponseEntity<CodedErrorResponse> handleCoded(CodedApiException ex) {
+        return ResponseEntity.status(ex.getStatus()).contentType(MediaType.APPLICATION_JSON)
+                .body(new CodedErrorResponse(ex.getCode(), ex.getMessage(), ex.getDetails()));
+    }
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<MessageResponse> handleApi(ApiException ex) {

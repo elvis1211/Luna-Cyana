@@ -18,6 +18,7 @@ import com.nexus.backend.bid.repository.BidRepository;
 import com.nexus.backend.bid.service.BidLog;
 import com.nexus.backend.bid.service.BidPlacementService;
 import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.exception.CodedApiException;
 import com.nexus.backend.common.response.PaginationResponse;
 import com.nexus.backend.common.util.BidIncrements;
 import com.nexus.backend.common.util.HighBidGuard;
@@ -26,6 +27,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -36,6 +38,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class BidPlacementServiceImpl implements BidPlacementService {
 
+    /** Mã lỗi 409 khi bid chạm giá Mua ngay (FE: BUY_NOW_CONFIRM_REQUIRED trong utils/bidIncrement.ts). */
+    public static final String BUY_NOW_CONFIRM_REQUIRED = "BUY_NOW_CONFIRM_REQUIRED";
     private static final String AUCTION_ACTIVE = "ACTIVE";
     private static final String BID_VALID = "VALID";
     private static final String DEPOSIT_LOCKED = "LOCKED";
@@ -128,6 +132,14 @@ public class BidPlacementServiceImpl implements BidPlacementService {
         BigDecimal amount = request.bidAmount().setScale(2, RoundingMode.HALF_UP);
         if (amount.compareTo(nextMinimum(auction, top)) < 0) {
             throw new ApiException(HttpStatus.CONFLICT, "Bid is lower than current_price + bid_increment");
+        }
+        // BID-10: bid từ giá Mua ngay trở lên không ghi như bid thường; FE hiện hộp xác nhận rồi gọi buy-now.
+        // Chỉ áp dụng khi Mua ngay còn dùng được (giá hiện tại chưa chạm giá Mua ngay).
+        BigDecimal spot = auction.getSpotPrice();
+        if (spot != null && amount.compareTo(spot) >= 0 && (top == null || top.getBidAmount().compareTo(spot) < 0)) {
+            throw new CodedApiException(HttpStatus.CONFLICT, BUY_NOW_CONFIRM_REQUIRED,
+                    "Bid reaches the buy now price. Confirm buy now instead",
+                    Map.of("buy_now_price", spot, "bid_amount", amount));
         }
         HighBidGuard.requireConfirmation(amount, top == null ? auction.getStartPrice() : top.getBidAmount(), request.confirmHighAmount());
 
