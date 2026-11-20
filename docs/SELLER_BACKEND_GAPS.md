@@ -51,7 +51,8 @@ Mức độ: 🔴 thiếu API, chức năng không chạy được · 🟡 có A
 
 | Mức | Thiếu gì | UI hiện tại |
 |---|---|---|
-| 🟡 | Backend thật chưa trả **bản sửa** (`revision`) và số lần gửi (`submission_no`) | Phần "Nội dung bản chỉnh sửa" chỉ có dữ liệu ở chế độ mock |
+| 🔴 | `GET /product/{id}` và `GET /product/my_products` không báo **bản sửa đang chờ duyệt / không đạt** của sản phẩm đã duyệt: `review_status` vẫn là `APPROVED`, mã bản sửa chỉ có trong response của `PUT /product/{id}` (`revisionId`). Cần thêm `pending_revision { revision_id, status, submitted_at, reject_reason, payload }` hoặc `revision_status` vào hai API này | (20/11/2026) Frontend ghi nhớ bản sửa đã gửi trong `localStorage` rồi đối chiếu `GET /product/{id}/review-history` (có `revision_id`): chưa có quyết định = "Chờ duyệt bản sửa", `REJECTED` = "Bản sửa không đạt", `APPROVED` = bỏ ghi nhớ. Hạn chế: chỉ đúng trên trình duyệt đã gửi bản sửa; máy khác vẫn thấy "Đã duyệt" |
+| 🟡 | Số lần gửi (`submission_no`) | Luôn hiện lần gửi 1; lịch sử thẩm định vẫn đủ các lần |
 
 ## Ký gửi đấu giá (`/seller/consignments`, `/seller/consignments/:id`, `.../relist`, `.../inbound`, `Quản_lí_đấu_giá_seller.html`, `Chi_tiết_kí_gửi_seller.html`)
 

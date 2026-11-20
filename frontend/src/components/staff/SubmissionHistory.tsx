@@ -18,15 +18,15 @@ export function SubmissionHistory({ history, showReviewer = true }: { history: S
         {rounds.map((round) => (
           <li key={round.submission_no} className={`p-3.5 ${reviewTile}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-bold text-stone-100">Lần gửi {round.submission_no}</p>
+              <p className="text-xs font-bold text-luna-text">Lần gửi {round.submission_no}</p>
               <span className={RESULT[round.result].cls}>{RESULT[round.result].label}</span>
             </div>
-            <p className="mt-1 text-[0.6875rem] text-stone-500">
+            <p className="mt-1 text-[0.6875rem] text-luna-muted">
               Gửi lúc {formatViDateTime(round.submitted_at)}
               {round.reviewed_at && ` · Xử lý lúc ${formatViDateTime(round.reviewed_at)}`}
               {showReviewer && round.reviewer_name && ` bởi ${round.reviewer_name}`}
             </p>
-            {round.feedback && <p className="mt-2 break-words text-xs leading-5 text-stone-300">Phản hồi của bộ phận kiểm duyệt: {round.feedback}</p>}
+            {round.feedback && <p className="mt-2 break-words text-xs leading-5 text-luna-body">Phản hồi của bộ phận kiểm duyệt: {round.feedback}</p>}
           </li>
         ))}
       </ol>

@@ -32,9 +32,9 @@ export function ReviewSummaryCards() {
   return (
     <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {cards.map((card) => (
-        <div key={card.label} className="rounded-xl border border-zinc-800/60 bg-stone-900 p-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">{card.label}</p>
-          <p className="mt-3 font-display text-5xl font-medium text-stone-100">{card.value ?? '–'}</p>
+        <div key={card.label} className="rounded-xl border border-luna-elevated/60 bg-luna-card p-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-luna-muted">{card.label}</p>
+          <p className="mt-3 font-display text-5xl font-medium text-luna-text">{card.value ?? '–'}</p>
         </div>
       ))}
     </section>

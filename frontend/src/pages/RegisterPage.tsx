@@ -154,7 +154,7 @@ export function RegisterPage() {
     )
   }
 
-  const stepAside = (n: number) => <span className="luna-num text-xs font-semibold text-luna-cyan">Bước {n}/{TOTAL_STEPS}</span>
+  const stepAside = (n: number) => <span className="luna-num text-xs font-semibold text-luna-primary">Bước {n}/{TOTAL_STEPS}</span>
   const footerNote = <SecureNote>Thông tin của bạn được mã hóa và bảo mật.</SecureNote>
 
   if (step === 'profile') {
@@ -168,7 +168,7 @@ export function RegisterPage() {
           <>
             <AuthButton busy={busy} busyLabel="Đang tạo tài khoản…">Lưu và tiếp tục</AuthButton>
             <div className="text-center text-[13px]">
-              <button type="button" onClick={() => { setErrors({}); setStep('account') }} className="text-luna-cyan hover:underline">
+              <button type="button" onClick={() => { setErrors({}); setStep('account') }} className="text-luna-primary hover:underline">
                 ← Quay lại bước trước
               </button>
             </div>
@@ -178,7 +178,7 @@ export function RegisterPage() {
       >
         <AuthHeading title="Hoàn thiện hồ sơ" aside={stepAside(2)} />
         <StepBar step={2} total={TOTAL_STEPS} />
-        <p className="-mt-1 mb-3 text-xs leading-relaxed text-[#8EA2AF]">
+        <p className="-mt-1 mb-3 text-xs leading-relaxed text-luna-muted">
           Bạn cần điền đủ thông tin để đặt hàng, đặt cọc đấu giá hoặc đăng bán.
         </p>
         {serverError && <AuthAlert>{serverError}</AuthAlert>}
@@ -207,8 +207,8 @@ export function RegisterPage() {
       footer={
         <>
           <AuthButton>Tạo tài khoản</AuthButton>
-          <p className="text-center text-[13px] text-[#8EA2AF]">
-            Đã có tài khoản? <Link to="/login" className="font-medium text-luna-cyan hover:underline">Đăng nhập</Link>
+          <p className="text-center text-[13px] text-luna-muted">
+            Đã có tài khoản? <Link to="/login" className="font-medium text-luna-primary hover:underline">Đăng nhập</Link>
           </p>
           {footerNote}
         </>
@@ -227,7 +227,7 @@ export function RegisterPage() {
             aria-checked={role === r}
             onClick={() => setRole(r)}
             className={`rounded-lg px-2 py-1.5 text-center text-[11px] tracking-wide transition-all ${
-              role === r ? 'bg-luna-cyan font-semibold text-[#011524]' : 'font-medium text-[#8EA2AF] hover:text-white'
+              role === r ? 'bg-luna-primary font-semibold text-luna-on-primary' : 'font-medium text-luna-muted hover:text-white'
             }`}
           >
             {label}
@@ -241,19 +241,19 @@ export function RegisterPage() {
           <AuthField compact label="Mật khẩu" hint="≥ 8 ký tự" name="password" type="password" autoComplete="new-password" value={form.password} onChange={set('password')} error={errors.password} />
           <AuthField compact label="Nhập lại mật khẩu" name="confirm_password" type="password" autoComplete="new-password" value={form.confirm_password} onChange={set('confirm_password')} error={errors.confirm_password} />
         </div>
-        <label className="flex cursor-pointer items-start gap-2 pt-1 text-xs text-[#8EA2AF]">
+        <label className="flex cursor-pointer items-start gap-2 pt-1 text-xs text-luna-muted">
           <input
             type="checkbox"
             checked={agree}
             onChange={(e) => { setAgree(e.target.checked); setErrors((x) => ({ ...x, agree: undefined })) }}
-            className="mt-0.5 size-4 shrink-0 accent-luna-cyan"
+            className="mt-0.5 size-4 shrink-0 accent-luna-primary"
           />
           <span>
-            Tôi đồng ý với <Link to="/huong-dan" className="text-luna-cyan hover:underline">Điều khoản sử dụng</Link> và{' '}
-            <Link to="/huong-dan" className="text-luna-cyan hover:underline">Chính sách bảo mật</Link>
+            Tôi đồng ý với <Link to="/huong-dan" className="text-luna-primary hover:underline">Điều khoản sử dụng</Link> và{' '}
+            <Link to="/huong-dan" className="text-luna-primary hover:underline">Chính sách bảo mật</Link>
           </span>
         </label>
-        {errors.agree && <p className="-mt-1 text-xs text-[#FF6C6C]">{errors.agree}</p>}
+        {errors.agree && <p className="-mt-1 text-xs text-luna-danger">{errors.agree}</p>}
       </div>
     </AuthShell>
   )

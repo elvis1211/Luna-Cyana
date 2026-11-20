@@ -43,10 +43,10 @@ const RANGES: { value: InboundRange; label: string }[] = [
 ]
 
 const STATUS_STYLE: Record<InboundStatus, { label: string; icon: string; chip: string }> = {
-  IN_TRANSIT: { label: 'Đang vận chuyển', icon: 'local_shipping', chip: 'border-white/10 bg-[#0a2537] text-stone-200' },
-  ARRIVED: { label: 'Chờ tiếp nhận', icon: 'pending', chip: 'border-[#f5b94a]/30 bg-[#f5b94a]/10 text-[#f5b94a]' },
-  RECEIVED: { label: 'Đã nhập kho', icon: 'inventory', chip: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' },
-  ISSUE: { label: 'Có sai lệch', icon: 'report', chip: 'border-red-400/40 bg-red-900 text-red-400' },
+  IN_TRANSIT: { label: 'Đang vận chuyển', icon: 'local_shipping', chip: 'border-white/10 bg-luna-card text-luna-text' },
+  ARRIVED: { label: 'Chờ tiếp nhận', icon: 'pending', chip: 'border-[#f5b94a]/30 bg-luna-warning/10 text-[#f5b94a]' },
+  RECEIVED: { label: 'Đã nhập kho', icon: 'inventory', chip: 'border-luna-success/30 bg-luna-success/10 text-luna-success' },
+  ISSUE: { label: 'Có sai lệch', icon: 'report', chip: 'border-luna-danger/40 bg-luna-danger-fill text-luna-danger' },
 }
 
 /** Mục "Nhận hàng" dùng lại danh sách này, mặc định lọc kiện đã tới cửa nhập */
@@ -69,7 +69,7 @@ const METHOD_STYLE: Record<InboundMethod, { label: string; icon: string }> = {
 }
 
 const fieldBase =
-  'h-11 rounded-lg border border-white/10 bg-[#03111c] text-sm text-stone-100 transition focus:border-amber-300/60 focus:outline-none'
+  'h-11 rounded-lg border border-white/10 bg-luna-bg text-sm text-luna-text transition focus:border-luna-primary/60 focus:outline-none'
 
 /** Đơn gửi kho: theo dõi hiện vật đang về kho, đã tới cửa nhập và đã nhập kho (nhóm OPERATIONS). */
 export function StaffInboundOrdersPage({ variant = 'all' }: { variant?: keyof typeof VARIANT }) {
@@ -167,27 +167,27 @@ export function StaffInboundOrdersPage({ variant = 'all' }: { variant?: keyof ty
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <h1 className="bm-ui-title text-[2rem] text-stone-50 sm:text-[2.5rem]">{copy.title}</h1>
-          <p className="mt-1 max-w-2xl text-base text-stone-300">{copy.description}</p>
+          <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">{copy.title}</h1>
+          <p className="mt-1 max-w-2xl text-base text-luna-body">{copy.description}</p>
           {data && (
-            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-stone-400">
-              <span className="inline-flex items-center gap-2 font-semibold text-amber-300">
-                <span aria-hidden className="size-2 rounded-full bg-amber-300 shadow-[0_0_0_3px_rgb(116_220_229/0.18)]" />
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-luna-muted">
+              <span className="inline-flex items-center gap-2 font-semibold text-luna-primary">
+                <span aria-hidden className="size-2 rounded-full bg-luna-primary shadow-[0_0_0_3px_rgb(116_220_229/0.18)]" />
                 {data.summary.hub_name}
               </span>
               <span>
-                Cập nhật lúc <time className="tabular-nums text-stone-200" dateTime={data.summary.synced_at}>{clock.format(new Date(data.summary.synced_at))}</time>
+                Cập nhật lúc <time className="tabular-nums text-luna-text" dateTime={data.summary.synced_at}>{clock.format(new Date(data.summary.synced_at))}</time>
               </span>
             </p>
           )}
         </div>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 sm:flex">
           <SummaryTile label="Đang chờ xử lý">
-            <span className="text-2xl font-bold tabular-nums text-amber-300">{data?.summary.pending_items ?? '–'}</span>
-            <span className="text-sm text-stone-300"> hiện vật</span>
+            <span className="text-2xl font-bold tabular-nums text-luna-primary">{data?.summary.pending_items ?? '–'}</span>
+            <span className="text-sm text-luna-body"> hiện vật</span>
           </SummaryTile>
           <SummaryTile label="Tổng giá trị tạm tính">
-            <span className="text-xl font-bold tabular-nums whitespace-nowrap text-stone-50 sm:text-2xl">{data ? formatDong(data.summary.pending_value) : '–'}</span>
+            <span className="text-xl font-bold tabular-nums whitespace-nowrap text-luna-text sm:text-2xl">{data ? formatDong(data.summary.pending_value) : '–'}</span>
           </SummaryTile>
         </dl>
       </header>
@@ -204,23 +204,23 @@ export function StaffInboundOrdersPage({ variant = 'all' }: { variant?: keyof ty
               onClick={() => refilter(() => setStatus(tab.value))}
               className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-4 text-sm font-semibold whitespace-nowrap transition ${
                 active
-                  ? 'border-amber-300 bg-amber-300 text-[#04202a]'
-                  : 'border-white/10 bg-[#061b2a] text-stone-200 hover:border-amber-300/40 hover:text-stone-50'
+                  ? 'border-luna-primary bg-luna-primary text-luna-on-primary'
+                  : 'border-white/10 bg-luna-surface text-luna-text hover:border-luna-primary/40 hover:text-luna-text'
               }`}
             >
-              {tab.value === 'ARRIVED' && <span aria-hidden className={`size-2 rounded-full ${active ? 'bg-[#04202a]' : 'bg-[#f5b94a]'}`} />}
+              {tab.value === 'ARRIVED' && <span aria-hidden className={`size-2 rounded-full ${active ? 'bg-luna-on-primary' : 'bg-luna-warning'}`} />}
               {tab.label}
               {count != null && (
-                <span className={`rounded-md px-1.5 text-xs tabular-nums ${active ? 'bg-[#04202a]/15' : 'bg-white/5 text-stone-300'}`}>{count}</span>
+                <span className={`rounded-md px-1.5 text-xs tabular-nums ${active ? 'bg-luna-on-primary/15' : 'bg-white/5 text-luna-body'}`}>{count}</span>
               )}
             </button>
           )
         })}
       </nav>
 
-      <section aria-label="Bộ lọc" className="flex flex-col gap-3 rounded-2xl border border-white/5 bg-[#061b2a] p-4 lg:flex-row lg:items-center">
+      <section aria-label="Bộ lọc" className="flex flex-col gap-3 rounded-2xl border border-white/5 bg-luna-surface p-4 lg:flex-row lg:items-center">
         <form role="search" onSubmit={search} className="relative min-w-0 flex-1">
-          <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-stone-500" />
+          <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
           <input
             type="search"
             value={query}
@@ -231,7 +231,7 @@ export function StaffInboundOrdersPage({ variant = 'all' }: { variant?: keyof ty
             maxLength={100}
             aria-label="Tìm đơn gửi kho"
             placeholder="Tìm theo hiện vật, người gửi, số điện thoại, mã vận đơn…"
-            className={`${fieldBase} w-full pl-9 pr-3 placeholder:text-stone-500`}
+            className={`${fieldBase} w-full pl-9 pr-3 placeholder:text-luna-muted`}
           />
         </form>
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 sm:flex sm:flex-wrap">
@@ -252,7 +252,7 @@ export function StaffInboundOrdersPage({ variant = 'all' }: { variant?: keyof ty
             onClick={() => setTick((t) => t + 1)}
             aria-label="Tải lại danh sách"
             title="Tải lại danh sách"
-            className="grid size-11 place-items-center rounded-lg border border-white/10 bg-[#03111c] text-stone-300 transition hover:border-amber-300/40 hover:text-amber-300"
+            className="grid size-11 place-items-center rounded-lg border border-white/10 bg-luna-bg text-luna-body transition hover:border-luna-primary/40 hover:text-luna-primary"
           >
             <Icon name="refresh" className={`text-xl! ${loading && data ? 'animate-spin' : ''}`} />
           </button>
@@ -260,7 +260,7 @@ export function StaffInboundOrdersPage({ variant = 'all' }: { variant?: keyof ty
             type="button"
             onClick={() => void exportLedger()}
             disabled={exporting || !data?.pagination.total_items}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#0a2537] px-4 text-sm font-semibold text-stone-100 transition hover:border-amber-300/40 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text transition hover:border-luna-primary/40 hover:text-luna-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Icon name="download" className="text-lg!" /> {exporting ? 'Đang xuất…' : 'Xuất sổ nhận'}
           </button>
@@ -268,29 +268,29 @@ export function StaffInboundOrdersPage({ variant = 'all' }: { variant?: keyof ty
       </section>
 
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-400/40 bg-red-900/70 px-4 py-3 text-sm text-red-300">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>Không tải được danh sách đơn gửi kho. {error}</span>
-          <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold text-red-200 underline underline-offset-4 hover:text-stone-50">
+          <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold text-luna-danger underline underline-offset-4 hover:text-luna-text">
             Thử lại
           </button>
         </div>
       )}
 
-      <section aria-label="Danh sách đơn gửi kho" className="overflow-hidden rounded-2xl border border-white/5 bg-[#061b2a]">
+      <section aria-label="Danh sách đơn gửi kho" className="overflow-hidden rounded-2xl border border-white/5 bg-luna-surface">
         {!data ? (
-          !error && <p className="p-6 text-sm text-stone-400">Đang tải…</p>
+          !error && <p className="p-6 text-sm text-luna-muted">Đang tải…</p>
         ) : data.data.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-            <Icon name={filtered ? 'search_off' : 'inventory_2'} className="text-3xl! text-stone-500" />
-            <p className="font-semibold text-stone-100">{filtered ? 'Không có đơn nào khớp bộ lọc' : 'Chưa có đơn gửi kho nào'}</p>
-            <p className="text-sm text-stone-400">
+            <Icon name={filtered ? 'search_off' : 'inventory_2'} className="text-3xl! text-luna-muted" />
+            <p className="font-semibold text-luna-text">{filtered ? 'Không có đơn nào khớp bộ lọc' : 'Chưa có đơn gửi kho nào'}</p>
+            <p className="text-sm text-luna-muted">
               {filtered ? 'Thử nới khoảng ngày, đổi phương thức giao hoặc xoá từ khoá tìm kiếm.' : 'Đơn ký gửi mới sẽ hiện ở đây khi người gửi đăng ký.'}
             </p>
           </div>
         ) : (
           <>
             <table className={`hidden w-full table-fixed text-left lg:table ${loading ? 'opacity-60' : ''}`}>
-              <thead className="bg-[#03111c]/50 text-xs font-semibold tracking-wide text-stone-400 uppercase">
+              <thead className="bg-luna-bg/50 text-xs font-semibold tracking-wide text-luna-muted uppercase">
                 <tr>
                   <th scope="col" className="w-[34%] px-5 py-3">Hiện vật ký gửi</th>
                   <th scope="col" className="w-[19%] px-4 py-3">Người gửi</th>
@@ -314,9 +314,9 @@ export function StaffInboundOrdersPage({ variant = 'all' }: { variant?: keyof ty
         )}
 
         {data && data.data.length > 0 && (
-          <div className="flex flex-col items-center justify-between gap-3 border-t border-white/5 px-5 py-4 text-sm text-stone-400 sm:flex-row">
+          <div className="flex flex-col items-center justify-between gap-3 border-t border-white/5 px-5 py-4 text-sm text-luna-muted sm:flex-row">
             <span>
-              Hiển thị <b className="text-stone-100">{data.data.length}</b> trên tổng số <b className="text-stone-100">{data.pagination.total_items}</b> đơn
+              Hiển thị <b className="text-luna-text">{data.data.length}</b> trên tổng số <b className="text-luna-text">{data.pagination.total_items}</b> đơn
             </span>
             <Pagination page={page} totalPages={data.pagination.total_pages} onChange={setPage} />
           </div>
@@ -328,8 +328,8 @@ export function StaffInboundOrdersPage({ variant = 'all' }: { variant?: keyof ty
 
 function SummaryTile({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-white/5 bg-[#061b2a] px-4 py-3">
-      <dt className="text-sm font-semibold text-stone-400">{label}</dt>
+    <div className="rounded-xl border border-white/5 bg-luna-surface px-4 py-3">
+      <dt className="text-sm font-semibold text-luna-muted">{label}</dt>
       <dd className="mt-1">{children}</dd>
     </div>
   )
@@ -351,16 +351,16 @@ function SelectField({
   return (
     <label className="relative col-span-2 min-w-0 sm:w-48">
       <span className="sr-only">{label}</span>
-      <Icon name={icon} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-stone-400" />
+      <Icon name={icon} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
         title={label}
-        className={`${fieldBase} w-full appearance-none pl-9 pr-8 [&>option]:bg-[#061b2a]`}
+        className={`${fieldBase} w-full appearance-none pl-9 pr-8 [&>option]:bg-luna-surface`}
       >
         {children}
       </select>
-      <Icon name="expand_more" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-lg text-stone-400" />
+      <Icon name="expand_more" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
     </label>
   )
 }
@@ -371,14 +371,14 @@ function ItemCell({ order }: { order: InboundOrder }) {
       {order.image_url ? (
         <Photo url={order.image_url} alt="" className="size-14 shrink-0 rounded-lg border border-white/10 object-cover" />
       ) : (
-        <span className="grid size-14 shrink-0 place-items-center rounded-lg bg-[#0a2537] text-stone-500">
+        <span className="grid size-14 shrink-0 place-items-center rounded-lg bg-luna-card text-luna-muted">
           <Icon name="package_2" />
         </span>
       )}
       <div className="min-w-0">
-        <p className="font-semibold leading-snug text-stone-50">{order.item_name}</p>
-        <p className="mt-0.5 text-sm leading-snug text-stone-400">{order.item_detail}</p>
-        <p className="mt-1 text-xs tabular-nums text-stone-500">Tạo đơn {receivedLabel(order.created_at)}</p>
+        <p className="font-semibold leading-snug text-luna-text">{order.item_name}</p>
+        <p className="mt-0.5 text-sm leading-snug text-luna-muted">{order.item_detail}</p>
+        <p className="mt-1 text-xs tabular-nums text-luna-muted">Tạo đơn {receivedLabel(order.created_at)}</p>
       </div>
     </div>
   )
@@ -388,13 +388,13 @@ function MethodCell({ order }: { order: InboundOrder }) {
   const m = METHOD_STYLE[order.method]
   return (
     <div className="min-w-0">
-      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-stone-100">
-        <Icon name={m.icon} className="text-lg! text-amber-300" /> {m.label}
+      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-luna-text">
+        <Icon name={m.icon} className="text-lg! text-luna-primary" /> {m.label}
       </span>
-      <p className="mt-0.5 text-xs text-stone-400">
+      <p className="mt-0.5 text-xs text-luna-muted">
         {order.tracking_code ? (
           <>
-            Vận đơn <span className="font-medium tabular-nums text-stone-300">{order.tracking_code}</span>
+            Vận đơn <span className="font-medium tabular-nums text-luna-body">{order.tracking_code}</span>
           </>
         ) : (
           order.method_note
@@ -421,7 +421,7 @@ function StatusCell({ order }: { order: InboundOrder }) {
           <Icon name="move_to_inbox" className="text-base!" /> Tiếp nhận
         </Link>
       ) : (
-        <span className="text-xs text-stone-400">{order.status_note}</span>
+        <span className="text-xs text-luna-muted">{order.status_note}</span>
       )}
     </div>
   )
@@ -434,18 +434,18 @@ function OrderRow({ order }: { order: InboundOrder }) {
         <ItemCell order={order} />
       </td>
       <td className="px-4 py-4">
-        <p className="font-medium text-stone-100">{order.sender_name}</p>
-        <a href={`tel:${order.sender_phone.replace(/\s/g, '')}`} className="text-sm tabular-nums text-stone-300 hover:text-amber-300">
+        <p className="font-medium text-luna-text">{order.sender_name}</p>
+        <a href={`tel:${order.sender_phone.replace(/\s/g, '')}`} className="text-sm tabular-nums text-luna-body hover:text-luna-primary">
           {order.sender_phone}
         </a>
-        <p className="text-xs text-stone-400">{order.sender_note}</p>
+        <p className="text-xs text-luna-muted">{order.sender_note}</p>
       </td>
       <td className="px-4 py-4">
         <MethodCell order={order} />
       </td>
       <td className="px-4 py-4 text-right">
-        <p className="font-bold tabular-nums whitespace-nowrap text-stone-50">{formatDong(order.estimated_value)}</p>
-        <p className="mt-0.5 text-xs font-semibold text-amber-300">{order.handling_note}</p>
+        <p className="font-bold tabular-nums whitespace-nowrap text-luna-text">{formatDong(order.estimated_value)}</p>
+        <p className="mt-0.5 text-xs font-semibold text-luna-primary">{order.handling_note}</p>
       </td>
       <td className="px-5 py-4">
         <StatusCell order={order} />
@@ -460,27 +460,27 @@ function OrderCard({ order }: { order: InboundOrder }) {
       <ItemCell order={order} />
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <div className="min-w-0">
-          <dt className="text-xs text-stone-500">Người gửi</dt>
-          <dd className="truncate font-medium text-stone-100">{order.sender_name}</dd>
+          <dt className="text-xs text-luna-muted">Người gửi</dt>
+          <dd className="truncate font-medium text-luna-text">{order.sender_name}</dd>
           <dd>
-            <a href={`tel:${order.sender_phone.replace(/\s/g, '')}`} className="tabular-nums text-stone-300">
+            <a href={`tel:${order.sender_phone.replace(/\s/g, '')}`} className="tabular-nums text-luna-body">
               {order.sender_phone}
             </a>
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-xs text-stone-500">Phương thức</dt>
+          <dt className="text-xs text-luna-muted">Phương thức</dt>
           <dd>
             <MethodCell order={order} />
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-xs text-stone-500">Giá trị ước tính</dt>
-          <dd className="font-bold tabular-nums text-stone-50">{formatDong(order.estimated_value)}</dd>
-          <dd className="text-xs font-semibold text-amber-300">{order.handling_note}</dd>
+          <dt className="text-xs text-luna-muted">Giá trị ước tính</dt>
+          <dd className="font-bold tabular-nums text-luna-text">{formatDong(order.estimated_value)}</dd>
+          <dd className="text-xs font-semibold text-luna-primary">{order.handling_note}</dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-xs text-stone-500">Trạng thái</dt>
+          <dt className="text-xs text-luna-muted">Trạng thái</dt>
           <dd className="mt-1">
             <StatusCell order={order} />
           </dd>

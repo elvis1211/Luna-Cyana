@@ -92,18 +92,18 @@ export function BuyerAddressBook({ addresses, loading, error, onChanged, index =
 
       <div className="flex flex-col gap-3">
         {(error || actionError) && <Banner tone="alert" icon="error">{actionError || error}</Banner>}
-        {notice && <Banner tone="info" icon="check_circle" action={<button type="button" onClick={() => setNotice('')} aria-label="Đóng" className="text-luna-mist hover:text-luna-ink"><Icon name="close" className="text-lg" /></button>}>{notice}</Banner>}
+        {notice && <Banner tone="info" icon="check_circle" action={<button type="button" onClick={() => setNotice('')} aria-label="Đóng" className="text-luna-body hover:text-luna-text"><Icon name="close" className="text-lg" /></button>}>{notice}</Banner>}
       </div>
 
       {loading ? (
         <div className="mt-4 grid gap-4 md:grid-cols-2" aria-busy="true">
-          {[0, 1].map((i) => <div key={i} className="h-40 rounded-luna-sm bg-luna-high/60 motion-safe:animate-pulse" />)}
+          {[0, 1].map((i) => <div key={i} className="h-40 rounded-luna-sm bg-luna-elevated/60 motion-safe:animate-pulse" />)}
         </div>
       ) : addresses.length === 0 && !editing ? (
         <div className="mt-4 flex flex-col items-center gap-3 rounded-luna-sm border border-dashed border-luna-line px-6 py-10 text-center">
-          <span className="grid size-12 place-items-center rounded-full bg-luna-high text-luna-cyan"><Icon name="inventory_2" className="text-2xl" /></span>
-          <p className="font-semibold text-luna-ink">Bạn chưa lưu địa chỉ nhận hàng nào</p>
-          <p className="max-w-md text-sm text-luna-mist">Thêm địa chỉ để hệ thống tính phí vận chuyển GHN và thanh toán nhanh hơn.</p>
+          <span className="grid size-12 place-items-center rounded-full bg-luna-elevated text-luna-primary"><Icon name="inventory_2" className="text-2xl" /></span>
+          <p className="font-semibold text-luna-text">Bạn chưa lưu địa chỉ nhận hàng nào</p>
+          <p className="max-w-md text-sm text-luna-body">Thêm địa chỉ để hệ thống tính phí vận chuyển GHN và thanh toán nhanh hơn.</p>
           <button type="button" onClick={openCreate} className={btnPrimary}><Icon name="add" className="text-base" />Thêm địa chỉ mới</button>
         </div>
       ) : (
@@ -111,40 +111,40 @@ export function BuyerAddressBook({ addresses, loading, error, onChanged, index =
           {addresses.map((a) => {
             const busy = busyId === a.address_id
             return (
-              <li key={a.address_id} className={`flex flex-col gap-3 rounded-luna-sm border p-4 transition-colors ${a.is_default ? 'border-luna-cyan/60 bg-luna-cyan/5' : 'border-luna-line bg-luna-low/60'}`}>
+              <li key={a.address_id} className={`flex flex-col gap-3 rounded-luna-sm border p-4 transition-colors ${a.is_default ? 'border-luna-primary/60 bg-luna-primary/5' : 'border-luna-line bg-luna-card/60'}`}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-luna-ink">{a.receiver_name}</p>
-                    <p className="luna-num text-sm text-luna-mist">{a.receiver_phone}</p>
+                    <p className="truncate font-semibold text-luna-text">{a.receiver_name}</p>
+                    <p className="luna-num text-sm text-luna-body">{a.receiver_phone}</p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {a.is_default && <span className="rounded-full bg-luna-cyan/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-luna-cyan">Mặc định</span>}
-                    {a.address_type && <span className="rounded-full border border-luna-line px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-luna-mist">{typeLabel(a.address_type)}</span>}
+                    {a.is_default && <span className="rounded-full bg-luna-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-luna-primary">Mặc định</span>}
+                    {a.address_type && <span className="rounded-full border border-luna-line px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-luna-body">{typeLabel(a.address_type)}</span>}
                   </div>
                 </div>
-                <p className="flex flex-1 items-start gap-2 text-sm leading-relaxed text-luna-mist">
-                  <Icon name={a.is_default ? 'location_on' : 'home_pin'} className="mt-0.5 shrink-0 text-base text-luna-cyan" />
+                <p className="flex flex-1 items-start gap-2 text-sm leading-relaxed text-luna-body">
+                  <Icon name={a.is_default ? 'location_on' : 'home_pin'} className="mt-0.5 shrink-0 text-base text-luna-primary" />
                   <span className="break-words">{[a.street_detail, a.ward, a.district, a.province].filter(Boolean).join(', ')}</span>
                 </p>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-luna-line/60 pt-3 text-xs font-semibold">
                   {confirmId === a.address_id ? (
                     <span className="flex items-center gap-3">
-                      <span className="text-luna-ink">Xoá địa chỉ này?</span>
-                      <button type="button" disabled={busy} onClick={() => setConfirmId(null)} className="text-luna-mist hover:text-luna-ink">Huỷ</button>
-                      <button type="button" disabled={busy} onClick={() => run(a.address_id, () => addressService.deleteAddress(a.address_id), 'Đã xoá địa chỉ.')} className="text-luna-alert hover:text-luna-alert-hi disabled:opacity-50">{busy ? 'Đang xoá…' : 'Xoá'}</button>
+                      <span className="text-luna-text">Xoá địa chỉ này?</span>
+                      <button type="button" disabled={busy} onClick={() => setConfirmId(null)} className="text-luna-body hover:text-luna-text">Huỷ</button>
+                      <button type="button" disabled={busy} onClick={() => run(a.address_id, () => addressService.deleteAddress(a.address_id), 'Đã xoá địa chỉ.')} className="text-luna-danger hover:text-luna-danger disabled:opacity-50">{busy ? 'Đang xoá…' : 'Xoá'}</button>
                     </span>
                   ) : (
                     <>
                       {a.is_default ? (
-                        <span className="flex items-center gap-1 font-normal text-luna-mist"><Icon name="local_shipping" className="text-sm text-luna-cyan" />{usage}</span>
+                        <span className="flex items-center gap-1 font-normal text-luna-body"><Icon name="local_shipping" className="text-sm text-luna-primary" />{usage}</span>
                       ) : (
-                        <button type="button" disabled={busy} onClick={() => run(a.address_id, () => addressService.setDefaultAddress(a.address_id), 'Đã đổi địa chỉ mặc định.')} className="flex items-center gap-1 text-luna-mist hover:text-luna-cyan disabled:opacity-50">
+                        <button type="button" disabled={busy} onClick={() => run(a.address_id, () => addressService.setDefaultAddress(a.address_id), 'Đã đổi địa chỉ mặc định.')} className="flex items-center gap-1 text-luna-body hover:text-luna-primary disabled:opacity-50">
                           <Icon name="radio_button_unchecked" className="text-sm" />{busy ? 'Đang lưu…' : 'Đặt làm mặc định'}
                         </button>
                       )}
                       <span className="flex items-center gap-3">
-                        <button type="button" disabled={busy} onClick={() => openEdit(a)} className="text-luna-cyan hover:text-luna-cyan-hi disabled:opacity-50">Sửa</button>
-                        <button type="button" disabled={busy} onClick={() => setConfirmId(a.address_id)} className="text-luna-mist hover:text-luna-alert disabled:opacity-50">Xoá</button>
+                        <button type="button" disabled={busy} onClick={() => openEdit(a)} className="text-luna-primary hover:text-luna-primary-soft disabled:opacity-50">Sửa</button>
+                        <button type="button" disabled={busy} onClick={() => setConfirmId(a.address_id)} className="text-luna-body hover:text-luna-danger disabled:opacity-50">Xoá</button>
                       </span>
                     </>
                   )}
@@ -156,15 +156,15 @@ export function BuyerAddressBook({ addresses, loading, error, onChanged, index =
       )}
 
       {editing && (
-        <form onSubmit={submit} className="mt-5 rounded-luna-sm border border-luna-cyan/40 bg-luna-low/80 p-5">
+        <form onSubmit={submit} className="mt-5 rounded-luna-sm border border-luna-primary/40 bg-luna-card/80 p-5">
           <div className="mb-4 flex items-center justify-between">
-            <p className="flex items-center gap-2 text-sm font-semibold text-luna-ink">
-              <Icon name="add_location_alt" className="text-lg text-luna-cyan" />
+            <p className="flex items-center gap-2 text-sm font-semibold text-luna-text">
+              <Icon name="add_location_alt" className="text-lg text-luna-primary" />
               {editing.mode === 'edit' ? 'Sửa địa chỉ nhận hàng' : 'Thêm địa chỉ nhận hàng (theo danh sách GHN)'}
             </p>
-            <button type="button" onClick={() => setEditing(null)} aria-label="Đóng" className="text-luna-mist hover:text-luna-ink"><Icon name="close" className="text-xl" /></button>
+            <button type="button" onClick={() => setEditing(null)} aria-label="Đóng" className="text-luna-body hover:text-luna-text"><Icon name="close" className="text-xl" /></button>
           </div>
-          {formError && <p role="alert" className="mb-4 rounded-luna-sm border border-luna-alert/40 bg-luna-alert-deep/50 p-3 text-xs text-luna-alert">{formError}</p>}
+          {formError && <p role="alert" className="mb-4 rounded-luna-sm border border-luna-danger/40 bg-luna-danger-fill/50 p-3 text-xs text-luna-danger">{formError}</p>}
           <div className="grid gap-4 sm:grid-cols-2">
             <label><span className={labelCls}>Họ và tên người nhận</span><input required className={inputCls} value={form.receiverName} onChange={(e) => set('receiverName')(e.target.value)} /></label>
             <label><span className={labelCls}>Số điện thoại liên hệ</span><input required type="tel" inputMode="tel" className={inputCls} value={form.receiverPhone} onChange={(e) => set('receiverPhone')(e.target.value)} /></label>
@@ -190,9 +190,9 @@ export function BuyerAddressBook({ addresses, loading, error, onChanged, index =
                 {typeOptions.map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
               </Select>
             </div>
-            <label className="flex cursor-pointer items-center gap-3 self-end rounded-luna-sm border border-luna-line bg-luna-deep/80 px-4 py-2.5">
-              <input type="checkbox" checked={form.isDefault} onChange={(e) => set('isDefault')(e.target.checked)} className="size-4 accent-luna-cyan" />
-              <span className="text-sm text-luna-ink">Đặt làm địa chỉ mặc định</span>
+            <label className="flex cursor-pointer items-center gap-3 self-end rounded-luna-sm border border-luna-line bg-luna-surface/80 px-4 py-2.5">
+              <input type="checkbox" checked={form.isDefault} onChange={(e) => set('isDefault')(e.target.checked)} className="size-4 accent-luna-primary" />
+              <span className="text-sm text-luna-text">Đặt làm địa chỉ mặc định</span>
             </label>
           </div>
           <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -202,7 +202,7 @@ export function BuyerAddressBook({ addresses, loading, error, onChanged, index =
         </form>
       )}
 
-      <p className="luna-num mt-4 text-right text-xs text-luna-mist">{addresses.length}/{MAX_ADDRESSES} địa chỉ</p>
+      <p className="luna-num mt-4 text-right text-xs text-luna-body">{addresses.length}/{MAX_ADDRESSES} địa chỉ</p>
     </Panel>
   )
 }

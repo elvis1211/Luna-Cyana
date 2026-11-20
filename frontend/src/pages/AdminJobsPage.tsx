@@ -13,9 +13,9 @@ import { formatRate, pad2 } from '../utils/format'
 const REFRESH_S = 30
 
 const STATUS: Record<JobStatus, { label: string; icon: string; pill: string; text: string; dot: string; row: string }> = {
-  OK: { label: 'Chạy bình thường', icon: 'check_circle', pill: 'border-amber-300/40 bg-amber-300/5 text-amber-300', text: 'text-stone-50', dot: 'bg-amber-300', row: '' },
-  LAGGING: { label: 'Chậm', icon: 'hourglass_top', pill: 'border-orange-400/50 bg-orange-400/10 text-orange-300', text: 'text-orange-300', dot: 'bg-orange-400', row: 'bg-orange-400/[0.04]' },
-  FAILED: { label: 'Lỗi', icon: 'cancel', pill: 'border-red-400/50 bg-red-900/70 text-red-300', text: 'text-red-300', dot: 'bg-red-400', row: 'bg-red-900/15' },
+  OK: { label: 'Chạy bình thường', icon: 'check_circle', pill: 'border-luna-primary/40 bg-luna-primary/5 text-luna-primary', text: 'text-luna-text', dot: 'bg-luna-primary', row: '' },
+  LAGGING: { label: 'Chậm', icon: 'hourglass_top', pill: 'border-luna-warning/50 bg-luna-warning/10 text-luna-warning', text: 'text-luna-warning', dot: 'bg-luna-warning', row: 'bg-luna-warning/[0.04]' },
+  FAILED: { label: 'Lỗi', icon: 'cancel', pill: 'border-luna-danger/50 bg-luna-danger-fill/70 text-luna-danger', text: 'text-luna-danger', dot: 'bg-luna-danger', row: 'bg-luna-danger-fill/15' },
 }
 
 type Period = 'FAST' | 'MINUTE'
@@ -28,17 +28,17 @@ const fmtInterval = (ms: number) => (ms < 60_000 ? `${ms / 1000} giây / lần` 
 const fmtDuration = (ms: number) => (ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`)
 
 function Kpi({ label, icon, tone, children, foot }: { label: string; icon: string; tone: 'plain' | 'cyan' | 'orange' | 'coral'; children: React.ReactNode; foot?: React.ReactNode }) {
-  const iconCls = { plain: 'bg-[#0a2537] text-stone-200', cyan: 'bg-amber-300/10 text-amber-300', orange: 'bg-orange-400/15 text-orange-300', coral: 'bg-red-900 text-red-300' }[tone]
+  const iconCls = { plain: 'bg-luna-card text-luna-text', cyan: 'bg-luna-primary/10 text-luna-primary', orange: 'bg-luna-warning/15 text-luna-warning', coral: 'bg-luna-danger-fill text-luna-danger' }[tone]
   return (
     <div className={`${adminCard} flex flex-col gap-4 p-5`}>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-stone-300">{label}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-luna-body">{label}</p>
         <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-lg ${iconCls}`}>
           <Icon name={icon} className="text-xl" />
         </span>
       </div>
       <div className="flex flex-wrap items-baseline gap-2">{children}</div>
-      {foot && <div className="mt-auto text-xs text-stone-300">{foot}</div>}
+      {foot && <div className="mt-auto text-xs text-luna-body">{foot}</div>}
     </div>
   )
 }
@@ -88,59 +88,59 @@ function RunsDrawer({ job, onClose }: { job: BackgroundJob; onClose: () => void 
         aria-modal="true"
         aria-labelledby="job-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-[480px] flex-col border-l border-white/10 bg-[#061b2a] shadow-[-24px_0_60px_rgb(1_10_17/0.6)]"
+        className="flex h-full w-full max-w-[480px] flex-col border-l border-white/10 bg-luna-surface shadow-[-24px_0_60px_rgb(1_10_17/0.6)]"
       >
         <header className="flex items-start justify-between gap-3 border-b border-white/5 p-5">
           <div className="min-w-0">
-            <h2 id="job-title" className="flex flex-wrap items-center gap-2 font-mono text-base font-bold text-stone-50">
+            <h2 id="job-title" className="flex flex-wrap items-center gap-2 font-mono text-base font-bold text-luna-text">
               {job.name}
               <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-sans text-[11px] font-semibold ${s.pill}`}>
                 <Icon name={s.icon} className="text-xs!" />
                 {s.label}
               </span>
             </h2>
-            <p className="mt-1 break-all font-mono text-xs text-stone-400">{job.handler}</p>
+            <p className="mt-1 break-all font-mono text-xs text-luna-muted">{job.handler}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-9 place-items-center rounded-lg text-stone-300 hover:bg-white/5 hover:text-stone-50">
+          <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-9 place-items-center rounded-lg text-luna-body hover:bg-white/5 hover:text-luna-text">
             <Icon name="close" className="text-xl" />
           </button>
         </header>
         <div className="flex-1 overflow-y-auto p-5">
-          <p className="text-sm leading-6 text-stone-300">{job.description}</p>
+          <p className="text-sm leading-6 text-luna-body">{job.description}</p>
           <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
             {[
               ['Chu kỳ', fmtInterval(job.interval_ms)],
               ['Ngưỡng an toàn', fmtDuration(job.sla_ms)],
               ['Lần gần nhất', fmtDuration(job.duration_ms)],
             ].map(([k, v]) => (
-              <div key={k} className="rounded-lg bg-[#03111c] px-2 py-2.5">
-                <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-stone-400">{k}</dt>
-                <dd className="mt-1 font-mono text-xs font-semibold text-stone-100">{v}</dd>
+              <div key={k} className="rounded-lg bg-luna-bg px-2 py-2.5">
+                <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-luna-muted">{k}</dt>
+                <dd className="mt-1 font-mono text-xs font-semibold text-luna-text">{v}</dd>
               </div>
             ))}
           </dl>
-          <h3 className="mt-6 text-xs font-semibold uppercase tracking-[0.1em] text-stone-300">Các lần chạy gần nhất</h3>
-          {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
+          <h3 className="mt-6 text-xs font-semibold uppercase tracking-[0.1em] text-luna-body">Các lần chạy gần nhất</h3>
+          {error && <p className="mt-3 text-sm text-luna-danger">{error}</p>}
           {!data && !error && <div className="mt-3 h-64 animate-pulse rounded-lg bg-white/[0.03]" />}
           <ol className="mt-3 flex flex-col gap-2">
             {data?.runs.map((r) => {
               const rs = STATUS[r.status]
               return (
-                <li key={r.started_at} className={`rounded-lg border p-3 ${r.status === 'OK' ? 'border-white/5 bg-[#03111c]' : r.status === 'FAILED' ? 'border-red-400/30 bg-red-900/30' : 'border-orange-400/30 bg-orange-400/[0.06]'}`}>
+                <li key={r.started_at} className={`rounded-lg border p-3 ${r.status === 'OK' ? 'border-white/5 bg-luna-bg' : r.status === 'FAILED' ? 'border-luna-danger/30 bg-luna-danger-fill/30' : 'border-luna-warning/30 bg-luna-warning/[0.06]'}`}>
                   <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                    <span className="text-stone-200">{formatClock(r.started_at, true)}</span>
-                    <span className={`flex items-center gap-1 ${rs.text === 'text-stone-50' ? 'text-amber-300' : rs.text}`}>
+                    <span className="text-luna-text">{formatClock(r.started_at, true)}</span>
+                    <span className={`flex items-center gap-1 ${rs.text === 'text-luna-text' ? 'text-luna-primary' : rs.text}`}>
                       <Icon name={rs.icon} className="text-sm!" />
                       {fmtDuration(r.duration_ms)}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-xs leading-5 text-stone-300">{r.message}</p>
+                  <p className="mt-1.5 text-xs leading-5 text-luna-body">{r.message}</p>
                 </li>
               )
             })}
           </ol>
         </div>
-        <footer className="flex items-start gap-2 border-t border-white/5 p-5 text-xs leading-5 text-stone-400">
+        <footer className="flex items-start gap-2 border-t border-white/5 p-5 text-xs leading-5 text-luna-muted">
           <Icon name="lock" className="text-base" />
           Tác vụ chạy theo lịch của hệ thống, không kích hoạt thủ công. Lỗi kéo dài cần xử lý ở phía hạ tầng hoặc đối tác.
         </footer>
@@ -220,21 +220,21 @@ export function AdminJobsPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <h1 className="bm-ui-title flex flex-wrap items-center gap-3 text-[2rem] text-stone-50 sm:text-[2.5rem]">
+          <h1 className="bm-ui-title flex flex-wrap items-center gap-3 text-[2rem] text-luna-text sm:text-[2.5rem]">
             Giám sát tác vụ nền
-            <span className="rounded-md border border-white/10 bg-[#0a2537] px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-amber-300">Scheduler</span>
+            <span className="rounded-md border border-white/10 bg-luna-card px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-luna-primary">Scheduler</span>
             {USE_MOCK && <span className="nx-tag nx-tag-rust">Dữ liệu mẫu</span>}
           </h1>
-          <p className="mt-1 max-w-3xl text-base text-stone-300">
+          <p className="mt-1 max-w-3xl text-base text-luna-body">
             Theo dõi chu kỳ thực thi, thời gian xử lý và kết quả của các tác vụ tự động trong hệ thống sàn đấu giá BLUEMOON.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-[#061b2a] px-3 font-mono text-xs text-stone-300" aria-live="off">
-            <span aria-hidden className="size-2 rounded-full bg-amber-300" />
+          <span className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-luna-surface px-3 font-mono text-xs text-luna-body" aria-live="off">
+            <span aria-hidden className="size-2 rounded-full bg-luna-primary" />
             Tự động làm mới sau {remain}s
           </span>
-          <button type="button" onClick={refresh} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-[#0a2537] px-3 text-sm font-semibold text-stone-100 hover:border-amber-300/40 hover:text-amber-300">
+          <button type="button" onClick={refresh} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-luna-card px-3 text-sm font-semibold text-luna-text hover:border-luna-primary/40 hover:text-luna-primary">
             <Icon name="refresh" className="text-lg" />
             Làm mới dữ liệu
           </button>
@@ -242,7 +242,7 @@ export function AdminJobsPage() {
             type="button"
             disabled={!data}
             onClick={() => data && exportReport(data)}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-[#0a2537] px-3 text-sm font-semibold text-stone-100 hover:border-amber-300/40 hover:text-amber-300 disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-luna-card px-3 text-sm font-semibold text-luna-text hover:border-luna-primary/40 hover:text-luna-primary disabled:opacity-50"
           >
             <Icon name="download" className="text-lg" />
             Xuất báo cáo trạng thái
@@ -251,7 +251,7 @@ export function AdminJobsPage() {
       </header>
 
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-400/40 bg-red-900/70 px-4 py-3 text-sm text-red-300">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>Không tải được trạng thái tác vụ. {error}</span>
           <button type="button" onClick={refresh} className="font-semibold underline underline-offset-4">
             Thử lại
@@ -261,8 +261,8 @@ export function AdminJobsPage() {
 
       <section aria-label="Tổng quan" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label="Tổng số tác vụ nền" icon="memory" tone="plain" foot={data && `Kiểm tra lúc ${formatClock(data.checked_at)}`}>
-          <p className="text-[2.25rem] font-bold leading-none text-stone-50 tabular-nums">{jobs ? pad2(jobs.length) : '–'}</p>
-          <span className="font-mono text-xs text-stone-400">tác vụ định kỳ</span>
+          <p className="text-[2.25rem] font-bold leading-none text-luna-text tabular-nums">{jobs ? pad2(jobs.length) : '–'}</p>
+          <span className="font-mono text-xs text-luna-muted">tác vụ định kỳ</span>
         </Kpi>
         <Kpi
           label="Chạy bình thường"
@@ -270,12 +270,12 @@ export function AdminJobsPage() {
           tone="cyan"
           foot={
             <span className="block h-1.5 overflow-hidden rounded-full bg-white/5">
-              <span className="block h-full rounded-full bg-amber-300 transition-all" style={{ width: `${okRate * 100}%` }} />
+              <span className="block h-full rounded-full bg-luna-primary transition-all" style={{ width: `${okRate * 100}%` }} />
             </span>
           }
         >
-          <p className="text-[2.25rem] font-bold leading-none text-amber-300 tabular-nums">{jobs ? pad2(count('OK')) : '–'}</p>
-          <span className="font-mono text-xs text-amber-300/80">({formatRate(okRate)})</span>
+          <p className="text-[2.25rem] font-bold leading-none text-luna-primary tabular-nums">{jobs ? pad2(count('OK')) : '–'}</p>
+          <span className="font-mono text-xs text-luna-primary/80">({formatRate(okRate)})</span>
         </Kpi>
         <Kpi
           label="Tác vụ bị chậm"
@@ -283,8 +283,8 @@ export function AdminJobsPage() {
           tone="orange"
           foot={lagging[0] && <span className="font-mono">Thời gian chạy {fmtDuration(lagging[0].duration_ms)} (ngưỡng {fmtDuration(lagging[0].sla_ms)})</span>}
         >
-          <p className="text-[2.25rem] font-bold leading-none text-orange-300 tabular-nums">{jobs ? pad2(lagging.length) : '–'}</p>
-          {lagging[0] && <span className="font-mono text-xs text-orange-300">{lagging[0].name}</span>}
+          <p className="text-[2.25rem] font-bold leading-none text-luna-warning tabular-nums">{jobs ? pad2(lagging.length) : '–'}</p>
+          {lagging[0] && <span className="font-mono text-xs text-luna-warning">{lagging[0].name}</span>}
         </Kpi>
         <Kpi
           label="Tác vụ gặp lỗi"
@@ -293,32 +293,32 @@ export function AdminJobsPage() {
           foot={
             failed[0] && (
               <span className="flex items-center justify-between gap-2">
-                <span className="truncate text-red-300">{failed[0].result_note}</span>
-                <button type="button" onClick={() => setOpenName(failed[0].name)} className="shrink-0 font-semibold text-amber-300 hover:text-amber-200">
+                <span className="truncate text-luna-danger">{failed[0].result_note}</span>
+                <button type="button" onClick={() => setOpenName(failed[0].name)} className="shrink-0 font-semibold text-luna-primary hover:text-luna-primary-soft">
                   Xem log
                 </button>
               </span>
             )
           }
         >
-          <p className="text-[2.25rem] font-bold leading-none text-red-300 tabular-nums">{jobs ? pad2(failed.length) : '–'}</p>
-          {failed[0] && <span className="font-mono text-xs text-red-300">{failed[0].name}</span>}
+          <p className="text-[2.25rem] font-bold leading-none text-luna-danger tabular-nums">{jobs ? pad2(failed.length) : '–'}</p>
+          {failed[0] && <span className="font-mono text-xs text-luna-danger">{failed[0].name}</span>}
         </Kpi>
       </section>
 
       <section aria-label="Bộ lọc" className={`${adminCard} flex flex-col gap-3 p-4 lg:flex-row lg:items-center`}>
         <div className="relative lg:w-64">
-          <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-stone-500" />
+          <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
           <input
             type="search"
             defaultValue={params.get('q') ?? ''}
             onChange={(e) => update('q', e.target.value.trim() || undefined)}
             aria-label="Tìm tác vụ"
             placeholder="Tìm tên tác vụ…"
-            className="h-11 w-full rounded-lg border border-white/10 bg-[#03111c] pl-10 pr-3 text-sm text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none"
+            className="h-11 w-full rounded-lg border border-white/10 bg-luna-bg pl-10 pr-3 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none"
           />
         </div>
-        <div role="tablist" aria-label="Trạng thái" className="flex flex-1 flex-wrap gap-1 rounded-lg bg-[#03111c] p-1">
+        <div role="tablist" aria-label="Trạng thái" className="flex flex-1 flex-wrap gap-1 rounded-lg bg-luna-bg p-1">
           {tabs.map((t) => {
             const active = t.id === status
             return (
@@ -328,19 +328,19 @@ export function AdminJobsPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => update('status', t.id)}
-                className={`min-h-9 rounded-md px-3 text-sm font-semibold transition ${active ? 'bg-[#0a2537] text-amber-300' : 'text-stone-300 hover:text-stone-50'}`}
+                className={`min-h-9 rounded-md px-3 text-sm font-semibold transition ${active ? 'bg-luna-card text-luna-primary' : 'text-luna-body hover:text-luna-text'}`}
               >
                 {t.label} ({jobs ? count(t.id) : '…'})
               </button>
             )
           })}
         </div>
-        <label className="flex items-center gap-2 text-sm text-stone-300">
+        <label className="flex items-center gap-2 text-sm text-luna-body">
           Chu kỳ:
           <select
             value={period ?? ''}
             onChange={(e) => update('period', e.target.value || undefined)}
-            className="h-11 rounded-lg border border-white/10 bg-[#03111c] px-3 text-sm text-stone-100 focus:border-amber-300/60 focus:outline-none [color-scheme:dark]"
+            className="h-11 rounded-lg border border-white/10 bg-luna-bg px-3 text-sm text-luna-text focus:border-luna-primary/60 focus:outline-none [color-scheme:dark]"
           >
             <option value="">Tất cả chu kỳ</option>
             {(Object.keys(PERIODS) as Period[]).map((p) => (
@@ -360,7 +360,7 @@ export function AdminJobsPage() {
             ))}
           </div>
         )}
-        {rows && rows.length === 0 && <p className="py-16 text-center text-sm text-stone-400">Không có tác vụ nào khớp bộ lọc.</p>}
+        {rows && rows.length === 0 && <p className="py-16 text-center text-sm text-luna-muted">Không có tác vụ nào khớp bộ lọc.</p>}
         {rows && rows.length > 0 && (
           <ul className="flex flex-col md:hidden">
             {rows.map((j) => {
@@ -377,15 +377,15 @@ export function AdminJobsPage() {
                       {s.label}
                     </span>
                   </div>
-                  <p className="text-xs leading-5 text-stone-400">{j.description}</p>
-                  <p className="font-mono text-xs text-stone-300">
+                  <p className="text-xs leading-5 text-luna-muted">{j.description}</p>
+                  <p className="font-mono text-xs text-luna-body">
                     {fmtInterval(j.interval_ms)} · {formatClock(j.last_run_at)} · {fmtDuration(j.duration_ms)}
                   </p>
                   <div className="flex items-center justify-between gap-2">
-                    <p className={`text-xs font-semibold ${j.status === 'OK' ? 'text-stone-200' : s.text}`}>
-                      {j.result_note} <span className="font-normal text-stone-400">· {j.processed_note}</span>
+                    <p className={`text-xs font-semibold ${j.status === 'OK' ? 'text-luna-text' : s.text}`}>
+                      {j.result_note} <span className="font-normal text-luna-muted">· {j.processed_note}</span>
                     </p>
-                    <button type="button" onClick={() => setOpenName(j.name)} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-[#0a2537] px-3 text-xs font-semibold text-stone-100">
+                    <button type="button" onClick={() => setOpenName(j.name)} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-luna-card px-3 text-xs font-semibold text-luna-text">
                       Xem log
                     </button>
                   </div>
@@ -398,7 +398,7 @@ export function AdminJobsPage() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[980px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-white/5 bg-[#03111c]/60 text-xs font-semibold uppercase tracking-[0.08em] text-stone-300">
+                <tr className="border-b border-white/5 bg-luna-bg/60 text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
                   <th scope="col" className="py-4 pl-5 pr-3">Tên tác vụ</th>
                   <th scope="col" className="px-3 py-4">Chu kỳ</th>
                   <th scope="col" className="px-3 py-4">Lần chạy gần nhất</th>
@@ -419,24 +419,24 @@ export function AdminJobsPage() {
                           <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${s.dot}`} />
                           {j.name}
                         </p>
-                        <p className="mt-0.5 pl-3.5 text-xs leading-5 text-stone-400">{j.description}</p>
+                        <p className="mt-0.5 pl-3.5 text-xs leading-5 text-luna-muted">{j.description}</p>
                       </td>
                       <td className="px-3 py-4">
-                        <span className="whitespace-nowrap rounded bg-[#03111c] px-2 py-1 font-mono text-xs text-stone-200">{fmtInterval(j.interval_ms)}</span>
+                        <span className="whitespace-nowrap rounded bg-luna-bg px-2 py-1 font-mono text-xs text-luna-text">{fmtInterval(j.interval_ms)}</span>
                       </td>
                       <td className="px-3 py-4 font-mono text-sm">
-                        <p className="text-stone-50">{formatClock(j.last_run_at)}</p>
-                        <p className={`text-xs ${j.status === 'FAILED' ? 'text-red-300' : 'text-stone-400'}`}>
+                        <p className="text-luna-text">{formatClock(j.last_run_at)}</p>
+                        <p className={`text-xs ${j.status === 'FAILED' ? 'text-luna-danger' : 'text-luna-muted'}`}>
                           {j.status === 'FAILED' && j.attempt ? `Thất bại ${j.attempt}/${j.max_attempts} lần thử` : timeAgo(j.last_run_at, now)}
                         </p>
                       </td>
                       <td className="max-w-60 px-3 py-4">
-                        <p className={`text-sm font-semibold ${bad ? s.text : 'text-stone-50'}`}>{j.result_note}</p>
-                        <p className="mt-0.5 font-mono text-xs text-stone-400">{j.processed_note}</p>
+                        <p className={`text-sm font-semibold ${bad ? s.text : 'text-luna-text'}`}>{j.result_note}</p>
+                        <p className="mt-0.5 font-mono text-xs text-luna-muted">{j.processed_note}</p>
                       </td>
                       <td className="px-3 py-4 font-mono text-sm">
-                        <p className={bad ? `font-bold ${s.text}` : 'text-amber-300'}>{fmtDuration(j.duration_ms)}</p>
-                        {bad && <p className="text-[11px] text-stone-400">ngưỡng an toàn &lt; {fmtDuration(j.sla_ms)}</p>}
+                        <p className={bad ? `font-bold ${s.text}` : 'text-luna-primary'}>{fmtDuration(j.duration_ms)}</p>
+                        {bad && <p className="text-[11px] text-luna-muted">ngưỡng an toàn &lt; {fmtDuration(j.sla_ms)}</p>}
                       </td>
                       <td className="px-3 py-4">
                         <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${s.pill}`}>
@@ -451,7 +451,7 @@ export function AdminJobsPage() {
                           className={
                             j.status === 'FAILED'
                               ? 'nx-gold inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap px-3 text-xs'
-                              : 'inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 bg-[#0a2537] px-3 text-xs font-semibold text-stone-100 hover:border-amber-300/40 hover:text-amber-300'
+                              : 'inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 bg-luna-card px-3 text-xs font-semibold text-luna-text hover:border-luna-primary/40 hover:text-luna-primary'
                           }
                         >
                           <Icon name="terminal" className="text-sm!" />
@@ -465,7 +465,7 @@ export function AdminJobsPage() {
             </table>
           </div>
         )}
-        <div className="flex flex-col gap-2 border-t border-white/5 px-5 py-4 text-xs text-stone-400 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 border-t border-white/5 px-5 py-4 text-xs text-luna-muted sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-center gap-2">
             <Icon name="lock" className="text-base" />
             Chế độ giám sát: tác vụ chạy theo lịch của hệ thống, không kích hoạt thủ công ngoài chu kỳ.

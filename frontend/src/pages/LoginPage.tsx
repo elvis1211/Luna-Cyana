@@ -68,16 +68,16 @@ export function LoginPage() {
         <>
           <AuthButton busy={busy} busyLabel="Đang đăng nhập…">Đăng nhập</AuthButton>
           {busy ? (
-            <p className="text-center text-xs text-luna-cyan motion-safe:animate-pulse">Đang thiết lập kết nối an toàn...</p>
+            <p className="text-center text-xs text-luna-primary motion-safe:animate-pulse">Đang thiết lập kết nối an toàn...</p>
           ) : (
-            <p className="text-center text-[13px] text-[#8EA2AF]">
-              Chưa có tài khoản? <Link to="/register" className="font-medium text-luna-cyan hover:underline">Đăng ký</Link>
+            <p className="text-center text-[13px] text-luna-muted">
+              Chưa có tài khoản? <Link to="/register" className="font-medium text-luna-primary hover:underline">Đăng ký</Link>
             </p>
           )}
           <SecureNote tone={blood ? 'blood' : 'silver'}>Thông tin của bạn được mã hóa và bảo mật.</SecureNote>
-          <div className="mt-1 flex items-center justify-between gap-3 border-t border-luna-cyan/20 pt-3 text-xs text-[#8EA2AF]">
+          <div className="mt-1 flex items-center justify-between gap-3 border-t border-luna-primary/20 pt-3 text-xs text-luna-muted">
             <span>Bạn là nhân viên Luna Cyana?</span>
-            <Link to={INTERNAL_LOGIN} className="inline-flex items-center gap-1 font-medium text-luna-cyan hover:underline">
+            <Link to={INTERNAL_LOGIN} className="inline-flex items-center gap-1 font-medium text-luna-primary hover:underline">
               <span className="material-symbols-outlined text-sm">key</span>
               Đăng nhập cổng nội bộ →
             </Link>
@@ -101,7 +101,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => navigate('/verify-otp', { state: { email: email.trim() } })}
-              className="mt-1.5 block font-semibold text-luna-cyan hover:underline"
+              className="mt-1.5 block font-semibold text-luna-primary hover:underline"
             >
               Nhập mã xác thực →
             </button>
@@ -135,11 +135,11 @@ export function LoginPage() {
           autoFocus={!!email}
         />
         <div className="flex items-center justify-between gap-3 pt-0.5 text-[13px]">
-          <label className="flex cursor-pointer items-center gap-2 text-[#8EA2AF]">
-            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4 accent-luna-cyan" />
+          <label className="flex cursor-pointer items-center gap-2 text-luna-muted">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4 accent-luna-primary" />
             Ghi nhớ email đăng nhập
           </label>
-          <Link to="/forgot-password" state={{ email: email.trim() }} className="text-luna-cyan hover:underline">Quên mật khẩu?</Link>
+          <Link to="/forgot-password" state={{ email: email.trim() }} className="text-luna-primary hover:underline">Quên mật khẩu?</Link>
         </div>
       </div>
     </AuthShell>

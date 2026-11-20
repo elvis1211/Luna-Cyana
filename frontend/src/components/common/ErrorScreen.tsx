@@ -15,7 +15,7 @@ export interface ErrorAction {
 function ActionButton({ a }: { a: ErrorAction }) {
   const cls = a.primary
     ? 'nx-gold inline-flex min-h-12 items-center justify-center gap-2 px-6'
-    : 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#0a2537] px-6 text-sm font-semibold text-stone-100 transition hover:border-amber-300/40 hover:text-amber-300'
+    : 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-white/10 bg-luna-card px-6 text-sm font-semibold text-luna-text transition hover:border-luna-primary/40 hover:text-luna-primary'
   const body = (
     <>
       {a.icon && <Icon name={a.icon} className="text-lg" />}
@@ -52,16 +52,16 @@ export function ErrorScreen({
 }) {
   return (
     <section aria-labelledby="error-title" className="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 px-4 py-16 text-center">
-      <span aria-hidden className="grid size-14 place-items-center rounded-full border border-white/10 bg-[#0a2537] text-amber-300">
+      <span aria-hidden className="grid size-14 place-items-center rounded-full border border-white/10 bg-luna-card text-luna-primary">
         <Icon name={icon} className="text-3xl" />
       </span>
-      <p className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-[#061b2a] px-3 py-1 font-mono text-xs uppercase tracking-[0.14em] text-stone-300">
+      <p className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-luna-surface px-3 py-1 font-mono text-xs uppercase tracking-[0.14em] text-luna-body">
         Mã lỗi {code} · {label}
       </p>
-      <h1 id="error-title" className="font-serif text-4xl font-bold leading-tight text-stone-50 sm:text-5xl">
+      <h1 id="error-title" className="font-serif text-4xl font-bold leading-tight text-luna-text sm:text-5xl">
         {title}
       </h1>
-      <div className="max-w-xl text-base leading-7 text-stone-300">{children}</div>
+      <div className="max-w-xl text-base leading-7 text-luna-body">{children}</div>
       {extra}
       <div className="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
         {actions.map((a) => (
@@ -83,7 +83,7 @@ export function ErrorShell({ children }: { children: ReactNode }) {
         </a>
       </header>
       <main className="grid flex-1 place-items-center">{children}</main>
-      <footer className="border-t border-white/5 px-6 py-5 text-center text-xs text-stone-500">Cần hỗ trợ? Liên hệ bộ phận Chăm sóc khách hàng qua hotline +84 1800 8899.</footer>
+      <footer className="border-t border-white/5 px-6 py-5 text-center text-xs text-luna-muted">Cần hỗ trợ? Liên hệ bộ phận Chăm sóc khách hàng qua hotline +84 1800 8899.</footer>
     </div>
   )
 }

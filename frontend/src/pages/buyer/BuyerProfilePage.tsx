@@ -121,45 +121,45 @@ function Profile() {
       {loadError && <Banner tone="alert" icon="cloud_off" title="Không tải được hồ sơ">{loadError}</Banner>}
 
       {/* Thẻ tóm tắt */}
-      <section className="relative overflow-hidden rounded-luna border border-luna-line bg-gradient-to-br from-luna-mid/80 via-luna-low to-luna-deep p-6 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)] sm:p-8">
-        <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-luna-cyan/10 blur-3xl" aria-hidden="true" />
+      <section className="relative overflow-hidden rounded-luna border border-luna-line bg-gradient-to-br from-luna-elevated/80 via-luna-card to-luna-surface p-6 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] sm:p-8">
+        <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-luna-primary/10 blur-3xl" aria-hidden="true" />
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="flex min-w-0 items-center gap-5">
             <div className="relative shrink-0">
               {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="size-20 rounded-full object-cover ring-2 ring-luna-cyan/60 ring-offset-4 ring-offset-luna-low" />
+                <img src={profile.avatar_url} alt="" className="size-20 rounded-full object-cover ring-2 ring-luna-primary/60 ring-offset-4 ring-offset-luna-card" />
               ) : (
-                <span className="grid size-20 place-items-center rounded-full bg-luna-high text-2xl font-semibold text-luna-cyan ring-2 ring-luna-cyan/60 ring-offset-4 ring-offset-luna-low" aria-hidden="true">
+                <span className="grid size-20 place-items-center rounded-full bg-luna-elevated text-2xl font-semibold text-luna-primary ring-2 ring-luna-primary/60 ring-offset-4 ring-offset-luna-card" aria-hidden="true">
                   {name === '—' ? '—' : initials(name)}
                 </span>
               )}
               {profile?.email_verified && (
-                <span className="absolute -bottom-1 -right-1 grid size-7 place-items-center rounded-full border-2 border-luna-low bg-luna-cyan text-luna-deep" title="Email đã xác thực">
+                <span className="absolute -bottom-1 -right-1 grid size-7 place-items-center rounded-full border-2 border-luna-card bg-luna-primary text-luna-on-primary" title="Email đã xác thực">
                   <Icon name="verified" className="text-base" />
                 </span>
               )}
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-2xl font-semibold text-luna-ink">{name}</h2>
+                <h2 className="truncate text-2xl font-semibold text-luna-text">{name}</h2>
                 {(profile?.roles ?? []).filter((r) => ROLE_LABEL[r]).map((r) => (
-                  <span key={r} className="rounded-full bg-luna-high px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-luna-cyan">{ROLE_LABEL[r]}</span>
+                  <span key={r} className="rounded-full bg-luna-elevated px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-luna-primary">{ROLE_LABEL[r]}</span>
                 ))}
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-luna-mist">
-                <span className="flex min-w-0 items-center gap-1"><Icon name="alternate_email" className="text-base text-luna-cyan" /><span className="truncate">{profile?.user_mail ?? '—'}</span></span>
-                {profile?.email_verified && <span className="flex items-center gap-1.5 text-emerald-300"><span className="size-1.5 rounded-full bg-emerald-300" />Email đã xác thực</span>}
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-luna-body">
+                <span className="flex min-w-0 items-center gap-1"><Icon name="alternate_email" className="text-base text-luna-primary" /><span className="truncate">{profile?.user_mail ?? '—'}</span></span>
+                {profile?.email_verified && <span className="flex items-center gap-1.5 text-luna-success"><span className="size-1.5 rounded-full bg-luna-success" />Email đã xác thực</span>}
                 {profile && <span className="luna-num flex items-center gap-1"><Icon name="badge" className="text-base" />ID #{profile.user_id}</span>}
               </div>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-4 rounded-luna-sm border border-luna-line bg-luna-deep/60 px-5 py-4">
+          <div className="flex shrink-0 items-center gap-4 rounded-luna-sm border border-luna-line bg-luna-surface/60 px-5 py-4">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-mist">Điểm uy tín</p>
-              <p className="luna-num mt-1 text-3xl font-bold text-luna-cyan">{rating != null ? rating.toFixed(1) : '—'}</p>
-              <p className="luna-num text-xs text-luna-mist">{profile?.review_count ?? 0} đánh giá</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">Điểm uy tín</p>
+              <p className="luna-num mt-1 text-3xl font-bold text-luna-primary">{rating != null ? rating.toFixed(1) : '—'}</p>
+              <p className="luna-num text-xs text-luna-body">{profile?.review_count ?? 0} đánh giá</p>
             </div>
-            <span className="grid size-12 place-items-center rounded-full bg-luna-high text-luna-cyan"><Icon name="workspace_premium" className="text-2xl" /></span>
+            <span className="grid size-12 place-items-center rounded-full bg-luna-elevated text-luna-primary"><Icon name="workspace_premium" className="text-2xl" /></span>
           </div>
         </div>
 
@@ -167,14 +167,14 @@ function Profile() {
         {profile && (
           <div className="relative mt-6 border-t border-luna-line/60 pt-5">
             <div className="flex items-center justify-between gap-3 text-sm">
-              <span className={`flex items-center gap-2 ${percent === 100 ? 'text-emerald-300' : 'text-amber-200'}`}>
+              <span className={`flex items-center gap-2 ${percent === 100 ? 'text-luna-success' : 'text-luna-primary-soft'}`}>
                 <Icon name={percent === 100 ? 'verified_user' : 'warning'} className="text-lg" />
                 {percent === 100 ? 'Hồ sơ đầy đủ thông tin.' : <>Còn thiếu: {missing.join(', ')}.</>}
               </span>
-              <span className="luna-num font-bold text-luna-ink">{percent}%</span>
+              <span className="luna-num font-bold text-luna-text">{percent}%</span>
             </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-luna-high" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Độ hoàn thiện hồ sơ">
-              <div className={`h-full rounded-full transition-all ${percent === 100 ? 'bg-emerald-300' : 'bg-luna-cyan'}`} style={{ width: `${percent}%` }} />
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-luna-elevated" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Độ hoàn thiện hồ sơ">
+              <div className={`h-full rounded-full transition-all ${percent === 100 ? 'bg-luna-success' : 'bg-luna-primary'}`} style={{ width: `${percent}%` }} />
             </div>
           </div>
         )}
@@ -195,7 +195,7 @@ function Profile() {
                 </Field>
                 <div>
                   <span className={labelCls}>Giới tính</span>
-                  <div role="radiogroup" aria-label="Giới tính" className="flex gap-1 rounded-luna-sm border border-luna-line bg-luna-deep/80 p-1">
+                  <div role="radiogroup" aria-label="Giới tính" className="flex gap-1 rounded-luna-sm border border-luna-line bg-luna-surface/80 p-1">
                     {GENDERS.map((g) => (
                       <button
                         key={g.value || 'none'}
@@ -204,7 +204,7 @@ function Profile() {
                         aria-checked={draft.gender === g.value}
                         disabled={!profile}
                         onClick={() => setDraft({ ...draft, gender: g.value })}
-                        className={`flex-1 whitespace-nowrap rounded-md px-1 py-1.5 text-xs font-medium transition-colors ${draft.gender === g.value ? 'bg-luna-cyan text-luna-deep' : 'text-luna-mist hover:bg-luna-high hover:text-luna-ink'}`}
+                        className={`flex-1 whitespace-nowrap rounded-md px-1 py-1.5 text-xs font-medium transition-colors ${draft.gender === g.value ? 'bg-luna-primary text-luna-on-primary' : 'text-luna-body hover:bg-luna-elevated hover:text-luna-text'}`}
                       >
                         {g.label}
                       </button>
@@ -222,8 +222,8 @@ function Profile() {
                 </Field>
               </div>
 
-              <p className="flex items-start gap-2 rounded-luna-sm border border-luna-line bg-luna-low/70 p-3 text-xs leading-relaxed text-luna-mist">
-                <Icon name="security" className="shrink-0 text-base text-luna-cyan" />
+              <p className="flex items-start gap-2 rounded-luna-sm border border-luna-line bg-luna-card/70 p-3 text-xs leading-relaxed text-luna-body">
+                <Icon name="security" className="shrink-0 text-base text-luna-primary" />
                 Tên đăng nhập và email gắn với tài khoản nên không đổi được ở đây.
               </p>
 
@@ -245,23 +245,23 @@ function Profile() {
         <aside className="flex flex-col gap-6 xl:col-span-4">
           <Panel>
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-sm font-semibold text-luna-ink"><Icon name="stars" className="text-lg text-luna-cyan" />Điểm uy tín</span>
-              <span className="luna-num text-xs text-luna-mist">{profile?.review_count ?? 0} đánh giá</span>
+              <span className="flex items-center gap-2 text-sm font-semibold text-luna-text"><Icon name="stars" className="text-lg text-luna-primary" />Điểm uy tín</span>
+              <span className="luna-num text-xs text-luna-body">{profile?.review_count ?? 0} đánh giá</span>
             </div>
             <div className="mt-5 flex items-center gap-5">
               <RatingRing value={rating} />
               <div className="flex flex-col gap-1 text-sm">
-                <span className="flex gap-0.5 text-luna-cyan" aria-label={rating != null ? `${rating.toFixed(1)} trên 5 sao` : 'Chưa có đánh giá'}>
+                <span className="flex gap-0.5 text-luna-primary" aria-label={rating != null ? `${rating.toFixed(1)} trên 5 sao` : 'Chưa có đánh giá'}>
                   {Array.from({ length: 5 }, (_, i) => <Icon key={i} name="star" className={`text-lg [font-variation-settings:'FILL'_1] ${rating != null && i < Math.round(rating) ? '' : 'text-luna-line'}`} />)}
                 </span>
-                <span className="text-luna-mist">{rating != null ? 'Tính từ đánh giá của các giao dịch đã hoàn tất.' : 'Chưa có đánh giá nào.'}</span>
+                <span className="text-luna-body">{rating != null ? 'Tính từ đánh giá của các giao dịch đã hoàn tất.' : 'Chưa có đánh giá nào.'}</span>
               </div>
             </div>
           </Panel>
 
           <Panel>
-            <span className="flex items-center gap-2 text-sm font-semibold text-luna-ink"><Icon name="support_agent" className="text-lg text-luna-cyan" />Cần hỗ trợ?</span>
-            <p className="mt-2 text-sm leading-relaxed text-luna-mist">Xem hướng dẫn đặt cọc, đấu giá và thanh toán, hoặc tìm hiểu thêm về Luna Cyana.</p>
+            <span className="flex items-center gap-2 text-sm font-semibold text-luna-text"><Icon name="support_agent" className="text-lg text-luna-primary" />Cần hỗ trợ?</span>
+            <p className="mt-2 text-sm leading-relaxed text-luna-body">Xem hướng dẫn đặt cọc, đấu giá và thanh toán, hoặc tìm hiểu thêm về Luna Cyana.</p>
             <div className="mt-4 flex flex-col gap-2">
               <Link to="/huong-dan" className={btnGhost}><Icon name="help_center" className="text-base" />Hướng dẫn & trợ giúp</Link>
               <Link to="/gioi-thieu" className={btnGhost}><Icon name="info" className="text-base" />Giới thiệu Luna Cyana</Link>
@@ -278,10 +278,10 @@ function Field({ label, icon, locked, children }: { label: string; icon: string;
     <label className="block">
       <span className={labelCls}>
         {label}
-        {locked && <span className="flex items-center gap-0.5 normal-case tracking-normal text-luna-mist/70"><Icon name="lock" className="text-xs" />Không đổi được</span>}
+        {locked && <span className="flex items-center gap-0.5 normal-case tracking-normal text-luna-muted"><Icon name="lock" className="text-xs" />Không đổi được</span>}
       </span>
       <span className="relative block">
-        <Icon name={icon} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-mist" />
+        <Icon name={icon} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
         {children}
       </span>
     </label>
@@ -296,11 +296,11 @@ function RatingRing({ value }: { value: number | null }) {
   return (
     <div className="relative size-24 shrink-0">
       <svg viewBox="0 0 80 80" className="size-full -rotate-90" aria-hidden="true">
-        <circle cx="40" cy="40" r={r} fill="none" strokeWidth="6" className="stroke-luna-high" />
-        <circle cx="40" cy="40" r={r} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-luna-cyan transition-all" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} />
+        <circle cx="40" cy="40" r={r} fill="none" strokeWidth="6" className="stroke-luna-elevated" />
+        <circle cx="40" cy="40" r={r} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-luna-primary transition-all" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">
-        <span className="luna-num text-2xl font-bold leading-none text-luna-ink">{value != null ? value.toFixed(1) : '—'}<span className="block text-[10px] font-medium text-luna-mist">/ 5</span></span>
+        <span className="luna-num text-2xl font-bold leading-none text-luna-text">{value != null ? value.toFixed(1) : '—'}<span className="block text-[10px] font-medium text-luna-body">/ 5</span></span>
       </div>
     </div>
   )

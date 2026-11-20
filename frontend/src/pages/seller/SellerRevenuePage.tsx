@@ -70,7 +70,7 @@ function Revenue() {
       />
 
       {res.loading ? (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-32 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" />)}</div>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-32 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" />)}</div>
       ) : !res.data ? (
         <EmptyBlock icon="cloud_off" title="Không tải được doanh thu" text={res.error || 'Vui lòng thử lại sau.'}>
           <button type="button" onClick={() => window.location.reload()} className={btnPrimary}>Tải lại</button>
@@ -78,30 +78,30 @@ function Revenue() {
       ) : (
         <>
           <section aria-label="Số liệu doanh thu" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <StatTile label="Người mua đã trả" icon="check_circle" value={<span className="text-luna-cyan">{money(sum((s) => s.state === 'PAID'))}</span>} sub={`${sales.filter((s) => s.state === 'PAID').length} phiên · trước phí`} />
+            <StatTile label="Người mua đã trả" icon="check_circle" value={<span className="text-luna-primary">{money(sum((s) => s.state === 'PAID'))}</span>} sub={`${sales.filter((s) => s.state === 'PAID').length} phiên · trước phí`} />
             <StatTile label="Chờ người mua thanh toán" icon="hourglass_top" value={money(sum((s) => s.state === 'AWAITING'))} sub={`${sales.filter((s) => s.state === 'AWAITING').length} phiên trong hạn 24 giờ`} />
             <StatTile label="Cọc tịch thu bạn nhận" icon="gavel" value={money(sum((s) => s.state === 'FORFEITED', (s) => s.forfeitShare))} sub="70% cọc người thắng (ước tính)" />
             <StatTile label="Phiên không có người mua" icon="remove_shopping_cart" value={res.data.unsold.length} sub="Có thể đấu giá lại" />
           </section>
 
           <section className="grid items-start gap-6 lg:grid-cols-12">
-            <div className="min-w-0 rounded-luna border border-luna-line bg-luna-mid/50 p-5 lg:col-span-8">
-              <h2 className="text-lg font-semibold text-luna-ink">Giá trị người mua đã trả theo tháng</h2>
-              <p className="mb-4 text-xs text-luna-mist">Tổng giá gõ búa các phiên đã thanh toán, 6 tháng gần nhất (trước phí).</p>
+            <div className="min-w-0 rounded-luna border border-luna-line bg-luna-elevated/50 p-5 lg:col-span-8">
+              <h2 className="text-lg font-semibold text-luna-text">Giá trị người mua đã trả theo tháng</h2>
+              <p className="mb-4 text-xs text-luna-body">Tổng giá gõ búa các phiên đã thanh toán, 6 tháng gần nhất (trước phí).</p>
               <MonthBars data={months} />
             </div>
-            <div className="flex flex-col gap-4 rounded-luna border border-luna-cyan/30 bg-luna-cyan/5 p-5 lg:col-span-4">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-luna-ink"><Icon name="verified_user" className="text-xl text-luna-cyan" />Khi nào tiền được chuyển cho bạn?</h2>
-              <ol className="flex flex-col gap-3 text-sm text-luna-mist">
+            <div className="flex flex-col gap-4 rounded-luna border border-luna-primary/30 bg-luna-primary/5 p-5 lg:col-span-4">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-luna-text"><Icon name="verified_user" className="text-xl text-luna-primary" />Khi nào tiền được chuyển cho bạn?</h2>
+              <ol className="flex flex-col gap-3 text-sm text-luna-body">
                 {[
                   'Người mua thanh toán đủ trong 24 giờ sau khi phiên kết thúc.',
                   'Bạn bàn giao hàng cho GHN trong 48 giờ (tối đa 72 giờ).',
                   'Tiền được giữ 7 ngày sau khi giao; chuyển cho bạn nếu không có yêu cầu trả hàng.',
                 ].map((t, i) => (
-                  <li key={t} className="flex gap-3"><span className="luna-num grid size-6 shrink-0 place-items-center rounded-full bg-luna-cyan/15 text-[11px] font-bold text-luna-cyan">{i + 1}</span>{t}</li>
+                  <li key={t} className="flex gap-3"><span className="luna-num grid size-6 shrink-0 place-items-center rounded-full bg-luna-primary/15 text-[11px] font-bold text-luna-primary">{i + 1}</span>{t}</li>
                 ))}
               </ol>
-              <p className="text-xs leading-relaxed text-luna-mist">Người thắng không thanh toán: cọc bị tịch thu, chia 70% cho bạn và 30% cho sàn.</p>
+              <p className="text-xs leading-relaxed text-luna-body">Người thắng không thanh toán: cọc bị tịch thu, chia 70% cho bạn và 30% cho sàn.</p>
             </div>
           </section>
 
@@ -113,23 +113,23 @@ function Revenue() {
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex flex-wrap gap-2">
                 {FILTERS.map((f) => (
-                  <button key={f.key || 'all'} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)} className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${filter === f.key ? 'border-luna-cyan bg-luna-cyan/10 text-luna-cyan' : 'border-luna-line text-luna-mist hover:text-luna-ink'}`}>
-                    {f.label}<span className="luna-num rounded-full bg-luna-high px-1.5 text-[11px]">{f.key ? sales.filter((s) => s.state === f.key).length : sales.length}</span>
+                  <button key={f.key || 'all'} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)} className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${filter === f.key ? 'border-luna-primary bg-luna-primary/10 text-luna-primary' : 'border-luna-line text-luna-body hover:text-luna-text'}`}>
+                    {f.label}<span className="luna-num rounded-full bg-luna-elevated px-1.5 text-[11px]">{f.key ? sales.filter((s) => s.state === f.key).length : sales.length}</span>
                   </button>
                 ))}
               </div>
               <form role="search" onSubmit={submit} className="relative lg:w-80">
-                <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-mist" />
+                <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
                 <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Tìm giao dịch" placeholder="Tìm theo mã phiên, tên hiện vật…" className={`${inputCls} !pl-10`} />
               </form>
             </div>
 
             {rows.length === 0 ? (
-              <div className="rounded-luna border border-luna-line bg-luna-mid/40 p-6 text-center text-sm text-luna-mist">Không có giao dịch nào.</div>
+              <div className="rounded-luna border border-luna-line bg-luna-elevated/40 p-6 text-center text-sm text-luna-body">Không có giao dịch nào.</div>
             ) : (
-              <div className="overflow-x-auto rounded-luna border border-luna-line bg-luna-mid/40">
+              <div className="overflow-x-auto rounded-luna border border-luna-line bg-luna-elevated/40">
                 <table className="w-full min-w-[760px] text-left text-sm">
-                  <thead className="border-b border-luna-line text-[11px] uppercase tracking-wider text-luna-mist">
+                  <thead className="border-b border-luna-line text-[11px] uppercase tracking-wider text-luna-body">
                     <tr>
                       <th className="px-4 py-3 font-semibold">Mã phiên & hiện vật</th>
                       <th className="px-4 py-3 font-semibold">Kênh bán</th>
@@ -143,17 +143,17 @@ function Revenue() {
                     {rows.map((s) => {
                       const t = STATE_TEXT[s.state]
                       return (
-                        <tr key={s.auction.auction_id} className="hover:bg-luna-high/30">
+                        <tr key={s.auction.auction_id} className="hover:bg-luna-elevated/30">
                           <td className="px-4 py-3">
-                            <Link to={saleHref(s.auction.auction_id)} className="block hover:text-luna-cyan">
-                              <span className="luna-num block text-xs text-luna-mist">#{s.auction.auction_id}</span>
-                              <span className="line-clamp-1 font-medium text-luna-ink">{s.auction.product_name}</span>
+                            <Link to={saleHref(s.auction.auction_id)} className="block hover:text-luna-primary">
+                              <span className="luna-num block text-xs text-luna-body">#{s.auction.auction_id}</span>
+                              <span className="line-clamp-1 font-medium text-luna-text">{s.auction.product_name}</span>
                             </Link>
                           </td>
                           <td className="px-4 py-3"><Pill tone="mute">{s.state === 'FORFEITED' ? 'Cọc tịch thu' : 'Đấu giá'}</Pill></td>
-                          <td className="whitespace-nowrap px-4 py-3 text-luna-mist">{relativeDay(s.auction.end_time)}</td>
-                          <td className="luna-num whitespace-nowrap px-4 py-3 text-right text-luna-ink">{money(s.state === 'FORFEITED' ? s.deposit : s.price)}</td>
-                          <td className="luna-num whitespace-nowrap px-4 py-3 text-right font-semibold text-luna-cyan">
+                          <td className="whitespace-nowrap px-4 py-3 text-luna-body">{relativeDay(s.auction.end_time)}</td>
+                          <td className="luna-num whitespace-nowrap px-4 py-3 text-right text-luna-text">{money(s.state === 'FORFEITED' ? s.deposit : s.price)}</td>
+                          <td className="luna-num whitespace-nowrap px-4 py-3 text-right font-semibold text-luna-primary">
                             {s.state === 'FORFEITED' ? `≈ ${money(s.forfeitShare)}` : s.state === 'PAID' ? <span title="Trước phí & hoa hồng">{money(s.price)}*</span> : '—'}
                           </td>
                           <td className="px-4 py-3"><Pill tone={t.tone}>{t.label}</Pill></td>
@@ -162,7 +162,7 @@ function Revenue() {
                     })}
                   </tbody>
                 </table>
-                <p className="border-t border-luna-line px-4 py-2 text-[11px] text-luna-mist">* Trước phí dịch vụ & hoa hồng. Tiền cọc tịch thu ước tính theo 10% giá khởi điểm.</p>
+                <p className="border-t border-luna-line px-4 py-2 text-[11px] text-luna-body">* Trước phí dịch vụ & hoa hồng. Tiền cọc tịch thu ước tính theo 10% giá khởi điểm.</p>
               </div>
             )}
           </section>
@@ -179,7 +179,7 @@ function MonthBars({ data }: { data: { key: string; label: string; value: number
   const empty = data.every((d) => d.value === 0)
   return (
     <div className="relative">
-      {empty && <p className="absolute inset-0 z-10 grid place-items-center text-sm text-luna-mist">Chưa có phiên nào được thanh toán trong 6 tháng qua.</p>}
+      {empty && <p className="absolute inset-0 z-10 grid place-items-center text-sm text-luna-body">Chưa có phiên nào được thanh toán trong 6 tháng qua.</p>}
       <div className={`flex h-56 items-end gap-3 border-b border-luna-line pb-px sm:gap-5 ${empty ? 'opacity-30' : ''}`} role="list" aria-label="Giá trị theo tháng">
         {data.map((d, i) => {
           const h = d.value ? Math.max(4, (d.value / max) * 100) : 0
@@ -196,19 +196,19 @@ function MonthBars({ data }: { data: { key: string; label: string; value: number
               className="relative flex h-full flex-1 cursor-default items-end justify-center outline-none"
             >
               {hover === i && (
-                <span className="absolute bottom-full z-20 mb-2 whitespace-nowrap rounded-luna-sm border border-luna-line bg-luna-low px-3 py-2 text-xs shadow-xl" style={{ bottom: `${h}%` }}>
-                  <span className="block font-semibold text-luna-ink">{d.label}</span>
-                  <span className="luna-num block text-luna-cyan">{money(d.value)}</span>
-                  <span className="block text-luna-mist">{d.count} phiên</span>
+                <span className="absolute bottom-full z-20 mb-2 whitespace-nowrap rounded-luna-sm border border-luna-line bg-luna-card px-3 py-2 text-xs shadow-xl" style={{ bottom: `${h}%` }}>
+                  <span className="block font-semibold text-luna-text">{d.label}</span>
+                  <span className="luna-num block text-luna-primary">{money(d.value)}</span>
+                  <span className="block text-luna-body">{d.count} phiên</span>
                 </span>
               )}
-              <span className={`w-full max-w-12 rounded-t-[4px] transition-colors ${hover === i ? 'bg-luna-cyan' : 'bg-luna-cyan/70'}`} style={{ height: `${h}%` }} />
+              <span className={`w-full max-w-12 rounded-t-[4px] transition-colors ${hover === i ? 'bg-luna-primary' : 'bg-luna-primary/70'}`} style={{ height: `${h}%` }} />
             </div>
           )
         })}
       </div>
       <div className="mt-2 flex gap-3 sm:gap-5">
-        {data.map((d) => <span key={d.key} className="flex-1 text-center text-[11px] text-luna-mist">{d.label}</span>)}
+        {data.map((d) => <span key={d.key} className="flex-1 text-center text-[11px] text-luna-body">{d.label}</span>)}
       </div>
     </div>
   )

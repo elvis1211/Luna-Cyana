@@ -1,0 +1,86 @@
+/*
+ * LUNA CYANA — BẢNG MÀU RÀNG BUỘC (Nocturne Ocean Luxe)
+ * ------------------------------------------------------------------
+ * Đây là nguồn màu DUY NHẤT của giao diện. Component chỉ được dùng màu
+ * qua class Tailwind sinh từ các token dưới đây (bg-luna-card, text-luna-muted…)
+ * hoặc var(--color-luna-*). Không viết mã hex trực tiếp trong .tsx/.ts.
+ * Kiểm tra: npm run check:colors (scripts/check-colors.mjs).
+ *
+ * Cách nạp: trong src/index.css, ngay sau `@import 'tailwindcss';` thêm
+ *   @import './styles/luna-palette.css';
+ *
+ * Độ tương phản đã đo trên nền --color-luna-bg (#011524):
+ *   text 17.2 · body 12.2 · muted 7.0 · primary 11.6 · danger 6.7 · success 10.0 · warning 10.5
+ *   on-primary trên primary 10.5 · input-ink trên input 13.7  → tất cả đạt WCAG AA cho chữ thường.
+ */
+
+@theme {
+  /* ── 1. NỀN (từ tối nhất đến sáng nhất) ───────────────────────── */
+  --color-luna-scrim: #010a11;      /* lớp phủ modal, bóng đổ (dùng kèm độ mờ) */
+  --color-luna-bg: #011524;         /* nền trang — Deep Ocean Navy */
+  --color-luna-surface: #061b2a;    /* sidebar, header, panel lớn — Abyssal Surface */
+  --color-luna-card: #0a2537;       /* thẻ sản phẩm, card, hàng bảng */
+  --color-luna-elevated: #102d40;   /* dropdown, hover, ô lồng trong card */
+  --color-luna-line: #1e3d52;       /* viền, đường kẻ, divider (chỉ trang trí, không làm chữ) */
+
+  /* ── 2. CHỮ ────────────────────────────────────────────────────── */
+  --color-luna-text: #f4f7f8;       /* tiêu đề, số liệu chính */
+  --color-luna-body: #c5d4dd;       /* nội dung đoạn văn */
+  --color-luna-muted: #8ea2af;      /* chú thích, nhãn phụ, placeholder trên nền tối */
+
+  /* ── 3. MÀU NHẤN (Cyan Moonlight) ─────────────────────────────── */
+  --color-luna-primary: #74dce5;        /* nút chính, giá, trạng thái đang chọn */
+  --color-luna-primary-hover: #5fcbd6;  /* hover của nút chính */
+  --color-luna-primary-soft: #a3e9ef;   /* link, chữ nhấn phụ trên nền tối */
+  --color-luna-on-primary: #0b1f2e;     /* chữ/icon đặt trên nền cyan */
+  --color-luna-teal: #1d7f8c;           /* nền nhãn phụ, thanh tiến trình nền, chip Premium */
+
+  /* ── 4. Ô NHẬP LIỆU ───────────────────────────────────────────── */
+  --color-luna-input: #e3e9ed;      /* nền input — Input Pearl Slate */
+  --color-luna-input-ink: #0b1f2e;  /* chữ và icon trong input */
+
+  /* ── 5. TRẠNG THÁI (chỉ dùng đúng nghĩa) ─────────────────────── */
+  --color-luna-danger: #ff6c6c;      /* bị vượt giá, lỗi, đếm ngược < 10 phút, quá hạn */
+  --color-luna-danger-fill: #43171d; /* nền hộp cảnh báo lỗi */
+  --color-luna-success: #5fd3a0;     /* đã thanh toán, đã duyệt, đang dẫn đầu */
+  --color-luna-warning: #f5b94a;     /* chờ xử lý / SLA sắp hết — chỉ cho trạng thái, không làm màu trang trí */
+
+  /* ── 6. BÍ DANH TƯƠNG THÍCH (tên cũ trong code, sẽ xóa sau khi chuyển xong) ── */
+  --color-luna-abyss: var(--color-luna-bg);
+  --color-luna-deep: var(--color-luna-surface);
+  --color-luna-low: var(--color-luna-card);
+  --color-luna-mid: var(--color-luna-elevated);
+  --color-luna-high: var(--color-luna-elevated);
+  --color-luna-cyan: var(--color-luna-primary);
+  --color-luna-cyan-hi: var(--color-luna-primary-soft);
+  --color-luna-mist: var(--color-luna-body);
+  --color-luna-ink: var(--color-luna-text);
+  --color-luna-alert: var(--color-luna-danger);
+  --color-luna-alert-hi: var(--color-luna-danger);
+  --color-luna-alert-deep: var(--color-luna-danger-fill);
+}
+
+:root {
+  /* Hiệu ứng — chỉ được tạo từ token ở trên */
+  --luna-glow-primary: 0 0 20px rgb(116 220 229 / 0.5);   /* Moonlight Cyan Glow: nút chính, focus, đang chọn */
+  --luna-glow-danger: 0 0 20px rgb(255 108 108 / 0.3);    /* Blood Moon Alert Glow: < 60 giây, bị vượt giá */
+  --luna-shadow-card: 0 12px 32px -8px rgb(1 10 17 / 0.65);
+  --luna-shadow-float: 0 12px 32px rgb(1 10 17 / 0.4);    /* dropdown, popover */
+  --luna-border-glass: rgb(116 220 229 / 0.12);           /* viền kính mờ của header */
+
+  /* Bí danh cho biến --bm-* cũ */
+  --bm-primary: var(--color-luna-primary);
+  --bm-primary-hover: var(--color-luna-primary-hover);
+  --bm-ink-deep: var(--color-luna-on-primary);
+  --bm-ocean-teal: var(--color-luna-teal);
+  --bm-coral: var(--color-luna-danger);
+  --bm-coral-fill: var(--color-luna-danger-fill);
+  --bm-coral-badge: var(--color-luna-danger-fill);
+  --bm-bg-dark: var(--color-luna-bg);
+  --bm-bg-mid: var(--color-luna-surface);
+  --bm-card: var(--color-luna-card);
+  --bm-card-secondary: var(--color-luna-card);
+  --bm-elevated: var(--color-luna-elevated);
+  --bm-border-glass: var(--luna-border-glass);
+  --bm-glow: var(--luna-glow-primary);
+}

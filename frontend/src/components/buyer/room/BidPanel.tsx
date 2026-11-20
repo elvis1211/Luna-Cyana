@@ -25,10 +25,10 @@ export interface LotLiveData {
 
 function StateTag({ tone, icon, dot, children }: { tone: 'cyan' | 'ok' | 'warn' | 'mute'; icon?: string; dot?: boolean; children: ReactNode }) {
   const cls = {
-    cyan: 'border-luna-cyan/40 bg-luna-cyan/10 text-luna-cyan',
-    ok: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300',
-    warn: 'border-amber-300/40 bg-amber-300/10 text-amber-200',
-    mute: 'border-luna-line bg-luna-high text-luna-mist',
+    cyan: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary',
+    ok: 'border-luna-success/40 bg-luna-success/10 text-luna-success',
+    warn: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary-soft',
+    mute: 'border-luna-line bg-luna-elevated text-luna-body',
   }[tone]
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${cls}`}>
@@ -42,8 +42,8 @@ function StateTag({ tone, icon, dot, children }: { tone: 'cyan' | 'ok' | 'warn' 
 function Row({ label, value, tone }: { label: ReactNode; value: ReactNode; tone?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3 text-sm">
-      <span className="text-luna-mist">{label}</span>
-      <span className={`luna-num font-semibold ${tone ?? 'text-luna-ink'}`}>{value}</span>
+      <span className="text-luna-body">{label}</span>
+      <span className={`luna-num font-semibold ${tone ?? 'text-luna-text'}`}>{value}</span>
     </div>
   )
 }
@@ -90,15 +90,15 @@ export function BidPanel({
   const urgent = open && minutesLeft != null && minutesLeft < URGENT_MINUTES
   const payHref = `/auction/${encodeURIComponent(auction.auction_id)}/pay`
 
-  const shell = (tag: ReactNode, body: ReactNode, border = 'border-luna-cyan/30') => (
-    <aside aria-label="Đặt giá" className={`flex flex-col gap-5 rounded-luna border bg-luna-mid/60 p-5 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)] sm:p-6 lg:sticky lg:top-24 ${border}`}>
+  const shell = (tag: ReactNode, body: ReactNode, border = 'border-luna-primary/30') => (
+    <aside aria-label="Đặt giá" className={`flex flex-col gap-5 rounded-luna border bg-luna-elevated/60 p-5 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] sm:p-6 lg:sticky lg:top-24 ${border}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">{tag}</div>
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-mist">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">
           {closed ? (auction.status === 'CANCELLED' ? 'Giá trước khi huỷ' : 'Giá chốt') : scheduled ? 'Giá khởi điểm' : 'Giá hiện tại'}
         </p>
-        <p className="luna-num mt-1 text-4xl font-bold tracking-tight text-luna-cyan">{money(price)}</p>
-        {live.bids && <p className="luna-num mt-1 text-xs text-luna-mist">{live.bids.total_bids} lượt đặt giá</p>}
+        <p className="luna-num mt-1 text-4xl font-bold tracking-tight text-luna-primary">{money(price)}</p>
+        {live.bids && <p className="luna-num mt-1 text-xs text-luna-body">{live.bids.total_bids} lượt đặt giá</p>}
       </div>
       {body}
     </aside>
@@ -109,7 +109,7 @@ export function BidPanel({
     return shell(
       <StateTag tone="mute" icon="block">Người bán của phiên</StateTag>,
       <>
-        <div className="flex items-start gap-3 rounded-luna-sm border border-luna-line bg-luna-deep/60 p-4 text-sm text-luna-mist">
+        <div className="flex items-start gap-3 rounded-luna-sm border border-luna-line bg-luna-surface/60 p-4 text-sm text-luna-body">
           <Icon name="lock" className="shrink-0 text-xl" />
           Bạn là người bán của phiên này nên không thể đặt giá hoặc Mua ngay.
         </div>
@@ -126,7 +126,7 @@ export function BidPanel({
       won ? <StateTag tone="ok" icon="emoji_events">Bạn đã thắng phiên này</StateTag> : <StateTag tone="mute" icon="gavel">{auction.status === 'CANCELLED' ? 'Phiên đã huỷ' : 'Phiên đã kết thúc'}</StateTag>,
       <>
         {bought && <BoughtNote bought={bought} payHref={payHref} />}
-        <p className="rounded-luna-sm border border-luna-line bg-luna-deep/60 p-4 text-sm leading-relaxed text-luna-mist">
+        <p className="rounded-luna-sm border border-luna-line bg-luna-surface/60 p-4 text-sm leading-relaxed text-luna-body">
           {auction.status === 'CANCELLED'
             ? 'Phiên đã bị huỷ. Tiền cọc được hoàn về ví của bạn.'
             : won
@@ -138,7 +138,7 @@ export function BidPanel({
         {won && !bought && <Link to={payHref} className={`${btnPrimary} w-full !py-3`}><Icon name="payments" className="text-base" />Thanh toán phần còn lại</Link>}
         {!won && <Link to="/buyer/auctions" className={`${btnPrimary} w-full !py-3`}><Icon name="explore" className="text-base" />Xem phiên khác</Link>}
       </>,
-      won ? 'border-emerald-400/40' : 'border-luna-line',
+      won ? 'border-luna-success/40' : 'border-luna-line',
     )
   }
 
@@ -147,19 +147,19 @@ export function BidPanel({
     return shell(
       <StateTag tone="warn" dot>Chưa đặt cọc</StateTag>,
       <>
-        <div className="flex flex-col gap-2 rounded-luna-sm border border-luna-line bg-luna-deep/60 p-4">
+        <div className="flex flex-col gap-2 rounded-luna-sm border border-luna-line bg-luna-surface/60 p-4">
           <Row label="Bước giá tối thiểu" value={`+${money(increment)}`} />
-          <Row label="Tiền cọc yêu cầu" value={money(deposit.required_amount)} tone="text-luna-cyan" />
-          <p className="text-xs text-luna-mist">Bằng 10% giá khởi điểm, hoàn lại nếu bạn không thắng.</p>
+          <Row label="Tiền cọc yêu cầu" value={money(deposit.required_amount)} tone="text-luna-primary" />
+          <p className="text-xs text-luna-body">Bằng 10% giá khởi điểm, hoàn lại nếu bạn không thắng.</p>
         </div>
         <button type="button" onClick={onDeposit} className={`${btnPrimary} w-full !py-3 !text-sm`}>
           <Icon name="account_balance_wallet" className="text-lg" />Đặt cọc {money(deposit.required_amount)}
         </button>
-        <p className="text-center text-xs leading-relaxed text-luna-mist">
+        <p className="text-center text-xs leading-relaxed text-luna-body">
           {scheduled ? `Phiên mở ${formatOpenDate(auction.start_time)}. Bạn có thể đặt cọc trước.` : 'Bạn cần đặt cọc trước khi đặt giá hoặc Mua ngay.'}
         </p>
       </>,
-      'border-amber-300/40',
+      'border-luna-primary/40',
     )
   }
 
@@ -167,19 +167,19 @@ export function BidPanel({
   if (scheduled || !open || !live.next) {
     return shell(
       <StateTag tone="ok" icon="check_circle">Cọc đã khoá {deposit ? money(deposit.required_amount) : ''}</StateTag>,
-      <p className="rounded-luna-sm border border-luna-line bg-luna-deep/60 p-4 text-sm leading-relaxed text-luna-mist">
+      <p className="rounded-luna-sm border border-luna-line bg-luna-surface/60 p-4 text-sm leading-relaxed text-luna-body">
         {scheduled ? `Phiên mở đặt giá ${formatOpenDate(auction.start_time)}. Hãy quay lại khi phiên bắt đầu.` : 'Đang chốt kết quả phiên…'}
       </p>,
     )
   }
 
   const buyNowBox = canBuyNow && buyNowPrice != null && (
-    <div className="flex flex-col gap-2 rounded-luna-sm border border-luna-cyan/30 bg-luna-cyan/5 p-4">
+    <div className="flex flex-col gap-2 rounded-luna-sm border border-luna-primary/30 bg-luna-primary/5 p-4">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm text-luna-mist">Mua ngay: <strong className="luna-num text-luna-ink">{money(buyNowPrice)}</strong></span>
-        <button type="button" onClick={() => setBuyNowOpen(true)} className="rounded-full border border-luna-cyan px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-luna-cyan transition-colors hover:bg-luna-cyan hover:text-luna-deep">Mua ngay</button>
+        <span className="text-sm text-luna-body">Mua ngay: <strong className="luna-num text-luna-text">{money(buyNowPrice)}</strong></span>
+        <button type="button" onClick={() => setBuyNowOpen(true)} className="rounded-full border border-luna-primary px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-luna-primary transition-colors hover:bg-luna-primary hover:text-luna-on-primary">Mua ngay</button>
       </div>
-      <p className="text-xs leading-relaxed text-luna-mist">Kết thúc phiên ngay và thắng với giá này.{deposit && <> Tiền cọc <span className="luna-num">{money(deposit.required_amount)}</span> được cấn trừ.</>}</p>
+      <p className="text-xs leading-relaxed text-luna-body">Kết thúc phiên ngay và thắng với giá này.{deposit && <> Tiền cọc <span className="luna-num">{money(deposit.required_amount)}</span> được cấn trừ.</>}</p>
     </div>
   )
 
@@ -200,19 +200,19 @@ export function BidPanel({
       <StateTag tone="ok" icon="verified">Bạn đang dẫn đầu</StateTag>,
       <>
         {urgent && <UrgentNote />}
-        <div className="flex flex-col gap-2 rounded-luna-sm border border-luna-line bg-luna-deep/60 p-4">
-          <Row label="Lượt trả giá của bạn" value={money(myBid)} tone="text-emerald-300" />
+        <div className="flex flex-col gap-2 rounded-luna-sm border border-luna-line bg-luna-surface/60 p-4">
+          <Row label="Lượt trả giá của bạn" value={money(myBid)} tone="text-luna-success" />
           <Row label="Bước giá cần vượt" value={`+${money(increment)}`} />
           <Row label="Giá tối thiểu người khác phải đặt" value={money(live.next.next_minimum_bid)} />
         </div>
-        <p className="rounded-luna-sm bg-emerald-400/5 p-3 text-xs leading-relaxed text-emerald-200">
+        <p className="rounded-luna-sm bg-luna-success/5 p-3 text-xs leading-relaxed text-luna-success">
           Nếu không ai đặt giá cao hơn trước khi hết giờ, bạn sẽ thắng phiên này.
         </p>
         {buyNowBox}
         {dialogs}
         {deposit && <DepositLine amount={deposit.required_amount} />}
       </>,
-      'border-emerald-400/40',
+      'border-luna-success/40',
     )
   }
 
@@ -227,9 +227,9 @@ export function BidPanel({
       {bought && <BoughtNote bought={bought} payHref={payHref} />}
       <BidForm auctionId={auction.auction_id} next={live.next} buyNowPrice={canBuyNow ? buyNowPrice : null} onBuyNow={() => setBuyNowOpen(true)} onChanged={onChanged} />
       {buyNowBox}
-      <div className="flex items-center justify-between gap-3 rounded-luna-sm border border-dashed border-luna-line px-4 py-3 text-sm text-luna-mist opacity-70" aria-disabled="true">
+      <div className="flex items-center justify-between gap-3 rounded-luna-sm border border-dashed border-luna-line px-4 py-3 text-sm text-luna-body opacity-70" aria-disabled="true">
         <span className="flex items-center gap-2"><Icon name="smart_toy" className="text-lg" />Đặt giá tự động (Auto-bid)</span>
-        <span className="rounded-full bg-luna-high px-2 py-0.5 text-[10px] font-bold tracking-wider">SẮP CÓ</span>
+        <span className="rounded-full bg-luna-elevated px-2 py-0.5 text-[10px] font-bold tracking-wider">SẮP CÓ</span>
       </div>
       {dialogs}
     </>,
@@ -238,8 +238,8 @@ export function BidPanel({
 
 function UrgentNote() {
   return (
-    <div className="flex items-start gap-2 rounded-luna-sm border border-amber-300/40 bg-amber-950/40 p-3 text-xs leading-relaxed text-amber-100">
-      <Icon name="warning" className="shrink-0 text-base text-amber-200" />
+    <div className="flex items-start gap-2 rounded-luna-sm border border-luna-primary/40 bg-luna-primary/10 p-3 text-xs leading-relaxed text-luna-primary-soft">
+      <Icon name="warning" className="shrink-0 text-base text-luna-primary-soft" />
       <p><strong>Phiên đang trong {URGENT_MINUTES} phút cuối:</strong> lượt đặt giá mới có thể tự gia hạn phiên để chống bắn tỉa.</p>
     </div>
   )
@@ -247,17 +247,17 @@ function UrgentNote() {
 
 function DepositLine({ amount }: { amount: number }) {
   return (
-    <p className="flex items-center gap-1.5 border-t border-luna-line/60 pt-4 text-xs text-luna-mist">
-      <Icon name="verified_user" className="text-sm text-luna-cyan" />Tiền cọc đang khoá: <b className="luna-num text-luna-ink">{money(amount)}</b>
+    <p className="flex items-center gap-1.5 border-t border-luna-line/60 pt-4 text-xs text-luna-body">
+      <Icon name="verified_user" className="text-sm text-luna-primary" />Tiền cọc đang khoá: <b className="luna-num text-luna-text">{money(amount)}</b>
     </p>
   )
 }
 
 function BoughtNote({ bought, payHref }: { bought: BuyNowResponse; payHref: string }) {
   return (
-    <div role="status" className="rounded-luna-sm border border-emerald-400/40 bg-emerald-950/40 p-4 text-sm leading-relaxed text-emerald-100">
+    <div role="status" className="rounded-luna-sm border border-luna-success/40 bg-luna-success/10 p-4 text-sm leading-relaxed text-luna-success">
       Bạn đã Mua ngay với giá <strong className="luna-num">{money(bought.price)}</strong>. Thanh toán phần còn lại <strong className="luna-num">{money(bought.remaining_amount)}</strong> trước {formatViDateTime(bought.payment_due_at)}.
-      <Link to={payHref} className="mt-2 block font-bold text-luna-cyan underline underline-offset-2">Thanh toán ngay →</Link>
+      <Link to={payHref} className="mt-2 block font-bold text-luna-primary underline underline-offset-2">Thanh toán ngay →</Link>
     </div>
   )
 }
@@ -317,10 +317,10 @@ function BidForm({ auctionId, next, buyNowPrice, onBuyNow, onChanged }: { auctio
   return (
     <form aria-label="Đặt giá" className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void submit() }}>
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor="bid-amount" className="text-sm font-medium text-luna-ink">Giá đặt tiếp theo</label>
-        <span className="luna-num text-xs text-luna-mist">Tối thiểu: <span className="font-semibold text-luna-cyan">{money(min)}</span></span>
+        <label htmlFor="bid-amount" className="text-sm font-medium text-luna-text">Giá đặt tiếp theo</label>
+        <span className="luna-num text-xs text-luna-body">Tối thiểu: <span className="font-semibold text-luna-primary">{money(min)}</span></span>
       </div>
-      <div className={`flex items-center gap-2 rounded-luna-sm border bg-luna-deep/80 px-4 transition focus-within:ring-2 ${tooLow ? 'border-luna-alert/60 focus-within:ring-luna-alert/20' : 'border-luna-line focus-within:border-luna-cyan focus-within:ring-luna-cyan/20'}`}>
+      <div className={`flex items-center gap-2 rounded-luna-sm border bg-luna-input px-4 transition focus-within:ring-2 ${tooLow ? 'border-luna-danger/60 focus-within:ring-luna-danger/20' : 'border-luna-line focus-within:border-luna-primary focus-within:ring-luna-primary/20'}`}>
         <input
           id="bid-amount"
           inputMode="numeric"
@@ -328,11 +328,11 @@ function BidForm({ auctionId, next, buyNowPrice, onBuyNow, onChanged }: { auctio
           value={groupDigits(amount)}
           onChange={(e) => choose(parseAmount(e.target.value) ?? 0)}
           aria-invalid={tooLow}
-          className="luna-num min-w-0 flex-1 bg-transparent py-3.5 text-2xl font-bold text-luna-ink outline-none"
+          className="luna-num min-w-0 flex-1 bg-transparent py-3.5 text-2xl font-bold text-luna-input-ink outline-none"
         />
-        <span className="text-lg font-semibold text-luna-mist">₫</span>
+        <span className="text-lg font-semibold text-luna-input-ink/60">₫</span>
       </div>
-      {tooLow && <p className="text-xs text-luna-alert">Giá đặt phải từ {money(min)} trở lên.</p>}
+      {tooLow && <p className="text-xs text-luna-danger">Giá đặt phải từ {money(min)} trở lên.</p>}
       <div className="grid grid-cols-3 gap-2">
         {steps.map((s) => (
           <button
@@ -340,20 +340,20 @@ function BidForm({ auctionId, next, buyNowPrice, onBuyNow, onChanged }: { auctio
             type="button"
             onClick={() => choose(s.value)}
             aria-pressed={amount === s.value}
-            className={`luna-num rounded-luna-sm border px-1 py-2 text-[11px] font-semibold transition-colors ${amount === s.value ? 'border-luna-cyan bg-luna-cyan/10 text-luna-cyan' : 'border-luna-line text-luna-mist hover:border-luna-cyan/50 hover:text-luna-ink'}`}
+            className={`luna-num rounded-luna-sm border px-1 py-2 text-[11px] font-semibold transition-colors ${amount === s.value ? 'border-luna-primary bg-luna-primary/10 text-luna-primary' : 'border-luna-line text-luna-body hover:border-luna-primary/50 hover:text-luna-text'}`}
           >
             +{s.n} bước
             <span className="block text-[10px] font-normal opacity-80">{money(s.value)}</span>
           </button>
         ))}
       </div>
-      {reachesBuyNow && buyNowPrice != null && <p className="text-xs text-luna-cyan">Giá bạn nhập đạt giá Mua ngay {money(buyNowPrice)}.</p>}
+      {reachesBuyNow && buyNowPrice != null && <p className="text-xs text-luna-primary">Giá bạn nhập đạt giá Mua ngay {money(buyNowPrice)}.</p>}
       <button type="submit" disabled={tooLow || busy} className={`${btnPrimary} w-full !py-3.5 !text-sm`}>
         {busy ? <Icon name="progress_activity" className="animate-spin text-lg" /> : <Icon name="gavel" className="text-lg" />}
         Đặt giá {money(amount)}
       </button>
-      {notice?.price === next.current_price && <p role="status" className="rounded-luna-sm border border-emerald-400/40 bg-emerald-950/40 p-3 text-xs text-emerald-100">{notice.text}</p>}
-      {error && <p role="alert" className="rounded-luna-sm border border-luna-alert/40 bg-luna-alert-deep/50 p-3 text-xs text-luna-alert">{error}</p>}
+      {notice?.price === next.current_price && <p role="status" className="rounded-luna-sm border border-luna-success/40 bg-luna-success/10 p-3 text-xs text-luna-success">{notice.text}</p>}
+      {error && <p role="alert" className="rounded-luna-sm border border-luna-danger/40 bg-luna-danger-fill/50 p-3 text-xs text-luna-danger">{error}</p>}
 
       {confirmAt === next.current_price && (
         <HighAmountDialog amount={amount} currentPrice={next.current_price} busy={busy} onConfirm={() => void submit(true)} onCancel={() => setConfirmAt(null)} />

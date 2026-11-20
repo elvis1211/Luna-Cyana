@@ -14,9 +14,9 @@ function pageList(page: number, total: number): number[] {
 }
 
 const base =
-  'grid size-9 place-items-center rounded-lg border text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300/60'
-const idle = `${base} border-zinc-800/60 bg-stone-900 text-stone-400 hover:border-amber-300/60 hover:text-stone-100`
-const disabled = 'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-zinc-800/60 disabled:hover:text-stone-400'
+  'grid size-9 place-items-center rounded-lg border text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-luna-primary/60'
+const idle = `${base} border-luna-elevated/60 bg-luna-card text-luna-muted hover:border-luna-primary/60 hover:text-luna-text`
+const disabled = 'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-luna-elevated/60 disabled:hover:text-luna-muted'
 
 export function Pagination({
   page,
@@ -41,7 +41,7 @@ export function Pagination({
 
       {pageList(page, totalPages).map((p, i) =>
         p === 0 ? (
-          <span key={`gap-${i}`} className="grid size-9 place-items-center text-sm text-stone-500">
+          <span key={`gap-${i}`} className="grid size-9 place-items-center text-sm text-luna-muted">
             …
           </span>
         ) : (
@@ -51,7 +51,7 @@ export function Pagination({
             onClick={() => onChange(p)}
             className={
               p === page
-                ? `${base} border-amber-300 bg-amber-300 font-semibold text-yellow-950`
+                ? `${base} border-luna-primary bg-luna-primary font-semibold text-luna-on-primary`
                 : idle
             }
           >

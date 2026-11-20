@@ -121,7 +121,7 @@ function Consignments() {
           <button type="button" onClick={() => { setError(null); setReload((k) => k + 1) }} className={btnPrimary}>Thử lại</button>
         </EmptyBlock>
       ) : !rows ? (
-        <div className="flex flex-col gap-3">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-20 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" />)}</div>
+        <div className="flex flex-col gap-3">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-20 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" />)}</div>
       ) : rows.length === 0 ? (
         <EmptyBlock icon="auto_awesome_motion" title="Bạn chưa có yêu cầu ký gửi nào" text="Đưa hiện vật tiếp cận người sưu tầm qua đấu giá: chọn sản phẩm đã duyệt trong kho ký gửi rồi bấm Đăng ký ký gửi.">
           <Link to="/seller/inventory?kho=CONSIGNMENT" className={btnPrimary}><Icon name="add" className="text-base" />Tạo yêu cầu ký gửi đầu tiên</Link>
@@ -130,7 +130,7 @@ function Consignments() {
         <>
           <section aria-label="Tổng quan ký gửi" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <StatTile label="Tổng yêu cầu" icon="inventory_2" value={rows.length} sub="hiện vật ký gửi" />
-            <StatTile label="Cần phản hồi ngay" icon="gavel" tone={count((r) => r.status === 'PROPOSED') ? 'alert' : 'cyan'} value={count((r) => r.status === 'PROPOSED')} sub="Đề xuất mới chờ bạn duyệt" action={count((r) => ACTION.includes(r.status)) ? <button type="button" onClick={() => update({ 'trang-thai': 'action' })} className="shrink-0 text-luna-cyan hover:underline">Lọc</button> : undefined} />
+            <StatTile label="Cần phản hồi ngay" icon="gavel" tone={count((r) => r.status === 'PROPOSED') ? 'alert' : 'cyan'} value={count((r) => r.status === 'PROPOSED')} sub="Đề xuất mới chờ bạn duyệt" action={count((r) => ACTION.includes(r.status)) ? <button type="button" onClick={() => update({ 'trang-thai': 'action' })} className="shrink-0 text-luna-primary hover:underline">Lọc</button> : undefined} />
             <StatTile label="Ở kho & vận chuyển" icon="local_shipping" value={count((r) => AT_WAREHOUSE.includes(r.status))} sub="Gói Premium" />
             <StatTile label="Đã lên lịch phiên" icon="event_available" value={count((r) => r.status === 'SCHEDULED')} sub="Sắp hoặc đang đấu giá" />
           </section>
@@ -144,15 +144,15 @@ function Consignments() {
                   role="tab"
                   aria-selected={service === k}
                   onClick={() => update({ goi: k || undefined })}
-                  className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${service === k ? 'border-luna-cyan bg-luna-cyan/10 text-luna-cyan' : 'border-luna-line text-luna-mist hover:text-luna-ink'}`}
+                  className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${service === k ? 'border-luna-primary bg-luna-primary/10 text-luna-primary' : 'border-luna-line text-luna-body hover:text-luna-text'}`}
                 >
-                  {label}<span className="luna-num rounded-full bg-luna-high px-1.5 text-[11px]">{k ? count((r) => r.service_type === k) : rows.length}</span>
+                  {label}<span className="luna-num rounded-full bg-luna-elevated px-1.5 text-[11px]">{k ? count((r) => r.service_type === k) : rows.length}</span>
                 </button>
               ))}
             </div>
             <div className="flex flex-col gap-2 lg:flex-row">
               <form role="search" onSubmit={(e) => { e.preventDefault(); update({ q: draft.trim() || undefined }) }} className="relative min-w-0 flex-1">
-                <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-mist" />
+                <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
                 <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Tìm hồ sơ ký gửi" placeholder="Tìm theo mã ký gửi (KG-…) hoặc tên hiện vật…" className={`${inputCls} !pl-10`} />
               </form>
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:flex">
@@ -175,8 +175,8 @@ function Consignments() {
             </EmptyBlock>
           ) : (
             <>
-              <div className="overflow-hidden rounded-luna border border-luna-line bg-luna-mid/40">
-                <div className="hidden grid-cols-[110px_minmax(0,2.2fr)_120px_minmax(0,1.8fr)_120px_190px] gap-4 border-b border-luna-line px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-luna-mist lg:grid">
+              <div className="overflow-hidden rounded-luna border border-luna-line bg-luna-elevated/40">
+                <div className="hidden grid-cols-[110px_minmax(0,2.2fr)_120px_minmax(0,1.8fr)_120px_190px] gap-4 border-b border-luna-line px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-luna-body lg:grid">
                   <span>Mã ký gửi</span><span>Hiện vật</span><span>Hình thức</span><span>Trạng thái & tiến độ</span><span>Cập nhật</span><span className="text-right">Thao tác kế tiếp</span>
                 </div>
                 <ul className="divide-y divide-luna-line/60">
@@ -199,15 +199,15 @@ function Row({ r }: { r: ConsignmentSummary }) {
   const closed = r.status === 'WITHDRAWN' || r.status === 'REJECTED'
   const href = consignmentHref(r.consignment_id, next.sub)
   return (
-    <li className={`grid grid-cols-[56px_minmax(0,1fr)] gap-x-4 gap-y-3 px-4 py-4 sm:px-5 lg:grid-cols-[110px_minmax(0,2.2fr)_120px_minmax(0,1.8fr)_120px_190px] lg:items-center ${urgent ? 'bg-luna-cyan/[0.03]' : ''} ${closed ? 'opacity-60' : ''}`}>
-      <span className="luna-num hidden text-sm font-semibold text-luna-ink lg:block">{r.consignment_id}</span>
-      <div className="row-span-2 size-14 overflow-hidden rounded-luna-sm bg-luna-high lg:hidden"><FallbackImg src={r.cover_url} categoryName="" alt="" /></div>
+    <li className={`grid grid-cols-[56px_minmax(0,1fr)] gap-x-4 gap-y-3 px-4 py-4 sm:px-5 lg:grid-cols-[110px_minmax(0,2.2fr)_120px_minmax(0,1.8fr)_120px_190px] lg:items-center ${urgent ? 'bg-luna-primary/[0.03]' : ''} ${closed ? 'opacity-60' : ''}`}>
+      <span className="luna-num hidden text-sm font-semibold text-luna-text lg:block">{r.consignment_id}</span>
+      <div className="row-span-2 size-14 overflow-hidden rounded-luna-sm bg-luna-elevated lg:hidden"><FallbackImg src={r.cover_url} categoryName="" alt="" /></div>
       <div className="flex min-w-0 items-center gap-3">
-        <div className="hidden size-12 shrink-0 overflow-hidden rounded-luna-sm bg-luna-high lg:block"><FallbackImg src={r.cover_url} categoryName="" alt="" /></div>
+        <div className="hidden size-12 shrink-0 overflow-hidden rounded-luna-sm bg-luna-elevated lg:block"><FallbackImg src={r.cover_url} categoryName="" alt="" /></div>
         <div className="min-w-0">
-          <p className="luna-num text-xs text-luna-mist lg:hidden">{r.consignment_id}</p>
-          <Link to={consignmentHref(r.consignment_id)} className="line-clamp-2 font-semibold text-luna-ink hover:text-luna-cyan">{r.product_name}</Link>
-          <p className="mt-0.5 text-xs text-luna-mist">Gửi {relativeDay(r.created_at)}</p>
+          <p className="luna-num text-xs text-luna-body lg:hidden">{r.consignment_id}</p>
+          <Link to={consignmentHref(r.consignment_id)} className="line-clamp-2 font-semibold text-luna-text hover:text-luna-primary">{r.product_name}</Link>
+          <p className="mt-0.5 text-xs text-luna-body">Gửi {relativeDay(r.created_at)}</p>
         </div>
       </div>
       <div className="col-start-2 flex flex-wrap items-center gap-2 lg:col-start-auto lg:block">
@@ -216,15 +216,15 @@ function Row({ r }: { r: ConsignmentSummary }) {
       </div>
       <div className="col-span-2 min-w-0 lg:col-span-1">
         <span className="hidden lg:inline"><Pill tone={st.tone}>{st.label}</Pill></span>
-        <p className="mt-1 text-xs text-luna-mist">{next.hint}</p>
+        <p className="mt-1 text-xs text-luna-body">{next.hint}</p>
       </div>
-      <p className="hidden text-xs text-luna-mist lg:block">{relativeDay(r.updated_at, true)}</p>
+      <p className="hidden text-xs text-luna-body lg:block">{relativeDay(r.updated_at, true)}</p>
       <div className="col-span-2 flex items-center justify-between gap-3 border-t border-luna-line/60 pt-3 lg:col-span-1 lg:justify-end lg:border-0 lg:pt-0">
-        <span className="text-xs text-luna-mist lg:hidden">Cập nhật {relativeDay(r.updated_at, true)}</span>
+        <span className="text-xs text-luna-body lg:hidden">Cập nhật {relativeDay(r.updated_at, true)}</span>
         {closed ? (
-          <span className="rounded-luna-sm border border-luna-line px-3 py-1.5 text-xs text-luna-mist">Đã đóng</span>
+          <span className="rounded-luna-sm border border-luna-line px-3 py-1.5 text-xs text-luna-body">Đã đóng</span>
         ) : (
-          <Link to={href} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-luna-sm px-3 py-1.5 text-xs font-semibold ${urgent ? 'bg-luna-cyan text-luna-deep hover:brightness-110' : 'border border-luna-line text-luna-cyan hover:border-luna-cyan/50'}`}>
+          <Link to={href} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-luna-sm px-3 py-1.5 text-xs font-semibold ${urgent ? 'bg-luna-primary text-luna-on-primary hover:brightness-110' : 'border border-luna-line text-luna-primary hover:border-luna-primary/50'}`}>
             {next.icon && <Icon name={next.icon} className="text-sm" />}{next.action}{!next.icon && <Icon name="chevron_right" className="text-sm" />}
           </Link>
         )}

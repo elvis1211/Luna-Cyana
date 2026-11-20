@@ -19,22 +19,22 @@ const isResult = (v: string | null): v is WebhookResult => v === 'SUCCESS' || v 
 
 function Kpi({ label, icon, value, badge, foot, tone }: { label: string; icon: string; value: string | undefined; badge?: string; foot: [string, string]; tone?: 'coral' }) {
   return (
-    <div className={`${adminCard} flex flex-col gap-4 p-5 ${tone === 'coral' ? 'border-red-400/30 bg-gradient-to-b from-red-900/30 to-[#061b2a]' : ''}`}>
+    <div className={`${adminCard} flex flex-col gap-4 p-5 ${tone === 'coral' ? 'border-luna-danger/30 bg-gradient-to-b from-luna-danger-fill/30 to-luna-surface' : ''}`}>
       <div className="flex items-start justify-between gap-3">
-        <p className={`text-xs font-semibold uppercase tracking-[0.1em] ${tone === 'coral' ? 'text-red-300' : 'text-stone-300'}`}>{label}</p>
-        <Icon name={icon} className={`text-xl ${tone === 'coral' ? 'text-red-300' : 'text-stone-300'}`} />
+        <p className={`text-xs font-semibold uppercase tracking-[0.1em] ${tone === 'coral' ? 'text-luna-danger' : 'text-luna-body'}`}>{label}</p>
+        <Icon name={icon} className={`text-xl ${tone === 'coral' ? 'text-luna-danger' : 'text-luna-body'}`} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {value === undefined ? (
           <span className="h-9 w-24 animate-pulse rounded-md bg-white/5" />
         ) : (
-          <p className={`text-[2rem] font-bold leading-none tabular-nums ${tone === 'coral' ? 'text-red-300' : 'text-stone-50'}`}>{value}</p>
+          <p className={`text-[2rem] font-bold leading-none tabular-nums ${tone === 'coral' ? 'text-luna-danger' : 'text-luna-text'}`}>{value}</p>
         )}
-        {badge && <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${tone === 'coral' ? 'bg-red-900 text-red-200' : 'bg-amber-300/10 text-amber-300'}`}>{badge}</span>}
+        {badge && <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${tone === 'coral' ? 'bg-luna-danger-fill text-luna-danger' : 'bg-luna-primary/10 text-luna-primary'}`}>{badge}</span>}
       </div>
-      <p className="flex justify-between gap-3 text-xs text-stone-300">
+      <p className="flex justify-between gap-3 text-xs text-luna-body">
         <span>{foot[0]}</span>
-        <span className="font-mono text-stone-200">{foot[1]}</span>
+        <span className="font-mono text-luna-text">{foot[1]}</span>
       </p>
     </div>
   )
@@ -150,23 +150,23 @@ export function AdminWebhooksPage() {
     { label: 'VNPAY IPN', count: counts?.vnpay, active: source === 'VNPAY' && !result, next: { source: 'VNPAY', result: undefined } },
     { label: 'GHN Vận chuyển', count: counts?.ghn, active: source === 'GHN' && !result, next: { source: 'GHN', result: undefined } },
   ]
-  const selectCls = 'h-11 rounded-lg border border-white/10 bg-[#03111c] px-3 text-sm text-stone-100 focus:border-amber-300/60 focus:outline-none [color-scheme:dark]'
+  const selectCls = 'h-11 rounded-lg border border-white/10 bg-luna-bg px-3 text-sm text-luna-text focus:border-luna-primary/60 focus:outline-none [color-scheme:dark]'
 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-sm text-stone-400">
+          <p className="flex items-center gap-2 text-sm text-luna-muted">
             <Icon name="integration_instructions" className="text-base" /> Hạ tầng tích hợp
-            <Icon name="chevron_right" className="text-base" /> <span className="font-semibold text-stone-200">Nhật ký webhook & IPN</span>
+            <Icon name="chevron_right" className="text-base" /> <span className="font-semibold text-luna-text">Nhật ký webhook & IPN</span>
             {USE_MOCK && <span className="nx-tag nx-tag-rust ml-2">Dữ liệu mẫu</span>}
           </p>
-          <h1 className="bm-ui-title mt-2 flex flex-wrap items-center gap-3 text-[2rem] text-stone-50 sm:text-[2.5rem]">
+          <h1 className="bm-ui-title mt-2 flex flex-wrap items-center gap-3 text-[2rem] text-luna-text sm:text-[2.5rem]">
             Nhật ký webhook & IPN
-            <span className="rounded-md border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-amber-300">Audit trail</span>
+            <span className="rounded-md border border-luna-primary/30 bg-luna-primary/10 px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-luna-primary">Audit trail</span>
           </h1>
-          <p className="mt-1 max-w-3xl text-base text-stone-300">
-            Giám sát và đối soát chữ ký (HMAC-SHA512) của các gói tin từ <b className="text-stone-50">GHN</b> và cổng thanh toán <b className="text-stone-50">VNPAY IPN</b>; phát
+          <p className="mt-1 max-w-3xl text-base text-luna-body">
+            Giám sát và đối soát chữ ký (HMAC-SHA512) của các gói tin từ <b className="text-luna-text">GHN</b> và cổng thanh toán <b className="text-luna-text">VNPAY IPN</b>; phát
             lại sự kiện xử lý lỗi.
           </p>
         </div>
@@ -175,7 +175,7 @@ export function AdminWebhooksPage() {
             type="button"
             onClick={() => void exportCsv()}
             disabled={exporting || !data}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 bg-[#0a2537] px-4 text-sm font-semibold text-stone-100 hover:border-amber-300/40 hover:text-amber-300 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text hover:border-luna-primary/40 hover:text-luna-primary disabled:opacity-50"
           >
             <Icon name="download" className="text-lg" />
             {exporting ? 'Đang xuất…' : 'Xuất CSV'}
@@ -215,7 +215,7 @@ export function AdminWebhooksPage() {
 
       <Notice message={notice} onClose={() => setNotice(null)} />
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-400/40 bg-red-900/70 px-4 py-3 text-sm text-red-300">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>Không tải được nhật ký. {error}</span>
           <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold underline underline-offset-4">
             Thử lại
@@ -226,7 +226,7 @@ export function AdminWebhooksPage() {
       <section aria-label="Bộ lọc" className={`${adminCard} flex flex-col gap-4 p-4`}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <form role="search" onSubmit={search} className="relative flex-1">
-            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-stone-500" />
+            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
             <input
               type="search"
               value={draft}
@@ -234,7 +234,7 @@ export function AdminWebhooksPage() {
               maxLength={100}
               aria-label="Tìm theo mã đơn hàng hoặc mã giao dịch"
               placeholder="Mã đơn hàng / mã giao dịch / mã vận đơn…"
-              className="h-11 w-full rounded-lg border border-white/10 bg-[#03111c] pl-10 pr-3 text-sm text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none"
+              className="h-11 w-full rounded-lg border border-white/10 bg-luna-bg pl-10 pr-3 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none"
             />
           </form>
           <select aria-label="Nguồn" value={source ?? ''} onChange={(e) => update({ source: e.target.value || undefined })} className={selectCls}>
@@ -259,7 +259,7 @@ export function AdminWebhooksPage() {
             }}
             aria-label="Xoá bộ lọc"
             title="Xoá bộ lọc"
-            className="grid size-11 shrink-0 place-items-center rounded-lg border border-white/10 bg-[#0a2537] text-stone-300 hover:text-amber-300"
+            className="grid size-11 shrink-0 place-items-center rounded-lg border border-white/10 bg-luna-card text-luna-body hover:text-luna-primary"
           >
             <Icon name="restart_alt" className="text-xl" />
           </button>
@@ -275,11 +275,11 @@ export function AdminWebhooksPage() {
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition ${
                   c.active
                     ? c.danger
-                      ? 'border-red-400/60 bg-red-900/70 text-red-200'
-                      : 'border-amber-300 bg-amber-300 text-amber-950'
+                      ? 'border-luna-danger/60 bg-luna-danger-fill/70 text-luna-danger'
+                      : 'border-luna-primary bg-luna-primary text-luna-on-primary'
                     : c.danger
-                      ? 'border-red-400/40 text-red-300 hover:bg-red-900/40'
-                      : 'border-white/10 bg-[#0a2537] text-stone-200 hover:text-stone-50'
+                      ? 'border-luna-danger/40 text-luna-danger hover:bg-luna-danger-fill/40'
+                      : 'border-white/10 bg-luna-card text-luna-text hover:text-luna-text'
                 }`}
               >
                 {c.danger && <span aria-hidden className="size-1.5 rounded-full bg-current" />}
@@ -288,7 +288,7 @@ export function AdminWebhooksPage() {
             ))}
           </div>
           {pg && (
-            <p className="font-mono text-xs text-stone-400">
+            <p className="font-mono text-xs text-luna-muted">
               Đang hiển thị {pg.total_items ? (pg.page - 1) * pg.size + 1 : 0} – {Math.min(pg.page * pg.size, pg.total_items)} trên {formatCount(pg.total_items)} sự kiện
             </p>
           )}
@@ -304,8 +304,8 @@ export function AdminWebhooksPage() {
           </div>
         )}
         {data && data.data.length === 0 && (
-          <p className="flex flex-col items-center gap-2 py-16 text-center text-sm text-stone-400">
-            <Icon name="inbox" className="text-3xl text-stone-500" />
+          <p className="flex flex-col items-center gap-2 py-16 text-center text-sm text-luna-muted">
+            <Icon name="inbox" className="text-3xl text-luna-muted" />
             Không có sự kiện nào khớp bộ lọc.
           </p>
         )}
@@ -314,17 +314,17 @@ export function AdminWebhooksPage() {
             {data.data.map((e) => {
               const failed = e.result === 'FAILED'
               return (
-                <li key={e.event_id} className={`flex flex-col gap-2 border-b border-white/5 p-4 last:border-b-0 ${failed ? 'bg-red-900/10' : ''}`}>
+                <li key={e.event_id} className={`flex flex-col gap-2 border-b border-white/5 p-4 last:border-b-0 ${failed ? 'bg-luna-danger-fill/10' : ''}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold ${SOURCE_META[e.source].chip}`}>
                       <Icon name={SOURCE_META[e.source].icon} className="text-sm!" />
                       {SOURCE_META[e.source].label}
                     </span>
-                    <span className="font-mono text-xs text-stone-400">{formatClock(e.received_at, true)}</span>
+                    <span className="font-mono text-xs text-luna-muted">{formatClock(e.received_at, true)}</span>
                   </div>
-                  <p className="break-all font-mono text-sm font-semibold text-stone-50">{e.event_type}</p>
-                  <p className="text-xs text-stone-400">
-                    {e.description} · <span className="font-mono text-stone-300">{e.reference}</span>
+                  <p className="break-all font-mono text-sm font-semibold text-luna-text">{e.event_type}</p>
+                  <p className="text-xs text-luna-muted">
+                    {e.description} · <span className="font-mono text-luna-body">{e.reference}</span>
                   </p>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${RESULT_META[e.result].pill}`}>
@@ -337,7 +337,7 @@ export function AdminWebhooksPage() {
                           Phát lại
                         </button>
                       )}
-                      <button type="button" onClick={() => { setActionError(null); setOpenId(e.event_id) }} className="inline-flex min-h-9 items-center rounded-lg border border-white/10 bg-[#0a2537] px-3 text-xs font-semibold text-stone-100">
+                      <button type="button" onClick={() => { setActionError(null); setOpenId(e.event_id) }} className="inline-flex min-h-9 items-center rounded-lg border border-white/10 bg-luna-card px-3 text-xs font-semibold text-luna-text">
                         Chi tiết
                       </button>
                     </span>
@@ -351,7 +351,7 @@ export function AdminWebhooksPage() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[1080px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-white/5 bg-[#03111c]/60 text-xs font-semibold uppercase tracking-[0.08em] text-stone-300">
+                <tr className="border-b border-white/5 bg-luna-bg/60 text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
                   <th scope="col" className="py-4 pl-5 pr-3">Thời điểm (GMT+7)</th>
                   <th scope="col" className="px-3 py-4">Nguồn</th>
                   <th scope="col" className="px-3 py-4">Sự kiện</th>
@@ -368,10 +368,10 @@ export function AdminWebhooksPage() {
                   const s = SOURCE_META[e.source]
                   const failed = e.result === 'FAILED'
                   return (
-                    <tr key={e.event_id} className={`border-b border-white/5 last:border-b-0 ${failed ? 'bg-red-900/10 shadow-[inset_3px_0_0_rgb(255_108_108/0.7)]' : ''} ${openId === e.event_id ? 'bg-amber-300/5' : ''}`}>
+                    <tr key={e.event_id} className={`border-b border-white/5 last:border-b-0 ${failed ? 'bg-luna-danger-fill/10 shadow-[inset_3px_0_0_rgb(255_108_108/0.7)]' : ''} ${openId === e.event_id ? 'bg-luna-primary/5' : ''}`}>
                       <td className="py-4 pl-5 pr-3 font-mono text-sm">
-                        <p className="font-semibold text-stone-50">{formatClock(e.received_at)}</p>
-                        <p className="text-xs text-stone-400">{formatDate(e.received_at)}</p>
+                        <p className="font-semibold text-luna-text">{formatClock(e.received_at)}</p>
+                        <p className="text-xs text-luna-muted">{formatDate(e.received_at)}</p>
                       </td>
                       <td className="px-3 py-4">
                         <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 text-xs font-semibold ${s.chip}`}>
@@ -380,14 +380,14 @@ export function AdminWebhooksPage() {
                         </span>
                       </td>
                       <td className="max-w-64 px-3 py-4">
-                        <p className="font-mono text-sm font-semibold text-stone-50">{e.event_type}</p>
-                        <p className="mt-0.5 line-clamp-2 text-xs text-stone-400">{e.description}</p>
+                        <p className="font-mono text-sm font-semibold text-luna-text">{e.event_type}</p>
+                        <p className="mt-0.5 line-clamp-2 text-xs text-luna-muted">{e.description}</p>
                       </td>
                       <td className="px-3 py-4">
-                        <span className="whitespace-nowrap rounded bg-[#03111c] px-1.5 py-0.5 font-mono text-xs text-stone-200">{e.reference}</span>
+                        <span className="whitespace-nowrap rounded bg-luna-bg px-1.5 py-0.5 font-mono text-xs text-luna-text">{e.reference}</span>
                       </td>
                       <td className="px-3 py-4">
-                        <span className={`inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold ${e.signature_valid ? 'text-amber-300' : 'text-red-300'}`}>
+                        <span className={`inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold ${e.signature_valid ? 'text-luna-primary' : 'text-luna-danger'}`}>
                           <Icon name={e.signature_valid ? 'verified' : 'gpp_bad'} className="text-base" />
                           {e.signature_valid ? 'Hợp lệ' : 'Sai chữ ký'}
                         </span>
@@ -400,13 +400,13 @@ export function AdminWebhooksPage() {
                       </td>
                       <td className="px-3 py-4 text-center font-mono text-xs">
                         {e.result === 'DUPLICATE' ? (
-                          <span className="text-stone-500">—</span>
+                          <span className="text-luna-muted">—</span>
                         ) : (
                           <>
-                            <p className={failed ? 'font-bold text-red-300' : 'text-stone-300'}>
+                            <p className={failed ? 'font-bold text-luna-danger' : 'text-luna-body'}>
                               {e.attempts}/{e.max_attempts}
                             </p>
-                            {failed && e.attempts >= e.max_attempts && <p className="text-[10px] text-stone-400">Hết lượt tự động</p>}
+                            {failed && e.attempts >= e.max_attempts && <p className="text-[10px] text-luna-muted">Hết lượt tự động</p>}
                           </>
                         )}
                       </td>
@@ -431,7 +431,7 @@ export function AdminWebhooksPage() {
                               setActionError(null)
                               setOpenId(e.event_id)
                             }}
-                            className="inline-flex min-h-9 items-center whitespace-nowrap rounded-lg border border-white/10 bg-[#0a2537] px-3 text-xs font-semibold text-stone-100 hover:border-amber-300/40 hover:text-amber-300"
+                            className="inline-flex min-h-9 items-center whitespace-nowrap rounded-lg border border-white/10 bg-luna-card px-3 text-xs font-semibold text-luna-text hover:border-luna-primary/40 hover:text-luna-primary"
                           >
                             Chi tiết
                           </button>
@@ -446,9 +446,9 @@ export function AdminWebhooksPage() {
         )}
         {pg && pg.total_items > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/5 px-5 py-4">
-            <label className="flex items-center gap-2 text-sm text-stone-300">
+            <label className="flex items-center gap-2 text-sm text-luna-body">
               Kích thước trang:
-              <select value={size} onChange={(e) => update({ size: e.target.value })} className="h-9 rounded-lg border border-white/10 bg-[#03111c] px-2 text-sm text-stone-100 [color-scheme:dark]">
+              <select value={size} onChange={(e) => update({ size: e.target.value })} className="h-9 rounded-lg border border-white/10 bg-luna-bg px-2 text-sm text-luna-text [color-scheme:dark]">
                 {SIZES.map((n) => (
                   <option key={n} value={n}>
                     {n} sự kiện

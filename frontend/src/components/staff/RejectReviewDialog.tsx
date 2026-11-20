@@ -63,15 +63,15 @@ export function RejectReviewDialog({
         onSubmit={submit}
         noValidate
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-xl border border-amber-300/10 bg-[#061b2a] p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
+        className="w-full max-w-lg rounded-xl border border-luna-primary/10 bg-luna-surface p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
       >
-        <h2 id="reject-title" className="text-xl font-bold text-stone-50">{title}</h2>
-        <p id="reject-desc" className="mt-1.5 text-xs leading-5 text-stone-400">
+        <h2 id="reject-title" className="text-xl font-bold text-luna-text">{title}</h2>
+        <p id="reject-desc" className="mt-1.5 text-xs leading-5 text-luna-muted">
           {description}
         </p>
 
-        <label htmlFor="reject-reason" className="mt-5 block text-xs font-bold text-stone-100">
-          {label} <span className="text-red-400">*</span>
+        <label htmlFor="reject-reason" className="mt-5 block text-xs font-bold text-luna-text">
+          {label} <span className="text-luna-danger">*</span>
         </label>
         <textarea
           id="reject-reason"
@@ -86,20 +86,20 @@ export function RejectReviewDialog({
             setReason(e.target.value)
             if (reasonError && e.target.value.trim()) setReasonError(null)
           }}
-          className={`mt-2 w-full resize-y rounded-lg border bg-[#03111c] px-4 py-3 text-sm leading-6 text-stone-100 placeholder:text-stone-500 focus:outline-none ${
-            reasonError ? 'border-red-400 focus:border-red-400' : 'border-stone-700 focus:border-amber-300'
+          className={`mt-2 w-full resize-y rounded-lg border bg-luna-bg px-4 py-3 text-sm leading-6 text-luna-text placeholder:text-luna-muted focus:outline-none ${
+            reasonError ? 'border-luna-danger focus:border-luna-danger' : 'border-luna-line focus:border-luna-primary'
           }`}
         />
         <div className="mt-2 flex items-start justify-between gap-3">
           {shownError ? (
-            <p id="reject-error" role="alert" className="flex items-start gap-1.5 text-xs text-red-400">
+            <p id="reject-error" role="alert" className="flex items-start gap-1.5 text-xs text-luna-danger">
               <Icon name="error" className="mt-px text-sm!" />
               {shownError}
             </p>
           ) : (
             <span />
           )}
-          <span className="shrink-0 text-[0.6875rem] text-stone-500">
+          <span className="shrink-0 text-[0.6875rem] text-luna-muted">
             {reason.length}/{MAX_REJECT_REASON}
           </span>
         </div>
@@ -109,7 +109,7 @@ export function RejectReviewDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="min-h-10 rounded-lg border border-stone-700 bg-[#0a2537] px-5 text-sm font-semibold text-stone-100 transition hover:border-amber-300/50 disabled:opacity-50"
+            className="min-h-10 rounded-lg border border-luna-line bg-luna-card px-5 text-sm font-semibold text-luna-text transition hover:border-luna-primary/50 disabled:opacity-50"
           >
             Hủy
           </button>
@@ -118,8 +118,8 @@ export function RejectReviewDialog({
             disabled={busy}
             className={`min-h-10 rounded-lg px-5 text-sm font-bold transition disabled:opacity-60 ${
               tone === 'danger'
-                ? 'bg-red-400 text-white shadow-[0_6px_20px_rgb(255_108_108/0.25)] hover:bg-red-500'
-                : 'bg-amber-300 text-amber-950 hover:bg-amber-200'
+                ? 'bg-luna-danger text-luna-on-primary shadow-[0_6px_20px_rgb(255_108_108/0.25)] hover:bg-luna-danger/90'
+                : 'bg-luna-primary text-luna-on-primary hover:bg-luna-primary-hover'
             }`}
           >
             {busy ? 'Đang gửi…' : submitLabel}

@@ -93,7 +93,8 @@ function Inventory() {
 
   const categories = useMemo(() => [...new Set((all ?? []).map((r) => r.category_name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')), [all])
   const filtered = useMemo(
-    () => (all ?? []).filter((r) => (!status || r.status === status) && (!category || r.category_name === category)).sort(SORTS[sort].cmp),
+    // Sản phẩm đã duyệt có bản sửa chờ duyệt / không đạt được lọc theo trạng thái của bản sửa
+    () => (all ?? []).filter((r) => (!status || (r.revision_status ?? r.status) === status) && (!category || r.category_name === category)).sort(SORTS[sort].cmp),
     [all, status, category, sort],
   )
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
@@ -133,30 +134,30 @@ function Inventory() {
               role="tab"
               aria-selected={on}
               onClick={() => { setDraft(''); setParams(t.key === 'CONSIGNMENT' ? { kho: 'CONSIGNMENT' } : {}) }}
-              className={`flex items-start gap-4 rounded-luna border p-5 text-left transition-colors ${on ? 'border-luna-cyan/60 bg-luna-cyan/5 shadow-[0_0_24px_rgb(116_220_229/0.08)]' : 'border-luna-line bg-luna-mid/40 hover:border-luna-cyan/30'}`}
+              className={`flex items-start gap-4 rounded-luna border p-5 text-left transition-colors ${on ? 'border-luna-primary/60 bg-luna-primary/5 shadow-[0_0_24px_rgb(116_220_229/0.08)]' : 'border-luna-line bg-luna-elevated/40 hover:border-luna-primary/30'}`}
             >
-              <span className={`grid size-11 shrink-0 place-items-center rounded-full ${on ? 'bg-luna-cyan/15 text-luna-cyan' : 'bg-luna-high text-luna-mist'}`}><Icon name={t.icon} className="text-2xl" /></span>
+              <span className={`grid size-11 shrink-0 place-items-center rounded-full ${on ? 'bg-luna-primary/15 text-luna-primary' : 'bg-luna-elevated text-luna-body'}`}><Icon name={t.icon} className="text-2xl" /></span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-3">
-                  <span className={`text-base font-semibold uppercase tracking-wider ${on ? 'text-luna-cyan' : 'text-luna-ink'}`}>{t.title}</span>
-                  <span className="text-xs text-luna-mist"><span className="luna-num text-xl font-bold text-luna-ink">{counts[t.key] ?? '–'}</span> sản phẩm</span>
+                  <span className={`text-base font-semibold uppercase tracking-wider ${on ? 'text-luna-primary' : 'text-luna-text'}`}>{t.title}</span>
+                  <span className="text-xs text-luna-body"><span className="luna-num text-xl font-bold text-luna-text">{counts[t.key] ?? '–'}</span> sản phẩm</span>
                 </span>
-                <span className="mt-1 block text-xs leading-relaxed text-luna-mist">{t.text}</span>
+                <span className="mt-1 block text-xs leading-relaxed text-luna-body">{t.text}</span>
               </span>
             </button>
           )
         })}
       </div>
 
-      <p className="flex items-start gap-2 rounded-luna-sm border border-luna-line bg-luna-low/70 px-4 py-3 text-xs leading-relaxed text-luna-mist">
-        <Icon name="info" className="shrink-0 text-base text-luna-cyan" />
+      <p className="flex items-start gap-2 rounded-luna-sm border border-luna-line bg-luna-card/70 px-4 py-3 text-xs leading-relaxed text-luna-body">
+        <Icon name="info" className="shrink-0 text-base text-luna-primary" />
         Hai kho vận hành độc lập. Muốn đổi hình thức bán, hãy tạo hồ sơ sản phẩm mới ở kho tương ứng.
         {!direct && ' Sản phẩm đã duyệt trong kho ký gửi chưa lên đấu giá cho tới khi bạn đăng ký dịch vụ ký gửi Online hoặc Premium.'}
       </p>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <form role="search" onSubmit={submitSearch} className="relative min-w-0 flex-1">
-          <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-mist" />
+          <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
           <input type="search" value={draft} maxLength={100} onChange={(e) => setDraft(e.target.value)} aria-label="Tìm sản phẩm" placeholder="Tìm theo tên sản phẩm, thương hiệu, danh mục…" className={`${inputCls} !pl-10`} />
         </form>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
@@ -179,7 +180,7 @@ function Inventory() {
           <button type="button" onClick={() => setReloadKey((k) => k + 1)} className={btnPrimary}>Thử lại</button>
         </EmptyBlock>
       ) : loading && !all ? (
-        <div className="flex flex-col gap-3">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-20 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" />)}</div>
+        <div className="flex flex-col gap-3">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-20 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" />)}</div>
       ) : rows.length === 0 ? (
         filtering ? (
           <EmptyBlock icon="filter_alt_off" title="Không có sản phẩm nào khớp bộ lọc" text="Thử đổi từ khoá, mở rộng danh mục hoặc đặt lại bộ lọc.">
@@ -192,8 +193,8 @@ function Inventory() {
         )
       ) : (
         <>
-          <div className={`overflow-hidden rounded-luna border border-luna-line bg-luna-mid/40 transition-opacity ${loading ? 'opacity-60' : ''}`}>
-            <div className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)_80px_200px] gap-4 border-b border-luna-line px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-luna-mist lg:grid">
+          <div className={`overflow-hidden rounded-luna border border-luna-line bg-luna-elevated/40 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+            <div className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)_80px_200px] gap-4 border-b border-luna-line px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-luna-body lg:grid">
               <span>Sản phẩm</span><span>Danh mục</span><span>Trạng thái duyệt</span><span className="text-right">{direct ? 'Giá bán' : 'Giá mong muốn'}</span><span className="text-right">Số lượng</span><span className="text-right">Thao tác</span>
             </div>
             <ul className="divide-y divide-luna-line/60">
@@ -211,30 +212,30 @@ function Row({ r }: { r: SellerProductSummary }) {
   const href = `/seller/inventory/${encodeURIComponent(r.product_id)}`
   const editable = r.status !== 'PENDING_REVIEW' && r.revision_status !== 'PENDING_REVIEW' && !r.locked_reason
   return (
-    <li className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-4 gap-y-3 px-4 py-4 transition-colors hover:bg-luna-high/30 sm:px-5 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)_80px_200px] lg:items-center">
+    <li className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-4 gap-y-3 px-4 py-4 transition-colors hover:bg-luna-elevated/30 sm:px-5 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)_80px_200px] lg:items-center">
       <div className="row-span-2 lg:row-span-1 lg:flex lg:min-w-0 lg:items-center lg:gap-4">
-        <div className="size-16 shrink-0 overflow-hidden rounded-luna-sm bg-luna-high lg:size-14"><FallbackImg src={r.cover_url} categoryName={r.category_name} alt="" /></div>
+        <div className="size-16 shrink-0 overflow-hidden rounded-luna-sm bg-luna-elevated lg:size-14"><FallbackImg src={r.cover_url} categoryName={r.category_name} alt="" /></div>
         <div className="hidden min-w-0 lg:block">
-          <Link to={href} className="line-clamp-2 font-semibold text-luna-ink hover:text-luna-cyan">{r.name}</Link>
-          <p className="luna-num mt-0.5 text-xs text-luna-mist">Mã: {r.product_id} · {relativeDay(r.updated_at)}</p>
+          <Link to={href} className="line-clamp-2 font-semibold text-luna-text hover:text-luna-primary">{r.name}</Link>
+          <p className="luna-num mt-0.5 text-xs text-luna-body">Mã: {r.product_id} · {relativeDay(r.updated_at)}</p>
         </div>
       </div>
       <div className="min-w-0 lg:hidden">
-        <Link to={href} className="line-clamp-2 font-semibold text-luna-ink hover:text-luna-cyan">{r.name}</Link>
-        <p className="mt-0.5 text-xs text-luna-mist">{r.category_name} · <span className="luna-num">{r.product_id}</span></p>
+        <Link to={href} className="line-clamp-2 font-semibold text-luna-text hover:text-luna-primary">{r.name}</Link>
+        <p className="mt-0.5 text-xs text-luna-body">{r.category_name} · <span className="luna-num">{r.product_id}</span></p>
       </div>
-      <p className="hidden text-sm text-luna-mist lg:block">{r.category_name}</p>
+      <p className="hidden text-sm text-luna-body lg:block">{r.category_name}</p>
       <div className="col-start-2 min-w-0 lg:col-start-auto">
         <ProductStatusChips status={r.status} submissionNo={r.submission_no} revisionStatus={r.revision_status} locked={r.locked_reason != null} />
-        {r.status === 'REJECTED' && r.reject_reason && <p className="mt-1.5 line-clamp-2 text-xs text-luna-alert/90">{r.reject_reason}</p>}
+        {r.status === 'REJECTED' && r.reject_reason && <p className="mt-1.5 line-clamp-2 text-xs text-luna-danger/90">{r.reject_reason}</p>}
       </div>
       <div className="col-span-2 flex items-center justify-between gap-3 border-t border-luna-line/60 pt-3 lg:contents">
-        <p className="luna-num text-sm font-semibold text-luna-ink lg:text-right">{r.price != null ? money(r.price) : '—'}</p>
-        <p className="luna-num text-sm text-luna-mist lg:text-right"><span className="lg:hidden">SL </span>{String(r.quantity).padStart(2, '0')}</p>
+        <p className="luna-num text-sm font-semibold text-luna-text lg:text-right">{r.price != null ? money(r.price) : '—'}</p>
+        <p className="luna-num text-sm text-luna-body lg:text-right"><span className="lg:hidden">SL </span>{String(r.quantity).padStart(2, '0')}</p>
         <div className="flex justify-end gap-2">
-          <Link to={href} className="whitespace-nowrap rounded-luna-sm px-3 py-1.5 text-xs font-semibold text-luna-mist hover:bg-luna-high hover:text-luna-ink">Xem</Link>
+          <Link to={href} className="whitespace-nowrap rounded-luna-sm px-3 py-1.5 text-xs font-semibold text-luna-body hover:bg-luna-elevated hover:text-luna-text">Xem</Link>
           {editable && (
-            <Link to={`${href}/edit`} className={`whitespace-nowrap rounded-luna-sm px-3 py-1.5 text-xs font-semibold ${r.status === 'REJECTED' ? 'bg-luna-cyan text-luna-deep hover:brightness-110' : 'border border-luna-line text-luna-cyan hover:border-luna-cyan/50'}`}>
+            <Link to={`${href}/edit`} className={`whitespace-nowrap rounded-luna-sm px-3 py-1.5 text-xs font-semibold ${r.status === 'REJECTED' ? 'bg-luna-primary text-luna-on-primary hover:brightness-110' : 'border border-luna-line text-luna-primary hover:border-luna-primary/50'}`}>
               {r.status === 'REJECTED' ? 'Sửa & gửi lại' : 'Chỉnh sửa'}
             </Link>
           )}

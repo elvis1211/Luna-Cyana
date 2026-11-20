@@ -47,10 +47,10 @@ export function ConsignmentRequestDialog({
     <Dialog onClose={onCancel} busy={busy} labelledBy="consign-title">
       <form onSubmit={submit} noValidate>
         <div className="flex items-start gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-luna-cyan/15 text-luna-cyan"><Icon name="gavel" className="text-2xl" /></span>
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-luna-primary/15 text-luna-primary"><Icon name="gavel" className="text-2xl" /></span>
           <div className="min-w-0">
-            <h2 id="consign-title" className="text-lg font-semibold text-luna-ink">Đăng ký ký gửi đấu giá</h2>
-            <p className="mt-0.5 line-clamp-2 text-sm text-luna-mist">{productName}</p>
+            <h2 id="consign-title" className="text-lg font-semibold text-luna-text">Đăng ký ký gửi đấu giá</h2>
+            <p className="mt-0.5 line-clamp-2 text-sm text-luna-body">{productName}</p>
           </div>
         </div>
 
@@ -62,27 +62,27 @@ export function ConsignmentRequestDialog({
               role="radio"
               aria-checked={service === key}
               onClick={() => setService(key)}
-              className={`flex items-start gap-3 rounded-luna-sm border p-4 text-left transition ${service === key ? 'border-luna-cyan bg-luna-cyan/5' : 'border-luna-line hover:border-luna-cyan/40'}`}
+              className={`flex items-start gap-3 rounded-luna-sm border p-4 text-left transition ${service === key ? 'border-luna-primary bg-luna-primary/5' : 'border-luna-line hover:border-luna-primary/40'}`}
             >
-              <Icon name={key === 'PREMIUM' ? 'star' : 'public'} className={`mt-0.5 text-xl ${service === key ? 'text-luna-cyan' : 'text-luna-mist'}`} />
+              <Icon name={key === 'PREMIUM' ? 'star' : 'public'} className={`mt-0.5 text-xl ${service === key ? 'text-luna-primary' : 'text-luna-body'}`} />
               <span>
-                <span className={`block text-sm font-semibold ${service === key ? 'text-luna-cyan' : 'text-luna-ink'}`}>{SERVICE_LABEL[key]}</span>
-                <span className="mt-1 block text-xs leading-relaxed text-luna-mist">{SERVICE_DESC[key]}</span>
+                <span className={`block text-sm font-semibold ${service === key ? 'text-luna-primary' : 'text-luna-text'}`}>{SERVICE_LABEL[key]}</span>
+                <span className="mt-1 block text-xs leading-relaxed text-luna-body">{SERVICE_DESC[key]}</span>
               </span>
             </button>
           ))}
         </div>
 
         <label className="mt-5 block">
-          <span className={labelCls}>Giá sàn mong muốn (VND)<span className="normal-case tracking-normal text-luna-mist/70">Tuỳ chọn</span></span>
+          <span className={labelCls}>Giá sàn mong muốn (VND)<span className="normal-case tracking-normal text-luna-muted">Tuỳ chọn</span></span>
           <input type="number" min={1} step={100000} inputMode="numeric" value={reserve} onChange={(e) => setReserve(e.target.value)} className={inputCls} />
         </label>
-        <p className="mt-1.5 text-xs text-luna-mist">
-          {reserve && Number(reserve) > 0 && <span className="luna-num text-luna-ink">{money(Number(reserve))} · </span>}
+        <p className="mt-1.5 text-xs text-luna-body">
+          {reserve && Number(reserve) > 0 && <span className="luna-num text-luna-text">{money(Number(reserve))} · </span>}
           Chỉ là mong muốn; bộ phận đấu giá đưa ra đề xuất chính thức về giá và phí.
         </p>
 
-        {error && <p role="alert" className="mt-4 rounded-luna-sm border border-luna-alert/40 bg-luna-alert-deep/40 px-3 py-2 text-sm text-luna-alert">{error}</p>}
+        {error && <p role="alert" className="mt-4 rounded-luna-sm border border-luna-danger/40 bg-luna-danger-fill/40 px-3 py-2 text-sm text-luna-danger">{error}</p>}
 
         <div className="mt-6 flex justify-end gap-2 border-t border-luna-line pt-5">
           <button type="button" onClick={onCancel} disabled={busy} className={btnGhost}>Huỷ</button>

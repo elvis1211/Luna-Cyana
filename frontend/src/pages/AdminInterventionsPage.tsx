@@ -20,14 +20,14 @@ const reasonLabel = (code: CancelEscalation['reason_code']) => CANCEL_REASONS.fi
 const fileSize = (bytes: number) => (bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.round(bytes / 1000)} KB`)
 
 function Kpi({ label, value, icon, note, tone }: { label: string; value: string | undefined; icon: string; note: string; tone: 'coral' | 'cyan' | 'plain' }) {
-  const noteCls = tone === 'coral' ? 'text-red-300' : tone === 'cyan' ? 'text-amber-300' : 'text-stone-300'
-  const line = tone === 'coral' ? 'from-red-400/70' : 'from-amber-300/70'
+  const noteCls = tone === 'coral' ? 'text-luna-danger' : tone === 'cyan' ? 'text-luna-primary' : 'text-luna-body'
+  const line = tone === 'coral' ? 'from-luna-danger/70' : 'from-luna-primary/70'
   return (
     <div className={`${adminCard} relative flex flex-col gap-4 overflow-hidden p-5`}>
       <span aria-hidden className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${line} via-transparent to-transparent`} />
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-semibold text-stone-200">{label}</p>
-        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg border border-white/10 bg-[#0a2537] text-stone-200">
+        <p className="text-sm font-semibold text-luna-text">{label}</p>
+        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg border border-white/10 bg-luna-card text-luna-text">
           <Icon name={icon} className="text-xl" />
         </span>
       </div>
@@ -35,7 +35,7 @@ function Kpi({ label, value, icon, note, tone }: { label: string; value: string 
         {value === undefined ? (
           <span className="h-10 w-16 animate-pulse rounded-md bg-white/5" />
         ) : (
-          <p className={`text-[2.5rem] font-bold leading-none tabular-nums ${tone === 'cyan' ? 'text-amber-300' : 'text-stone-50'}`}>{value}</p>
+          <p className={`text-[2.5rem] font-bold leading-none tabular-nums ${tone === 'cyan' ? 'text-luna-primary' : 'text-luna-text'}`}>{value}</p>
         )}
         <p className={`flex items-center gap-1.5 text-sm font-semibold ${noteCls}`}>
           {tone !== 'plain' && <span aria-hidden className="size-1.5 rounded-full bg-current" />}
@@ -48,33 +48,33 @@ function Kpi({ label, value, icon, note, tone }: { label: string; value: string 
 
 function EscalationCard({ item, selected, now, onSelect }: { item: CancelEscalation; selected: boolean; now: number; onSelect: () => void }) {
   return (
-    <article className={`${adminCard} relative overflow-hidden transition ${selected ? 'border-amber-300/40' : 'hover:border-white/15'}`}>
-      {selected && <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-amber-300" />}
+    <article className={`${adminCard} relative overflow-hidden transition ${selected ? 'border-luna-primary/40' : 'hover:border-white/15'}`}>
+      {selected && <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-luna-primary" />}
       <button type="button" onClick={onSelect} aria-pressed={selected} className="flex w-full flex-col gap-4 p-5 text-left">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-stone-400">{reasonLabel(item.reason_code)}</p>
-            <h3 className="mt-1 text-lg font-bold leading-snug text-stone-50">{item.product_name}</h3>
+            <p className="text-xs font-semibold text-luna-muted">{reasonLabel(item.reason_code)}</p>
+            <h3 className="mt-1 text-lg font-bold leading-snug text-luna-text">{item.product_name}</h3>
           </div>
-          <span className="shrink-0 rounded-md border border-white/10 bg-[#0a2537] px-2 py-1 font-mono text-xs text-amber-300">Chờ Admin duyệt</span>
+          <span className="shrink-0 rounded-md border border-white/10 bg-luna-card px-2 py-1 font-mono text-xs text-luna-primary">Chờ Admin duyệt</span>
         </div>
-        <p className="flex items-center gap-2 text-sm text-stone-300">
-          <Icon name="person" className="text-base text-stone-400" />
+        <p className="flex items-center gap-2 text-sm text-luna-body">
+          <Icon name="person" className="text-base text-luna-muted" />
           {item.requested_by.full_name}
-          {item.requested_by.position && <span className="text-stone-400">· {item.requested_by.position}</span>}
+          {item.requested_by.position && <span className="text-luna-muted">· {item.requested_by.position}</span>}
         </p>
-        <p className="rounded-lg bg-[#03111c] px-3 py-2.5 text-sm leading-6 text-stone-200">
+        <p className="rounded-lg bg-luna-bg px-3 py-2.5 text-sm leading-6 text-luna-text">
           <span className="line-clamp-2">Lý do: {item.reason_detail}</span>
         </p>
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-stone-400">Tài liệu bằng chứng kèm theo ({item.evidence.length})</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-luna-muted">Tài liệu bằng chứng kèm theo ({item.evidence.length})</p>
           <ul className="mt-2 grid grid-cols-3 gap-2">
             {item.evidence.map((f) => (
-              <li key={f.name} className="overflow-hidden rounded-lg border border-white/5 bg-[#03111c]">
+              <li key={f.name} className="overflow-hidden rounded-lg border border-white/5 bg-luna-bg">
                 {f.type === 'IMAGE' ? (
                   <img src={f.url} alt={f.name} className="aspect-[16/10] w-full object-cover" />
                 ) : (
-                  <span className="grid aspect-[16/10] place-items-center text-stone-400">
+                  <span className="grid aspect-[16/10] place-items-center text-luna-muted">
                     <Icon name="picture_as_pdf" className="text-3xl" />
                   </span>
                 )}
@@ -83,11 +83,11 @@ function EscalationCard({ item, selected, now, onSelect }: { item: CancelEscalat
           </ul>
         </div>
         <div className="flex items-center justify-between gap-3 font-mono text-xs">
-          <span className="flex items-center gap-1.5 text-stone-400">
+          <span className="flex items-center gap-1.5 text-luna-muted">
             <Icon name="history" className="text-sm!" />
             {timeAgo(item.requested_at, now)}
           </span>
-          <span className={selected ? 'flex items-center gap-1 font-semibold text-amber-300' : 'text-stone-400'}>
+          <span className={selected ? 'flex items-center gap-1 font-semibold text-luna-primary' : 'text-luna-muted'}>
             {selected ? (
               <>
                 Đang chọn hồ sơ <Icon name="arrow_forward" className="text-sm!" />
@@ -103,12 +103,12 @@ function EscalationCard({ item, selected, now, onSelect }: { item: CancelEscalat
 }
 
 function Stat({ label, value, note, tone = 'plain' }: { label: string; value: ReactNode; note: string; tone?: 'plain' | 'cyan' | 'coral' }) {
-  const cls = tone === 'cyan' ? 'text-amber-300' : tone === 'coral' ? 'text-red-300' : 'text-stone-50'
+  const cls = tone === 'cyan' ? 'text-luna-primary' : tone === 'coral' ? 'text-luna-danger' : 'text-luna-text'
   return (
     <div>
-      <dt className="text-sm text-stone-300">{label}</dt>
+      <dt className="text-sm text-luna-body">{label}</dt>
       <dd className={`mt-1 text-xl font-bold ${cls}`}>{value}</dd>
-      <dd className="mt-1 font-mono text-xs leading-5 text-stone-400">{note}</dd>
+      <dd className="mt-1 font-mono text-xs leading-5 text-luna-muted">{note}</dd>
     </div>
   )
 }
@@ -148,16 +148,16 @@ function ConfirmCancelDialog({
         onSubmit={submit}
         noValidate
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-xl border border-red-400/30 bg-[#061b2a] p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
+        className="w-full max-w-md rounded-xl border border-luna-danger/30 bg-luna-surface p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
       >
-        <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-red-300">Bước 2/2 · Không thể hoàn tác</p>
-        <h2 id="confirm-cancel-title" className="mt-1 text-xl font-bold text-stone-50">Huỷ toàn bộ phiên</h2>
-        <p className="mt-2 text-sm leading-6 text-stone-300">
-          <b className="text-stone-50">{item.product_name}</b>. Hoàn {formatDong(item.deposit_refund_total)} tiền cọc cho {item.bidder_count} người tham gia và ghi audit
+        <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-luna-danger">Bước 2/2 · Không thể hoàn tác</p>
+        <h2 id="confirm-cancel-title" className="mt-1 text-xl font-bold text-luna-text">Huỷ toàn bộ phiên</h2>
+        <p className="mt-2 text-sm leading-6 text-luna-body">
+          <b className="text-luna-text">{item.product_name}</b>. Hoàn {formatDong(item.deposit_refund_total)} tiền cọc cho {item.bidder_count} người tham gia và ghi audit
           bất biến.
         </p>
-        <label htmlFor="cancel-otp" className="mt-5 block text-xs font-bold text-stone-100">
-          Mã OTP xác thực Admin <span className="text-red-400">*</span>
+        <label htmlFor="cancel-otp" className="mt-5 block text-xs font-bold text-luna-text">
+          Mã OTP xác thực Admin <span className="text-luna-danger">*</span>
         </label>
         <input
           id="cancel-otp"
@@ -172,21 +172,21 @@ function ConfirmCancelDialog({
             setMissing(false)
           }}
           placeholder="••••••"
-          className={`mt-2 h-12 w-full rounded-lg border bg-[#03111c] px-4 text-center font-mono text-xl tracking-[0.5em] text-stone-50 focus:outline-none ${
-            missing ? 'border-red-400' : 'border-stone-700 focus:border-amber-300'
+          className={`mt-2 h-12 w-full rounded-lg border bg-luna-bg px-4 text-center font-mono text-xl tracking-[0.5em] text-luna-text focus:outline-none ${
+            missing ? 'border-luna-danger' : 'border-luna-line focus:border-luna-primary'
           }`}
         />
         {(missing || error) && (
-          <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-red-300">
+          <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-luna-danger">
             <Icon name="error" className="text-base" />
             {missing ? 'Nhập đủ 6 chữ số OTP.' : error}
           </p>
         )}
         <div className="mt-6 flex justify-end gap-3">
-          <button type="button" onClick={onCancel} disabled={busy} className="min-h-10 rounded-lg border border-white/10 px-4 text-sm font-semibold text-stone-200 hover:text-amber-300 disabled:opacity-50">
+          <button type="button" onClick={onCancel} disabled={busy} className="min-h-10 rounded-lg border border-white/10 px-4 text-sm font-semibold text-luna-text hover:text-luna-primary disabled:opacity-50">
             Quay lại
           </button>
-          <button type="submit" disabled={busy} className="min-h-10 rounded-lg bg-red-400 px-4 text-sm font-bold text-red-950 transition hover:bg-red-300 disabled:opacity-60">
+          <button type="submit" disabled={busy} className="min-h-10 rounded-lg bg-luna-danger px-4 text-sm font-bold text-luna-on-primary transition hover:bg-luna-danger/90 disabled:opacity-60">
             {busy ? 'Đang huỷ…' : 'Huỷ phiên'}
           </button>
         </div>
@@ -233,28 +233,28 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
     <section aria-labelledby="decision-title" className={`${adminCard} flex flex-col gap-5 p-6 sm:p-7`}>
       <div className="flex flex-col gap-3 border-b border-white/5 pb-5 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-amber-300">Quyết định can thiệp cấp cao</p>
-          <h2 id="decision-title" className="mt-1 text-2xl font-bold leading-snug text-stone-50">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-luna-primary">Quyết định can thiệp cấp cao</p>
+          <h2 id="decision-title" className="mt-1 text-2xl font-bold leading-snug text-luna-text">
             Hồ sơ đề nghị huỷ phiên: {item.product_name}
           </h2>
         </div>
         {item.auction_frozen && (
-          <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-red-900 px-3 py-1.5 text-sm font-semibold text-red-200">
-            <span aria-hidden className="size-1.5 rounded-full bg-red-400" />
+          <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-luna-danger-fill px-3 py-1.5 text-sm font-semibold text-luna-danger">
+            <span aria-hidden className="size-1.5 rounded-full bg-luna-danger" />
             Đang tạm dừng khẩn cấp
           </span>
         )}
       </div>
 
-      <dl className="grid gap-5 rounded-xl bg-[#03111c] p-5 sm:grid-cols-3">
+      <dl className="grid gap-5 rounded-xl bg-luna-bg p-5 sm:grid-cols-3">
         <Stat label="Tiền cọc cần hoàn trả" value={formatDong(item.deposit_refund_total)} note="Hoàn 100% tự động" tone="cyan" />
         <Stat label="Người tham gia cần báo" value={`${pad2(item.bidder_count)} người đặt giá`} note="Thông báo khi phiên bị huỷ" />
         <Stat label="Trạng thái phiên" value={item.auction_frozen ? 'Tạm dừng' : 'Đang chạy'} note={item.auction_frozen ? 'Chặn đặt giá toàn hệ thống' : 'Chưa chặn đặt giá'} tone="coral" />
       </dl>
 
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-stone-400">Lý do từ nhóm Đấu giá</p>
-        <p className="mt-1.5 text-sm leading-6 text-stone-200">{item.reason_detail}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-luna-muted">Lý do từ nhóm Đấu giá</p>
+        <p className="mt-1.5 text-sm leading-6 text-luna-text">{item.reason_detail}</p>
         <ul className="mt-2 flex flex-wrap gap-2">
           {item.evidence.map((f) => (
             <li key={f.name}>
@@ -262,7 +262,7 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
                 href={f.url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#0a2537] px-2 py-1 text-xs text-stone-200 hover:border-amber-300/40 hover:text-amber-300"
+                className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-luna-card px-2 py-1 text-xs text-luna-text hover:border-luna-primary/40 hover:text-luna-primary"
               >
                 <Icon name={f.type === 'PDF' ? 'picture_as_pdf' : 'image'} className="text-sm!" />
                 {f.name}
@@ -274,10 +274,10 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
 
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <label htmlFor="admin-reason" className="text-sm font-semibold text-stone-50">
-            Lý do huỷ phiên của Quản trị viên <span className="text-red-400">*</span>
+          <label htmlFor="admin-reason" className="text-sm font-semibold text-luna-text">
+            Lý do huỷ phiên của Quản trị viên <span className="text-luna-danger">*</span>
           </label>
-          <span className="font-mono text-xs text-stone-400">Bắt buộc lưu vết audit bất biến</span>
+          <span className="font-mono text-xs text-luna-muted">Bắt buộc lưu vết audit bất biến</span>
         </div>
         <textarea
           id="admin-reason"
@@ -290,16 +290,16 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
             if (errors.reason && e.target.value.trim().length >= MIN_REASON) setErrors((x) => ({ ...x, reason: undefined }))
           }}
           placeholder="Ví dụ: Xác nhận vi phạm điều khoản 4 Điều lệ Đấu giá BLUEMOON. Huỷ phiên toàn bộ và hoàn trả 100% tiền đặt cọc cho các bên tham gia hợp lệ."
-          className={`mt-2 w-full resize-y rounded-lg border bg-[#03111c] px-4 py-3 text-sm leading-6 text-stone-100 placeholder:text-stone-500 focus:outline-none ${
-            errors.reason ? 'border-red-400' : 'border-stone-700 focus:border-amber-300'
+          className={`mt-2 w-full resize-y rounded-lg border bg-luna-bg px-4 py-3 text-sm leading-6 text-luna-text placeholder:text-luna-muted focus:outline-none ${
+            errors.reason ? 'border-luna-danger' : 'border-luna-line focus:border-luna-primary'
           }`}
         />
-        {errors.reason && <p className="mt-1.5 text-sm text-red-300">{errors.reason}</p>}
+        {errors.reason && <p className="mt-1.5 text-sm text-luna-danger">{errors.reason}</p>}
       </div>
 
       <div>
-        <p className="text-sm font-semibold text-stone-50">
-          Văn bản / chứng từ pháp lý đối chiếu <span className="text-red-400">*</span>
+        <p className="text-sm font-semibold text-luna-text">
+          Văn bản / chứng từ pháp lý đối chiếu <span className="text-luna-danger">*</span>
         </p>
         <input
           ref={fileRef}
@@ -313,15 +313,15 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
           }}
         />
         {file ? (
-          <div className="mt-2 flex items-center gap-3 rounded-xl border border-white/10 bg-[#03111c] p-3">
-            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#0a2537] text-amber-300">
+          <div className="mt-2 flex items-center gap-3 rounded-xl border border-white/10 bg-luna-bg p-3">
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-lg bg-luna-card text-luna-primary">
               <Icon name="picture_as_pdf" className="text-xl" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-stone-50">{file.name}</p>
-              <p className="font-mono text-xs text-stone-400">{fileSize(file.size)}</p>
+              <p className="truncate text-sm font-semibold text-luna-text">{file.name}</p>
+              <p className="font-mono text-xs text-luna-muted">{fileSize(file.size)}</p>
             </div>
-            <button type="button" onClick={() => fileRef.current?.click()} aria-label="Đổi tệp" title="Đổi tệp" className="grid size-9 place-items-center rounded-lg text-stone-300 hover:bg-white/5 hover:text-amber-300">
+            <button type="button" onClick={() => fileRef.current?.click()} aria-label="Đổi tệp" title="Đổi tệp" className="grid size-9 place-items-center rounded-lg text-luna-body hover:bg-white/5 hover:text-luna-primary">
               <Icon name="sync" className="text-xl" />
             </button>
           </div>
@@ -330,21 +330,21 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
             type="button"
             onClick={() => fileRef.current?.click()}
             className={`mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-5 text-sm font-semibold transition ${
-              errors.file ? 'border-red-400 text-red-300' : 'border-white/15 text-stone-300 hover:border-amber-300/50 hover:text-amber-300'
+              errors.file ? 'border-luna-danger text-luna-danger' : 'border-white/15 text-luna-body hover:border-luna-primary/50 hover:text-luna-primary'
             }`}
           >
             <Icon name="upload_file" className="text-xl" />
             Chọn tệp PDF hoặc ảnh
           </button>
         )}
-        {errors.file && <p className="mt-1.5 text-sm text-red-300">{errors.file}</p>}
+        {errors.file && <p className="mt-1.5 text-sm text-luna-danger">{errors.file}</p>}
       </div>
 
-      <div className="flex items-start gap-3 rounded-xl border border-amber-300/20 bg-amber-300/[0.04] p-4">
-        <Icon name="warning" className="text-xl text-amber-300" />
+      <div className="flex items-start gap-3 rounded-xl border border-luna-primary/20 bg-luna-primary/[0.04] p-4">
+        <Icon name="warning" className="text-xl text-luna-primary" />
         <div>
-          <p className="text-sm font-semibold text-amber-300">Lưu ý quy chế toàn vẹn hệ thống</p>
-          <p className="mt-1 text-sm leading-6 text-stone-300">
+          <p className="text-sm font-semibold text-luna-primary">Lưu ý quy chế toàn vẹn hệ thống</p>
+          <p className="mt-1 text-sm leading-6 text-luna-body">
             Chỉ huỷ toàn bộ phiên theo điều kiện vi phạm quy định sàn. Hệ thống không hỗ trợ huỷ hoặc can thiệp từng lượt đặt giá riêng lẻ để bảo đảm tính
             toàn vẹn của sổ lệnh.
           </p>
@@ -358,7 +358,7 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
             setApiError(null)
             setStep('reject')
           }}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#0a2537] px-4 text-sm font-semibold text-stone-100 transition hover:border-amber-300/40 hover:text-amber-300"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text transition hover:border-luna-primary/40 hover:text-luna-primary"
         >
           <Icon name="undo" className="text-lg" />
           Từ chối đề nghị huỷ
@@ -405,32 +405,32 @@ function StaleTasks({ tasks, now, onReassign, onRevoke }: { tasks: AdminTask[] |
   if (!tasks) return <div className={`${adminCard} h-64 animate-pulse`} />
   if (tasks.length === 0) {
     return (
-      <p className={`${adminCard} flex flex-col items-center gap-2 py-16 text-center text-sm text-stone-400`}>
-        <Icon name="task_alt" className="text-3xl text-amber-300" />
+      <p className={`${adminCard} flex flex-col items-center gap-2 py-16 text-center text-sm text-luna-muted`}>
+        <Icon name="task_alt" className="text-3xl text-luna-primary" />
         Không có task nào giữ quá hạn.
       </p>
     )
   }
   return (
     <section className={`${adminCard} p-6 sm:p-8`}>
-      <h2 className="text-lg font-bold text-stone-50">Task giữ lease quá hạn</h2>
-      <p className="mt-1 text-sm text-stone-400">Task REVIEW hết lease 2 giờ, hoặc task ở hàng không có lease đã giữ quá 2 giờ. Thu hồi để trả về hàng đợi, hoặc giao cho người cùng nhóm.</p>
+      <h2 className="text-lg font-bold text-luna-text">Task giữ lease quá hạn</h2>
+      <p className="mt-1 text-sm text-luna-muted">Task REVIEW hết lease 2 giờ, hoặc task ở hàng không có lease đã giữ quá 2 giờ. Thu hồi để trả về hàng đợi, hoặc giao cho người cùng nhóm.</p>
       <ul className="mt-5 flex flex-col border-t border-white/5">
         {tasks.map((t) => (
           <li key={t.task_id} className="flex flex-col gap-3 border-b border-white/5 py-4 last:border-b-0 md:flex-row md:items-center md:gap-5">
             <div className="min-w-0 flex-1">
-              <p className="line-clamp-1 text-base font-medium text-stone-50">{t.title}</p>
-              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-stone-400">
-                <span className="inline-flex items-center gap-1 text-stone-300">
-                  <Icon name={GROUP_META[t.queue].icon} className="text-sm! text-amber-300" />
+              <p className="line-clamp-1 text-base font-medium text-luna-text">{t.title}</p>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-luna-muted">
+                <span className="inline-flex items-center gap-1 text-luna-body">
+                  <Icon name={GROUP_META[t.queue].icon} className="text-sm! text-luna-primary" />
                   {GROUP_META[t.queue].label}
                 </span>
                 · {TASK_TYPE_LABEL[t.task_type]}
               </p>
             </div>
             <div className="text-sm md:w-44 md:shrink-0">
-              <p className="font-medium text-stone-100">{t.assignee?.user_name}</p>
-              <p className="text-stone-400">Nhận {timeAgo(t.claimed_at, now)}</p>
+              <p className="font-medium text-luna-text">{t.assignee?.user_name}</p>
+              <p className="text-luna-muted">Nhận {timeAgo(t.claimed_at, now)}</p>
             </div>
             <div className="md:w-32 md:shrink-0">
               <TaskStatusPill task={t} now={now} />
@@ -439,7 +439,7 @@ function StaleTasks({ tasks, now, onReassign, onRevoke }: { tasks: AdminTask[] |
               <button
                 type="button"
                 onClick={() => onRevoke(t)}
-                className="inline-flex min-h-10 items-center rounded-lg border border-white/10 bg-[#0a2537] px-4 text-sm font-semibold text-stone-100 transition hover:border-red-400/50 hover:text-red-300"
+                className="inline-flex min-h-10 items-center rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text transition hover:border-luna-danger/50 hover:text-luna-danger"
               >
                 Thu hồi
               </button>
@@ -496,25 +496,25 @@ export function AdminInterventionsPage() {
   const stale = tasks?.filter((t) => isTaskStale(t, now)) ?? null
   const selected = items?.find((i) => i.escalation_id === selectedId) ?? items?.[0]
   const tabBtn = (active: boolean) =>
-    `inline-flex min-h-11 items-center gap-3 rounded-lg px-4 text-sm font-semibold transition ${active ? 'bg-[#0a2537] text-stone-50' : 'text-stone-300 hover:text-stone-50'}`
+    `inline-flex min-h-11 items-center gap-3 rounded-lg px-4 text-sm font-semibold transition ${active ? 'bg-luna-card text-luna-text' : 'text-luna-body hover:text-luna-text'}`
 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="bm-ui-title flex flex-wrap items-center gap-3 text-[2rem] text-stone-50 sm:text-[2.5rem]">
+          <h1 className="bm-ui-title flex flex-wrap items-center gap-3 text-[2rem] text-luna-text sm:text-[2.5rem]">
             Can thiệp ngoại lệ
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#0a2537] px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-amber-300">
-              <span aria-hidden className="size-1.5 rounded-full bg-amber-300" /> Cấp quản trị viên
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-luna-card px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-luna-primary">
+              <span aria-hidden className="size-1.5 rounded-full bg-luna-primary" /> Cấp quản trị viên
             </span>
           </h1>
-          <p className="mt-1 max-w-3xl text-base text-stone-300">
+          <p className="mt-1 max-w-3xl text-base text-luna-body">
             Xử lý các ngoại lệ vượt thẩm quyền của Staff: thu hồi task bị treo và huỷ phiên vi phạm có kiểm toán. Không can thiệp thủ công trạng thái đơn hàng
             và thanh toán.
           </p>
         </div>
-        <span className="inline-flex items-center gap-2 self-start rounded-lg border border-white/10 bg-[#061b2a] px-3 py-2 font-mono text-xs text-stone-300 lg:self-auto">
-          <Icon name="verified_user" className="text-base text-amber-300" />
+        <span className="inline-flex items-center gap-2 self-start rounded-lg border border-white/10 bg-luna-surface px-3 py-2 font-mono text-xs text-luna-body lg:self-auto">
+          <Icon name="verified_user" className="text-base text-luna-primary" />
           Mọi thao tác được ghi audit
         </span>
       </header>
@@ -528,7 +528,7 @@ export function AdminInterventionsPage() {
 
       <Notice message={notice} onClose={clearNotice} />
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-400/40 bg-red-900/70 px-4 py-3 text-sm text-red-300">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>Không tải được dữ liệu. {error}</span>
           <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold underline underline-offset-4">
             Thử lại
@@ -540,12 +540,12 @@ export function AdminInterventionsPage() {
         <button type="button" role="tab" aria-selected={tab === 'cancellations'} onClick={() => setParams({})} className={tabBtn(tab === 'cancellations')}>
           <Icon name="gavel" className="text-lg" />
           Huỷ phiên vượt quyền
-          <span className="rounded bg-[#03111c] px-2 py-0.5 font-mono text-xs text-amber-300">{items ? pad2(items.length) : '…'} yêu cầu</span>
+          <span className="rounded bg-luna-bg px-2 py-0.5 font-mono text-xs text-luna-primary">{items ? pad2(items.length) : '…'} yêu cầu</span>
         </button>
         <button type="button" role="tab" aria-selected={tab === 'tasks'} onClick={() => setParams({ tab: 'tasks' })} className={tabBtn(tab === 'tasks')}>
           <Icon name="published_with_changes" className="text-lg" />
           Chuyển giao / giải phóng task
-          <span className="rounded bg-[#03111c] px-2 py-0.5 font-mono text-xs text-red-300">{stale ? pad2(stale.length) : '…'} task quá hạn</span>
+          <span className="rounded bg-luna-bg px-2 py-0.5 font-mono text-xs text-luna-danger">{stale ? pad2(stale.length) : '…'} task quá hạn</span>
         </button>
       </div>
 
@@ -554,16 +554,16 @@ export function AdminInterventionsPage() {
       ) : !items ? (
         <div className={`${adminCard} h-96 animate-pulse`} />
       ) : items.length === 0 ? (
-        <p className={`${adminCard} flex flex-col items-center gap-2 py-16 text-center text-sm text-stone-400`}>
-          <Icon name="task_alt" className="text-3xl text-amber-300" />
+        <p className={`${adminCard} flex flex-col items-center gap-2 py-16 text-center text-sm text-luna-muted`}>
+          <Icon name="task_alt" className="text-3xl text-luna-primary" />
           Không có đề nghị huỷ phiên nào chờ duyệt.
         </p>
       ) : (
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,480px)_minmax(0,1fr)]">
           <section aria-labelledby="escalation-list-title" className="flex flex-col gap-4">
-            <h2 id="escalation-list-title" className="flex items-center justify-between gap-3 text-sm font-bold uppercase tracking-[0.08em] text-stone-200">
+            <h2 id="escalation-list-title" className="flex items-center justify-between gap-3 text-sm font-bold uppercase tracking-[0.08em] text-luna-text">
               Danh sách phiên leo thang
-              <span className="font-mono text-xs font-normal normal-case tracking-normal text-stone-400">
+              <span className="font-mono text-xs font-normal normal-case tracking-normal text-luna-muted">
                 Hiển thị {items.length} / {summary?.pending_cancellations ?? items.length}
               </span>
             </h2>

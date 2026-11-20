@@ -8,16 +8,16 @@ export function PageHeader({ trail, title, text, aside }: { trail: string[]; tit
   return (
     <header className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
       <div className="flex flex-col gap-2">
-        <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.25em] text-luna-cyan">
+        <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.25em] text-luna-primary">
           {trail.map((t, i) => (
             <span key={t} className="flex items-center gap-1">
-              {i > 0 && <Icon name="chevron_right" className="text-sm text-luna-mist/60" />}
+              {i > 0 && <Icon name="chevron_right" className="text-sm text-luna-muted" />}
               {t}
             </span>
           ))}
         </nav>
-        <h1 className="text-3xl font-semibold text-luna-ink sm:text-4xl">{title}</h1>
-        {text && <p className="max-w-2xl text-sm leading-relaxed text-luna-mist">{text}</p>}
+        <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">{title}</h1>
+        {text && <p className="max-w-2xl text-sm leading-relaxed text-luna-body">{text}</p>}
       </div>
       {aside}
     </header>
@@ -27,13 +27,13 @@ export function PageHeader({ trail, title, text, aside }: { trail: string[]; tit
 export function StatTile({ label, icon, value, sub, action, tone = 'cyan' }: { label: string; icon: string; value: ReactNode; sub: ReactNode; action?: ReactNode; tone?: 'cyan' | 'alert' }) {
   const alert = tone === 'alert'
   return (
-    <div className={`flex flex-col justify-between gap-3 rounded-luna border p-5 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)] ${alert ? 'border-luna-alert/40 bg-luna-alert-deep/40' : 'border-luna-line bg-luna-mid/60'}`}>
-      <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-luna-mist">
+    <div className={`flex flex-col justify-between gap-3 rounded-luna border p-5 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] ${alert ? 'border-luna-danger/40 bg-luna-danger-fill/40' : 'border-luna-line bg-luna-elevated/60'}`}>
+      <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-luna-body">
         <span>{label}</span>
-        <Icon name={icon} className={`text-xl ${alert ? 'text-luna-alert' : 'text-luna-cyan'}`} />
+        <Icon name={icon} className={`text-xl ${alert ? 'text-luna-danger' : 'text-luna-primary'}`} />
       </div>
-      <div className={`luna-num text-2xl font-bold tracking-tight sm:text-[28px] ${alert ? 'text-luna-alert' : 'text-luna-ink'}`}>{value}</div>
-      <div className="flex items-center justify-between gap-2 text-xs text-luna-mist">
+      <div className={`luna-num text-2xl font-bold tracking-tight sm:text-[28px] ${alert ? 'text-luna-danger' : 'text-luna-text'}`}>{value}</div>
+      <div className="flex items-center justify-between gap-2 text-xs text-luna-body">
         <span>{sub}</span>
         {action}
       </div>
@@ -42,10 +42,10 @@ export function StatTile({ label, icon, value, sub, action, tone = 'cyan' }: { l
 }
 
 const BANNER_TONE = {
-  alert: 'border-luna-alert/40 bg-luna-alert-deep/50 text-luna-alert',
-  warn: 'border-amber-300/40 bg-amber-950/40 text-amber-200',
-  ok: 'border-emerald-400/40 bg-emerald-950/40 text-emerald-300',
-  info: 'border-luna-cyan/40 bg-luna-high/70 text-luna-cyan',
+  alert: 'border-luna-danger/40 bg-luna-danger-fill/50 text-luna-danger',
+  warn: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary-soft',
+  ok: 'border-luna-success/40 bg-luna-success/10 text-luna-success',
+  info: 'border-luna-primary/40 bg-luna-elevated/70 text-luna-primary',
 }
 
 export function Banner({ tone, icon, title, children, action }: { tone: keyof typeof BANNER_TONE; icon: string; title?: ReactNode; children: ReactNode; action?: ReactNode }) {
@@ -53,9 +53,9 @@ export function Banner({ tone, icon, title, children, action }: { tone: keyof ty
     <div role={tone === 'alert' ? 'alert' : 'status'} className={`flex flex-col gap-3 rounded-luna border p-4 sm:flex-row sm:items-center sm:justify-between ${BANNER_TONE[tone]}`}>
       <div className="flex items-start gap-3">
         <Icon name={icon} className="mt-0.5 shrink-0 text-2xl" />
-        <div className="text-sm leading-relaxed text-luna-ink">
+        <div className="text-sm leading-relaxed text-luna-text">
           {title && <p className="font-semibold">{title}</p>}
-          <div className={title ? 'text-luna-mist' : ''}>{children}</div>
+          <div className={title ? 'text-luna-body' : ''}>{children}</div>
         </div>
       </div>
       {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
@@ -65,7 +65,7 @@ export function Banner({ tone, icon, title, children, action }: { tone: keyof ty
 
 /** Khung nội dung chuẩn (thẻ tối viền mảnh) */
 export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-luna border border-luna-line bg-luna-mid/50 p-5 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)] sm:p-7 ${className}`}>{children}</section>
+  return <section className={`rounded-luna border border-luna-line bg-luna-elevated/50 p-5 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] sm:p-7 ${className}`}>{children}</section>
 }
 
 /** Tiêu đề khối có số thứ tự "01" như thiết kế */
@@ -73,10 +73,10 @@ export function SectionTitle({ index, title, text, aside }: { index?: string; ti
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="flex items-start gap-3">
-        {index && <span className="luna-num mt-0.5 text-sm font-bold text-luna-cyan">{index}</span>}
+        {index && <span className="luna-num mt-0.5 text-sm font-bold text-luna-primary">{index}</span>}
         <div>
-          <h2 className="text-xl font-semibold text-luna-ink">{title}</h2>
-          {text && <p className="mt-1 text-sm text-luna-mist">{text}</p>}
+          <h2 className="text-xl font-semibold text-luna-text">{title}</h2>
+          {text && <p className="mt-1 text-sm text-luna-body">{text}</p>}
         </div>
       </div>
       {aside}
@@ -85,11 +85,11 @@ export function SectionTitle({ index, title, text, aside }: { index?: string; ti
 }
 
 const PILL_TONE = {
-  cyan: 'border-luna-cyan/40 bg-luna-cyan/10 text-luna-cyan',
-  alert: 'border-luna-alert/40 bg-luna-alert/10 text-luna-alert',
-  warn: 'border-amber-300/40 bg-amber-300/10 text-amber-200',
-  ok: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300',
-  mute: 'border-luna-line bg-luna-high text-luna-mist',
+  cyan: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary',
+  alert: 'border-luna-danger/40 bg-luna-danger/10 text-luna-danger',
+  warn: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary-soft',
+  ok: 'border-luna-success/40 bg-luna-success/10 text-luna-success',
+  mute: 'border-luna-line bg-luna-elevated text-luna-body',
 }
 export type PillTone = keyof typeof PILL_TONE
 
@@ -110,7 +110,7 @@ export function Select({ value, onChange, children, label, className = '' }: { v
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={`${inputCls} cursor-pointer appearance-none pr-9`}>
         {children}
       </select>
-      <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-mist" />
+      <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
     </div>
   )
 }
@@ -124,24 +124,24 @@ export function Pager({ page, totalPages, total, shown, size, unit, onChange }: 
   const btn = 'grid size-9 place-items-center rounded-full border text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40'
   return (
     <nav aria-label="Phân trang" className="flex flex-col items-center justify-between gap-3 border-t border-luna-line/60 pt-5 sm:flex-row">
-      <p className="text-sm text-luna-mist">
-        Hiển thị <span className="luna-num font-semibold text-luna-ink">{from}–{from + shown - 1}</span> trên tổng số <span className="luna-num font-semibold text-luna-cyan">{total}</span> {unit}
+      <p className="text-sm text-luna-body">
+        Hiển thị <span className="luna-num font-semibold text-luna-text">{from}–{from + shown - 1}</span> trên tổng số <span className="luna-num font-semibold text-luna-primary">{total}</span> {unit}
       </p>
       {totalPages > 1 && (
         <div className="flex items-center gap-1.5">
-          <button type="button" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="Trang trước" className={`${btn} border-luna-line text-luna-mist hover:text-luna-cyan`}><Icon name="chevron_left" className="text-lg" /></button>
+          <button type="button" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="Trang trước" className={`${btn} border-luna-line text-luna-body hover:text-luna-primary`}><Icon name="chevron_left" className="text-lg" /></button>
           {pages.map((p) => (
             <button
               key={p}
               type="button"
               onClick={() => onChange(p)}
               aria-current={p === page ? 'page' : undefined}
-              className={`luna-num ${btn} ${p === page ? 'border-luna-cyan bg-luna-cyan font-bold text-luna-deep' : 'border-luna-line text-luna-mist hover:text-luna-cyan'}`}
+              className={`luna-num ${btn} ${p === page ? 'border-luna-primary bg-luna-primary font-bold text-luna-on-primary' : 'border-luna-line text-luna-body hover:text-luna-primary'}`}
             >
               {p}
             </button>
           ))}
-          <button type="button" disabled={page >= totalPages} onClick={() => onChange(page + 1)} aria-label="Trang sau" className={`${btn} border-luna-line text-luna-mist hover:text-luna-cyan`}><Icon name="chevron_right" className="text-lg" /></button>
+          <button type="button" disabled={page >= totalPages} onClick={() => onChange(page + 1)} aria-label="Trang sau" className={`${btn} border-luna-line text-luna-body hover:text-luna-primary`}><Icon name="chevron_right" className="text-lg" /></button>
         </div>
       )}
     </nav>
@@ -151,9 +151,9 @@ export function Pager({ page, totalPages, total, shown, size, unit, onChange }: 
 /** Nhãn bộ lọc đang áp dụng, có nút bỏ */
 export function Chip({ children, onClear }: { children: ReactNode; onClear: () => void }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-luna-cyan/40 bg-luna-cyan/10 py-1 pl-3 pr-1 font-medium text-luna-cyan">
+    <span className="inline-flex items-center gap-1 rounded-full border border-luna-primary/40 bg-luna-primary/10 py-1 pl-3 pr-1 font-medium text-luna-primary">
       {children}
-      <button type="button" onClick={onClear} aria-label="Bỏ bộ lọc này" className="grid size-5 place-items-center rounded-full hover:bg-luna-cyan/20">
+      <button type="button" onClick={onClear} aria-label="Bỏ bộ lọc này" className="grid size-5 place-items-center rounded-full hover:bg-luna-primary/20">
         <Icon name="close" className="text-sm" />
       </button>
     </span>

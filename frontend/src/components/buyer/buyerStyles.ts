@@ -2,14 +2,14 @@
 
 /** Nút chính / phụ dùng chung */
 export const btnPrimary =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-luna-cyan px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-luna-deep shadow-[0_0_16px_rgb(116_220_229/0.25)] transition-colors hover:bg-luna-cyan-hi disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex items-center justify-center gap-2 rounded-full bg-luna-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-luna-on-primary shadow-[0_0_16px_rgb(116_220_229/0.25)] transition-colors hover:bg-luna-primary-hover disabled:cursor-not-allowed disabled:opacity-40'
 export const btnGhost =
-  'inline-flex items-center justify-center gap-2 rounded-full border border-luna-line px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-luna-mist transition-colors hover:border-luna-cyan/60 hover:text-luna-cyan disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex items-center justify-center gap-2 rounded-full border border-luna-line px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-luna-body transition-colors hover:border-luna-primary/60 hover:text-luna-primary disabled:cursor-not-allowed disabled:opacity-40'
 
 /** Ô nhập / chọn dùng chung */
 export const inputCls =
-  'w-full rounded-luna-sm border border-luna-line bg-luna-deep/80 px-3.5 py-2.5 text-sm text-luna-ink outline-none transition placeholder:text-luna-mist/50 focus:border-luna-cyan focus:ring-2 focus:ring-luna-cyan/20 disabled:opacity-50 read-only:cursor-not-allowed read-only:text-luna-mist'
-export const labelCls = 'mb-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-luna-mist'
+  'w-full rounded-luna-sm border border-luna-line bg-luna-input px-3.5 py-2.5 text-sm text-luna-input-ink outline-none transition placeholder:text-luna-input-ink/50 focus:border-luna-primary focus:ring-2 focus:ring-luna-primary/40 disabled:opacity-50 [&:read-only:not(select)]:cursor-not-allowed [&:read-only:not(select)]:bg-luna-input/70'
+export const labelCls = 'mb-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-luna-body'
 
 /** "12:41 hôm nay" / "20:00 hôm qua" / "10/11/2026" theo giờ máy */
 export function relativeDay(iso: string | null | undefined, withTime = false): string {

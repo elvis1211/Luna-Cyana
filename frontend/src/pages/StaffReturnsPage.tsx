@@ -16,7 +16,7 @@ const hm = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, hour: '2-digit', min
 const percent = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 2 })
 const decimal = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
 
-const card = 'rounded-2xl border border-white/5 bg-[#061b2a]'
+const card = 'rounded-2xl border border-white/5 bg-luna-surface'
 const WARN = 'text-[#f5b94a]'
 
 const REASON: Record<ReturnReason, { label: string; icon: string }> = {
@@ -27,15 +27,15 @@ const REASON: Record<ReturnReason, { label: string; icon: string }> = {
 }
 
 const CHECK: Record<ReturnCheck, { label: string; icon: string; chip: string }> = {
-  PENDING: { label: 'Chờ đối chiếu', icon: 'pending', chip: 'border-white/10 bg-[#0a2537] text-stone-200' },
-  SUSPECTED: { label: 'Nghi tráo hàng', icon: 'gpp_bad', chip: 'border-red-400/40 bg-red-900 text-red-300' },
-  MATCHED: { label: 'Đúng hiện vật gốc', icon: 'verified', chip: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' },
+  PENDING: { label: 'Chờ đối chiếu', icon: 'pending', chip: 'border-white/10 bg-luna-card text-luna-text' },
+  SUSPECTED: { label: 'Nghi tráo hàng', icon: 'gpp_bad', chip: 'border-luna-danger/40 bg-luna-danger-fill text-luna-danger' },
+  MATCHED: { label: 'Đúng hiện vật gốc', icon: 'verified', chip: 'border-luna-success/30 bg-luna-success/10 text-luna-success' },
 }
 
 const RESOLUTION: Record<ReturnResolution, { label: string; chip: string }> = {
-  RESTOCKED: { label: 'Đã hoàn kho', chip: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' },
-  RETURNED_TO_SELLER: { label: 'Đã trả người bán', chip: 'border-white/10 bg-[#0a2537] text-stone-200' },
-  ESCALATED: { label: 'Đã chuyển cách ly', chip: 'border-red-400/40 bg-red-900 text-red-300' },
+  RESTOCKED: { label: 'Đã hoàn kho', chip: 'border-luna-success/30 bg-luna-success/10 text-luna-success' },
+  RETURNED_TO_SELLER: { label: 'Đã trả người bán', chip: 'border-white/10 bg-luna-card text-luna-text' },
+  ESCALATED: { label: 'Đã chuyển cách ly', chip: 'border-luna-danger/40 bg-luna-danger-fill text-luna-danger' },
 }
 
 type Tab = 'ALL' | 'AT_HUB' | 'IN_TRANSIT' | 'INSPECTING' | 'COMPLETED'
@@ -130,29 +130,29 @@ export function StaffReturnsPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-amber-300">Kho & vận hành · Trạm tiếp nhận hoàn trả</p>
-          <h1 className="bm-ui-title mt-1 text-[2rem] text-stone-50 sm:text-[2.5rem]">Nhận hàng trả về</h1>
-          <p className="mt-1 max-w-2xl text-base text-stone-300">
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-luna-primary">Kho & vận hành · Trạm tiếp nhận hoàn trả</p>
+          <h1 className="bm-ui-title mt-1 text-[2rem] text-luna-text sm:text-[2.5rem]">Nhận hàng trả về</h1>
+          <p className="mt-1 max-w-2xl text-base text-luna-body">
             Tiếp nhận, kiểm tra hiện trạng và bóc tách niêm phong các kiện hoàn trả đã được CSKH chấp thuận khiếu nại.
           </p>
         </div>
         {s && (
-          <span className={`inline-flex items-center gap-2 self-start rounded-lg border px-3.5 py-2 text-sm font-semibold lg:self-auto ${s.camera_online ? 'border-emerald-400/30 bg-emerald-400/[0.07] text-emerald-300' : 'border-red-400/40 bg-red-900/60 text-red-300'}`}>
-            <span aria-hidden className={`size-2 rounded-full ${s.camera_online ? 'bg-emerald-400' : 'bg-red-400'}`} />
+          <span className={`inline-flex items-center gap-2 self-start rounded-lg border px-3.5 py-2 text-sm font-semibold lg:self-auto ${s.camera_online ? 'border-luna-success/30 bg-luna-success/[0.07] text-luna-success' : 'border-luna-danger/40 bg-luna-danger-fill/60 text-luna-danger'}`}>
+            <span aria-hidden className={`size-2 rounded-full ${s.camera_online ? 'bg-luna-success' : 'bg-luna-danger'}`} />
             {s.camera_name}: {s.camera_online ? 'đang hoạt động' : 'mất kết nối'}
           </span>
         )}
       </header>
 
       <section aria-labelledby="rule-title" className={`${card} flex gap-4 p-5 sm:p-6`}>
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#0a2537] text-amber-300">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-luna-card text-luna-primary">
           <Icon name="shield" className="text-2xl!" />
         </span>
         <div>
-          <h2 id="rule-title" className="text-base font-bold text-amber-300">Quy chế vận hành kho</h2>
-          <p className="mt-1.5 max-w-[85ch] text-sm leading-6 text-stone-300">
-            <b className="text-stone-50">"Xác nhận đã nhận hàng"</b> là bước kiểm đếm vật lý độc lập tại kho: <b className="text-red-300">không</b> thay đổi trạng thái vận đơn trên hệ thống GHN
-            và <b className="text-red-300">không</b> tự động hoàn tiền cho người mua hay giải ngân cho người bán. Mọi kiện phải được quay video liên tục từ trước khi rạch tem niêm phong.
+          <h2 id="rule-title" className="text-base font-bold text-luna-primary">Quy chế vận hành kho</h2>
+          <p className="mt-1.5 max-w-[85ch] text-sm leading-6 text-luna-body">
+            <b className="text-luna-text">"Xác nhận đã nhận hàng"</b> là bước kiểm đếm vật lý độc lập tại kho: <b className="text-luna-danger">không</b> thay đổi trạng thái vận đơn trên hệ thống GHN
+            và <b className="text-luna-danger">không</b> tự động hoàn tiền cho người mua hay giải ngân cho người bán. Mọi kiện phải được quay video liên tục từ trước khi rạch tem niêm phong.
           </p>
         </div>
       </section>
@@ -173,7 +173,7 @@ export function StaffReturnsPage() {
 
       <div className={`${card} flex flex-col gap-3 p-3 xl:flex-row xl:items-center`}>
         <form role="search" onSubmit={search} className="relative w-full xl:max-w-xs">
-          <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-stone-500" />
+          <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
           <input
             type="search"
             value={query}
@@ -184,7 +184,7 @@ export function StaffReturnsPage() {
             maxLength={100}
             aria-label="Tìm kiện hoàn trả"
             placeholder="Tìm hiện vật, người mua, mã vận đơn…"
-            className="h-11 w-full rounded-lg border border-white/10 bg-[#03111c] pl-9 pr-3 text-sm text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none"
+            className="h-11 w-full rounded-lg border border-white/10 bg-luna-bg pl-9 pr-3 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none"
           />
         </form>
         <nav aria-label="Lọc theo bước" className="flex flex-1 flex-wrap gap-1">
@@ -197,35 +197,35 @@ export function StaffReturnsPage() {
                 aria-pressed={active}
                 onClick={() => refilter(() => setTab(t.id))}
                 className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition ${
-                  active ? 'bg-[#0a2537] text-amber-300' : 'text-stone-300 hover:text-stone-50'
+                  active ? 'bg-luna-card text-luna-primary' : 'text-luna-body hover:text-luna-text'
                 }`}
               >
                 {t.label}
-                {data && <span className="rounded-md bg-white/5 px-1.5 text-xs tabular-nums text-stone-300">{tabCount(data, t.id)}</span>}
+                {data && <span className="rounded-md bg-white/5 px-1.5 text-xs tabular-nums text-luna-body">{tabCount(data, t.id)}</span>}
               </button>
             )
           })}
         </nav>
-        <label className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 text-sm text-stone-200">
-          <input type="checkbox" checked={premiumOnly} onChange={(e) => refilter(() => setPremiumOnly(e.target.checked))} className="size-4 accent-[#74dce5]" />
+        <label className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 text-sm text-luna-text">
+          <input type="checkbox" checked={premiumOnly} onChange={(e) => refilter(() => setPremiumOnly(e.target.checked))} className="size-4 accent-luna-primary" />
           Chỉ hàng Premium
         </label>
       </div>
 
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-400/40 bg-red-900/70 px-4 py-3 text-sm text-red-300">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>{error}</span>
-          <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold text-red-200 underline underline-offset-4 hover:text-stone-50">
+          <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold text-luna-danger underline underline-offset-4 hover:text-luna-text">
             Thử lại
           </button>
         </div>
       )}
       {notice && (
-        <div role="status" className="flex items-start justify-between gap-3 rounded-xl border border-emerald-400/30 bg-emerald-400/[0.07] px-4 py-3 text-sm text-emerald-200">
+        <div role="status" className="flex items-start justify-between gap-3 rounded-xl border border-luna-success/30 bg-luna-success/[0.07] px-4 py-3 text-sm text-luna-success">
           <span className="flex items-start gap-2">
             <Icon name="check_circle" className="mt-px text-lg!" /> {notice}
           </span>
-          <button type="button" onClick={() => setNotice(null)} aria-label="Đóng thông báo" className="text-emerald-200/70 hover:text-stone-50">
+          <button type="button" onClick={() => setNotice(null)} aria-label="Đóng thông báo" className="text-luna-success/70 hover:text-luna-text">
             <Icon name="close" className="text-lg!" />
           </button>
         </div>
@@ -236,17 +236,17 @@ export function StaffReturnsPage() {
           !error && <div className={`${card} h-64 animate-pulse`} />
         ) : data.data.length === 0 ? (
           <div className={`${card} flex flex-col items-center gap-2 px-6 py-14 text-center`}>
-            <Icon name={submitted ? 'search_off' : 'assignment_return'} className="text-3xl! text-stone-500" />
-            <p className="font-semibold text-stone-100">{submitted ? `Không có kiện nào khớp "${submitted}"` : 'Không có kiện nào ở bước này'}</p>
-            <p className="text-sm text-stone-400">Kiện hoàn mới sẽ hiện ở đây khi khiếu nại được CSKH chấp thuận.</p>
+            <Icon name={submitted ? 'search_off' : 'assignment_return'} className="text-3xl! text-luna-muted" />
+            <p className="font-semibold text-luna-text">{submitted ? `Không có kiện nào khớp "${submitted}"` : 'Không có kiện nào ở bước này'}</p>
+            <p className="text-sm text-luna-muted">Kiện hoàn mới sẽ hiện ở đây khi khiếu nại được CSKH chấp thuận.</p>
           </div>
         ) : (
           data.data.map((r) => <ReturnCard key={r.return_id} item={r} active={selected?.return_id === r.return_id} busy={arriving === r.return_id} onArrive={confirmArrival} onInspect={inspect} />)
         )}
         {data && data.data.length > 0 && (
-          <div className="flex flex-col items-center justify-between gap-3 text-sm text-stone-400 sm:flex-row">
+          <div className="flex flex-col items-center justify-between gap-3 text-sm text-luna-muted sm:flex-row">
             <span>
-              Hiển thị <b className="text-stone-100">{data.data.length}</b> trên tổng số <b className="text-stone-100">{data.pagination.total_items}</b> kiện
+              Hiển thị <b className="text-luna-text">{data.data.length}</b> trên tổng số <b className="text-luna-text">{data.pagination.total_items}</b> kiện
             </span>
             <Pagination page={page} totalPages={data.pagination.total_pages} onChange={setPage} />
           </div>
@@ -266,10 +266,10 @@ export function StaffReturnsPage() {
             }}
           />
         ) : (
-          <div className={`${card} flex items-center gap-4 p-5 text-sm text-stone-400`}>
-            <Icon name="touch_app" className="shrink-0 text-2xl! text-stone-500" />
+          <div className={`${card} flex items-center gap-4 p-5 text-sm text-luna-muted`}>
+            <Icon name="touch_app" className="shrink-0 text-2xl! text-luna-muted" />
             <span>
-              Chọn <b className="text-stone-200">Kiểm định</b> ở một kiện đã nhận để mở khung quay video và tiêu chí nghiệm thu.
+              Chọn <b className="text-luna-text">Kiểm định</b> ở một kiện đã nhận để mở khung quay video và tiêu chí nghiệm thu.
             </span>
           </div>
         )}
@@ -279,18 +279,18 @@ export function StaffReturnsPage() {
 }
 
 function Kpi({ label, icon, value, unit, note, tone }: { label: string; icon: string; value: number | undefined; unit: string; note: string; tone?: 'cyan' | 'coral' }) {
-  const color = tone === 'coral' ? 'text-red-300' : tone === 'cyan' ? 'text-amber-300' : 'text-stone-50'
+  const color = tone === 'coral' ? 'text-luna-danger' : tone === 'cyan' ? 'text-luna-primary' : 'text-luna-text'
   return (
-    <div className={`${card} flex flex-col gap-3 p-5 ${tone === 'coral' ? 'border-red-400/30' : ''}`}>
-      <p className="flex items-start justify-between gap-3 text-xs font-semibold uppercase tracking-[0.08em] text-stone-300">
-        <span className={tone === 'coral' ? 'text-red-300' : ''}>{label}</span>
+    <div className={`${card} flex flex-col gap-3 p-5 ${tone === 'coral' ? 'border-luna-danger/30' : ''}`}>
+      <p className="flex items-start justify-between gap-3 text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
+        <span className={tone === 'coral' ? 'text-luna-danger' : ''}>{label}</span>
         <Icon name={icon} className={`text-xl ${color}`} />
       </p>
       <p className="flex items-baseline gap-2">
         <span className={`text-[2.25rem] font-bold leading-none tabular-nums ${color}`}>{value === undefined ? '–' : String(value).padStart(2, '0')}</span>
-        <span className="text-sm text-stone-300">{unit}</span>
+        <span className="text-sm text-luna-body">{unit}</span>
       </p>
-      <p className="text-xs text-stone-400">{note}</p>
+      <p className="text-xs text-luna-muted">{note}</p>
     </div>
   )
 }
@@ -298,35 +298,35 @@ function Kpi({ label, icon, value, unit, note, tone }: { label: string; icon: st
 function Tracker({ item, busy, onArrive }: { item: ReturnItem; busy: boolean; onArrive: (r: ReturnItem) => void }) {
   const atHub = item.transit !== 'IN_TRANSIT'
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-[#03111c] p-4">
+    <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-luna-bg p-4">
       <p className="flex items-center justify-between gap-2 text-sm">
-        <span className="flex min-w-0 items-center gap-2 font-mono font-semibold text-stone-100">
-          <Icon name="local_shipping" className="text-base! text-amber-300" />
+        <span className="flex min-w-0 items-center gap-2 font-mono font-semibold text-luna-text">
+          <Icon name="local_shipping" className="text-base! text-luna-primary" />
           <span className="truncate">
             {item.carrier} · {item.tracking_code}
           </span>
         </span>
-        {item.insured && <span className="shrink-0 rounded bg-amber-300/10 px-1.5 py-0.5 text-[11px] font-semibold text-amber-300">Có bảo hiểm</span>}
+        {item.insured && <span className="shrink-0 rounded bg-luna-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-luna-primary">Có bảo hiểm</span>}
       </p>
       {item.transit_status && (
-        <div className="rounded-lg bg-[#061b2a] px-3 py-2">
-          <p className="flex items-center gap-2 text-sm font-semibold text-stone-50">
-            <span aria-hidden className={`size-2 rounded-full ${atHub ? 'bg-amber-300' : 'bg-stone-400'}`} />
+        <div className="rounded-lg bg-luna-surface px-3 py-2">
+          <p className="flex items-center gap-2 text-sm font-semibold text-luna-text">
+            <span aria-hidden className={`size-2 rounded-full ${atHub ? 'bg-luna-primary' : 'bg-luna-muted'}`} />
             {item.transit_status}
           </p>
-          {item.transit_detail && <p className="mt-0.5 pl-4 text-xs text-stone-400">{item.transit_detail}</p>}
+          {item.transit_detail && <p className="mt-0.5 pl-4 text-xs text-luna-muted">{item.transit_detail}</p>}
         </div>
       )}
       {item.route && (
         <ol className="grid grid-cols-3 gap-1 text-center">
           {item.route.map((p, i) => (
             <li key={p.label} className="relative flex flex-col items-center gap-1">
-              {i > 0 && <span aria-hidden className={`absolute right-1/2 top-2 h-px w-full ${p.done ? 'bg-amber-300/60' : 'bg-white/10'}`} />}
-              <span aria-hidden className={`relative grid size-4 place-items-center rounded-full ${p.done ? 'bg-amber-300 text-amber-950' : 'border border-white/20 bg-[#03111c]'}`}>
+              {i > 0 && <span aria-hidden className={`absolute right-1/2 top-2 h-px w-full ${p.done ? 'bg-luna-primary/60' : 'bg-white/10'}`} />}
+              <span aria-hidden className={`relative grid size-4 place-items-center rounded-full ${p.done ? 'bg-luna-primary text-luna-on-primary' : 'border border-white/20 bg-luna-bg'}`}>
                 {p.done && <Icon name="check" className="text-[11px]!" />}
               </span>
-              <span className={`text-[11px] font-semibold ${p.done ? 'text-stone-200' : 'text-stone-500'}`}>{p.label}</span>
-              <span className="font-mono text-[10px] text-stone-500">{p.at && p.done ? dm.format(new Date(p.at)) : '—'}</span>
+              <span className={`text-[11px] font-semibold ${p.done ? 'text-luna-text' : 'text-luna-muted'}`}>{p.label}</span>
+              <span className="font-mono text-[10px] text-luna-muted">{p.at && p.done ? dm.format(new Date(p.at)) : '—'}</span>
             </li>
           ))}
         </ol>
@@ -336,7 +336,7 @@ function Tracker({ item, busy, onArrive }: { item: ReturnItem; busy: boolean; on
           <Icon name="inventory" className="text-lg" /> {busy ? 'Đang ghi nhận…' : 'Xác nhận đã nhận hàng'}
         </button>
       ) : (
-        <button type="button" disabled className="inline-flex min-h-11 cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-white/5 px-3 text-sm text-stone-500">
+        <button type="button" disabled className="inline-flex min-h-11 cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-white/5 px-3 text-sm text-luna-muted">
           <Icon name="schedule" className="text-lg" /> Chưa tới kho (đang vận chuyển)
         </button>
       )}
@@ -347,54 +347,54 @@ function Tracker({ item, busy, onArrive }: { item: ReturnItem; busy: boolean; on
 function ReturnCard({ item, active, busy, onArrive, onInspect }: { item: ReturnItem; active: boolean; busy: boolean; onArrive: (r: ReturnItem) => void; onInspect: (r: ReturnItem) => void }) {
   const reason = REASON[item.reason]
   return (
-    <article className={`${card} relative grid gap-5 overflow-hidden p-5 lg:grid-cols-[minmax(0,1fr)_360px] ${active ? 'border-amber-300/40' : ''}`}>
-      {item.stage === 'AWAITING' && item.transit !== 'IN_TRANSIT' && <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-amber-300" />}
+    <article className={`${card} relative grid gap-5 overflow-hidden p-5 lg:grid-cols-[minmax(0,1fr)_360px] ${active ? 'border-luna-primary/40' : ''}`}>
+      {item.stage === 'AWAITING' && item.transit !== 'IN_TRANSIT' && <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-luna-primary" />}
       <div className="flex min-w-0 flex-col gap-4 sm:flex-row">
         <div className="relative shrink-0 self-start">
           {item.image_url ? (
             <Photo url={item.image_url} alt="" className="size-28 rounded-xl border border-white/10 object-cover" />
           ) : (
-            <span className="grid size-28 place-items-center rounded-xl bg-[#0a2537] text-stone-500">
+            <span className="grid size-28 place-items-center rounded-xl bg-luna-card text-luna-muted">
               <Icon name="package_2" />
             </span>
           )}
-          <span className="absolute bottom-1.5 right-1.5 rounded bg-[#03111c]/90 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">{item.category}</span>
+          <span className="absolute bottom-1.5 right-1.5 rounded bg-luna-bg/90 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-luna-primary">{item.category}</span>
         </div>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-xs">
             {item.premium && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 font-semibold uppercase text-amber-300">
+              <span className="inline-flex items-center gap-1 rounded-md border border-luna-primary/30 bg-luna-primary/10 px-2 py-0.5 font-semibold uppercase text-luna-primary">
                 <Icon name="workspace_premium" className="text-sm!" /> Hàng Premium do BLUEMOON nhận
               </span>
             )}
-            {item.approved_at && <span className="text-stone-400">CSKH duyệt {dm.format(new Date(item.approved_at))}</span>}
+            {item.approved_at && <span className="text-luna-muted">CSKH duyệt {dm.format(new Date(item.approved_at))}</span>}
           </p>
-          <h3 className="mt-2 text-lg font-bold leading-snug text-stone-50">{item.item_name}</h3>
+          <h3 className="mt-2 text-lg font-bold leading-snug text-luna-text">{item.item_name}</h3>
           <dl className="mt-2 space-y-1 text-sm">
             {item.seller_name && (
               <div className="flex flex-wrap gap-x-1.5">
-                <dt className="text-stone-400">Người bán:</dt>
-                <dd className="text-stone-100">{item.seller_name}</dd>
+                <dt className="text-luna-muted">Người bán:</dt>
+                <dd className="text-luna-text">{item.seller_name}</dd>
               </div>
             )}
             <div className="flex flex-wrap gap-x-1.5">
-              <dt className="text-stone-400">Người hoàn:</dt>
-              <dd className="text-stone-100">
+              <dt className="text-luna-muted">Người hoàn:</dt>
+              <dd className="text-luna-text">
                 {item.buyer_name}
-                {item.buyer_tier && <span className="text-amber-300"> ({item.buyer_tier})</span>} · {item.buyer_city}
+                {item.buyer_tier && <span className="text-luna-primary"> ({item.buyer_tier})</span>} · {item.buyer_city}
               </dd>
             </div>
             {item.refund_value !== undefined && (
               <div className="flex flex-wrap items-baseline gap-x-1.5">
-                <dt className="text-stone-400">Trị giá hoàn:</dt>
-                <dd className="text-lg font-bold text-amber-300">{vnd(item.refund_value)}</dd>
+                <dt className="text-luna-muted">Trị giá hoàn:</dt>
+                <dd className="text-lg font-bold text-luna-primary">{vnd(item.refund_value)}</dd>
               </div>
             )}
           </dl>
-          <p className="mt-3 flex items-start gap-2 rounded-lg bg-[#03111c] px-3 py-2 text-sm">
-            <Icon name={reason.icon} className={`mt-0.5 text-base! ${item.reason === 'DAMAGED' ? 'text-red-300' : 'text-stone-400'}`} />
+          <p className="mt-3 flex items-start gap-2 rounded-lg bg-luna-bg px-3 py-2 text-sm">
+            <Icon name={reason.icon} className={`mt-0.5 text-base! ${item.reason === 'DAMAGED' ? 'text-luna-danger' : 'text-luna-muted'}`} />
             <span className="min-w-0">
-              <span className="font-semibold text-stone-100">{reason.label}:</span> <i className="text-stone-300">“{item.reason_note}”</i>
+              <span className="font-semibold text-luna-text">{reason.label}:</span> <i className="text-luna-body">“{item.reason_note}”</i>
             </span>
           </p>
         </div>
@@ -402,12 +402,12 @@ function ReturnCard({ item, active, busy, onArrive, onInspect }: { item: ReturnI
       {item.stage === 'AWAITING' ? (
         <Tracker item={item} busy={busy} onArrive={onArrive} />
       ) : (
-        <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-[#03111c] p-4">
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-luna-bg p-4">
           <div className="flex flex-col gap-2">
-            <p className="flex items-center gap-2 font-mono text-sm text-stone-300">
-              <Icon name="local_shipping" className="text-base! text-amber-300" /> {item.carrier} · {item.tracking_code}
+            <p className="flex items-center gap-2 font-mono text-sm text-luna-body">
+              <Icon name="local_shipping" className="text-base! text-luna-primary" /> {item.carrier} · {item.tracking_code}
             </p>
-            {item.arrived_at && <p className="text-xs text-stone-400">Nhận tại kho lúc {dm.format(new Date(item.arrived_at))}</p>}
+            {item.arrived_at && <p className="text-xs text-luna-muted">Nhận tại kho lúc {dm.format(new Date(item.arrived_at))}</p>}
             <CheckCell item={item} />
           </div>
           <RowAction item={item} onInspect={onInspect} />
@@ -424,7 +424,7 @@ function CheckCell({ item }: { item: ReturnItem }) {
       <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold whitespace-nowrap ${chip.chip}`}>
         {'icon' in chip && <Icon name={chip.icon as string} className="text-sm!" />} {chip.label}
       </span>
-      <span className="text-xs text-stone-400">
+      <span className="text-xs text-luna-muted">
         {item.check_note}
         {item.stage === 'COMPLETED' && item.completed_at && ` · ${hm.format(new Date(item.completed_at))}`}
       </span>
@@ -440,7 +440,7 @@ function RowAction({ item, onInspect }: { item: ReturnItem; onInspect: (r: Retur
       </button>
     )
   }
-  return <span className="text-sm text-stone-500">Đã xử lý xong</span>
+  return <span className="text-sm text-luna-muted">Đã xử lý xong</span>
 }
 
 /** Khu kiểm định một kiện: khung quay + tiêu chí nghiệm thu */
@@ -517,10 +517,10 @@ function Workspace({ item, onClose, onChanged }: { item: ReturnItem; onClose: ()
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-bold text-stone-50">
-          <Icon name="biotech" className="text-2xl! text-amber-300" /> Kiểm định: {item.item_name}
+        <h2 className="flex items-center gap-2 text-xl font-bold text-luna-text">
+          <Icon name="biotech" className="text-2xl! text-luna-primary" /> Kiểm định: {item.item_name}
         </h2>
-        <button type="button" onClick={onClose} disabled={busy} className="inline-flex items-center gap-1 text-sm font-semibold text-stone-400 hover:text-stone-50">
+        <button type="button" onClick={onClose} disabled={busy} className="inline-flex items-center gap-1 text-sm font-semibold text-luna-muted hover:text-luna-text">
           <Icon name="close" className="text-lg!" /> Đóng
         </button>
       </div>
@@ -528,10 +528,10 @@ function Workspace({ item, onClose, onChanged }: { item: ReturnItem; onClose: ()
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <section aria-labelledby="cam-title" className={`${card} p-5 sm:p-6`}>
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 id="cam-title" className="flex items-center gap-2 font-bold text-stone-50">
-              <Icon name="360" className="text-xl! text-amber-300" /> Khung quay bàn kiểm tra
+            <h3 id="cam-title" className="flex items-center gap-2 font-bold text-luna-text">
+              <Icon name="360" className="text-xl! text-luna-primary" /> Khung quay bàn kiểm tra
             </h3>
-            <span className={`text-sm ${video ? 'text-emerald-300' : WARN}`}>{video ? 'Đã có video bóc hộp' : 'Bắt buộc có video trước khi nghiệm thu'}</span>
+            <span className={`text-sm ${video ? 'text-luna-success' : WARN}`}>{video ? 'Đã có video bóc hộp' : 'Bắt buộc có video trước khi nghiệm thu'}</span>
           </div>
           <EvidenceCamera
             disabled={busy}
@@ -550,22 +550,22 @@ function Workspace({ item, onClose, onChanged }: { item: ReturnItem; onClose: ()
 
         <section aria-labelledby="criteria-title" className={`${card} flex flex-col gap-4 p-5 sm:p-6`}>
           <div>
-            <h3 id="criteria-title" className="flex items-center gap-2 font-bold text-stone-50">
-              <Icon name="checklist" className="text-xl! text-amber-300" /> Tiêu chí nghiệm thu
+            <h3 id="criteria-title" className="flex items-center gap-2 font-bold text-luna-text">
+              <Icon name="checklist" className="text-xl! text-luna-primary" /> Tiêu chí nghiệm thu
             </h3>
-            <p className="mt-1 text-sm text-stone-400">Đủ 3 tiêu chí và có video thì mới lập biên bản và giải toả tiền cho người mua hoặc người bán.</p>
+            <p className="mt-1 text-sm text-luna-muted">Đủ 3 tiêu chí và có video thì mới lập biên bản và giải toả tiền cho người mua hoặc người bán.</p>
           </div>
 
           <Criterion checked={packagingOk} onChange={setPackagingOk} disabled={busy} title="Bao bì & niêm phong vận chuyển" text="Vỏ thùng nguyên vẹn, tem bưu tá không rách." />
 
-          <div className={`rounded-xl border p-3.5 ${tagMatched ? 'border-emerald-400/30 bg-emerald-400/[0.05]' : suspected ? 'border-red-400/40 bg-red-900/30' : 'border-white/5 bg-[#03111c]/60'}`}>
-            <p className="flex items-center justify-between gap-2 font-semibold text-stone-50">
+          <div className={`rounded-xl border p-3.5 ${tagMatched ? 'border-luna-success/30 bg-luna-success/[0.05]' : suspected ? 'border-luna-danger/40 bg-luna-danger-fill/30' : 'border-white/5 bg-luna-bg/60'}`}>
+            <p className="flex items-center justify-between gap-2 font-semibold text-luna-text">
               Thẻ RFID / NFC chống tráo
-              <span className={`text-xs font-bold ${tagMatched ? 'text-emerald-300' : suspected ? 'text-red-300' : 'text-stone-500'}`}>
+              <span className={`text-xs font-bold ${tagMatched ? 'text-luna-success' : suspected ? 'text-luna-danger' : 'text-luna-muted'}`}>
                 {tagMatched ? 'Khớp' : suspected ? 'Không khớp' : 'Chưa quét'}
               </span>
             </p>
-            <p className="mt-0.5 text-sm text-stone-400">Quét hoặc nhập mã trên thẻ dán tại xưởng lúc xuất kho.</p>
+            <p className="mt-0.5 text-sm text-luna-muted">Quét hoặc nhập mã trên thẻ dán tại xưởng lúc xuất kho.</p>
             <div className="mt-2.5 flex gap-2">
               <input
                 value={tag}
@@ -575,19 +575,19 @@ function Workspace({ item, onClose, onChanged }: { item: ReturnItem; onClose: ()
                 aria-label="Mã thẻ RFID/NFC"
                 placeholder="Quét thẻ…"
                 autoComplete="off"
-                className="h-10 min-w-0 flex-1 rounded-lg border border-white/10 bg-[#03111c] px-3 font-mono text-sm uppercase text-stone-100 placeholder:normal-case placeholder:font-sans placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none"
+                className="h-10 min-w-0 flex-1 rounded-lg border border-white/10 bg-luna-bg px-3 font-mono text-sm uppercase text-luna-text placeholder:normal-case placeholder:font-sans placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => void checkTag()}
                 disabled={busy || checkingTag || !tag.trim()}
-                className="inline-flex h-10 shrink-0 items-center rounded-lg border border-white/10 bg-[#0a2537] px-3 text-sm font-semibold text-stone-100 transition hover:border-amber-300/40 hover:text-amber-300 disabled:opacity-50"
+                className="inline-flex h-10 shrink-0 items-center rounded-lg border border-white/10 bg-luna-card px-3 text-sm font-semibold text-luna-text transition hover:border-luna-primary/40 hover:text-luna-primary disabled:opacity-50"
               >
                 {checkingTag ? 'Đang so…' : 'Đối chiếu'}
               </button>
             </div>
             {tagResult && (
-              <p role="status" className={`mt-2 flex items-start gap-1.5 text-sm ${tagResult.match ? 'text-emerald-300' : 'text-red-300'}`}>
+              <p role="status" className={`mt-2 flex items-start gap-1.5 text-sm ${tagResult.match ? 'text-luna-success' : 'text-luna-danger'}`}>
                 <Icon name={tagResult.match ? 'check_circle' : 'gpp_bad'} className="mt-px text-base!" /> {tagResult.message}
               </p>
             )}
@@ -607,23 +607,23 @@ function Workspace({ item, onClose, onChanged }: { item: ReturnItem; onClose: ()
                     <Photo url={url} alt={`Ảnh gốc lúc xuất kho ${i + 1}`} className="size-14 rounded-lg border border-white/10 object-cover" />
                   </a>
                 ))}
-                <span className="self-end text-xs text-stone-500">Ảnh gốc lúc xuất kho · chạm để phóng to</span>
+                <span className="self-end text-xs text-luna-muted">Ảnh gốc lúc xuất kho · chạm để phóng to</span>
               </span>
             )}
           </Criterion>
 
           <fieldset disabled={busy} className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-semibold text-stone-300">Hướng xử lý sau nghiệm thu</legend>
+            <legend className="mb-1 text-sm font-semibold text-luna-body">Hướng xử lý sau nghiệm thu</legend>
             {(['RESTOCKED', 'RETURNED_TO_SELLER'] as const).map((value) => (
-              <label key={value} className="flex cursor-pointer items-center gap-2.5 text-sm text-stone-200">
-                <input type="radio" name="resolution" checked={resolution === value} onChange={() => setResolution(value)} className="size-4 accent-[#74dce5]" />
+              <label key={value} className="flex cursor-pointer items-center gap-2.5 text-sm text-luna-text">
+                <input type="radio" name="resolution" checked={resolution === value} onChange={() => setResolution(value)} className="size-4 accent-luna-primary" />
                 {value === 'RESTOCKED' ? 'Hoàn kho, chờ bán lại' : 'Trả lại người bán'}
               </label>
             ))}
           </fieldset>
 
           <div>
-            <label htmlFor="return-note" className="text-sm font-semibold text-stone-300">
+            <label htmlFor="return-note" className="text-sm font-semibold text-luna-body">
               Ghi chú biên bản
             </label>
             <textarea
@@ -634,21 +634,21 @@ function Workspace({ item, onClose, onChanged }: { item: ReturnItem; onClose: ()
               onChange={(e) => setNote(e.target.value)}
               disabled={busy}
               placeholder="Tình trạng thực tế khi bóc hộp…"
-              className="mt-1.5 w-full resize-y rounded-lg border border-white/10 bg-[#03111c] px-3 py-2.5 text-sm text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none"
+              className="mt-1.5 w-full resize-y rounded-lg border border-white/10 bg-luna-bg px-3 py-2.5 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none"
             />
           </div>
 
-          <p className="flex items-center justify-between rounded-lg bg-[#03111c]/60 px-3.5 py-2.5 text-sm text-stone-400">
+          <p className="flex items-center justify-between rounded-lg bg-luna-bg/60 px-3.5 py-2.5 text-sm text-luna-muted">
             Tiến độ tiêu chí
-            <b className={`tabular-nums ${done === 3 ? 'text-emerald-300' : 'text-stone-100'}`}>{done}/3</b>
+            <b className={`tabular-nums ${done === 3 ? 'text-luna-success' : 'text-luna-text'}`}>{done}/3</b>
           </p>
 
           {error && (
-            <p role="alert" className="flex items-start gap-1.5 text-sm text-red-400">
+            <p role="alert" className="flex items-start gap-1.5 text-sm text-luna-danger">
               <Icon name="error" className="mt-px text-base!" /> {error}
             </p>
           )}
-          {missing.length > 0 && !suspected && <p className="text-sm text-stone-400">Còn thiếu: {missing.join(', ')}.</p>}
+          {missing.length > 0 && !suspected && <p className="text-sm text-luna-muted">Còn thiếu: {missing.join(', ')}.</p>}
 
           <button
             type="button"
@@ -663,7 +663,7 @@ function Workspace({ item, onClose, onChanged }: { item: ReturnItem; onClose: ()
             onClick={() => setFlagging(true)}
             disabled={busy}
             className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border px-5 font-semibold transition disabled:opacity-50 ${
-              suspected ? 'border-red-400 bg-red-400 text-white hover:bg-red-500' : 'border-red-400/40 bg-red-900/60 text-red-300 hover:bg-red-900'
+              suspected ? 'border-luna-danger bg-luna-danger text-luna-on-primary hover:bg-luna-danger/90' : 'border-luna-danger/40 bg-luna-danger-fill/60 text-luna-danger hover:bg-luna-danger-fill'
             }`}
           >
             <Icon name="warning" className="text-xl!" /> Gửi cảnh báo nghi vấn sai lệch
@@ -702,14 +702,14 @@ function Criterion({
 }) {
   return (
     <label
-      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-amber-300/60 ${
-        checked ? 'border-emerald-400/30 bg-emerald-400/[0.05]' : 'border-white/5 bg-[#03111c]/60 hover:border-white/15'
+      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-luna-primary/60 ${
+        checked ? 'border-luna-success/30 bg-luna-success/[0.05]' : 'border-white/5 bg-luna-bg/60 hover:border-white/15'
       }`}
     >
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="mt-1 size-4 shrink-0 accent-[#74dce5]" />
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="mt-1 size-4 shrink-0 accent-luna-primary" />
       <span className="min-w-0">
-        <span className="block font-semibold text-stone-50">{title}</span>
-        <span className="block text-sm text-stone-400">{text}</span>
+        <span className="block font-semibold text-luna-text">{title}</span>
+        <span className="block text-sm text-luna-muted">{text}</span>
         {children}
       </span>
     </label>
@@ -765,15 +765,15 @@ function FlagDialog({
         onSubmit={submit}
         noValidate
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-xl border border-red-400/20 bg-[#061b2a] p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
+        className="w-full max-w-lg rounded-xl border border-luna-danger/20 bg-luna-surface p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
       >
-        <h2 id="flag-title" className="text-xl font-bold text-stone-50">Cảnh báo nghi vấn sai lệch</h2>
-        <p className="mt-1.5 text-sm text-stone-400">
+        <h2 id="flag-title" className="text-xl font-bold text-luna-text">Cảnh báo nghi vấn sai lệch</h2>
+        <p className="mt-1.5 text-sm text-luna-muted">
           "{item.item_name}" sẽ được chuyển vào khoang cách ly, tạm giữ tiền hoàn và báo cho bộ phận an ninh. Bằng chứng gửi kèm: {video ? '1 video' : 'không có video'},{' '}
           {photos.length} ảnh{tagCode ? `, mã thẻ ${tagCode}` : ''}.
         </p>
-        <label htmlFor="flag-reason" className="mt-5 block text-sm font-semibold text-stone-200">
-          Điểm nghi vấn <span className="text-red-400">*</span>
+        <label htmlFor="flag-reason" className="mt-5 block text-sm font-semibold text-luna-text">
+          Điểm nghi vấn <span className="text-luna-danger">*</span>
         </label>
         <textarea
           id="flag-reason"
@@ -786,10 +786,10 @@ function FlagDialog({
             if (error && e.target.value.trim()) setError(null)
           }}
           placeholder="Ví dụ: Vân nứt ở chân đế không có trong ảnh gốc, thẻ NFC bị bóc và dán lại…"
-          className="mt-2 w-full resize-y rounded-lg border border-stone-700 bg-[#03111c] px-4 py-3 text-sm leading-6 text-stone-100 placeholder:text-stone-500 focus:border-red-400 focus:outline-none"
+          className="mt-2 w-full resize-y rounded-lg border border-luna-line bg-luna-bg px-4 py-3 text-sm leading-6 text-luna-text placeholder:text-luna-muted focus:border-luna-danger focus:outline-none"
         />
         {error && (
-          <p role="alert" className="mt-2 flex items-start gap-1.5 text-sm text-red-400">
+          <p role="alert" className="mt-2 flex items-start gap-1.5 text-sm text-luna-danger">
             <Icon name="error" className="mt-px text-base!" /> {error}
           </p>
         )}
@@ -798,11 +798,11 @@ function FlagDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="min-h-11 rounded-lg border border-stone-700 bg-[#0a2537] px-5 text-sm font-semibold text-stone-100 transition hover:border-amber-300/50 disabled:opacity-50"
+            className="min-h-11 rounded-lg border border-luna-line bg-luna-card px-5 text-sm font-semibold text-luna-text transition hover:border-luna-primary/50 disabled:opacity-50"
           >
             Huỷ
           </button>
-          <button type="submit" disabled={busy} className="min-h-11 rounded-lg bg-red-400 px-5 text-sm font-bold text-white transition hover:bg-red-500 disabled:opacity-60">
+          <button type="submit" disabled={busy} className="min-h-11 rounded-lg bg-luna-danger px-5 text-sm font-bold text-luna-on-primary transition hover:bg-luna-danger/90 disabled:opacity-60">
             {busy ? 'Đang gửi…' : 'Gửi cảnh báo'}
           </button>
         </div>

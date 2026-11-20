@@ -48,7 +48,7 @@ function inline(text: string, vars: TemplateVariable[], key: string): ReactNode[
       return v ? (
         <span key={k}>{v.sample}</span>
       ) : (
-        <mark key={k} className="rounded bg-red-400/20 px-1 text-red-300">
+        <mark key={k} className="rounded bg-luna-danger/20 px-1 text-luna-danger">
           {part}
         </mark>
       )

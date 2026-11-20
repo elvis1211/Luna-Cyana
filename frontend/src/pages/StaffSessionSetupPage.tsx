@@ -79,8 +79,8 @@ export function StaffSessionSetupPage() {
   if (loadError) {
     return (
       <section className={`${auctionCard} p-6`}>
-        <h1 className="bm-ui-title text-2xl text-stone-50">Không tải được dữ liệu khởi tạo phiên</h1>
-        <p className="mt-2 text-sm text-red-300">{loadError}</p>
+        <h1 className="bm-ui-title text-2xl text-luna-text">Không tải được dữ liệu khởi tạo phiên</h1>
+        <p className="mt-2 text-sm text-luna-danger">{loadError}</p>
       </section>
     )
   }
@@ -161,7 +161,7 @@ export function StaffSessionSetupPage() {
         type="button"
         onClick={() => void publish()}
         disabled={busy != null}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-amber-300 px-5 text-sm font-bold text-amber-950 shadow-[0_0_24px_rgb(116_220_229/0.3)] transition hover:bg-amber-200 disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-luna-primary px-5 text-sm font-bold text-luna-on-primary shadow-[0_0_24px_rgb(116_220_229/0.3)] transition hover:bg-luna-primary-hover disabled:opacity-60"
       >
         <Icon name="send" className="text-lg" /> {busy === 'publish' ? 'Đang xuất bản…' : 'Xuất bản & Lên lịch phiên'}
       </button>
@@ -173,14 +173,14 @@ export function StaffSessionSetupPage() {
       <header className={`${auctionCard} flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-end lg:justify-between`}>
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-3 text-xs font-bold uppercase tracking-[0.14em]">
-            <span className="rounded-md bg-amber-300/10 px-2 py-1 text-amber-300">Quản trị lô & sự kiện</span>
-            <span className="inline-flex items-center gap-1.5 normal-case tracking-normal text-stone-400">
-              <span aria-hidden className={`size-1.5 rounded-full ${dirty ? 'bg-[#f5b94a]' : 'bg-amber-300'}`} />
+            <span className="rounded-md bg-luna-primary/10 px-2 py-1 text-luna-primary">Quản trị lô & sự kiện</span>
+            <span className="inline-flex items-center gap-1.5 normal-case tracking-normal text-luna-muted">
+              <span aria-hidden className={`size-1.5 rounded-full ${dirty ? 'bg-[#f5b94a]' : 'bg-luna-primary'}`} />
               {dirty ? 'Có thay đổi chưa lưu' : savedAt ? `Bản nháp lưu lúc ${savedTime.format(new Date(savedAt))}` : 'Đang khởi tạo phiên'}
             </span>
           </p>
-          <h1 className="bm-ui-title mt-3 text-[1.75rem] leading-tight text-stone-50 sm:text-[2.25rem]">Cấu hình & Lên lịch phiên đấu giá mới</h1>
-          <p className="mt-1 max-w-2xl text-sm text-stone-300 sm:text-base">
+          <h1 className="bm-ui-title mt-3 text-[1.75rem] leading-tight text-luna-text sm:text-[2.25rem]">Cấu hình & Lên lịch phiên đấu giá mới</h1>
+          <p className="mt-1 max-w-2xl text-sm text-luna-body sm:text-base">
             Thiết lập thông tin phiên, thời gian kích hoạt, quy chế đặt cọc, bước giá và phân bổ danh mục hiện vật tham gia sàn.
           </p>
         </div>
@@ -216,14 +216,14 @@ export function StaffSessionSetupPage() {
         onAdd={() => setPicker(true)}
       />
 
-      <section aria-label="Xuất bản" className={`${auctionCard} sticky bottom-4 z-10 flex flex-col gap-4 p-5 shadow-[0_12px_40px_rgb(0_0_0/0.45)] lg:flex-row lg:items-center lg:justify-between`}>
+      <section aria-label="Xuất bản" className={`${auctionCard} sticky bottom-4 z-10 flex flex-col gap-4 p-5 shadow-[0_12px_40px_rgb(1_10_17/0.45)] lg:flex-row lg:items-center lg:justify-between`}>
         <div className="flex min-w-0 items-start gap-3">
-          <Icon name={triedPublish && issues.length ? 'error' : 'task_alt'} className={`text-2xl ${triedPublish && issues.length ? 'text-red-400' : 'text-amber-300'}`} />
+          <Icon name={triedPublish && issues.length ? 'error' : 'task_alt'} className={`text-2xl ${triedPublish && issues.length ? 'text-luna-danger' : 'text-luna-primary'}`} />
           <div className="min-w-0">
             {triedPublish && issues.length ? (
               <>
-                <p className="font-bold text-red-300">Chưa thể xuất bản — còn {issues.length} mục cần hoàn thiện</p>
-                <ul className="mt-1 list-disc pl-5 text-sm text-stone-300">
+                <p className="font-bold text-luna-danger">Chưa thể xuất bản — còn {issues.length} mục cần hoàn thiện</p>
+                <ul className="mt-1 list-disc pl-5 text-sm text-luna-body">
                   {issues.map((i) => (
                     <li key={i}>{i}</li>
                   ))}
@@ -231,12 +231,12 @@ export function StaffSessionSetupPage() {
               </>
             ) : (
               <>
-                <p className="font-bold text-stone-50">Sẵn sàng xuất bản lên hệ thống công khai?</p>
-                <p className="text-sm text-stone-400">Phiên chuyển sang trạng thái "Chuẩn bị diễn ra" và phát sinh đếm ngược trên cổng khách hàng.</p>
+                <p className="font-bold text-luna-text">Sẵn sàng xuất bản lên hệ thống công khai?</p>
+                <p className="text-sm text-luna-muted">Phiên chuyển sang trạng thái "Chuẩn bị diễn ra" và phát sinh đếm ngược trên cổng khách hàng.</p>
               </>
             )}
             {message && (
-              <p role={message.ok ? 'status' : 'alert'} className={`mt-1 text-sm ${message.ok ? 'text-amber-300' : 'text-red-400'}`}>
+              <p role={message.ok ? 'status' : 'alert'} className={`mt-1 text-sm ${message.ok ? 'text-luna-primary' : 'text-luna-danger'}`}>
                 {message.text}
               </p>
             )}
@@ -262,14 +262,14 @@ export function StaffSessionSetupPage() {
 function Summary({ icon, label, value, unit, accent = false }: { icon: string; label: string; value: ReactNode; unit?: string; accent?: boolean }) {
   return (
     <div className={`${auctionCard} flex items-center gap-3 p-4`}>
-      <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#0a2537] text-amber-300">
+      <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-luna-card text-luna-primary">
         <Icon name={icon} className="text-xl" />
       </span>
       <div className="min-w-0">
-        <p className="text-xs font-bold uppercase tracking-wider text-stone-400">{label}</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-luna-muted">{label}</p>
         <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-          <span className={`text-lg font-bold tabular-nums ${accent ? 'text-amber-300' : 'text-stone-50'}`}>{value}</span>
-          {unit && <span className="text-xs text-stone-400">{unit}</span>}
+          <span className={`text-lg font-bold tabular-nums ${accent ? 'text-luna-primary' : 'text-luna-text'}`}>{value}</span>
+          {unit && <span className="text-xs text-luna-muted">{unit}</span>}
         </p>
       </div>
     </div>
@@ -280,15 +280,15 @@ function Summary({ icon, label, value, unit, accent = false }: { icon: string; l
 function PublishedCard({ draft }: { result: SessionSaveResult; draft: SessionDraft }) {
   return (
     <section role="status" className={`${auctionCard} mx-auto w-full max-w-2xl p-6 text-center sm:p-10`}>
-      <span className="mx-auto grid size-16 place-items-center rounded-full bg-amber-300/15 text-amber-300">
+      <span className="mx-auto grid size-16 place-items-center rounded-full bg-luna-primary/15 text-luna-primary">
         <Icon name="event_available" className="text-4xl" />
       </span>
-      <h1 className="bm-ui-title mt-5 text-[1.75rem] text-stone-50">Đã lên lịch phiên đấu giá</h1>
-      <p className="mt-2 text-base text-stone-300">{draft.name}</p>
-      <p className="mt-1 text-sm text-stone-400">
+      <h1 className="bm-ui-title mt-5 text-[1.75rem] text-luna-text">Đã lên lịch phiên đấu giá</h1>
+      <p className="mt-2 text-base text-luna-body">{draft.name}</p>
+      <p className="mt-1 text-sm text-luna-muted">
         Mở phiên {longTime.format(new Date(draft.starts_at))} · {draft.lot_ids.length} lô
       </p>
-      <p className="mt-4 text-sm text-stone-400">Phiên đang ở trạng thái "Chuẩn bị diễn ra" và đã hiển thị đếm ngược trên cổng khách hàng.</p>
+      <p className="mt-4 text-sm text-luna-muted">Phiên đang ở trạng thái "Chuẩn bị diễn ra" và đã hiển thị đếm ngược trên cổng khách hàng.</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Link to={STAFF_AUCTION_PATHS.sessions} className="nx-gold inline-flex min-h-11 items-center gap-2 px-5">
           Xem danh sách phiên <Icon name="arrow_forward" className="text-lg!" />

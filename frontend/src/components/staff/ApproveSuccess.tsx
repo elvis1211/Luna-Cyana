@@ -14,28 +14,28 @@ export function ApproveSuccess({ request, queueTarget }: { request: ReviewReques
   return (
     <section
       role="status"
-      className="mx-auto mt-6 w-full max-w-xl rounded-2xl border border-amber-300/25 bg-[#061b2a] px-6 py-10 text-center shadow-[0_0_40px_rgb(116_220_229/0.08)] sm:px-10"
+      className="mx-auto mt-6 w-full max-w-xl rounded-2xl border border-luna-primary/25 bg-luna-surface px-6 py-10 text-center shadow-[0_0_40px_rgb(116_220_229/0.08)] sm:px-10"
     >
-      <span className="mx-auto grid size-16 place-items-center rounded-full border-2 border-amber-300 text-amber-300 shadow-[0_0_20px_2px_rgb(116_220_229/0.25)]">
+      <span className="mx-auto grid size-16 place-items-center rounded-full border-2 border-luna-primary text-luna-primary shadow-[0_0_20px_2px_rgb(116_220_229/0.25)]">
         <Icon name="check" className="text-3xl! font-bold" />
       </span>
-      <h1 className="bm-ui-title mt-5 text-2xl text-stone-50">Phê duyệt thành công</h1>
-      <p className="mt-1.5 text-sm text-stone-400">{message}</p>
+      <h1 className="bm-ui-title mt-5 text-2xl text-luna-text">Phê duyệt thành công</h1>
+      <p className="mt-1.5 text-sm text-luna-muted">{message}</p>
 
-      <div className="mt-7 flex items-center gap-4 rounded-lg border border-white/5 bg-[#03111c] p-3 text-left">
+      <div className="mt-7 flex items-center gap-4 rounded-lg border border-white/5 bg-luna-bg p-3 text-left">
         {cover ? (
           <Photo url={cover} alt="" className="size-14 shrink-0 rounded-lg object-cover" />
         ) : (
-          <span className="size-14 shrink-0 rounded-lg bg-linear-to-br from-amber-300 to-red-300" />
+          <span className="size-14 shrink-0 rounded-lg bg-linear-to-br from-luna-primary to-luna-danger" />
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-[0.6875rem] text-stone-500">Lần gửi {request.submission_no}</p>
-          <p className="truncate text-sm font-bold text-stone-100">{request.product.name}</p>
-          <p className="truncate text-xs font-semibold text-amber-300">{INVENTORY_LABEL[request.inventory_type]}</p>
+          <p className="text-[0.6875rem] text-luna-muted">Lần gửi {request.submission_no}</p>
+          <p className="truncate text-sm font-bold text-luna-text">{request.product.name}</p>
+          <p className="truncate text-xs font-semibold text-luna-primary">{INVENTORY_LABEL[request.inventory_type]}</p>
         </div>
         <div className="shrink-0 text-right">
-          <p className="text-[0.6875rem] text-stone-500">Người bán</p>
-          <p className="text-xs font-bold text-stone-100">{request.seller?.name ?? request.seller_name ?? 'Không rõ'}</p>
+          <p className="text-[0.6875rem] text-luna-muted">Người bán</p>
+          <p className="text-xs font-bold text-luna-text">{request.seller?.name ?? request.seller_name ?? 'Không rõ'}</p>
         </div>
       </div>
 

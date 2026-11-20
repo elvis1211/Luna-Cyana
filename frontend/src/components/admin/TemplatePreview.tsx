@@ -10,18 +10,18 @@ export function EmailPreview({ template, email, mobile }: { template: Notificati
   const subject = fillSample(email.subject, vars).replace(/^\p{Extended_Pictographic}\s*/u, '')
   return (
     <div className="flex flex-col gap-3">
-      <dl className="rounded-lg bg-[#010a11] p-3 font-mono text-[11px] leading-5 text-stone-300">
+      <dl className="rounded-lg bg-[#010a11] p-3 font-mono text-[11px] leading-5 text-luna-body">
         <div className="flex gap-2">
-          <dt className="shrink-0 font-semibold text-stone-100">Người gửi:</dt>
+          <dt className="shrink-0 font-semibold text-luna-text">Người gửi:</dt>
           <dd className="truncate">BLUEMOON &lt;no-reply@bluemoon.vn&gt;</dd>
         </div>
         <div className="flex gap-2">
-          <dt className="shrink-0 font-semibold text-stone-100">Người nhận:</dt>
+          <dt className="shrink-0 font-semibold text-luna-text">Người nhận:</dt>
           <dd className="truncate">{recipient}</dd>
         </div>
         <div className="flex gap-2">
-          <dt className="shrink-0 font-semibold text-stone-100">Tiêu đề:</dt>
-          <dd className="truncate text-amber-300">{fillSample(email.subject, vars) || '(trống)'}</dd>
+          <dt className="shrink-0 font-semibold text-luna-text">Tiêu đề:</dt>
+          <dd className="truncate text-luna-primary">{fillSample(email.subject, vars) || '(trống)'}</dd>
         </div>
       </dl>
       <div className="rounded-xl bg-[#f4f0e8] px-3 py-6 sm:px-5">
@@ -65,23 +65,23 @@ export function ShortPreview({ template, text }: { template: NotificationTemplat
   const filled = fillSample(text, template.variables)
   return (
     <div className="mx-auto w-full max-w-[320px] rounded-[2rem] border border-white/10 bg-[#010a11] p-4">
-      <p className="text-center font-mono text-[11px] text-stone-400">09:41</p>
+      <p className="text-center font-mono text-[11px] text-luna-muted">09:41</p>
       {template.channels.includes('PUSH') && (
         <div className="mt-4 rounded-2xl bg-white/10 p-3 backdrop-blur">
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-stone-300">
-            <span className="grid size-5 place-items-center rounded bg-amber-300 text-amber-950">
+          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-luna-body">
+            <span className="grid size-5 place-items-center rounded bg-luna-primary text-luna-on-primary">
               <Icon name="dark_mode" className="text-xs!" />
             </span>
             BLUEMOON · bây giờ
           </p>
-          <p className="mt-1.5 text-sm font-semibold text-stone-50">{template.name}</p>
-          <p className="mt-0.5 text-sm leading-5 text-stone-200">{filled || '(trống)'}</p>
+          <p className="mt-1.5 text-sm font-semibold text-luna-text">{template.name}</p>
+          <p className="mt-0.5 text-sm leading-5 text-luna-text">{filled || '(trống)'}</p>
         </div>
       )}
       {template.channels.includes('SMS') && (
         <div className="mt-4">
-          <p className="text-center text-[11px] text-stone-400">Tin nhắn · BLUEMOON</p>
-          <p className="mt-2 max-w-[85%] rounded-2xl rounded-bl-sm bg-[#0a2537] px-3 py-2 text-sm leading-5 text-stone-100">{filled || '(trống)'}</p>
+          <p className="text-center text-[11px] text-luna-muted">Tin nhắn · BLUEMOON</p>
+          <p className="mt-2 max-w-[85%] rounded-2xl rounded-bl-sm bg-luna-card px-3 py-2 text-sm leading-5 text-luna-text">{filled || '(trống)'}</p>
         </div>
       )}
     </div>

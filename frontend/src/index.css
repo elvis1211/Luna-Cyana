@@ -1,6 +1,7 @@
 /* BLUEMOON: Be Vietnam Pro + Playfair Display. Luna Cyana (trang khách) dùng thêm Inter và Playfair 500/italic 700. */
 @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,600;1,700&family=Inter:wght@400;500;600;700&family=Material+Symbols+Outlined&display=swap');
 @import 'tailwindcss';
+@import './styles/luna-palette.css';
 
 @theme {
   /* BLUEMOON: Playfair Display cho tiêu đề lớn/thương hiệu, Be Vietnam Pro cho mọi thông tin thao tác */
@@ -81,22 +82,7 @@
   --color-sky-400: #7cc4f0;
   --color-sky-300: #a8d8f5;
 
-  /* Luna Cyana (trang chủ khách, theo docs/stitch/guest_home.html): đêm biển sâu + ánh trăng cyan.
-     Tên riêng "luna-*" để không đụng thang màu NEXUS đã ghi đè ở trên. */
-  --color-luna-abyss: #03111c;
-  --color-luna-deep: #061b2a;
-  --color-luna-low: #082133;
-  --color-luna-mid: #0b3045;
-  --color-luna-high: #102d40;
-  --color-luna-line: #1e3d52;
-  --color-luna-cyan: #74dce5;
-  --color-luna-cyan-hi: #a1ebf2;
-  --color-luna-teal: #167c8b;
-  --color-luna-mist: #c5d4dd;
-  --color-luna-ink: #f4f7f8;
-  --color-luna-alert: #ff6b6b;
-  --color-luna-alert-hi: #ff8585;
-  --color-luna-alert-deep: #52161a;
+  /* Màu luna-* nằm trong styles/luna-palette.css */
   --font-luna-display: 'Playfair Display', Georgia, serif;
   --font-luna-num: 'Inter', 'Be Vietnam Pro', system-ui, sans-serif;
   --radius-luna-sm: 0.75rem;
@@ -122,20 +108,7 @@
 
 /* Token toàn cục của BLUEMOON (tham chiếu qua var() khi cần) */
 :root {
-  --bm-primary: #74dce5;
-  --bm-primary-hover: #5fcbd6;
-  --bm-ink-deep: #04202a;
-  --bm-ocean-teal: #1d7f8c;
-  --bm-coral: #ff6c6c;
-  --bm-coral-fill: #43171d;
-  --bm-coral-badge: #3b1a22;
-  --bm-bg-dark: #03111c;
-  --bm-bg-mid: #061b2a;
-  --bm-card: #0a293d;
-  --bm-card-secondary: #0a2537;
-  --bm-elevated: #102d40;
-  --bm-border-glass: rgb(116 220 229 / 0.12);
-  --bm-glow: 0 0 20px 2px rgb(116 220 229 / 0.25);
+  /* --bm-* màu nằm trong styles/luna-palette.css */
   --radius-card: 16px;
   --radius-element: 12px;
   --radius-pill: 999px;
@@ -145,9 +118,9 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #03111c;
+    background-color: var(--color-luna-bg);
     color-scheme: dark;
-    scrollbar-color: #1d4155 #03111c;
+    scrollbar-color: var(--color-luna-line) var(--color-luna-bg);
   }
   body {
     @apply font-sans text-stone-200 antialiased;
@@ -160,12 +133,12 @@
     color: #ffffff;
   }
   :focus-visible {
-    outline: 2px solid #74dce5;
+    outline: 2px solid var(--color-luna-primary);
     outline-offset: 2px;
   }
   input,
   textarea {
-    caret-color: #74dce5;
+    caret-color: var(--color-luna-primary);
   }
   a {
     text-underline-offset: 3px;
@@ -209,8 +182,8 @@ h1.bm-ui-title {
 
 /* ── Luna Cyana: chỉ áp dụng bên trong .luna (trang chủ khách) ── */
 .luna {
-  background-color: var(--color-luna-deep);
-  color: var(--color-luna-ink);
+  background-color: var(--color-luna-bg);
+  color: var(--color-luna-text);
   font-family: var(--font-sans);
   line-height: 1.6;
 }
@@ -226,14 +199,14 @@ h1.bm-ui-title {
   line-height: 1.1;
 }
 .luna ::selection {
-  background: var(--color-luna-cyan);
-  color: var(--color-luna-deep);
+  background: var(--color-luna-primary);
+  color: var(--color-luna-on-primary);
 }
 .luna :focus-visible {
-  outline-color: var(--color-luna-cyan);
+  outline-color: var(--color-luna-primary);
 }
 .luna input {
-  caret-color: var(--color-luna-cyan);
+  caret-color: var(--color-luna-primary);
 }
 /* Số tiền, mã lot, đồng hồ: chữ số cùng độ rộng để không nhảy khi đếm */
 .luna-num {
@@ -241,7 +214,7 @@ h1.bm-ui-title {
   font-variant-numeric: tabular-nums;
 }
 .luna-moonlight {
-  background: linear-gradient(135deg, #ffffff 0%, #e2eef5 45%, #92b2c2 100%);
+  background: linear-gradient(135deg, var(--color-white) 0%, var(--color-luna-text) 45%, var(--color-luna-muted) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -288,7 +261,7 @@ body::before {
   background:
     radial-gradient(ellipse 70% 50% at 85% -10%, rgb(116 220 229 / 0.1), transparent 70%),
     radial-gradient(ellipse 50% 40% at 0% 100%, rgb(29 127 140 / 0.12), transparent 72%),
-    linear-gradient(180deg, #061b2a 0%, #03111c 55%, #020d16 100%);
+    linear-gradient(180deg, var(--color-luna-surface) 0%, var(--color-luna-bg) 55%, var(--color-luna-scrim) 100%);
 }
 body::after {
   content: none;
@@ -299,8 +272,8 @@ body::after {
   position: relative;
 }
 .nx-gold {
-  background: #74dce5;
-  color: #04202a;
+  background: var(--color-luna-primary);
+  color: var(--color-luna-on-primary);
   font-family: var(--font-sans);
   font-size: 0.875rem;
   font-weight: 700;
@@ -311,7 +284,7 @@ body::after {
   transition: background-color 0.18s, box-shadow 0.18s, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .nx-gold:hover:not(:disabled) {
-  background: #5fcbd6;
+  background: var(--color-luna-primary-hover);
   box-shadow: var(--bm-glow);
 }
 .nx-gold:active:not(:disabled) {
@@ -327,20 +300,20 @@ body::after {
   position: relative;
 }
 .nx-ghost {
-  background: #0a2537;
-  color: #e6eef2;
+  background: var(--color-luna-card);
+  color: var(--color-luna-text);
   font-family: var(--font-sans);
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
-  border: 1px solid #1d4155;
+  border: 1px solid var(--color-luna-line);
   border-radius: var(--radius-element);
   transition: color 0.18s, border-color 0.18s, background-color 0.18s;
 }
 .nx-ghost:hover:not(:disabled) {
-  background: #102d40;
-  color: #74dce5;
+  background: var(--color-luna-elevated);
+  color: var(--color-luna-primary);
   border-color: rgb(116 220 229 / 0.6);
 }
 .nx-ghost:disabled {
@@ -352,13 +325,13 @@ body::after {
   position: relative;
 }
 .nx-paper {
-  --nx-text: #e6eef2;
-  --nx-text-muted: #c4d2da;
-  --nx-text-subtle: #a7b9c4;
-  --nx-text-faint: #7f94a1;
-  --nx-primary: #74dce5;
-  color: #e6eef2;
-  background: linear-gradient(170deg, #102d40, #0a2537);
+  --nx-text: var(--color-luna-text);
+  --nx-text-muted: var(--color-luna-body);
+  --nx-text-subtle: var(--color-luna-muted);
+  --nx-text-faint: var(--color-luna-muted);
+  --nx-primary: var(--color-luna-primary);
+  color: var(--color-luna-text);
+  background: linear-gradient(170deg, var(--color-luna-elevated), var(--color-luna-card));
   border: 1px solid var(--bm-border-glass);
   border-radius: var(--radius-card);
 }
@@ -377,21 +350,21 @@ body::after {
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
-  color: #74dce5;
+  color: var(--color-luna-primary);
   background: rgb(116 220 229 / 0.1);
   border: 1px solid rgb(116 220 229 / 0.35);
   border-radius: var(--radius-pill);
 }
-.nx-tag-rust { color: #ff6c6c; background: #43171d; border-color: rgb(255 108 108 / 0.45); }
-.nx-tag-ink { color: #e6eef2; background: #03111c; border-color: #1d4155; }
-.nx-tag-gold { color: #04202a; background: #74dce5; border-color: #74dce5; }
+.nx-tag-rust { color: var(--color-luna-danger); background: var(--color-luna-danger-fill); border-color: rgb(255 108 108 / 0.45); }
+.nx-tag-ink { color: var(--color-luna-text); background: var(--color-luna-bg); border-color: var(--color-luna-line); }
+.nx-tag-gold { color: var(--color-luna-on-primary); background: var(--color-luna-primary); border-color: var(--color-luna-primary); }
 
 /* Khung card có viền glass (như ô KPI) */
 .nx-plate:not(.absolute) {
   position: relative;
 }
 .nx-plate {
-  background: linear-gradient(170deg, #0a293d, #061b2a);
+  background: linear-gradient(170deg, var(--color-luna-card), var(--color-luna-surface));
   border: 1px solid var(--bm-border-glass);
   border-radius: var(--radius-card);
   box-shadow: 0 10px 28px rgb(1 10 17 / 0.5);
@@ -399,8 +372,8 @@ body::after {
 
 /* Ô KPI đang được chọn: viền cyan và ánh glow */
 .nx-plate-lit {
-  background: linear-gradient(170deg, #102d40, #0a2537 70%);
-  border-color: #74dce5;
+  background: linear-gradient(170deg, var(--color-luna-elevated), var(--color-luna-card) 70%);
+  border-color: var(--color-luna-primary);
   box-shadow: var(--bm-glow);
 }
 
@@ -415,7 +388,7 @@ body::after {
 .nx-stroke {
   display: block;
   height: 0.25rem;
-  background: #74dce5;
+  background: var(--color-luna-primary);
   border-radius: 999px;
   box-shadow: var(--bm-glow);
 }

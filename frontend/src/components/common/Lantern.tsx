@@ -7,7 +7,7 @@ export function Lantern({ className = '', lit = false }: { className?: string; l
         fill={lit ? '#74dce5' : 'none'} stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" />
       <path d="M14 9.5h20M14 52h20" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" />
       <path d="M17 14c-3 5-4 11-4 17s1 12 4 17M31 14c3 5 4 11 4 17s-1 12-4 17" stroke={lit ? '#1d7f8c' : 'currentColor'} strokeWidth="1.5" opacity=".75" />
-      <path d="m19 25 8 8m-5-11 8 8m-6.500 1.500-5.500 7M16 41h11" stroke={lit ? '#04202a' : 'currentColor'} strokeWidth="2.6" strokeLinecap="round" />
+      <path d="m19 25 8 8m-5-11 8 8m-6.500 1.500-5.500 7M16 41h11" stroke={lit ? '#0b1f2e' : 'currentColor'} strokeWidth="2.6" strokeLinecap="round" />
       <path d="M24 53v9m-3.500 0v8m3.500-8v9m3.500-9v8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   )

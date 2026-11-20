@@ -40,7 +40,7 @@ const SECTIONS = [
 
 function Draft() {
   return (
-    <span title="Quy định đang hoàn thiện, có thể thay đổi" className="rounded-full border border-orange-400/40 bg-orange-400/10 px-2 py-0.5 text-[11px] font-semibold text-orange-300">
+    <span title="Quy định đang hoàn thiện, có thể thay đổi" className="rounded-full border border-luna-warning/40 bg-luna-warning/10 px-2 py-0.5 text-[11px] font-semibold text-luna-warning">
       Đang hoàn thiện
     </span>
   )
@@ -48,27 +48,27 @@ function Draft() {
 
 function Section({ id, no, title, draft, children }: { id: string; no: number; title: string; draft?: boolean; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-28 rounded-luna border border-luna-line bg-luna-low p-6 sm:p-8">
-      <h2 id={`${id}-h`} className="flex flex-wrap items-center gap-3 text-2xl font-bold text-luna-ink">
-        <span className="luna-num grid size-9 place-items-center rounded-luna-sm bg-luna-deep text-sm text-luna-cyan">{String(no).padStart(2, '0')}</span>
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-28 rounded-luna border border-luna-line bg-luna-card p-6 sm:p-8">
+      <h2 id={`${id}-h`} className="flex flex-wrap items-center gap-3 text-2xl font-bold text-luna-text">
+        <span className="luna-num grid size-9 place-items-center rounded-luna-sm bg-luna-surface text-sm text-luna-primary">{String(no).padStart(2, '0')}</span>
         {title}
         {draft && <Draft />}
       </h2>
-      <div className="mt-4 space-y-4 text-sm leading-7 text-luna-mist">{children}</div>
+      <div className="mt-4 space-y-4 text-sm leading-7 text-luna-body">{children}</div>
     </section>
   )
 }
 
 function Callout({ icon, tone = 'cyan', children }: { icon: string; tone?: 'cyan' | 'coral'; children: ReactNode }) {
   return (
-    <p className={`flex gap-3 rounded-luna-sm border p-4 text-sm leading-6 ${tone === 'coral' ? 'border-red-400/40 bg-red-900/30 text-red-100' : 'border-luna-cyan/30 bg-luna-cyan/5 text-luna-ink'}`}>
-      <Icon name={icon} className={`text-xl ${tone === 'coral' ? 'text-red-300' : 'text-luna-cyan'}`} />
+    <p className={`flex gap-3 rounded-luna-sm border p-4 text-sm leading-6 ${tone === 'coral' ? 'border-luna-danger/40 bg-luna-danger-fill/30 text-luna-text' : 'border-luna-primary/30 bg-luna-primary/5 text-luna-text'}`}>
+      <Icon name={icon} className={`text-xl ${tone === 'coral' ? 'text-luna-danger' : 'text-luna-primary'}`} />
       <span>{children}</span>
     </p>
   )
 }
 
-const b = (t: ReactNode) => <b className="text-luna-ink">{t}</b>
+const b = (t: ReactNode) => <b className="text-luna-text">{t}</b>
 
 /** Quy chế đấu giá & điều khoản dịch vụ: tổng hợp quy tắc nghiệp vụ cho người mua và người bán. */
 export function AuctionRulesPage() {
@@ -93,31 +93,31 @@ export function AuctionRulesPage() {
 
   return (
     <LunaLayout title="Quy chế đấu giá">
-      <section className="relative w-full overflow-hidden bg-luna-abyss px-6 pb-10 pt-8 lg:px-12">
+      <section className="relative w-full overflow-hidden bg-luna-bg px-6 pb-10 pt-8 lg:px-12">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_0%,rgb(116_220_229/0.14),transparent_60%)]" aria-hidden="true" />
         <div className="relative mx-auto flex max-w-7xl flex-col gap-4">
           <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Quy chế đấu giá' }]} />
-          <span className="text-[11px] font-semibold uppercase tracking-[0.25em] text-luna-cyan">● Văn bản pháp lý & quy chế</span>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.25em] text-luna-primary">● Văn bản pháp lý & quy chế</span>
           <h1 className="luna-moonlight text-4xl font-bold sm:text-5xl">Quy chế đấu giá & điều khoản dịch vụ</h1>
-          <p className="max-w-3xl text-sm leading-relaxed text-luna-mist">
+          <p className="max-w-3xl text-sm leading-relaxed text-luna-body">
             Quy định về tiền cọc, đặt giá, gia hạn, thanh toán, chế tài và phí áp dụng cho mọi phiên đấu giá trên sàn. Người tham gia đặt giá được coi là đã đọc và đồng ý với quy chế này.
           </p>
-          <p className="flex flex-wrap items-center gap-2 text-xs text-luna-mist">
+          <p className="flex flex-wrap items-center gap-2 text-xs text-luna-body">
             Mục có nhãn <Draft /> là quy định đang hoàn thiện và có thể được điều chỉnh.
           </p>
         </div>
       </section>
 
       <div className="mx-auto grid max-w-7xl gap-8 px-6 py-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:px-12">
-        <nav aria-label="Mục lục" className="h-fit rounded-luna border border-luna-line bg-luna-low p-4 lg:sticky lg:top-24">
-          <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-luna-mist">Mục lục</p>
+        <nav aria-label="Mục lục" className="h-fit rounded-luna border border-luna-line bg-luna-card p-4 lg:sticky lg:top-24">
+          <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-luna-body">Mục lục</p>
           <ol className="flex flex-col gap-0.5">
             {SECTIONS.map((s, i) => (
               <li key={s.id}>
                 <a
                   href={`#${s.id}`}
                   aria-current={active === s.id ? 'location' : undefined}
-                  className={`flex gap-2 rounded-luna-sm px-2 py-2 text-sm transition-colors ${active === s.id ? 'bg-luna-cyan/10 font-semibold text-luna-cyan' : 'text-luna-mist hover:text-luna-ink'}`}
+                  className={`flex gap-2 rounded-luna-sm px-2 py-2 text-sm transition-colors ${active === s.id ? 'bg-luna-primary/10 font-semibold text-luna-primary' : 'text-luna-body hover:text-luna-text'}`}
                 >
                   <span className="luna-num w-5 shrink-0 text-xs">{String(i + 1).padStart(2, '0')}</span>
                   {s.title}
@@ -125,7 +125,7 @@ export function AuctionRulesPage() {
               </li>
             ))}
           </ol>
-          <button type="button" onClick={() => window.print()} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-luna-sm border border-luna-line px-3 py-2 text-xs font-semibold text-luna-ink hover:border-luna-cyan print:hidden">
+          <button type="button" onClick={() => window.print()} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-luna-sm border border-luna-line px-3 py-2 text-xs font-semibold text-luna-text hover:border-luna-primary print:hidden">
             <Icon name="print" className="text-base" /> In / lưu PDF
           </button>
         </nav>
@@ -148,7 +148,7 @@ export function AuctionRulesPage() {
             </p>
             <div className="overflow-x-auto rounded-luna-sm border border-luna-line">
               <table className="w-full min-w-[420px] text-left text-sm">
-                <thead className="bg-luna-deep text-xs uppercase tracking-wider text-luna-mist">
+                <thead className="bg-luna-surface text-xs uppercase tracking-wider text-luna-body">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">Giá khởi điểm</th>
                     <th scope="col" className="px-4 py-2.5 text-right">Tiền cọc</th>
@@ -157,8 +157,8 @@ export function AuctionRulesPage() {
                 <tbody className="divide-y divide-luna-line">
                   {[80_000, 5_000_000, 65_000_000, 1_200_000_000].map((s) => (
                     <tr key={s}>
-                      <td className="luna-num px-4 py-2.5 text-luna-ink">{vnd(s)}</td>
-                      <td className="luna-num px-4 py-2.5 text-right font-semibold text-luna-cyan">{vnd(depositFor(s))}</td>
+                      <td className="luna-num px-4 py-2.5 text-luna-text">{vnd(s)}</td>
+                      <td className="luna-num px-4 py-2.5 text-right font-semibold text-luna-primary">{vnd(depositFor(s))}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -174,7 +174,7 @@ export function AuctionRulesPage() {
             </p>
             <div className="overflow-x-auto rounded-luna-sm border border-luna-line">
               <table className="w-full min-w-[480px] text-left text-sm">
-                <thead className="bg-luna-deep text-xs uppercase tracking-wider text-luna-mist">
+                <thead className="bg-luna-surface text-xs uppercase tracking-wider text-luna-body">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">Giá hiện tại</th>
                     <th scope="col" className="px-4 py-2.5 text-right">Bước giá</th>
@@ -184,9 +184,9 @@ export function AuctionRulesPage() {
                 <tbody className="divide-y divide-luna-line">
                   {examples.map((p) => (
                     <tr key={p}>
-                      <td className="luna-num px-4 py-2.5 text-luna-ink">{vnd(p)}</td>
+                      <td className="luna-num px-4 py-2.5 text-luna-text">{vnd(p)}</td>
                       <td className="luna-num px-4 py-2.5 text-right">+{vnd(incrementFor(p))}</td>
-                      <td className="luna-num px-4 py-2.5 text-right font-semibold text-luna-cyan">{vnd(p + incrementFor(p))}</td>
+                      <td className="luna-num px-4 py-2.5 text-right font-semibold text-luna-primary">{vnd(p + incrementFor(p))}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -207,10 +207,10 @@ export function AuctionRulesPage() {
                 ['Thời gian cộng thêm', '+5 phút', 'Tính từ giờ kết thúc hiện tại'],
                 ['Giới hạn', 'Tối đa 7 lần', 'Hết lượt thì không gia hạn nữa'],
               ].map(([k, v, n]) => (
-                <div key={k} className="rounded-luna-sm border border-luna-line bg-luna-deep p-4 text-center">
-                  <p className="text-xs uppercase tracking-wider text-luna-mist">{k}</p>
-                  <p className="mt-1 text-2xl font-bold text-luna-cyan">{v}</p>
-                  <p className="mt-1 text-xs text-luna-mist">{n}</p>
+                <div key={k} className="rounded-luna-sm border border-luna-line bg-luna-surface p-4 text-center">
+                  <p className="text-xs uppercase tracking-wider text-luna-body">{k}</p>
+                  <p className="mt-1 text-2xl font-bold text-luna-primary">{v}</p>
+                  <p className="mt-1 text-xs text-luna-body">{n}</p>
                 </div>
               ))}
             </div>
@@ -218,12 +218,12 @@ export function AuctionRulesPage() {
           </Section>
 
           <Section id="tu-dong-mua-ngay" no={5} title="Đấu giá tự động & Mua ngay">
-            <h3 className="text-base font-bold text-luna-ink">Đấu giá tự động</h3>
+            <h3 className="text-base font-bold text-luna-text">Đấu giá tự động</h3>
             <p>
               Bạn chỉ nhập {b('mức trần')}; hệ thống tự đặt giá thay bạn theo đúng bước giá cho đến khi chạm trần. Mỗi người có một cấu hình trên mỗi phiên. Hai người cùng bật thì trần cao hơn thắng;
               bằng trần thì người đăng ký trước thắng. Không theo nổi thì cấu hình dừng và bạn được báo để nâng trần.
             </p>
-            <h3 className="text-base font-bold text-luna-ink">Mua ngay</h3>
+            <h3 className="text-base font-bold text-luna-text">Mua ngay</h3>
             <p>
               Phiên có giá Mua ngay thì người đã đặt cọc bấm được {b('Mua ngay')} khi giá hiện tại còn thấp hơn giá đó. Lượt bấm được ghi như một lượt đặt giá bằng đúng giá Mua ngay, và phiên{' '}
               {b('kết thúc 10 phút sau')} thời điểm bấm. Trong 10 phút này người khác vẫn đặt giá cao hơn được và phiên tiếp tục như bình thường; hết 10 phút mà không ai vượt thì người bấm Mua ngay thắng.
@@ -239,8 +239,8 @@ export function AuctionRulesPage() {
           </Section>
 
           <Section id="thanh-toan" no={7} title="Nghĩa vụ thanh toán 24 giờ">
-            <div className="flex flex-col items-start gap-4 rounded-luna-sm border border-luna-cyan/30 bg-luna-deep p-5 sm:flex-row sm:items-center">
-              <p className="luna-num text-4xl font-bold text-luna-cyan">24:00:00</p>
+            <div className="flex flex-col items-start gap-4 rounded-luna-sm border border-luna-primary/30 bg-luna-surface p-5 sm:flex-row sm:items-center">
+              <p className="luna-num text-4xl font-bold text-luna-primary">24:00:00</p>
               <p>Người thắng phải thanh toán phần còn lại (giá búa trừ tiền cọc, cộng VAT và phí giao hàng) trong {b('24 giờ')} kể từ khi phiên kết thúc.</p>
             </div>
             <ul className="list-disc space-y-1 pl-5">
@@ -284,20 +284,20 @@ export function AuctionRulesPage() {
                 ['Hoa hồng sàn (người bán)', 'Tỷ lệ đang chờ chốt; trừ vào số tiền giải ngân'],
               ].map(([k, v]) => (
                 <li key={k} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:justify-between sm:gap-6">
-                  <span className="font-semibold text-luna-ink">{k}</span>
+                  <span className="font-semibold text-luna-text">{k}</span>
                   <span className="sm:text-right">{v}</span>
                 </li>
               ))}
             </ul>
           </Section>
 
-          <section className="flex flex-col items-start gap-3 rounded-luna border border-luna-line bg-luna-low p-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-luna-mist">Cần giải thích thêm về quy chế? Xem hướng dẫn chi tiết cho người mua và người bán.</p>
+          <section className="flex flex-col items-start gap-3 rounded-luna border border-luna-line bg-luna-card p-6 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-luna-body">Cần giải thích thêm về quy chế? Xem hướng dẫn chi tiết cho người mua và người bán.</p>
             <div className="flex gap-2">
-              <Link to="/huong-dan" className="rounded-luna-sm border border-luna-line px-4 py-2 text-sm font-semibold text-luna-ink hover:border-luna-cyan">
+              <Link to="/huong-dan" className="rounded-luna-sm border border-luna-line px-4 py-2 text-sm font-semibold text-luna-text hover:border-luna-primary">
                 Hướng dẫn người mua
               </Link>
-              <Link to="/huong-dan/nguoi-ban" className="rounded-luna-sm border border-luna-line px-4 py-2 text-sm font-semibold text-luna-ink hover:border-luna-cyan">
+              <Link to="/huong-dan/nguoi-ban" className="rounded-luna-sm border border-luna-line px-4 py-2 text-sm font-semibold text-luna-text hover:border-luna-primary">
                 Hướng dẫn người bán
               </Link>
             </div>

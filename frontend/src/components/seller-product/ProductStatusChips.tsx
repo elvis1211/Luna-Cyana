@@ -21,13 +21,17 @@ export function ProductStatusChips({
   revisionStatus: SellerProductSummary['revision_status']
   locked: boolean
 }) {
-  const s = STATUS[status]
+  // Sản phẩm đã duyệt có bản sửa: trạng thái của bản sửa là trạng thái chính, bản cũ vẫn đang bán
+  const s = status === 'APPROVED' && revisionStatus === 'PENDING_REVIEW'
+    ? { ...STATUS.PENDING_REVIEW, label: 'Chờ duyệt bản sửa' }
+    : status === 'APPROVED' && revisionStatus === 'REJECTED'
+      ? { ...STATUS.REJECTED, label: 'Bản sửa không đạt' }
+      : STATUS[status]
   return (
     <span className="flex flex-wrap gap-1.5">
       <Pill tone={s.tone} icon={s.icon}>{s.label}</Pill>
       {submissionNo > 1 && <Pill tone="mute">Lần gửi {submissionNo}</Pill>}
-      {revisionStatus === 'PENDING_REVIEW' && <Pill tone="warn">Bản sửa chờ duyệt</Pill>}
-      {revisionStatus === 'REJECTED' && <Pill tone="alert">Bản sửa không đạt</Pill>}
+      {status === 'APPROVED' && revisionStatus && <Pill tone="mute">Vẫn đang bán bản cũ</Pill>}
       {locked && <Pill tone="mute" icon="lock">Đang khoá chỉnh sửa</Pill>}
     </span>
   )

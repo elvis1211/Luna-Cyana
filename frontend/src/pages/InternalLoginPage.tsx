@@ -16,7 +16,7 @@ type Fail = { kind: LoginFailKind; message: string; email: string }
 
 /** Cổng nội bộ quay về trang đăng nhập khách hàng (không về trang chủ) */
 const backHome = (
-  <Link to={CUSTOMER_LOGIN} className="shrink-0 text-[#8EA2AF] transition-colors hover:text-white">← Về trang đăng nhập</Link>
+  <Link to={CUSTOMER_LOGIN} className="shrink-0 text-luna-muted transition-colors hover:text-white">← Về trang đăng nhập</Link>
 )
 
 /** Khung F: chào + vai trò, tự chuyển vào khu vực làm việc. */
@@ -31,9 +31,9 @@ function SuccessPanel({ user, to }: { user: User; to: string }) {
       footer={
         <>
           <RedirectProgress label="Đang chuyển đến khu vực làm việc của bạn…" pct={pct} />
-          <div className="flex items-center justify-between text-xs text-[#8EA2AF]">
+          <div className="flex items-center justify-between text-xs text-luna-muted">
             <span>Tự động chuyển tiếp…</span>
-            <button type="button" onClick={() => navigate(to, { replace: true })} className="font-medium text-luna-cyan hover:underline">
+            <button type="button" onClick={() => navigate(to, { replace: true })} className="font-medium text-luna-primary hover:underline">
               Chuyển tiếp ngay →
             </button>
           </div>
@@ -43,8 +43,8 @@ function SuccessPanel({ user, to }: { user: User; to: string }) {
       <div className="mt-3 flex flex-col items-center text-center" role="status">
         <SuccessMark />
         <h2 className="text-[22px] font-semibold text-white">Xin chào, {user.full_name || user.user_name}</h2>
-        <p className="mt-1 text-[13px] text-[#8EA2AF]">{user.user_mail}</p>
-        <span className="mt-4 rounded-full bg-luna-cyan px-4 py-1.5 text-xs font-semibold tracking-wider text-[#011524]">
+        <p className="mt-1 text-[13px] text-luna-muted">{user.user_mail}</p>
+        <span className="mt-4 rounded-full bg-luna-primary px-4 py-1.5 text-xs font-semibold tracking-wider text-luna-on-primary">
           {admin ? 'QUẢN TRỊ VIÊN' : 'NHÂN VIÊN'}
         </span>
       </div>
@@ -92,7 +92,7 @@ export function InternalLoginPage() {
               <button
                 type="button"
                 onClick={() => void logout().then(() => { setPhase('form'); setPassword('') })}
-                className="shrink-0 text-[#8EA2AF] transition-colors hover:text-white"
+                className="shrink-0 text-luna-muted transition-colors hover:text-white"
               >
                 ← Đổi tài khoản
               </button>
@@ -106,7 +106,7 @@ export function InternalLoginPage() {
           Tài khoản này là tài khoản khách hàng và không có quyền truy cập cổng nội bộ. Nếu bạn là nhân sự Luna Cyana,
           hãy đăng nhập bằng tài khoản nhân viên do quản trị viên cấp.
         </AuthAlert>
-        <p className="rounded-xl border border-white/10 bg-white/5 p-3 text-center text-[13px] text-[#8EA2AF]">
+        <p className="rounded-xl border border-white/10 bg-white/5 p-3 text-center text-[13px] text-luna-muted">
           Đang đăng nhập bằng tài khoản: <span className="font-medium text-white">{user.user_mail}</span>
         </p>
       </AuthShell>
@@ -147,7 +147,7 @@ export function InternalLoginPage() {
             <AuthButton type="button" variant="outline" icon="person_search" onClick={() => { setFail(null); setPassword('') }}>
               Đăng nhập tài khoản khác
             </AuthButton>
-            <p className="text-center text-xs text-[#8EA2AF]">Liên hệ quản trị viên Luna Cyana để được mở khóa tài khoản.</p>
+            <p className="text-center text-xs text-luna-muted">Liên hệ quản trị viên Luna Cyana để được mở khóa tài khoản.</p>
             <SecureNote tone="blood" icon="lock" aside={backHome}>Tài khoản đang tạm ngưng</SecureNote>
           </>
         }
@@ -155,9 +155,9 @@ export function InternalLoginPage() {
         <AuthAlert large icon="lock_person" title="Tài khoản tạm thời bị khóa">
           Tài khoản của bạn đã bị khóa hoặc đã bị thu hồi quyền truy cập. Vui lòng liên hệ quản trị viên.
         </AuthAlert>
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#E3E9ED]/20 p-3 text-sm text-white">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-luna-input/20 p-3 text-sm text-white">
           <span className="truncate">{fail.email}</span>
-          <span className="shrink-0 rounded-full border border-[#FF6C6C]/40 px-2 py-0.5 text-[11px] font-semibold text-[#FF6C6C]">Tạm ngưng</span>
+          <span className="shrink-0 rounded-full border border-luna-danger/40 px-2 py-0.5 text-[11px] font-semibold text-luna-danger">Tạm ngưng</span>
         </div>
       </AuthShell>
     )
@@ -177,10 +177,10 @@ export function InternalLoginPage() {
       footer={
         <>
           <AuthButton busy={busy} busyLabel="Đang xác thực…">{expired ? 'Tiếp tục phiên làm việc' : 'Đăng nhập'}</AuthButton>
-          {busy && <p className="text-center text-xs text-luna-cyan motion-safe:animate-pulse">Đang kiểm tra quyền truy cập...</p>}
+          {busy && <p className="text-center text-xs text-luna-primary motion-safe:animate-pulse">Đang kiểm tra quyền truy cập...</p>}
           {expired ? (
             <SecureNote icon="history" aside={
-              <button type="button" onClick={() => { setExpired(false); setEmail(''); setPassword('') }} className="shrink-0 text-[#8EA2AF] hover:text-white">
+              <button type="button" onClick={() => { setExpired(false); setEmail(''); setPassword('') }} className="shrink-0 text-luna-muted hover:text-white">
                 Đăng nhập tài khoản khác
               </button>
             }>
@@ -234,7 +234,7 @@ export function InternalLoginPage() {
           autoFocus={!!email}
         />
         <div className="flex justify-end pt-0.5">
-          <Link to={INTERNAL_FORGOT} state={{ email: email.trim() }} className="text-[13px] text-luna-cyan hover:underline">Quên mật khẩu?</Link>
+          <Link to={INTERNAL_FORGOT} state={{ email: email.trim() }} className="text-[13px] text-luna-primary hover:underline">Quên mật khẩu?</Link>
         </div>
       </div>
     </AuthShell>

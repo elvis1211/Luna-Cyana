@@ -57,12 +57,12 @@ function DesktopLink({ label, to, match }: NavItem) {
     <Link
       to={to}
       aria-current={active ? 'page' : undefined}
-      className={`relative flex h-full items-center px-4 font-hand text-xl transition-colors ${active ? 'text-amber-300' : 'text-stone-300 hover:text-amber-200'
+      className={`relative flex h-full items-center px-4 font-hand text-xl transition-colors ${active ? 'text-luna-primary' : 'text-luna-body hover:text-luna-primary-soft'
         }`}
     >
       {label}
       <span
-        className={`nx-stroke absolute inset-x-3 bottom-3 !h-1 origin-center !bg-amber-300 transition-transform duration-300 ${active ? 'scale-x-100' : 'scale-x-0'
+        className={`nx-stroke absolute inset-x-3 bottom-3 !h-1 origin-center !bg-luna-primary transition-transform duration-300 ${active ? 'scale-x-100' : 'scale-x-0'
           }`}
       />
     </Link>
@@ -76,11 +76,11 @@ function MobileLink({ label, to, match, onClick }: NavItem & { onClick: () => vo
     <Link
       to={to}
       onClick={onClick}
-      className={`flex items-center justify-between px-4 py-3 font-hand text-xl transition ${active ? 'bg-amber-300/10 text-amber-300' : 'text-stone-300 hover:bg-white/5'
+      className={`flex items-center justify-between px-4 py-3 font-hand text-xl transition ${active ? 'bg-luna-primary/10 text-luna-primary' : 'text-luna-body hover:bg-white/5'
         }`}
     >
       {label}
-      {active && <span className="size-1.5 rounded-full bg-amber-300" />}
+      {active && <span className="size-1.5 rounded-full bg-luna-primary" />}
     </Link>
   )
 }
@@ -107,16 +107,16 @@ function IconButton({
       id={id}
       onClick={onClick}
       aria-label={label}
-      className="relative grid size-10 place-items-center rounded-full text-stone-300 transition hover:bg-white/5 hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300/60"
+      className="relative grid size-10 place-items-center rounded-full text-luna-body transition hover:bg-white/5 hover:text-luna-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-luna-primary/60"
     >
       <Icon name={icon} className="text-[22px]" />
       {badge ? (
-        <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-red-500 px-1 text-xs font-bold leading-4 text-white ring-2 ring-neutral-900">
+        <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-luna-danger px-1 text-xs font-bold leading-4 text-luna-on-primary ring-2 ring-luna-surface">
           {badge}
         </span>
       ) : null}
       {dot && (
-        <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-amber-300 ring-2 ring-neutral-900" />
+        <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-luna-primary ring-2 ring-luna-surface" />
       )}
     </button>
   )
@@ -147,23 +147,23 @@ function BalanceChip() {
   }, [userId])
   const { hidden } = useBalanceHidden()
   return (
-    <div className="hidden items-center border border-amber-300/30 bg-stone-950/70 pr-1 transition hover:bg-amber-300/10 md:flex">
+    <div className="hidden items-center border border-luna-primary/30 bg-luna-surface/70 pr-1 transition hover:bg-luna-primary/10 md:flex">
     <Link
       to="/buyer/wallet"
       aria-label="Ví của tôi / Nạp tiền"
       title="Ví của tôi / Nạp tiền"
-      className="flex items-center gap-2.5 rounded-full py-1.5 pl-2 pr-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300/60"
+      className="flex items-center gap-2.5 rounded-full py-1.5 pl-2 pr-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-luna-primary/60"
     >
-      <span className="grid size-7 place-items-center rounded-full bg-amber-300/15 text-amber-300">
+      <span className="grid size-7 place-items-center rounded-full bg-luna-primary/15 text-luna-primary">
         <Icon name="account_balance_wallet" className="text-base" />
       </span>
       <div className="flex flex-col leading-none">
-        <span className="font-hand text-sm text-stone-300">
+        <span className="font-hand text-sm text-luna-body">
           Số dư
         </span>
-        <span className="mt-1 text-sm font-bold tabular-nums text-amber-300">
+        <span className="mt-1 text-sm font-bold tabular-nums text-luna-primary">
           {hidden ? MASKED_AMOUNT : wallet?.userId === userId ? wallet?.balance.toLocaleString('en-US') : '—'}{' '}
-          <span className="text-xs font-medium text-stone-400">VND</span>
+          <span className="text-xs font-medium text-luna-muted">VND</span>
         </span>
       </div>
     </Link>
@@ -219,29 +219,29 @@ function UserMenu({ role }: { role: AppRole }) {
       >
         <Avatar name={user.user_name} />
         <div className="hidden flex-col text-left leading-tight lg:flex">
-          <span className="max-w-32 truncate text-sm font-semibold text-stone-100">
+          <span className="max-w-32 truncate text-sm font-semibold text-luna-text">
             {user.user_name}
           </span>
-          <span className="text-xs font-medium text-stone-400">
+          <span className="text-xs font-medium text-luna-muted">
             {ROLE_LABEL[role]}
           </span>
         </div>
         <Icon
           name="expand_more"
-          className={`hidden text-lg text-stone-400 transition-transform lg:block ${open ? 'rotate-180' : ''}`}
+          className={`hidden text-lg text-luna-muted transition-transform lg:block ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-30 mt-3 w-64 overflow-hidden rounded-xl border border-white/10 bg-neutral-900 shadow-2xl shadow-black/60"
+          className="absolute right-0 top-full z-30 mt-3 w-64 overflow-hidden rounded-xl border border-white/10 bg-luna-surface shadow-2xl shadow-black/60"
         >
           <div className="flex items-center gap-3 border-b border-white/5 px-4 py-4">
             <Avatar name={user.user_name} />
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-stone-100">{user.user_name}</p>
-              <p className="truncate text-xs text-stone-400">{user.user_mail}</p>
+              <p className="truncate text-sm font-semibold text-luna-text">{user.user_name}</p>
+              <p className="truncate text-xs text-luna-muted">{user.user_mail}</p>
             </div>
           </div>
 
@@ -251,7 +251,7 @@ function UserMenu({ role }: { role: AppRole }) {
                 to="/buyer/profile"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-stone-300 transition hover:bg-white/5 hover:text-amber-300"
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-luna-body transition hover:bg-white/5 hover:text-luna-primary"
               >
                 <Icon name="person" className="text-lg" />
                 Hồ sơ
@@ -262,7 +262,7 @@ function UserMenu({ role }: { role: AppRole }) {
                 to="/buyer/addresses"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-stone-300 transition hover:bg-white/5 hover:text-amber-300"
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-luna-body transition hover:bg-white/5 hover:text-luna-primary"
               >
                 <Icon name="location_on" className="text-lg" />
                 Sổ địa chỉ
@@ -273,7 +273,7 @@ function UserMenu({ role }: { role: AppRole }) {
                 to="/seller/dashboard"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-stone-300 transition hover:bg-white/5 hover:text-amber-300"
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-luna-body transition hover:bg-white/5 hover:text-luna-primary"
               >
                 <Icon name="dashboard" className="text-lg" />
                 Tổng quan
@@ -282,7 +282,7 @@ function UserMenu({ role }: { role: AppRole }) {
             <button
               role="menuitem"
               onClick={() => void logout()}
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-stone-300 transition hover:bg-red-500/10 hover:text-red-400"
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-luna-body transition hover:bg-luna-danger/10 hover:text-luna-danger"
             >
               <Icon name="logout" className="text-lg" />
               Đăng xuất
@@ -299,13 +299,13 @@ function GuestActions() {
     <div className="flex items-center gap-2">
       <Link
         to="/login"
-        className="px-4 py-2 font-hand text-lg text-stone-200 transition hover:text-amber-300"
+        className="px-4 py-2 font-hand text-lg text-luna-text transition hover:text-luna-primary"
       >
         Đăng nhập
       </Link>
       <Link
         to="/register"
-        className="nx-gold rounded-full bg-amber-300 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-yellow-950 shadow-lg shadow-amber-300/10 transition hover:bg-amber-200"
+        className="nx-gold rounded-full bg-luna-primary px-5 py-2 text-xs font-semibold uppercase tracking-wider text-luna-on-primary shadow-lg shadow-luna-primary/10 transition hover:bg-luna-primary-hover"
       >
         Đăng ký
       </Link>
@@ -332,14 +332,14 @@ function Shell({
   const close = () => setMobileOpen(false)
 
   return (
-    <header className="sticky top-0 z-20 w-full border-b border-amber-300/15 bg-neutral-950/88 backdrop-blur-md">
+    <header className="sticky top-0 z-20 w-full border-b border-luna-primary/15 bg-luna-bg/88 backdrop-blur-md">
       <div className="relative mx-auto flex h-20 max-w-[1280px] items-center gap-4 px-4 sm:px-8 lg:px-16">
         {/* Mobile toggle */}
         <button
           onClick={() => setMobileOpen((v) => !v)}
           aria-label="Mở/đóng menu"
           aria-expanded={mobileOpen}
-          className="grid size-10 place-items-center rounded-full text-stone-300 transition hover:bg-white/5 md:hidden"
+          className="grid size-10 place-items-center rounded-full text-luna-body transition hover:bg-white/5 md:hidden"
         >
           <Icon name={mobileOpen ? 'close' : 'menu'} className="text-2xl" />
         </button>
@@ -361,7 +361,7 @@ function Shell({
 
       {/* Mobile panel */}
       {mobileOpen && (
-        <nav className="border-t border-white/5 bg-neutral-950/98 px-4 py-3 md:hidden">
+        <nav className="border-t border-white/5 bg-luna-bg/98 px-4 py-3 md:hidden">
           <div className="flex flex-col gap-1">
             {links.map((l) => (
               <MobileLink key={l.label} {...l} onClick={close} />

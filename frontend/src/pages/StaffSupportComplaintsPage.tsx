@@ -53,8 +53,8 @@ export function StaffSupportComplaintsPage() {
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="bm-ui-title text-[2rem] text-stone-50 sm:text-[2.5rem]">Khiếu nại</h1>
-        <p className="mt-1 max-w-2xl text-base text-stone-300">Tiếp nhận và theo dõi các yêu cầu trả hàng, hoàn tiền của người mua.</p>
+        <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Khiếu nại</h1>
+        <p className="mt-1 max-w-2xl text-base text-luna-body">Tiếp nhận và theo dõi các yêu cầu trả hàng, hoàn tiền của người mua.</p>
       </header>
 
       <section className={`${supportCard} flex flex-col gap-6 p-5 sm:p-8`}>
@@ -70,11 +70,11 @@ export function StaffSupportComplaintsPage() {
                   aria-selected={active}
                   onClick={() => update({ status: t })}
                   className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition ${
-                    active ? 'bg-amber-300/10 text-amber-300' : 'bg-[#0a2537]/70 text-stone-300 hover:text-stone-50'
+                    active ? 'bg-luna-primary/10 text-luna-primary' : 'bg-luna-card/70 text-luna-body hover:text-luna-text'
                   }`}
                 >
                   {STATUS_LABEL[t]}
-                  <span className={`rounded-full px-2 py-0.5 font-mono text-xs ${active ? 'bg-amber-300/15' : 'bg-[#03111c]'}`}>
+                  <span className={`rounded-full px-2 py-0.5 font-mono text-xs ${active ? 'bg-luna-primary/15' : 'bg-luna-bg'}`}>
                     {data ? data.counts[t] : '–'}
                   </span>
                 </button>
@@ -86,15 +86,15 @@ export function StaffSupportComplaintsPage() {
         </div>
 
         {error && (
-          <div role="alert" className="rounded-xl border border-red-400/40 bg-red-900/70 px-4 py-3 text-sm text-red-300">
+          <div role="alert" className="rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
             Không tải được danh sách khiếu nại. {error}
           </div>
         )}
 
         {!data ? (
-          !error && <p className="text-sm text-stone-400">Đang tải…</p>
+          !error && <p className="text-sm text-luna-muted">Đang tải…</p>
         ) : data.data.length === 0 ? (
-          <p className="rounded-xl bg-[#0a2537]/70 px-5 py-4 text-sm text-stone-300">
+          <p className="rounded-xl bg-luna-card/70 px-5 py-4 text-sm text-luna-body">
             {q ? `Không có khiếu nại nào khớp "${q}" ở mục ${STATUS_LABEL[status].toLowerCase()}.` : 'Không có khiếu nại nào ở mục này.'}
           </p>
         ) : (
@@ -117,7 +117,7 @@ function SearchBox({ initial, onSearch }: { initial: string; onSearch: (q: strin
   }
   return (
     <form role="search" onSubmit={submit} className="relative w-full lg:max-w-xs">
-      <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-stone-500" />
+      <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
       <input
         type="search"
         value={draft}
@@ -125,7 +125,7 @@ function SearchBox({ initial, onSearch }: { initial: string; onSearch: (q: strin
         maxLength={100}
         aria-label="Tìm khiếu nại"
         placeholder="Tìm sản phẩm, người mua…"
-        className="h-10 w-full rounded-lg border border-white/5 bg-[#03111c] pl-9 pr-3 text-sm text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none"
+        className="h-10 w-full rounded-lg border border-white/5 bg-luna-bg pl-9 pr-3 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none"
       />
     </form>
   )

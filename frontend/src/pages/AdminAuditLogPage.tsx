@@ -105,12 +105,12 @@ function Changes({ log }: { log: AuditLog }) {
     <dl className="mt-2 flex flex-col gap-1 text-xs">
       {rows.map(([key, name, kind]) => (
         <div key={key} className="flex flex-wrap items-center gap-x-2">
-          <dt className="text-stone-400">{name}:</dt>
-          <dd className="flex flex-wrap items-center gap-1.5 text-stone-200">
+          <dt className="text-luna-muted">{name}:</dt>
+          <dd className="flex flex-wrap items-center gap-1.5 text-luna-text">
             {before && key in before && (
               <>
-                <span className="text-stone-400 line-through decoration-stone-500">{show(before[key], kind)}</span>
-                <Icon name="arrow_forward" className="text-xs! text-stone-500" />
+                <span className="text-luna-muted line-through decoration-luna-muted">{show(before[key], kind)}</span>
+                <Icon name="arrow_forward" className="text-xs! text-luna-muted" />
               </>
             )}
             <span>{show(after[key], kind)}</span>
@@ -164,20 +164,20 @@ export function AdminAuditLogPage() {
   }
 
   const selectCls =
-    'h-10 rounded-lg border border-white/5 bg-[#03111c] px-3 text-sm text-stone-100 focus:border-amber-300/60 focus:outline-none [color-scheme:dark]'
+    'h-10 rounded-lg border border-white/5 bg-luna-bg px-3 text-sm text-luna-text focus:border-luna-primary/60 focus:outline-none [color-scheme:dark]'
 
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="bm-ui-title text-[2rem] text-stone-50 sm:text-[2.5rem]">Nhật ký hoạt động</h1>
-        <p className="mt-1 max-w-2xl text-base text-stone-300">
+        <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Nhật ký hoạt động</h1>
+        <p className="mt-1 max-w-2xl text-base text-luna-body">
           Ai đã làm gì, lúc nào. Nhật ký chỉ được ghi thêm, không sửa hay xoá được.
         </p>
       </header>
 
       <section className={`${adminCard} flex min-w-0 flex-col gap-6 p-6 sm:p-8`}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <label className="flex flex-col gap-1.5 text-xs font-semibold text-stone-300 sm:w-64">
+          <label className="flex flex-col gap-1.5 text-xs font-semibold text-luna-body sm:w-64">
             Người thực hiện
             <select value={actorId} onChange={(e) => update({ actor: e.target.value || undefined, page: undefined })} className={selectCls}>
               <option value="">Tất cả</option>
@@ -188,7 +188,7 @@ export function AdminAuditLogPage() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1.5 text-xs font-semibold text-stone-300 sm:w-56">
+          <label className="flex flex-col gap-1.5 text-xs font-semibold text-luna-body sm:w-56">
             Đối tượng
             <select value={targetType} onChange={(e) => update({ target: e.target.value || undefined, page: undefined })} className={selectCls}>
               <option value="">Tất cả</option>
@@ -202,7 +202,7 @@ export function AdminAuditLogPage() {
         </div>
 
         {error && (
-          <p role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-red-400/40 bg-red-900/70 px-4 py-3 text-sm text-red-300">
+          <p role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
             Không tải được nhật ký. {error}
             <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold underline underline-offset-4">
               Thử lại
@@ -219,8 +219,8 @@ export function AdminAuditLogPage() {
         )}
 
         {data && data.data.length === 0 && (
-          <p className="flex flex-col items-center gap-2 py-12 text-center text-sm text-stone-400">
-            <Icon name="manage_search" className="text-3xl text-stone-500" />
+          <p className="flex flex-col items-center gap-2 py-12 text-center text-sm text-luna-muted">
+            <Icon name="manage_search" className="text-3xl text-luna-muted" />
             Không có bản ghi nào khớp bộ lọc.
           </p>
         )}
@@ -232,23 +232,23 @@ export function AdminAuditLogPage() {
               const title = typeof named === 'string' && named ? named : null
               return (
                 <li key={log.audit_id} className="flex flex-col gap-3 border-b border-white/5 py-4 last:border-b-0 md:flex-row md:gap-6">
-                  <time dateTime={log.created_at} className="shrink-0 font-mono text-xs text-stone-400 md:w-36 md:pt-1">
+                  <time dateTime={log.created_at} className="shrink-0 font-mono text-xs text-luna-muted md:w-36 md:pt-1">
                     {formatViDateTime(log.created_at)}
                   </time>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <AuditActionPill action={log.action} />
-                      <span className="text-sm text-stone-400">{TARGET_LABEL[log.target_type] ?? log.target_type}</span>
+                      <span className="text-sm text-luna-muted">{TARGET_LABEL[log.target_type] ?? log.target_type}</span>
                     </div>
-                    {title && <p className="mt-2 text-base font-medium text-stone-50">{title}</p>}
+                    {title && <p className="mt-2 text-base font-medium text-luna-text">{title}</p>}
                     {log.reason && (
-                      <p className="mt-1 text-sm text-stone-300">
-                        <span className="text-stone-400">Lý do:</span> {REASON_LABEL[log.reason] ?? log.reason}
+                      <p className="mt-1 text-sm text-luna-body">
+                        <span className="text-luna-muted">Lý do:</span> {REASON_LABEL[log.reason] ?? log.reason}
                       </p>
                     )}
                     <Changes log={log} />
                   </div>
-                  <p className="shrink-0 text-sm text-stone-300 md:w-40 md:text-right">{log.actor.user_name}</p>
+                  <p className="shrink-0 text-sm text-luna-body md:w-40 md:text-right">{log.actor.user_name}</p>
                 </li>
               )
             })}

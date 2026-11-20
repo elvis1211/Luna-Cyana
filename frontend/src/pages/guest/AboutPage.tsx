@@ -50,18 +50,18 @@ export function AboutPage() {
   return (
     <LunaLayout title="Giới thiệu" padTop={false}>
       {/* Hero toàn khung: trăng trên biển */}
-      <section className="relative flex min-h-[28rem] w-full items-center overflow-hidden bg-luna-abyss px-6 pb-16 pt-36 lg:px-12">
+      <section className="relative flex min-h-[28rem] w-full items-center overflow-hidden bg-luna-bg px-6 pb-16 pt-36 lg:px-12">
         <div className="absolute inset-0" aria-hidden="true">
           <img src={heroMoon} alt="" className="size-full object-cover object-center" />
-          <div className="absolute inset-0 bg-linear-to-t from-luna-deep via-luna-deep/60 to-luna-abyss/70" />
+          <div className="absolute inset-0 bg-linear-to-t from-luna-surface via-luna-surface/60 to-luna-bg/70" />
         </div>
         <div className="relative mx-auto flex max-w-4xl flex-col items-center gap-4 text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-luna-cyan/30 bg-luna-high/70 px-4 py-1.5 backdrop-blur-md">
-            <span className="size-1.5 rounded-full bg-luna-cyan" aria-hidden="true" />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.25em] text-luna-cyan">Về chúng tôi</span>
+          <span className="inline-flex items-center gap-2 rounded-full border border-luna-primary/30 bg-luna-elevated/70 px-4 py-1.5 backdrop-blur-md">
+            <span className="size-1.5 rounded-full bg-luna-primary" aria-hidden="true" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.25em] text-luna-primary">Về chúng tôi</span>
           </span>
           <h1 className="luna-moonlight text-5xl font-bold tracking-tight sm:text-6xl lg:text-7xl">LUNA CYANA</h1>
-          <p className="max-w-2xl text-base leading-relaxed text-luna-mist sm:text-lg">
+          <p className="max-w-2xl text-base leading-relaxed text-luna-body sm:text-lg">
             Sàn giao dịch đa ngành hàng với hai kênh: bán trực tiếp và đấu giá theo thời gian thực dưới chuẩn mực thẩm định nghiêm cẩn.
           </p>
         </div>
@@ -72,48 +72,48 @@ export function AboutPage() {
         <SectionHeading eyebrow="Mô hình vận hành kép" title="MỘT SÀN, HAI CÁCH GIAO DỊCH" />
         <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div className="flex flex-col gap-5">
-            <p className="text-base leading-relaxed text-luna-ink">
+            <p className="text-base leading-relaxed text-luna-text">
               Không chỉ giới hạn ở cổ vật hay mỹ thuật truyền thống, Luna Cyana tái định nghĩa nền tảng giao dịch cao cấp với 15 danh mục chọn lọc — mở rộng từ những tạo tác thời gian, túi xách haute couture, trang sức tinh hoa đến các thiết bị công nghệ hiện đại và văn hóa sưu tầm đương đại.
             </p>
-            <p className="text-sm leading-relaxed text-luna-mist">
+            <p className="text-sm leading-relaxed text-luna-body">
               Mỗi sản phẩm xuất hiện trên hệ sinh thái đều gắn liền với triết lý thẩm định minh bạch, tiêu chuẩn hóa dữ liệu mô tả và cơ chế bảo chứng toàn diện, triệt tiêu rủi ro sai lệch thông tin giữa người bán và người mua.
             </p>
-            <figure className="rounded-luna-sm border-l-4 border-luna-cyan bg-luna-low p-5">
-              <blockquote className="font-luna-display text-lg italic leading-relaxed text-luna-ink">
+            <figure className="rounded-luna-sm border-l-4 border-luna-primary bg-luna-card p-5">
+              <blockquote className="font-luna-display text-lg italic leading-relaxed text-luna-text">
                 “Tại Luna Cyana, mỗi giao dịch là một cam kết về tính chân thực và sự an tâm tuyệt đối của cộng đồng sở hữu tài sản giá trị.”
               </blockquote>
-              <figcaption className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-luna-mist">
+              <figcaption className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-luna-body">
                 Ban Thẩm Định & Giám Tuyển Luna Cyana
               </figcaption>
             </figure>
             <dl className="grid grid-cols-2 gap-3">
               {[['Cơ chế quản lý', 'Escrow Vault 100%'], ['Thẩm tra lai lịch', 'Dữ liệu & Thực nghiệm']].map(([k, v]) => (
-                <div key={k} className="rounded-luna-sm border border-luna-line bg-luna-low p-4">
-                  <dt className="text-[11px] uppercase tracking-wider text-luna-mist">{k}</dt>
-                  <dd className="mt-1 font-luna-display text-lg text-luna-cyan">{v}</dd>
+                <div key={k} className="rounded-luna-sm border border-luna-line bg-luna-card p-4">
+                  <dt className="text-[11px] uppercase tracking-wider text-luna-body">{k}</dt>
+                  <dd className="mt-1 font-luna-display text-lg text-luna-primary">{v}</dd>
                 </div>
               ))}
             </dl>
           </div>
           <ul className="flex flex-col gap-4">
             {CHANNELS.map((c) => (
-              <li key={c.title} className="rounded-luna border border-luna-line bg-luna-mid/60 p-6 shadow-xl transition-colors hover:border-luna-cyan/50">
+              <li key={c.title} className="rounded-luna border border-luna-line bg-luna-elevated/60 p-6 shadow-xl transition-colors hover:border-luna-primary/50">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-luna-sm border border-luna-cyan/40 bg-luna-cyan/10 text-luna-cyan">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-luna-sm border border-luna-primary/40 bg-luna-primary/10 text-luna-primary">
                       <Icon name={c.icon} className="text-2xl" />
                     </span>
                     <div>
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-luna-cyan">{c.eyebrow}</span>
-                      <h3 className="text-xl font-bold text-luna-ink">{c.title}</h3>
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-luna-primary">{c.eyebrow}</span>
+                      <h3 className="text-xl font-bold text-luna-text">{c.title}</h3>
                     </div>
                   </div>
-                  <span className="rounded-full border border-luna-cyan/40 px-3 py-1 text-[11px] font-semibold text-luna-cyan">{c.badge}</span>
+                  <span className="rounded-full border border-luna-primary/40 px-3 py-1 text-[11px] font-semibold text-luna-primary">{c.badge}</span>
                 </div>
-                <p className="mt-3 text-sm leading-relaxed text-luna-mist">{c.body}</p>
-                <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-luna-ink">
+                <p className="mt-3 text-sm leading-relaxed text-luna-body">{c.body}</p>
+                <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-luna-text">
                   {c.points.map((p) => (
-                    <li key={p} className="flex items-center gap-1.5"><Icon name={c.pointIcon} className="text-base text-luna-cyan" />{p}</li>
+                    <li key={p} className="flex items-center gap-1.5"><Icon name={c.pointIcon} className="text-base text-luna-primary" />{p}</li>
                   ))}
                 </ul>
               </li>
@@ -132,17 +132,17 @@ export function AboutPage() {
         />
         <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {TEAMS.map((t) => (
-            <li key={t.no} className="flex flex-col gap-3 rounded-luna border border-luna-line bg-luna-low p-6 shadow-xl transition-colors hover:border-luna-cyan/50">
+            <li key={t.no} className="flex flex-col gap-3 rounded-luna border border-luna-line bg-luna-card p-6 shadow-xl transition-colors hover:border-luna-primary/50">
               <span className="flex items-center gap-3">
-                <span className="flex size-11 items-center justify-center rounded-luna-sm border border-luna-cyan/40 bg-luna-cyan/10 text-luna-cyan">
+                <span className="flex size-11 items-center justify-center rounded-luna-sm border border-luna-primary/40 bg-luna-primary/10 text-luna-primary">
                   <Icon name={t.icon} className="text-2xl" />
                 </span>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-luna-mist">
-                  <span className="luna-num text-luna-cyan">{t.no}.</span> {t.tag}
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">
+                  <span className="luna-num text-luna-primary">{t.no}.</span> {t.tag}
                 </span>
               </span>
-              <h3 className="text-lg font-bold text-luna-ink">{t.title}</h3>
-              <p className="text-sm leading-relaxed text-luna-mist">{t.body}</p>
+              <h3 className="text-lg font-bold text-luna-text">{t.title}</h3>
+              <p className="text-sm leading-relaxed text-luna-body">{t.body}</p>
             </li>
           ))}
         </ul>
@@ -152,33 +152,33 @@ export function AboutPage() {
       <LunaSection id="cam-ket">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <SectionHeading eyebrow="Trụ cột niềm tin" title="CAM KẾT CỦA CHÚNG TÔI" />
-          <p className="max-w-md text-sm text-luna-mist">
+          <p className="max-w-md text-sm text-luna-body">
             Bốn chuẩn mực bất khả xâm phạm được thiết lập nhằm xây dựng một sàn giao dịch công bằng, bảo mật và uy tín bền vững.
           </p>
         </div>
         <ol className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
           {PLEDGES.map((p, i) => (
-            <li key={p.title} className="flex flex-col gap-3 rounded-luna border border-luna-line bg-luna-mid/60 p-6 shadow-xl transition-colors hover:border-luna-cyan/50">
+            <li key={p.title} className="flex flex-col gap-3 rounded-luna border border-luna-line bg-luna-elevated/60 p-6 shadow-xl transition-colors hover:border-luna-primary/50">
               <div className="flex items-center justify-between">
-                <span className="luna-num text-3xl font-semibold text-luna-cyan/40" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                <Icon name={p.icon} className="text-2xl text-luna-cyan" />
+                <span className="luna-num text-3xl font-semibold text-luna-primary/40" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <Icon name={p.icon} className="text-2xl text-luna-primary" />
               </div>
-              <h3 className="text-lg font-bold text-luna-ink">{p.title}</h3>
-              <p className="flex-1 text-sm leading-relaxed text-luna-mist">{p.body}</p>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-luna-cyan">{p.tag}</span>
+              <h3 className="text-lg font-bold text-luna-text">{p.title}</h3>
+              <p className="flex-1 text-sm leading-relaxed text-luna-body">{p.body}</p>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-luna-primary">{p.tag}</span>
             </li>
           ))}
         </ol>
       </LunaSection>
 
       {/* Dải đối tác */}
-      <section aria-label="Hệ sinh thái hạ tầng" className="w-full border-y border-luna-line/60 bg-luna-abyss px-6 py-6 lg:px-12">
+      <section aria-label="Hệ sinh thái hạ tầng" className="w-full border-y border-luna-line/60 bg-luna-bg px-6 py-6 lg:px-12">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-6 gap-y-3 text-xs">
-          <span className="font-semibold uppercase tracking-wider text-luna-mist">Hệ sinh thái hạ tầng:</span>
+          <span className="font-semibold uppercase tracking-wider text-luna-body">Hệ sinh thái hạ tầng:</span>
           {[['Thanh toán', 'VNPAY-QR'], ['Phương thức', 'Thu hộ COD toàn quốc'], ['Vận chuyển', 'GHN Express']].map(([k, v]) => (
-            <span key={k} className="flex items-center gap-2 rounded-luna-sm border border-luna-line bg-luna-low px-4 py-2">
-              <span className="uppercase tracking-wider text-luna-mist">{k}:</span>
-              <span className="font-bold text-luna-cyan">{v}</span>
+            <span key={k} className="flex items-center gap-2 rounded-luna-sm border border-luna-line bg-luna-card px-4 py-2">
+              <span className="uppercase tracking-wider text-luna-body">{k}:</span>
+              <span className="font-bold text-luna-primary">{v}</span>
             </span>
           ))}
         </div>
@@ -187,31 +187,31 @@ export function AboutPage() {
       {/* 15 ngành hàng + CTA */}
       <LunaSection tone="abyss">
         <div className="flex flex-col items-center gap-5 text-center">
-          <span className="text-xs font-semibold uppercase tracking-[0.25em] text-luna-cyan">Mạng lưới sản phẩm đa dạng</span>
-          <h2 className="text-2xl font-bold text-luna-ink sm:text-3xl">15 Ngành Hàng Giám Tuyển Cố Định</h2>
+          <span className="text-xs font-semibold uppercase tracking-[0.25em] text-luna-primary">Mạng lưới sản phẩm đa dạng</span>
+          <h2 className="text-2xl font-bold text-luna-text sm:text-3xl">15 Ngành Hàng Giám Tuyển Cố Định</h2>
           <ul className="flex max-w-4xl flex-wrap justify-center gap-2">
             {CATEGORIES.map((c) => (
               <li key={c.name}>
-                <Link to="/danh-muc" className="block rounded-full border border-luna-line bg-luna-low px-4 py-1.5 text-xs text-luna-mist transition-colors hover:border-luna-cyan hover:text-luna-cyan">
+                <Link to="/danh-muc" className="block rounded-full border border-luna-line bg-luna-card px-4 py-1.5 text-xs text-luna-body transition-colors hover:border-luna-primary hover:text-luna-primary">
                   {c.name}
                 </Link>
               </li>
             ))}
           </ul>
         </div>
-        <div className="relative overflow-hidden rounded-luna border border-luna-line bg-luna-mid/70 px-6 py-12 text-center shadow-2xl">
+        <div className="relative overflow-hidden rounded-luna border border-luna-line bg-luna-elevated/70 px-6 py-12 text-center shadow-2xl">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgb(116_220_229/0.18),transparent_65%)]" aria-hidden="true" />
           <div className="relative mx-auto flex max-w-3xl flex-col items-center gap-4">
-            <span className="text-xs font-semibold uppercase tracking-[0.25em] text-luna-cyan">Khởi đầu trải nghiệm mới</span>
-            <h2 className="text-3xl font-bold text-luna-ink sm:text-4xl">Khám Phá Sàn Giao Dịch & Đấu Giá Chuẩn Mực</h2>
-            <p className="text-sm text-luna-mist sm:text-base">
+            <span className="text-xs font-semibold uppercase tracking-[0.25em] text-luna-primary">Khởi đầu trải nghiệm mới</span>
+            <h2 className="text-3xl font-bold text-luna-text sm:text-4xl">Khám Phá Sàn Giao Dịch & Đấu Giá Chuẩn Mực</h2>
+            <p className="text-sm text-luna-body sm:text-base">
               Gia nhập nền tảng Luna Cyana ngay hôm nay để trực tiếp sở hữu các tạo tác độc bản qua những phiên đấu giá gay cấn hoặc lựa chọn mua sắm an tâm tức thì.
             </p>
             <div className="flex flex-wrap justify-center gap-4 pt-2">
-              <Link to="/dau-gia" className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-luna-cyan to-luna-teal px-7 py-3.5 text-sm font-bold uppercase tracking-widest text-luna-deep shadow-[0_0_24px_rgb(116_220_229/0.4)]">
+              <Link to="/dau-gia" className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-luna-primary to-luna-teal px-7 py-3.5 text-sm font-bold uppercase tracking-widest text-luna-on-primary shadow-[0_0_24px_rgb(116_220_229/0.4)]">
                 <Icon name="gavel" className="text-lg" /> Khám phá đấu giá
               </Link>
-              <Link to="/mua-ngay" className="inline-flex items-center gap-2 rounded-full border border-luna-mist/40 bg-luna-high/60 px-7 py-3.5 text-sm font-semibold uppercase tracking-widest text-luna-ink transition-colors hover:border-luna-cyan">
+              <Link to="/mua-ngay" className="inline-flex items-center gap-2 rounded-full border border-luna-body/40 bg-luna-elevated/60 px-7 py-3.5 text-sm font-semibold uppercase tracking-widest text-luna-text transition-colors hover:border-luna-primary">
                 <Icon name="shopping_bag" className="text-lg" /> Mua ngay
               </Link>
             </div>

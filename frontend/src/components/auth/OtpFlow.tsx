@@ -101,7 +101,7 @@ export function OtpFlow({
     }
   }
 
-  const stepAside = step && <span className="luna-num text-xs font-semibold text-luna-cyan">Bước {step.current}/{step.total}</span>
+  const stepAside = step && <span className="luna-num text-xs font-semibold text-luna-primary">Bước {step.current}/{step.total}</span>
 
   if (mode === 'change') {
     const first = !email
@@ -116,7 +116,7 @@ export function OtpFlow({
           <>
             <AuthButton busy={busy} busyLabel="Đang gửi mã…">{first ? 'Gửi mã xác thực' : 'Gửi mã đến email mới'}</AuthButton>
             <div className="text-center text-[13px]">
-              <button type="button" onClick={first ? onBack : () => { setError(''); setMode('enter') }} className="text-luna-cyan hover:underline">
+              <button type="button" onClick={first ? onBack : () => { setError(''); setMode('enter') }} className="text-luna-primary hover:underline">
                 {first ? backLabel : '← Quay lại xác thực'}
               </button>
             </div>
@@ -130,9 +130,9 @@ export function OtpFlow({
             : 'Nhận mã ở một email khác mà bạn đã đăng ký nhưng chưa xác thực.'}
         </AuthHeading>
         {!first && (
-          <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-luna-cyan/40 bg-[#102D40] p-3 text-luna-cyan">
+          <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-luna-primary/40 bg-luna-elevated p-3 text-luna-primary">
             <span className="material-symbols-outlined shrink-0 text-lg">mark_email_read</span>
-            <span className="text-[13px] text-[#C9D7E1]">Email hiện tại: <span className="font-medium text-white">{email}</span></span>
+            <span className="text-[13px] text-luna-body">Email hiện tại: <span className="font-medium text-white">{email}</span></span>
           </div>
         )}
         {error && <AuthAlert>{error}</AuthAlert>}
@@ -172,8 +172,8 @@ export function OtpFlow({
           ) : (
             <AuthButton busy={busy} busyLabel="Đang xác nhận…">Xác nhận</AuthButton>
           )}
-          <div className="flex items-center justify-between text-[13px] text-[#8EA2AF]">
-            <button type="button" onClick={onBack} className="text-luna-cyan hover:underline">{backLabel}</button>
+          <div className="flex items-center justify-between text-[13px] text-luna-muted">
+            <button type="button" onClick={onBack} className="text-luna-primary hover:underline">{backLabel}</button>
             <button type="button" onClick={() => { setError(''); setInfo(''); setMode('change') }} className="hover:text-white hover:underline">
               Đổi email
             </button>
@@ -193,7 +193,7 @@ export function OtpFlow({
         <OtpBoxes value={code} onChange={onCodeChange} error={invalid} disabled={busy} autoFocus />
       </div>
       {!invalid && (
-        <div className="mb-3 text-center text-[13px] font-medium text-luna-cyan">
+        <div className="mb-3 text-center text-[13px] font-medium text-luna-primary">
           {cooldown > 0 ? (
             <>Gửi lại mã sau <span className="luna-num">{mmss(cooldown)}</span></>
           ) : (
@@ -203,7 +203,7 @@ export function OtpFlow({
           )}
         </div>
       )}
-      <p className="rounded-xl border border-white/10 bg-white/5 p-3 text-center text-xs leading-relaxed text-[#8EA2AF]">
+      <p className="rounded-xl border border-white/10 bg-white/5 p-3 text-center text-xs leading-relaxed text-luna-muted">
         {invalid
           ? 'Vui lòng yêu cầu mã xác thực mới hoặc kiểm tra lại hòm thư rác (Spam).'
           : 'Mỗi mã chỉ dùng được một lần. Gửi mã mới sẽ làm mã cũ hết hiệu lực.'}

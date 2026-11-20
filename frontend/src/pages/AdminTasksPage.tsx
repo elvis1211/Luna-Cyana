@@ -74,8 +74,8 @@ export function AdminTasksPage() {
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="bm-ui-title text-[2rem] text-stone-50 sm:text-[2.5rem]">Điều phối task</h1>
-        <p className="mt-1 max-w-2xl text-base text-stone-300">
+        <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Điều phối task</h1>
+        <p className="mt-1 max-w-2xl text-base text-luna-body">
           Mỗi nhóm có hàng đợi riêng. Admin không nhận task mà giao lại cho nhân viên cùng nhóm hoặc thu hồi task bị treo.
         </p>
       </header>
@@ -93,17 +93,17 @@ export function AdminTasksPage() {
               aria-pressed={active}
               onClick={() => update({ queue: g, page: undefined })}
               className={`flex flex-col items-start gap-2 rounded-xl border p-4 text-left transition ${
-                active ? 'border-amber-300/50 bg-amber-300/10' : 'border-white/5 bg-[#061b2a] hover:border-white/15'
+                active ? 'border-luna-primary/50 bg-luna-primary/10' : 'border-white/5 bg-luna-surface hover:border-white/15'
               }`}
             >
-              <span className={`flex items-center gap-2 text-sm font-semibold ${active ? 'text-amber-300' : 'text-stone-200'}`}>
+              <span className={`flex items-center gap-2 text-sm font-semibold ${active ? 'text-luna-primary' : 'text-luna-text'}`}>
                 <Icon name={GROUP_META[g].icon} className="text-lg" />
                 {GROUP_META[g].label}
               </span>
-              <span className="text-xs text-stone-400">
+              <span className="text-xs text-luna-muted">
                 {s ? (
                   <>
-                    <b className="font-bold text-stone-100 tabular-nums">{s.open}</b> chờ · <b className="font-bold text-stone-100 tabular-nums">{s.in_progress}</b> đang xử lý
+                    <b className="font-bold text-luna-text tabular-nums">{s.open}</b> chờ · <b className="font-bold text-luna-text tabular-nums">{s.in_progress}</b> đang xử lý
                   </>
                 ) : (
                   '…'
@@ -117,10 +117,10 @@ export function AdminTasksPage() {
       <section aria-labelledby="queue-title" className={`${adminCard} flex min-w-0 flex-col gap-6 p-6 sm:p-8`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h2 id="queue-title" className="bm-ui-title flex items-center gap-2 text-2xl text-stone-50 sm:text-[1.75rem]">
+            <h2 id="queue-title" className="bm-ui-title flex items-center gap-2 text-2xl text-luna-text sm:text-[1.75rem]">
               Hàng đợi {meta.label}
             </h2>
-            <p className="mt-2 text-base text-stone-400">
+            <p className="mt-2 text-base text-luna-muted">
               {meta.description} Task cũ nhất lên trước.{queue === 'REVIEW' && ' Mỗi task được giữ tối đa 2 giờ.'}
             </p>
           </div>
@@ -133,7 +133,7 @@ export function AdminTasksPage() {
                 aria-selected={tab.id === status}
                 onClick={() => update({ status: tab.id === 'ALL' ? undefined : tab.id, page: undefined })}
                 className={`inline-flex min-h-9 shrink-0 items-center rounded-lg border px-3 text-sm font-semibold transition ${
-                  tab.id === status ? 'border-amber-300/50 bg-amber-300/10 text-amber-300' : 'border-white/5 bg-[#03111c] text-stone-300 hover:text-stone-50'
+                  tab.id === status ? 'border-luna-primary/50 bg-luna-primary/10 text-luna-primary' : 'border-white/5 bg-luna-bg text-luna-body hover:text-luna-text'
                 }`}
               >
                 {tab.label}
@@ -143,7 +143,7 @@ export function AdminTasksPage() {
         </div>
 
         {error && (
-          <p role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-red-400/40 bg-red-900/70 px-4 py-3 text-sm text-red-300">
+          <p role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
             Không tải được hàng đợi. {error}
             <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold underline underline-offset-4">
               Thử lại
@@ -160,8 +160,8 @@ export function AdminTasksPage() {
         )}
 
         {rows && rows.length === 0 && (
-          <p className="flex flex-col items-center gap-2 py-12 text-center text-sm text-stone-400">
-            <Icon name="task_alt" className="text-3xl text-amber-300" />
+          <p className="flex flex-col items-center gap-2 py-12 text-center text-sm text-luna-muted">
+            <Icon name="task_alt" className="text-3xl text-luna-primary" />
             Hàng đợi {meta.label} không có task nào ở trạng thái này.
           </p>
         )}
@@ -170,7 +170,7 @@ export function AdminTasksPage() {
           <div className="-mx-6 overflow-x-auto px-6 sm:-mx-8 sm:px-8">
             <table className="w-full min-w-[760px] border-collapse text-left">
               <thead>
-                <tr className="border-y border-white/5 text-xs font-semibold uppercase tracking-[0.08em] text-stone-400">
+                <tr className="border-y border-white/5 text-xs font-semibold uppercase tracking-[0.08em] text-luna-muted">
                   <th scope="col" className="py-4 pr-4 font-semibold">Task</th>
                   <th scope="col" className="px-4 py-4 font-semibold">Người xử lý</th>
                   <th scope="col" className="px-4 py-4 font-semibold">Chờ từ</th>
@@ -182,20 +182,20 @@ export function AdminTasksPage() {
                 {rows.map((task) => (
                   <tr key={task.task_id} className="border-b border-white/5 last:border-b-0">
                     <td className="py-5 pr-4">
-                      <p className="line-clamp-1 text-base font-medium text-stone-50">{task.title}</p>
-                      <p className="mt-0.5 text-sm text-stone-400">{TASK_TYPE_LABEL[task.task_type]}</p>
+                      <p className="line-clamp-1 text-base font-medium text-luna-text">{task.title}</p>
+                      <p className="mt-0.5 text-sm text-luna-muted">{TASK_TYPE_LABEL[task.task_type]}</p>
                     </td>
                     <td className="px-4 py-5 text-sm">
                       {task.assignee ? (
                         <>
-                          <p className="font-medium text-stone-100">{task.assignee.user_name}</p>
-                          <p className="text-stone-400">Nhận {timeAgo(task.claimed_at, now)}</p>
+                          <p className="font-medium text-luna-text">{task.assignee.user_name}</p>
+                          <p className="text-luna-muted">Nhận {timeAgo(task.claimed_at, now)}</p>
                         </>
                       ) : (
-                        <span className="text-stone-400">Chưa có</span>
+                        <span className="text-luna-muted">Chưa có</span>
                       )}
                     </td>
-                    <td className="px-4 py-5 text-sm text-stone-300">{timeAgo(task.created_at, now)}</td>
+                    <td className="px-4 py-5 text-sm text-luna-body">{timeAgo(task.created_at, now)}</td>
                     <td className="px-4 py-5 text-center">
                       <TaskStatusPill task={task} now={now} />
                     </td>
@@ -205,7 +205,7 @@ export function AdminTasksPage() {
                           <button
                             type="button"
                             onClick={() => openRevoke(task)}
-                            className="inline-flex min-h-10 items-center rounded-lg border border-white/10 bg-[#0a2537] px-4 text-sm font-semibold text-stone-100 transition hover:border-red-400/50 hover:text-red-300"
+                            className="inline-flex min-h-10 items-center rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text transition hover:border-luna-danger/50 hover:text-luna-danger"
                           >
                             Thu hồi
                           </button>

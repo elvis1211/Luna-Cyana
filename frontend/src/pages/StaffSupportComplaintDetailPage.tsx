@@ -16,10 +16,10 @@ const vnd = (n: number) => `${n.toLocaleString('vi-VN')} đ`
 const MIN_NOTE = 20
 
 const STATUS_PILL: Record<ComplaintStatus, string> = {
-  NEW: 'border-amber-300/40 bg-amber-300/10 text-amber-300',
-  AWAITING_RETURN: 'border-sky-400/40 bg-sky-400/10 text-sky-300',
-  REJECTED: 'border-red-400/40 bg-red-900/60 text-red-300',
-  REFUNDED: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300',
+  NEW: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary',
+  AWAITING_RETURN: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary-soft',
+  REJECTED: 'border-luna-danger/40 bg-luna-danger-fill/60 text-luna-danger',
+  REFUNDED: 'border-luna-success/40 bg-luna-success/10 text-luna-success',
 }
 
 type StepState = 'done' | 'current' | 'todo' | 'stopped'
@@ -45,10 +45,10 @@ function lifecycle(d: ComplaintDetail): { title: string; note: string; at: strin
 }
 
 const STEP_STYLE: Record<StepState, { box: string; dot: string; label: string; icon: string }> = {
-  done: { box: 'border-white/10 bg-[#0a2537]', dot: 'bg-amber-300 text-amber-950', label: 'Hoàn tất', icon: 'check' },
-  current: { box: 'border-amber-300/50 bg-amber-300/[0.06]', dot: 'bg-amber-300/20 text-amber-300 ring-2 ring-amber-300', label: 'Đang thực hiện', icon: 'more_horiz' },
-  todo: { box: 'border-white/5 bg-[#03111c]/60 opacity-60', dot: 'bg-white/10 text-stone-400', label: 'Chờ xử lý', icon: 'schedule' },
-  stopped: { box: 'border-red-400/40 bg-red-900/20', dot: 'bg-red-400 text-red-950', label: 'Dừng', icon: 'close' },
+  done: { box: 'border-white/10 bg-luna-card', dot: 'bg-luna-primary text-luna-on-primary', label: 'Hoàn tất', icon: 'check' },
+  current: { box: 'border-luna-primary/50 bg-luna-primary/[0.06]', dot: 'bg-luna-primary/20 text-luna-primary ring-2 ring-luna-primary', label: 'Đang thực hiện', icon: 'more_horiz' },
+  todo: { box: 'border-white/5 bg-luna-bg/60 opacity-60', dot: 'bg-white/10 text-luna-muted', label: 'Chờ xử lý', icon: 'schedule' },
+  stopped: { box: 'border-luna-danger/40 bg-luna-danger-fill/20', dot: 'bg-luna-danger text-luna-on-primary', label: 'Dừng', icon: 'close' },
 }
 
 /** Màn xử lý một khiếu nại trả hàng (SUPPORT): đối chiếu minh chứng, kết luận, theo dõi vận đơn hoàn GHN. */
@@ -125,13 +125,13 @@ export function StaffSupportComplaintDetailPage() {
   if (error && !d) {
     return (
       <section className={`${supportCard} flex flex-col items-start gap-3 p-8`}>
-        <h1 className="text-xl font-bold text-stone-50">Không tải được khiếu nại</h1>
-        <p className="text-sm text-red-300">{error}</p>
+        <h1 className="text-xl font-bold text-luna-text">Không tải được khiếu nại</h1>
+        <p className="text-sm text-luna-danger">{error}</p>
         <div className="flex gap-4">
-          <button type="button" onClick={() => setTick((t) => t + 1)} className="text-sm font-semibold text-amber-300 underline">
+          <button type="button" onClick={() => setTick((t) => t + 1)} className="text-sm font-semibold text-luna-primary underline">
             Thử lại
           </button>
-          <Link to={STAFF_SUPPORT_PATHS.complaints} className="text-sm font-semibold text-stone-300 hover:text-amber-300">
+          <Link to={STAFF_SUPPORT_PATHS.complaints} className="text-sm font-semibold text-luna-body hover:text-luna-primary">
             Về danh sách khiếu nại
           </Link>
         </div>
@@ -148,49 +148,49 @@ export function StaffSupportComplaintDetailPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-stone-400">
-        <Link to={STAFF_SUPPORT_PATHS.complaints} className="hover:text-amber-300">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-luna-muted">
+        <Link to={STAFF_SUPPORT_PATHS.complaints} className="hover:text-luna-primary">
           Khiếu nại & đổi trả
         </Link>
         <Icon name="chevron_right" className="text-sm!" />
-        <span className="text-amber-300">Chi tiết yêu cầu trả hàng</span>
+        <span className="text-luna-primary">Chi tiết yêu cầu trả hàng</span>
       </nav>
 
       <header className={`${supportCard} flex flex-col gap-5 p-6 lg:flex-row lg:items-start lg:justify-between`}>
         <div className="min-w-0">
-          <h1 className="bm-ui-title flex flex-wrap items-center gap-3 text-[1.75rem] text-stone-50 sm:text-[2.25rem]">
+          <h1 className="bm-ui-title flex flex-wrap items-center gap-3 text-[1.75rem] text-luna-text sm:text-[2.25rem]">
             Chi tiết yêu cầu trả hàng
             <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-sans text-xs font-bold uppercase ${STATUS_PILL[d.status]}`}>
               <span aria-hidden className="size-1.5 rounded-full bg-current" />
               {STATUS_LABEL[d.status]}
             </span>
           </h1>
-          <p className="mt-3 text-base text-stone-200">{d.product_name}</p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-stone-400">
+          <p className="mt-3 text-base text-luna-text">{d.product_name}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-luna-muted">
             <span>
-              Khách hàng: <b className="text-stone-100">{d.buyer_name}</b>
-              {d.buyer_tier && <span className="ml-1.5 rounded bg-amber-300/10 px-1.5 py-0.5 text-[11px] font-semibold text-amber-300">{d.buyer_tier}</span>}
+              Khách hàng: <b className="text-luna-text">{d.buyer_name}</b>
+              {d.buyer_tier && <span className="ml-1.5 rounded bg-luna-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-luna-primary">{d.buyer_tier}</span>}
             </span>
             <span aria-hidden>·</span>
             <span>Gửi lúc {formatViDateTime(d.created_at)}</span>
           </p>
         </div>
-        <div className="w-full shrink-0 rounded-xl border border-white/10 bg-[#03111c] p-4 lg:w-80">
+        <div className="w-full shrink-0 rounded-xl border border-white/10 bg-luna-bg p-4 lg:w-80">
           <p className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-[0.08em]">
-            <span className="flex items-center gap-1.5 text-amber-300">
+            <span className="flex items-center gap-1.5 text-luna-primary">
               <Icon name="hourglass_top" className="text-base" /> Cửa sổ khiếu nại 7 ngày
             </span>
-            <span className={windowLeft <= 0 ? 'text-red-300' : 'text-stone-200'}>{leftText}</span>
+            <span className={windowLeft <= 0 ? 'text-luna-danger' : 'text-luna-text'}>{leftText}</span>
           </p>
           <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-white/5">
-            <span className={`block h-full rounded-full ${windowPct < 20 ? 'bg-red-400' : 'bg-amber-300'}`} style={{ width: `${windowPct}%` }} />
+            <span className={`block h-full rounded-full ${windowPct < 20 ? 'bg-luna-danger' : 'bg-luna-primary'}`} style={{ width: `${windowPct}%` }} />
           </span>
-          <p className="mt-2 text-xs text-stone-400">Hạn chót {formatViDateTime(d.window_ends_at)}, tính từ lúc người mua nhận hàng.</p>
+          <p className="mt-2 text-xs text-luna-muted">Hạn chót {formatViDateTime(d.window_ends_at)}, tính từ lúc người mua nhận hàng.</p>
         </div>
       </header>
 
       <section aria-labelledby="lifecycle-title" className={`${supportCard} p-5 sm:p-6`}>
-        <h2 id="lifecycle-title" className="text-sm font-bold uppercase tracking-[0.08em] text-stone-200">
+        <h2 id="lifecycle-title" className="text-sm font-bold uppercase tracking-[0.08em] text-luna-text">
           Tiến trình xử lý
         </h2>
         <ol className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -202,13 +202,13 @@ export function StaffSupportComplaintDetailPage() {
                   <span aria-hidden className={`grid size-7 place-items-center rounded-full text-xs font-bold ${st.dot}`}>
                     {s.state === 'todo' ? i + 1 : <Icon name={st.icon} className="text-sm!" />}
                   </span>
-                  <span className={`text-[11px] font-bold uppercase ${s.state === 'stopped' ? 'text-red-300' : s.state === 'todo' ? 'text-stone-500' : 'text-amber-300'}`}>{st.label}</span>
+                  <span className={`text-[11px] font-bold uppercase ${s.state === 'stopped' ? 'text-luna-danger' : s.state === 'todo' ? 'text-luna-muted' : 'text-luna-primary'}`}>{st.label}</span>
                 </span>
-                <span className="text-sm font-semibold text-stone-50">
+                <span className="text-sm font-semibold text-luna-text">
                   {i + 1}. {s.title}
                 </span>
-                {s.at && <span className="font-mono text-xs text-stone-400">{formatViDateTime(s.at)}</span>}
-                <span className="text-xs leading-5 text-stone-400">{s.note}</span>
+                {s.at && <span className="font-mono text-xs text-luna-muted">{formatViDateTime(s.at)}</span>}
+                <span className="text-xs leading-5 text-luna-muted">{s.note}</span>
               </li>
             )
           })}
@@ -219,21 +219,21 @@ export function StaffSupportComplaintDetailPage() {
         <div className="flex min-w-0 flex-col gap-6">
           <section aria-labelledby="claim-title" className={`${supportCard} p-5 sm:p-6`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <h2 id="claim-title" className="flex items-center gap-2 text-lg font-bold text-stone-50">
-                <Icon name="report" className="text-xl text-amber-300" /> Lý do khiếu nại
+              <h2 id="claim-title" className="flex items-center gap-2 text-lg font-bold text-luna-text">
+                <Icon name="report" className="text-xl text-luna-primary" /> Lý do khiếu nại
               </h2>
-              <span className="rounded-md border border-red-400/40 bg-red-900/50 px-2 py-0.5 text-xs font-semibold text-red-300">{d.defect_label}</span>
+              <span className="rounded-md border border-luna-danger/40 bg-luna-danger-fill/50 px-2 py-0.5 text-xs font-semibold text-luna-danger">{d.defect_label}</span>
             </div>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.08em] text-stone-400">Người mua trình bày</p>
-            <blockquote className="mt-2 rounded-xl border border-white/5 bg-[#03111c] p-4 text-base italic leading-7 text-stone-200">“{d.statement}”</blockquote>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.08em] text-luna-muted">Người mua trình bày</p>
+            <blockquote className="mt-2 rounded-xl border border-white/5 bg-luna-bg p-4 text-base italic leading-7 text-luna-text">“{d.statement}”</blockquote>
             <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {[
-                ['Phân loại lỗi', d.defect_label, 'text-stone-50'],
-                ['Tem niêm phong', d.seal_intact ? 'Còn nguyên vẹn' : 'Không còn / bị rách', d.seal_intact ? 'text-emerald-300' : 'text-red-300'],
-                ['Kênh gửi yêu cầu', d.channel, 'text-stone-50'],
+                ['Phân loại lỗi', d.defect_label, 'text-luna-text'],
+                ['Tem niêm phong', d.seal_intact ? 'Còn nguyên vẹn' : 'Không còn / bị rách', d.seal_intact ? 'text-luna-success' : 'text-luna-danger'],
+                ['Kênh gửi yêu cầu', d.channel, 'text-luna-text'],
               ].map(([k, v, cls]) => (
-                <div key={k} className="rounded-lg border border-white/5 bg-[#03111c]/60 px-3 py-2.5">
-                  <dt className="text-xs text-stone-400">{k}</dt>
+                <div key={k} className="rounded-lg border border-white/5 bg-luna-bg/60 px-3 py-2.5">
+                  <dt className="text-xs text-luna-muted">{k}</dt>
                   <dd className={`mt-0.5 text-sm font-semibold ${cls}`}>{v}</dd>
                 </div>
               ))}
@@ -241,16 +241,16 @@ export function StaffSupportComplaintDetailPage() {
           </section>
 
           <section aria-labelledby="evidence-title" className={`${supportCard} p-5 sm:p-6`}>
-            <h2 id="evidence-title" className="flex items-center justify-between gap-2 text-lg font-bold text-stone-50">
+            <h2 id="evidence-title" className="flex items-center justify-between gap-2 text-lg font-bold text-luna-text">
               <span className="flex items-center gap-2">
-                <Icon name="photo_library" className="text-xl text-amber-300" /> Minh chứng của người mua
+                <Icon name="photo_library" className="text-xl text-luna-primary" /> Minh chứng của người mua
               </span>
-              <span className="font-mono text-xs font-normal text-stone-400">{d.evidence.length} tệp</span>
+              <span className="font-mono text-xs font-normal text-luna-muted">{d.evidence.length} tệp</span>
             </h2>
             <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
               {d.evidence.map((e, i) => (
                 <li key={e.name}>
-                  <button type="button" onClick={() => setPreview(i)} className="group block w-full overflow-hidden rounded-xl border border-white/10 bg-[#03111c] text-left hover:border-amber-300/50">
+                  <button type="button" onClick={() => setPreview(i)} className="group block w-full overflow-hidden rounded-xl border border-white/10 bg-luna-bg text-left hover:border-luna-primary/50">
                     <span className="relative block aspect-[4/3]">
                       <img src={e.url} alt="" className="size-full object-cover transition group-hover:scale-105" />
                       {e.type === 'VIDEO' && (
@@ -259,7 +259,7 @@ export function StaffSupportComplaintDetailPage() {
                         </span>
                       )}
                     </span>
-                    <span className="block truncate px-2.5 py-2 text-xs text-stone-200">{e.caption}</span>
+                    <span className="block truncate px-2.5 py-2 text-xs text-luna-text">{e.caption}</span>
                   </button>
                 </li>
               ))}
@@ -267,32 +267,32 @@ export function StaffSupportComplaintDetailPage() {
           </section>
 
           <section aria-labelledby="refund-title" className={`${supportCard} p-5 sm:p-6`}>
-            <h2 id="refund-title" className="flex flex-wrap items-center justify-between gap-2 text-lg font-bold text-stone-50">
+            <h2 id="refund-title" className="flex flex-wrap items-center justify-between gap-2 text-lg font-bold text-luna-text">
               <span className="flex items-center gap-2">
-                <Icon name="receipt_long" className="text-xl text-amber-300" /> Giá trị hoàn tiền dự kiến
+                <Icon name="receipt_long" className="text-xl text-luna-primary" /> Giá trị hoàn tiền dự kiến
               </span>
-              <span className="text-xs font-normal text-stone-400">{d.refund.method}</span>
+              <span className="text-xs font-normal text-luna-muted">{d.refund.method}</span>
             </h2>
             <dl className="mt-4 space-y-3 text-sm">
               <div className="flex justify-between gap-3">
-                <dt className="text-stone-300">Giá gõ búa</dt>
-                <dd className="font-semibold text-stone-50">{vnd(d.refund.hammer_price)}</dd>
+                <dt className="text-luna-body">Giá gõ búa</dt>
+                <dd className="font-semibold text-luna-text">{vnd(d.refund.hammer_price)}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-stone-300">Phí vận chuyển & bảo hiểm đã thu</dt>
-                <dd className="font-semibold text-stone-50">{vnd(d.refund.shipping_fee)}</dd>
+                <dt className="text-luna-body">Phí vận chuyển & bảo hiểm đã thu</dt>
+                <dd className="font-semibold text-luna-text">{vnd(d.refund.shipping_fee)}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-stone-300">Phí lưu kho</dt>
-                <dd className="font-semibold text-emerald-300">{d.refund.storage_fee ? vnd(d.refund.storage_fee) : 'Miễn phí'}</dd>
+                <dt className="text-luna-body">Phí lưu kho</dt>
+                <dd className="font-semibold text-luna-success">{d.refund.storage_fee ? vnd(d.refund.storage_fee) : 'Miễn phí'}</dd>
               </div>
               <div className="flex flex-wrap items-end justify-between gap-2 border-t border-white/5 pt-3">
-                <dt className="text-base font-bold text-stone-50">Tổng hoàn dự kiến</dt>
-                <dd className="text-2xl font-bold text-amber-300 sm:text-3xl">{vnd(d.refund.total)}</dd>
+                <dt className="text-base font-bold text-luna-text">Tổng hoàn dự kiến</dt>
+                <dd className="text-2xl font-bold text-luna-primary sm:text-3xl">{vnd(d.refund.total)}</dd>
               </div>
             </dl>
-            <p className="mt-4 flex items-start gap-2 rounded-lg border border-amber-300/20 bg-amber-300/[0.04] px-3 py-2.5 text-xs leading-5 text-stone-300">
-              <Icon name="info" className="text-base text-amber-300" />
+            <p className="mt-4 flex items-start gap-2 rounded-lg border border-luna-primary/20 bg-luna-primary/[0.04] px-3 py-2.5 text-xs leading-5 text-luna-body">
+              <Icon name="info" className="text-base text-luna-primary" />
               Tiền chỉ được hoàn sau khi kho nhận kiện, kiểm tra niêm phong và giám định khớp với khiếu nại. Trang này không tự hoàn tiền.
             </p>
           </section>
@@ -300,26 +300,26 @@ export function StaffSupportComplaintDetailPage() {
 
         <div className="flex min-w-0 flex-col gap-6">
           <section aria-labelledby="decision-title" className={`${supportCard} p-5 sm:p-6`}>
-            <h2 id="decision-title" className="flex items-center gap-2 text-lg font-bold text-stone-50">
-              <Icon name="gavel" className="text-xl text-amber-300" /> Kết luận của CSKH
+            <h2 id="decision-title" className="flex items-center gap-2 text-lg font-bold text-luna-text">
+              <Icon name="gavel" className="text-xl text-luna-primary" /> Kết luận của CSKH
             </h2>
             {d.decision ? (
-              <div className={`mt-4 rounded-xl border p-4 ${d.decision.verdict === 'ACCEPTED' ? 'border-amber-300/30 bg-amber-300/5' : 'border-red-400/30 bg-red-900/20'}`}>
-                <p className={`flex items-center gap-2 text-sm font-bold ${d.decision.verdict === 'ACCEPTED' ? 'text-amber-300' : 'text-red-300'}`}>
+              <div className={`mt-4 rounded-xl border p-4 ${d.decision.verdict === 'ACCEPTED' ? 'border-luna-primary/30 bg-luna-primary/5' : 'border-luna-danger/30 bg-luna-danger-fill/20'}`}>
+                <p className={`flex items-center gap-2 text-sm font-bold ${d.decision.verdict === 'ACCEPTED' ? 'text-luna-primary' : 'text-luna-danger'}`}>
                   <Icon name={d.decision.verdict === 'ACCEPTED' ? 'check_circle' : 'cancel'} className="text-lg" />
                   {d.decision.verdict === 'ACCEPTED' ? 'Chấp thuận trả hàng' : 'Từ chối khiếu nại'}
                 </p>
-                <p className="mt-1 text-xs text-stone-400">
+                <p className="mt-1 text-xs text-luna-muted">
                   {d.decision.by} · {formatViDateTime(d.decision.at)}
                 </p>
-                <p className="mt-3 text-sm leading-6 text-stone-200">“{d.decision.note}”</p>
+                <p className="mt-3 text-sm leading-6 text-luna-text">“{d.decision.note}”</p>
               </div>
             ) : !canResolve ? (
-              <p className="mt-4 text-sm text-stone-400">Bạn chỉ có quyền xem khiếu nại này.</p>
+              <p className="mt-4 text-sm text-luna-muted">Bạn chỉ có quyền xem khiếu nại này.</p>
             ) : (
               <div className="mt-4 flex flex-col gap-3">
-                <label htmlFor="resolve-note" className="text-sm font-semibold text-stone-100">
-                  Căn cứ giải quyết <span className="text-red-400">*</span>
+                <label htmlFor="resolve-note" className="text-sm font-semibold text-luna-text">
+                  Căn cứ giải quyết <span className="text-luna-danger">*</span>
                 </label>
                 <textarea
                   id="resolve-note"
@@ -332,27 +332,27 @@ export function StaffSupportComplaintDetailPage() {
                     if (noteError && e.target.value.trim().length >= MIN_NOTE) setNoteError(null)
                   }}
                   placeholder="Ví dụ: Đối chiếu video đóng gói tại kho và video mở hộp liên tục của khách: tem niêm phong còn nguyên, vết xước không có trong biên bản giám định…"
-                  className={`w-full resize-y rounded-lg border bg-[#03111c] px-3 py-2.5 text-sm leading-6 text-stone-100 placeholder:text-stone-500 focus:outline-none ${
-                    noteError ? 'border-red-400' : 'border-stone-700 focus:border-amber-300'
+                  className={`w-full resize-y rounded-lg border bg-luna-bg px-3 py-2.5 text-sm leading-6 text-luna-text placeholder:text-luna-muted focus:outline-none ${
+                    noteError ? 'border-luna-danger' : 'border-luna-line focus:border-luna-primary'
                   }`}
                 />
-                {noteError && <p className="text-xs text-red-300">{noteError}</p>}
-                {windowLeft <= 0 && <p className="text-xs text-red-300">Đã quá hạn 7 ngày khiếu nại.</p>}
+                {noteError && <p className="text-xs text-luna-danger">{noteError}</p>}
+                {windowLeft <= 0 && <p className="text-xs text-luna-danger">Đã quá hạn 7 ngày khiếu nại.</p>}
               </div>
             )}
           </section>
 
           {d.shipment && (
-            <section aria-labelledby="ship-title" className={`${supportCard} border-sky-400/20 p-5 sm:p-6`}>
-              <h2 id="ship-title" className="flex items-center gap-2 text-lg font-bold text-stone-50">
-                <Icon name="local_shipping" className="text-xl text-sky-300" /> Vận đơn hoàn hàng (GHN)
+            <section aria-labelledby="ship-title" className={`${supportCard} border-luna-primary/20 p-5 sm:p-6`}>
+              <h2 id="ship-title" className="flex items-center gap-2 text-lg font-bold text-luna-text">
+                <Icon name="local_shipping" className="text-xl text-luna-primary-soft" /> Vận đơn hoàn hàng (GHN)
               </h2>
-              <div className="mt-4 flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#03111c] px-3 py-2.5">
+              <div className="mt-4 flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-luna-bg px-3 py-2.5">
                 <span className="min-w-0">
-                  <span className="block text-xs text-stone-400">Mã vận đơn GHN</span>
-                  <span className="block truncate font-mono text-sm font-semibold text-stone-50">{d.shipment.tracking_code}</span>
+                  <span className="block text-xs text-luna-muted">Mã vận đơn GHN</span>
+                  <span className="block truncate font-mono text-sm font-semibold text-luna-text">{d.shipment.tracking_code}</span>
                 </span>
-                <button type="button" onClick={() => void copyCode(d.shipment!.tracking_code)} className="shrink-0 rounded-md bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-stone-200 hover:text-amber-300">
+                <button type="button" onClick={() => void copyCode(d.shipment!.tracking_code)} className="shrink-0 rounded-md bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-luna-text hover:text-luna-primary">
                   {copied ? 'Đã chép' : 'Sao chép'}
                 </button>
               </div>
@@ -366,18 +366,18 @@ export function StaffSupportComplaintDetailPage() {
                 {busy === 'refresh' ? 'Đang cập nhật…' : 'Cập nhật hành trình'}
               </button>
               <p className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-                <b className="text-sky-300">{d.shipment.status_label}</b>
-                <span className="text-xs text-stone-400">Dự kiến tới kho {formatViDateTime(d.shipment.eta)}</span>
+                <b className="text-luna-primary-soft">{d.shipment.status_label}</b>
+                <span className="text-xs text-luna-muted">Dự kiến tới kho {formatViDateTime(d.shipment.eta)}</span>
               </p>
               <ol className="mt-3 space-y-3 border-l border-white/10 pl-4">
                 {d.shipment.events.map((e) => (
                   <li key={e.title} className={`relative ${e.done ? '' : 'opacity-50'}`}>
-                    <span aria-hidden className={`absolute -left-[21px] top-1.5 size-2.5 rounded-full ${e.done ? 'bg-sky-300' : 'bg-white/20'}`} />
-                    <p className="flex flex-wrap justify-between gap-2 text-sm font-semibold text-stone-100">
+                    <span aria-hidden className={`absolute -left-[21px] top-1.5 size-2.5 rounded-full ${e.done ? 'bg-luna-primary-soft' : 'bg-white/20'}`} />
+                    <p className="flex flex-wrap justify-between gap-2 text-sm font-semibold text-luna-text">
                       {e.title}
-                      <span className="font-mono text-xs font-normal text-stone-400">{e.done ? agoText(e.at, now) : 'Dự kiến'}</span>
+                      <span className="font-mono text-xs font-normal text-luna-muted">{e.done ? agoText(e.at, now) : 'Dự kiến'}</span>
                     </p>
-                    <p className="text-xs leading-5 text-stone-400">{e.detail}</p>
+                    <p className="text-xs leading-5 text-luna-muted">{e.detail}</p>
                   </li>
                 ))}
               </ol>
@@ -386,7 +386,7 @@ export function StaffSupportComplaintDetailPage() {
 
           {pending && canResolve && (
             <section aria-labelledby="actions-title" className={`${supportCard} flex flex-col gap-3 p-5 sm:p-6`}>
-              <h2 id="actions-title" className="text-xs font-bold uppercase tracking-[0.1em] text-stone-300">
+              <h2 id="actions-title" className="text-xs font-bold uppercase tracking-[0.1em] text-luna-body">
                 Quyết định xử lý
               </h2>
               <button type="button" disabled={busy !== null || windowLeft <= 0} onClick={accept} className="nx-gold inline-flex min-h-11 items-center justify-center gap-2 px-3 text-sm disabled:opacity-50">
@@ -400,13 +400,13 @@ export function StaffSupportComplaintDetailPage() {
                   setActionError(null)
                   setRejecting(true)
                 }}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-red-400/40 bg-red-900/30 px-3 text-sm font-semibold text-red-300 hover:bg-red-900/50 disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-luna-danger/40 bg-luna-danger-fill/30 px-3 text-sm font-semibold text-luna-danger hover:bg-luna-danger-fill/50 disabled:opacity-50"
               >
                 <Icon name="cancel" className="text-lg" /> Từ chối yêu cầu
               </button>
-              <p className="text-xs leading-5 text-stone-400">Chấp thuận sẽ tạo vận đơn GHN để người mua gửi hàng về kho. Từ chối bắt buộc nêu lý do gửi cho người mua.</p>
+              <p className="text-xs leading-5 text-luna-muted">Chấp thuận sẽ tạo vận đơn GHN để người mua gửi hàng về kho. Từ chối bắt buộc nêu lý do gửi cho người mua.</p>
               {actionError && !rejecting && (
-                <p role="alert" className="text-sm text-red-300">
+                <p role="alert" className="text-sm text-luna-danger">
                   {actionError}
                 </p>
               )}
@@ -416,8 +416,8 @@ export function StaffSupportComplaintDetailPage() {
       </div>
 
       {notice && (
-        <div role="status" className="fixed bottom-6 right-6 z-40 flex max-w-sm items-start gap-2 rounded-xl border border-amber-300/30 bg-[#0a2537] px-4 py-3 text-sm text-stone-100 shadow-[0_16px_40px_rgb(1_10_17/0.6)]">
-          <Icon name="check_circle" className="mt-px text-lg text-amber-300" />
+        <div role="status" className="fixed bottom-6 right-6 z-40 flex max-w-sm items-start gap-2 rounded-xl border border-luna-primary/30 bg-luna-card px-4 py-3 text-sm text-luna-text shadow-[0_16px_40px_rgb(1_10_17/0.6)]">
+          <Icon name="check_circle" className="mt-px text-lg text-luna-primary" />
           {notice}
         </div>
       )}
@@ -439,7 +439,7 @@ export function StaffSupportComplaintDetailPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#010a11]/90 p-4" onClick={() => setPreview(null)} role="dialog" aria-modal="true" aria-label={d.evidence[preview].caption}>
           <figure className="max-w-3xl" onClick={(e) => e.stopPropagation()}>
             <img src={d.evidence[preview].url} alt={d.evidence[preview].caption} className="max-h-[75vh] rounded-xl object-contain" />
-            <figcaption className="mt-3 flex items-center justify-between gap-3 text-sm text-stone-200">
+            <figcaption className="mt-3 flex items-center justify-between gap-3 text-sm text-luna-text">
               {d.evidence[preview].caption}
               <button type="button" onClick={() => setPreview(null)} className="rounded-md bg-white/10 px-3 py-1.5 text-sm font-semibold">
                 Đóng

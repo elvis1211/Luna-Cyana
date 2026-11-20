@@ -152,19 +152,19 @@ export function EvidenceCamera({
               className={`size-full object-cover transition-transform duration-300 ${zoom ? 'scale-[2.2]' : ''}`}
             />
             {recording && (
-              <span className="absolute left-3 top-3 inline-flex items-center gap-2 rounded-md bg-black/60 px-2.5 py-1 text-sm font-bold tabular-nums text-red-300">
-                <span aria-hidden className="size-2 animate-pulse rounded-full bg-red-400" /> Đang ghi {mmss(elapsed)}
+              <span className="absolute left-3 top-3 inline-flex items-center gap-2 rounded-md bg-black/60 px-2.5 py-1 text-sm font-bold tabular-nums text-luna-danger">
+                <span aria-hidden className="size-2 animate-pulse rounded-full bg-luna-danger" /> Đang ghi {mmss(elapsed)}
               </span>
             )}
-            {zoom && <span className="absolute right-3 top-3 rounded-md bg-black/60 px-2.5 py-1 text-xs font-semibold text-amber-300">Phóng to ×2,2</span>}
+            {zoom && <span className="absolute right-3 top-3 rounded-md bg-black/60 px-2.5 py-1 text-xs font-semibold text-luna-primary">Phóng to ×2,2</span>}
           </>
         ) : video ? (
           <video src={video.url} controls playsInline className="size-full bg-black object-contain" />
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center">
-            <Icon name="videocam" className="text-4xl! text-stone-500" />
-            <p className="max-w-sm text-sm text-stone-300">Bật camera và bắt đầu ghi trước khi rạch tem niêm phong. Giữ hiện vật trong khung suốt quá trình bóc.</p>
-            {camError && <p role="alert" className="max-w-sm text-sm text-red-300">{camError}</p>}
+            <Icon name="videocam" className="text-4xl! text-luna-muted" />
+            <p className="max-w-sm text-sm text-luna-body">Bật camera và bắt đầu ghi trước khi rạch tem niêm phong. Giữ hiện vật trong khung suốt quá trình bóc.</p>
+            {camError && <p role="alert" className="max-w-sm text-sm text-luna-danger">{camError}</p>}
           </div>
         )}
       </div>
@@ -182,7 +182,7 @@ export function EvidenceCamera({
         ) : (
           <>
             {recording ? (
-              <button type="button" onClick={stopRecording} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-red-400 px-4 text-sm font-bold text-white transition hover:bg-red-500">
+              <button type="button" onClick={stopRecording} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-luna-danger px-4 text-sm font-bold text-luna-on-primary transition hover:bg-luna-danger/90">
                 <Icon name="stop_circle" className="text-lg!" /> Dừng ghi
               </button>
             ) : (
@@ -202,21 +202,21 @@ export function EvidenceCamera({
           </>
         )}
         {!stream && (
-          <label className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 bg-[#0a2537] px-4 text-sm font-semibold text-stone-100 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-amber-300/60 ${disabled ? 'opacity-50' : 'cursor-pointer hover:border-amber-300/40 hover:text-amber-300'}`}>
+          <label className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-luna-primary/60 ${disabled ? 'opacity-50' : 'cursor-pointer hover:border-luna-primary/40 hover:text-luna-primary'}`}>
             <Icon name="upload" className="text-lg!" /> Tải video lên
             <input type="file" accept="video/*" disabled={disabled} onChange={uploadVideo} className="sr-only" />
           </label>
         )}
       </div>
-      {fileError && <p role="alert" className="text-sm text-red-300">{fileError}</p>}
+      {fileError && <p role="alert" className="text-sm text-luna-danger">{fileError}</p>}
 
       {(video || photos.length > 0) && (
-        <div className="flex flex-col gap-2 rounded-xl bg-[#03111c]/60 p-3">
+        <div className="flex flex-col gap-2 rounded-xl bg-luna-bg/60 p-3">
           {video && (
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-stone-200">
-              <Icon name="movie" className="text-lg! text-emerald-300" />
-              <b className="text-stone-50">{video.name}</b>
-              <span className="tabular-nums text-stone-400">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-luna-text">
+              <Icon name="movie" className="text-lg! text-luna-success" />
+              <b className="text-luna-text">{video.name}</b>
+              <span className="tabular-nums text-luna-muted">
                 {video.seconds != null && `${mmss(video.seconds)} · `}
                 {mb(video.blob.size)}
               </span>
@@ -227,7 +227,7 @@ export function EvidenceCamera({
                     URL.revokeObjectURL(video.url)
                     onVideo(null)
                   }}
-                  className="ml-auto text-xs font-semibold text-stone-400 hover:text-red-300"
+                  className="ml-auto text-xs font-semibold text-luna-muted hover:text-luna-danger"
                 >
                   Xoá video
                 </button>
@@ -244,7 +244,7 @@ export function EvidenceCamera({
                       type="button"
                       onClick={() => onRemovePhoto(i)}
                       aria-label={`Xoá ${p.name}`}
-                      className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-[#061b2a] text-stone-300 ring-1 ring-white/15 hover:text-red-300"
+                      className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-luna-surface text-luna-body ring-1 ring-white/15 hover:text-luna-danger"
                     >
                       <Icon name="close" className="text-sm!" />
                     </button>
@@ -267,7 +267,7 @@ function ToolButton({ icon, onClick, disabled, pressed, children }: { icon: stri
       disabled={disabled}
       aria-pressed={pressed}
       className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-        pressed ? 'border-amber-300/60 bg-amber-300/10 text-amber-300' : 'border-white/10 bg-[#0a2537] text-stone-100 hover:border-amber-300/40 hover:text-amber-300'
+        pressed ? 'border-luna-primary/60 bg-luna-primary/10 text-luna-primary' : 'border-white/10 bg-luna-card text-luna-text hover:border-luna-primary/40 hover:text-luna-primary'
       }`}
     >
       <Icon name={icon} className="text-lg!" /> {children}

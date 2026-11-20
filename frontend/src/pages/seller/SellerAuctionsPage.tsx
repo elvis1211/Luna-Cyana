@@ -90,7 +90,7 @@ function Auctions() {
 
       <section aria-label="Tổng quan phiên" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile label="Tổng số phiên" icon="gavel" value={summary?.total ?? '—'} sub={summary ? `${summary.new_this_month} phiên mới tháng này` : 'Đang tải…'} />
-        <StatTile label="Đang diễn ra" icon="radio_button_checked" tone={summary?.live ? 'alert' : 'cyan'} value={summary?.live ?? '—'} sub={summary?.highest_live_bid ? <>Cao nhất <span className="luna-num text-luna-ink">{money(summary.highest_live_bid)}</span></> : 'Chưa có lượt đặt giá'} />
+        <StatTile label="Đang diễn ra" icon="radio_button_checked" tone={summary?.live ? 'alert' : 'cyan'} value={summary?.live ?? '—'} sub={summary?.highest_live_bid ? <>Cao nhất <span className="luna-num text-luna-text">{money(summary.highest_live_bid)}</span></> : 'Chưa có lượt đặt giá'} />
         <StatTile label="Sắp mở" icon="event_upcoming" value={summary?.upcoming ?? '—'} sub={summary?.next_open_time ? `Gần nhất ${startText(summary.next_open_time)}` : 'Chưa có phiên lên lịch'} />
         <StatTile label="Đã kết thúc" icon="flag" value={summary?.ended ?? '—'} sub="Xem kết quả gõ búa" />
       </section>
@@ -104,15 +104,15 @@ function Auctions() {
               role="tab"
               aria-selected={tab === t.key}
               onClick={() => update({ tab: t.key === 'ALL' ? undefined : t.key })}
-              className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${tab === t.key ? 'border-luna-cyan bg-luna-cyan/10 text-luna-cyan' : 'border-luna-line text-luna-mist hover:text-luna-ink'}`}
+              className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${tab === t.key ? 'border-luna-primary bg-luna-primary/10 text-luna-primary' : 'border-luna-line text-luna-body hover:text-luna-text'}`}
             >
-              {t.label}{summary && <span className="luna-num rounded-full bg-luna-high px-1.5 text-[11px]">{t.count(summary)}</span>}
+              {t.label}{summary && <span className="luna-num rounded-full bg-luna-elevated px-1.5 text-[11px]">{t.count(summary)}</span>}
             </button>
           ))}
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           <form role="search" onSubmit={submit} className="relative sm:w-72">
-            <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-mist" />
+            <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
             <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Tìm phiên" placeholder="Tìm theo tên phiên, mã phiên…" className={`${inputCls} !pl-10`} />
           </form>
           <Select label="Sắp xếp" value={sort} onChange={(v) => update({ sx: v === 'ADDED_TIME' ? v : undefined })}>
@@ -127,7 +127,7 @@ function Auctions() {
           <button type="button" onClick={() => setReload((k) => k + 1)} className={btnPrimary}>Thử lại</button>
         </EmptyBlock>
       ) : loading && !result?.data ? (
-        <div className="flex flex-col gap-3">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-24 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" />)}</div>
+        <div className="flex flex-col gap-3">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-24 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" />)}</div>
       ) : rows.length === 0 ? (
         <EmptyBlock icon="gavel" title={search ? 'Không có phiên nào khớp từ khoá' : 'Chưa có phiên nào trong mục này'} text={search ? 'Thử từ khoá khác hoặc xoá tìm kiếm.' : 'Phiên đấu giá được lập khi hồ sơ ký gửi của bạn được bộ phận đấu giá xếp lịch.'}>
           {search ? <button type="button" onClick={() => { setDraft(''); update({ q: undefined }) }} className={btnPrimary}>Xoá tìm kiếm</button> : <Link to="/seller/consignments" className={btnPrimary}>Xem hồ sơ ký gửi</Link>}
@@ -153,14 +153,14 @@ function AuctionRow({ a, now }: { a: SellerAuction; now: number }) {
   const priceLabel = live ? 'Giá hiện tại' : a.status === 'ENDED' ? 'Giá gõ búa' : 'Giá khởi điểm'
   return (
     <li>
-      <Link to={sellerAuctionHref(a.auction_id)} className={`grid grid-cols-[80px_minmax(0,1fr)] gap-4 rounded-luna border p-4 transition-colors hover:border-luna-cyan/40 md:grid-cols-[96px_minmax(0,1fr)_200px_170px] md:items-center ${live ? 'border-luna-alert/30 bg-luna-mid/60' : 'border-luna-line bg-luna-mid/40'}`}>
-        <div className="relative size-20 overflow-hidden rounded-luna-sm bg-luna-high md:size-24">
+      <Link to={sellerAuctionHref(a.auction_id)} className={`grid grid-cols-[80px_minmax(0,1fr)] gap-4 rounded-luna border p-4 transition-colors hover:border-luna-primary/40 md:grid-cols-[96px_minmax(0,1fr)_200px_170px] md:items-center ${live ? 'border-luna-danger/30 bg-luna-elevated/60' : 'border-luna-line bg-luna-elevated/40'}`}>
+        <div className="relative size-20 overflow-hidden rounded-luna-sm bg-luna-elevated md:size-24">
           <FallbackImg src={a.image_url} categoryName={a.category} alt="" />
-          {live && <span className="absolute left-1 top-1 flex items-center gap-1 rounded-full bg-luna-alert px-1.5 py-0.5 text-[9px] font-bold text-luna-deep"><span className="size-1.5 rounded-full bg-luna-deep motion-safe:animate-pulse" />LIVE</span>}
+          {live && <span className="absolute left-1 top-1 flex items-center gap-1 rounded-full bg-luna-danger px-1.5 py-0.5 text-[9px] font-bold text-luna-on-primary"><span className="size-1.5 rounded-full bg-luna-surface motion-safe:animate-pulse" />LIVE</span>}
         </div>
         <div className="min-w-0">
-          <p className="luna-num text-xs text-luna-mist">#{a.auction_id} · {a.category}</p>
-          <h3 className="mt-0.5 line-clamp-2 font-semibold text-luna-ink">{a.product_name}</h3>
+          <p className="luna-num text-xs text-luna-body">#{a.auction_id} · {a.category}</p>
+          <h3 className="mt-0.5 line-clamp-2 font-semibold text-luna-text">{a.product_name}</h3>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>
             {outcome && <Pill tone={outcome.tone}>{outcome.label}</Pill>}
@@ -168,19 +168,19 @@ function AuctionRow({ a, now }: { a: SellerAuction; now: number }) {
         </div>
         <div className="col-span-2 flex items-end justify-between gap-3 border-t border-luna-line/60 pt-3 md:col-span-1 md:block md:border-0 md:pt-0">
           <div>
-            <p className="text-[11px] uppercase tracking-wider text-luna-mist">{priceLabel}</p>
-            <p className={`luna-num text-lg font-bold ${live ? 'text-luna-cyan' : 'text-luna-ink'}`}>{price != null ? money(price) : '—'}</p>
+            <p className="text-[11px] uppercase tracking-wider text-luna-body">{priceLabel}</p>
+            <p className={`luna-num text-lg font-bold ${live ? 'text-luna-primary' : 'text-luna-text'}`}>{price != null ? money(price) : '—'}</p>
           </div>
-          <p className="text-xs text-luna-mist md:mt-1"><span className="luna-num text-luna-ink">{a.bid_count}</span> lượt · <span className="luna-num text-luna-ink">{a.bidder_count}</span> người</p>
+          <p className="text-xs text-luna-body md:mt-1"><span className="luna-num text-luna-text">{a.bid_count}</span> lượt · <span className="luna-num text-luna-text">{a.bidder_count}</span> người</p>
         </div>
         <div className="col-span-2 flex items-center justify-between gap-3 md:col-span-1 md:flex-col md:items-end">
-          <p className="text-xs text-luna-mist">
-            {live && left ? <span className={`luna-num flex items-center gap-1 font-semibold ${left.h === 0 && left.m < 10 ? 'text-luna-alert' : 'text-amber-200'}`}><Icon name="timer" className="text-sm" />Còn {pad2(left.h)}:{pad2(left.m)}:{pad2(left.s)}</span>
+          <p className="text-xs text-luna-body">
+            {live && left ? <span className={`luna-num flex items-center gap-1 font-semibold ${left.h === 0 && left.m < 10 ? 'text-luna-danger' : 'text-luna-primary-soft'}`}><Icon name="timer" className="text-sm" />Còn {pad2(left.h)}:{pad2(left.m)}:{pad2(left.s)}</span>
               : a.status === 'SCHEDULED' ? <>Mở {startText(a.start_time)}</>
               : a.status === 'ENDED' || a.status === 'CANCELLED' ? <>Kết thúc {startText(a.end_time)}</>
               : <>Tạo {startText(a.created_at)}</>}
           </p>
-          <span className="flex items-center gap-1 text-sm font-semibold text-luna-cyan">{live ? 'Theo dõi' : 'Chi tiết'}<Icon name="chevron_right" className="text-lg" /></span>
+          <span className="flex items-center gap-1 text-sm font-semibold text-luna-primary">{live ? 'Theo dõi' : 'Chi tiết'}<Icon name="chevron_right" className="text-lg" /></span>
         </div>
       </Link>
     </li>

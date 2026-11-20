@@ -13,7 +13,11 @@ export const PAY_HOURS = 24
 export interface SellerDashboard {
   summary: SellerAuctionSummary | null
   pendingProducts: number | null
+  /** Tất cả sản phẩm bị từ chối (gồm bản sửa không đạt) */
   rejectedProducts: SellerProductSummary[]
+  /** Kho chứa phần lớn sản phẩm chờ duyệt / bị từ chối, để nút "Xem" mở đúng tab kho */
+  pendingInventory: SellerProductSummary['inventory_type']
+  rejectedInventory: SellerProductSummary['inventory_type']
   live: SellerAuction[]
   upcoming: SellerAuction[]
   ended: SellerAuction[]
@@ -23,11 +27,19 @@ export interface SellerDashboard {
 
 const ok = <T,>(r: PromiseSettledResult<T>): T | null => (r.status === 'fulfilled' ? r.value : null)
 
+/** Kho Bày Bán trừ khi mọi sản phẩm trong danh sách đều thuộc Kho Ký Gửi */
+const mainInventory = (rows: SellerProductSummary[]): SellerProductSummary['inventory_type'] =>
+  rows.length > 0 && rows.every((r) => r.inventory_type === 'CONSIGNMENT') ? 'CONSIGNMENT' : 'DIRECT_SALE'
+
+/** /seller/inventory lọc sẵn theo trạng thái duyệt và kho */
+export const inventoryHref = (status: 'PENDING_REVIEW' | 'REJECTED', kho: SellerProductSummary['inventory_type']) =>
+  `/seller/inventory?trang-thai=${status}${kho === 'CONSIGNMENT' ? '&kho=CONSIGNMENT' : ''}`
+
 export async function loadSellerDashboard(): Promise<SellerDashboard> {
   const [summary, pending, rejected, live, upcoming, ended, consign] = await Promise.allSettled([
     sellerAuctionService.mySummary(),
-    sellerProductService.listMyProducts({ status: 'PENDING_REVIEW', size: 1 }),
-    sellerProductService.listMyProducts({ status: 'REJECTED', size: 5 }),
+    sellerProductService.listMyProducts({ status: 'PENDING_REVIEW', size: 100 }),
+    sellerProductService.listMyProducts({ status: 'REJECTED', size: 100 }),
     sellerAuctionService.myAuctions({ tab: 'LIVE', page: 1, size: 10 }),
     sellerAuctionService.myAuctions({ tab: 'UPCOMING', sort: 'UPCOMING_TIME', page: 1, size: 5 }),
     sellerAuctionService.myAuctions({ tab: 'ENDED', page: 1, size: 50 }),
@@ -39,6 +51,8 @@ export async function loadSellerDashboard(): Promise<SellerDashboard> {
     summary: ok(summary),
     pendingProducts: ok(pending)?.pagination.total_items ?? null,
     rejectedProducts: ok(rejected)?.data ?? [],
+    pendingInventory: mainInventory(ok(pending)?.data ?? []),
+    rejectedInventory: mainInventory(ok(rejected)?.data ?? []),
     live: ok(live)?.data ?? [],
     upcoming: ok(upcoming)?.data ?? [],
     ended: (ok(ended)?.data ?? []).slice().sort((a, b) => Date.parse(b.end_time) - Date.parse(a.end_time)),

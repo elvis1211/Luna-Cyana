@@ -50,7 +50,7 @@ export function AuthShell({
           {badge ? (
             <span
               className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider ${
-                badge.tone === 'red' ? 'border-[#FF6C6C]/40 text-[#FF6C6C]' : 'border-luna-cyan/40 text-luna-cyan'
+                badge.tone === 'red' ? 'border-luna-danger/40 text-luna-danger' : 'border-luna-primary/40 text-luna-primary'
               }`}
             >
               {badge.label}
@@ -60,7 +60,7 @@ export function AuthShell({
               to={closeTo}
               aria-label={closeTo === '/' ? 'Đóng, về trang chủ' : 'Đóng, về trang đăng nhập'}
               title={closeTo === '/' ? 'Về trang chủ' : 'Về trang đăng nhập'}
-              className="flex size-8 items-center justify-center rounded-full text-[#8EA2AF] transition-colors hover:bg-white/10 hover:text-white"
+              className="flex size-8 items-center justify-center rounded-full text-luna-muted transition-colors hover:bg-white/10 hover:text-white"
             >
               <Icon name="close" className="text-xl" />
             </Link>
@@ -71,29 +71,29 @@ export function AuthShell({
       <div className="mt-6 flex flex-col gap-4">{footer}</div>
     </>
   )
-  const panelCls = 'relative z-10 flex flex-1 flex-col justify-between bg-[#04131F] p-6 sm:p-8'
+  const panelCls = 'relative z-10 flex flex-1 flex-col justify-between bg-luna-bg p-6 sm:p-8'
 
   return (
-    <div className="luna relative flex min-h-svh items-center justify-center overflow-hidden bg-[#011524] px-4 py-8 sm:p-8">
+    <div className="luna relative flex min-h-svh items-center justify-center overflow-hidden bg-luna-bg px-4 py-8 sm:p-8">
       {/* Nền: ảnh trăng mờ phía sau thẻ */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         <img src={heroMoon} alt="" className="size-full scale-110 object-cover opacity-25 blur-2xl" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgb(1_21_36/0.35),#011524_75%)]" />
       </div>
 
-      <div className="relative flex w-full max-w-[900px] flex-col overflow-hidden rounded-[1.25rem] border border-white/[0.08] bg-[#04131F] shadow-[0_24px_64px_rgba(0,0,0,0.85)] md:min-h-[580px] md:flex-row">
+      <div className="relative flex w-full max-w-[900px] flex-col overflow-hidden rounded-[1.25rem] border border-white/[0.08] bg-luna-bg shadow-[0_24px_64px_rgba(1,10,17,0.85)] md:min-h-[580px] md:flex-row">
         <aside className="relative flex h-44 shrink-0 flex-col justify-end overflow-hidden p-6 md:h-auto md:w-[380px] md:p-7">
           <div className="absolute inset-0" aria-hidden="true">
             <img key={tone} src={MOON_IMG[tone]} alt="" className="size-full scale-105 object-cover object-center" />
-            <div className="absolute inset-0 bg-linear-to-t from-[#04131F] via-[#04131F]/70 to-[#04131F]/20" />
+            <div className="absolute inset-0 bg-linear-to-t from-luna-bg via-luna-bg/70 to-luna-bg/20" />
           </div>
           <div className="relative">
             <h3 className="text-[21px] font-semibold tracking-wide text-white">{aside.title}</h3>
-            <p className="mt-1.5 hidden text-[13px] leading-relaxed text-[#96A7B2] md:block">{aside.body}</p>
+            <p className="mt-1.5 hidden text-[13px] leading-relaxed text-luna-muted md:block">{aside.body}</p>
             <ul className="mt-5 hidden flex-col gap-2 border-t border-white/10 pt-4 md:flex">
               {aside.points.map((p) => (
-                <li key={p} className="flex items-center gap-2.5 text-[13px] text-[#C9D7E1]">
-                  <span className={`size-1.5 shrink-0 rounded-sm ${blood ? 'bg-[#FF6C6C]' : 'bg-luna-cyan'}`} aria-hidden="true" />
+                <li key={p} className="flex items-center gap-2.5 text-[13px] text-luna-body">
+                  <span className={`size-1.5 shrink-0 rounded-sm ${blood ? 'bg-luna-danger' : 'bg-luna-primary'}`} aria-hidden="true" />
                   {p}
                 </li>
               ))}
@@ -121,7 +121,7 @@ export function AuthHeading({ title, aside, children }: { title: string; aside?:
         <h2 className="text-2xl font-semibold text-white">{title}</h2>
         {aside}
       </div>
-      {children && <p className="mt-1 text-[13px] leading-relaxed text-[#8EA2AF]">{children}</p>}
+      {children && <p className="mt-1 text-[13px] leading-relaxed text-luna-muted">{children}</p>}
     </div>
   )
 }
@@ -130,17 +130,17 @@ export function AuthHeading({ title, aside, children }: { title: string; aside?:
 export function StepBar({ step, total }: { step: number; total: number }) {
   return (
     <div className="-mt-3 mb-4 h-1 w-full overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step}>
-      <div className="h-full rounded-full bg-luna-cyan transition-all duration-500" style={{ width: `${(step / total) * 100}%` }} />
+      <div className="h-full rounded-full bg-luna-primary transition-all duration-500" style={{ width: `${(step / total) * 100}%` }} />
     </div>
   )
 }
 
 const inputBase =
-  'w-full rounded-xl bg-[#E3E9ED] text-[#0B1F2E] placeholder:text-[#0B1F2E]/40 transition-all focus:outline-none disabled:cursor-not-allowed'
+  'w-full rounded-xl bg-luna-input text-luna-input-ink placeholder:text-luna-input-ink/40 transition-all focus:outline-none disabled:cursor-not-allowed'
 const inputState = (error: boolean) =>
   error
-    ? 'border-[1.5px] border-[#FF6C6C]'
-    : 'border-2 border-transparent focus:border-luna-cyan focus:shadow-[0_0_0_3px_rgba(116,220,229,0.25)]'
+    ? 'border-[1.5px] border-luna-danger'
+    : 'border-2 border-transparent focus:border-luna-primary focus:shadow-[0_0_0_3px_rgba(116,220,229,0.25)]'
 
 /** Ô nhập nền sáng của thiết kế. type="password" tự có nút hiện/ẩn. */
 export function AuthField({
@@ -178,15 +178,15 @@ export function AuthField({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className={`font-medium uppercase tracking-wider ${compact ? 'text-[11px]' : 'text-xs'} ${bad ? 'text-[#FF6C6C]' : 'text-[#C9D7E1]'}`}>
+        <label htmlFor={id} className={`font-medium uppercase tracking-wider ${compact ? 'text-[11px]' : 'text-xs'} ${bad ? 'text-luna-danger' : 'text-luna-body'}`}>
           {label}
-          {rest.required && <span className="text-[#FF6C6C]"> *</span>}
+          {rest.required && <span className="text-luna-danger"> *</span>}
         </label>
-        {hint && <span className="text-[10px] text-[#8EA2AF]">{hint}</span>}
+        {hint && <span className="text-[10px] text-luna-muted">{hint}</span>}
       </div>
       <div className="relative flex items-center">
         {icon && (
-          <Icon name={icon} className={`pointer-events-none absolute left-3.5 text-lg ${bad ? 'text-[#FF6C6C]' : 'text-[#0B1F2E]/60'}`} />
+          <Icon name={icon} className={`pointer-events-none absolute left-3.5 text-lg ${bad ? 'text-luna-danger' : 'text-luna-on-primary/60'}`} />
         )}
         <input
           id={id}
@@ -201,14 +201,14 @@ export function AuthField({
             type="button"
             onClick={() => setShow((s) => !s)}
             aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-            className={`absolute right-3 flex ${bad ? 'text-[#FF6C6C]' : 'text-[#0B1F2E]/60 hover:text-[#0B1F2E]'}`}
+            className={`absolute right-3 flex ${bad ? 'text-luna-danger' : 'text-luna-on-primary/60 hover:text-luna-on-primary'}`}
           >
             <Icon name={show ? 'visibility_off' : 'visibility'} className="text-lg" />
           </button>
         )}
       </div>
       {typeof error === 'string' && error && (
-        <p id={`${id}-err`} className="text-xs text-[#FF6C6C]">{error}</p>
+        <p id={`${id}-err`} className="text-xs text-luna-danger">{error}</p>
       )}
     </div>
   )
@@ -231,16 +231,16 @@ export function AuthSelect({
   const id = useId()
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className={`text-[11px] font-medium uppercase tracking-wider ${error ? 'text-[#FF6C6C]' : 'text-[#C9D7E1]'}`}>
+      <label htmlFor={id} className={`text-[11px] font-medium uppercase tracking-wider ${error ? 'text-luna-danger' : 'text-luna-body'}`}>
         {label}
       </label>
       <div className="relative">
         <select id={id} aria-invalid={!!error} className={`${inputBase} ${inputState(!!error)} h-10 appearance-none pl-3 pr-9 text-[13px]`} {...rest}>
           {children}
         </select>
-        <Icon name="expand_more" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-lg text-[#0B1F2E]/60" />
+        <Icon name="expand_more" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-lg text-luna-on-primary/60" />
       </div>
-      {error && <p className="text-xs text-[#FF6C6C]">{error}</p>}
+      {error && <p className="text-xs text-luna-danger">{error}</p>}
     </div>
   )
 }
@@ -276,8 +276,8 @@ export function AuthButton({
 }) {
   const cls =
     variant === 'primary'
-      ? 'bg-luna-cyan text-[#011524] shadow-md hover:opacity-95'
-      : 'border-2 border-luna-cyan text-luna-cyan hover:bg-luna-cyan/10'
+      ? 'bg-luna-primary text-luna-on-primary shadow-md hover:opacity-95'
+      : 'border-2 border-luna-primary text-luna-primary hover:bg-luna-primary/10'
   return (
     <button
       type={type}
@@ -292,10 +292,10 @@ export function AuthButton({
 }
 
 const ALERT_TONE = {
-  error: { box: 'border-[#FF6C6C]/40 bg-[#42171D] text-[#FF6C6C]', icon: 'error' },
-  info: { box: 'border-luna-cyan/40 bg-[#102D40] text-luna-cyan', icon: 'info' },
-  success: { box: 'border-luna-cyan/40 bg-[#102D40] text-luna-cyan', icon: 'check_circle' },
-  warn: { box: 'border-amber-300/40 bg-amber-950/40 text-amber-200', icon: 'warning' },
+  error: { box: 'border-luna-danger/40 bg-luna-danger-fill text-luna-danger', icon: 'error' },
+  info: { box: 'border-luna-primary/40 bg-luna-elevated text-luna-primary', icon: 'info' },
+  success: { box: 'border-luna-primary/40 bg-luna-elevated text-luna-primary', icon: 'check_circle' },
+  warn: { box: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary-soft', icon: 'warning' },
 } as const
 
 /** Hộp thông báo: tiêu đề đậm + mô tả. */
@@ -318,7 +318,7 @@ export function AuthAlert({
       <Icon name={icon ?? t.icon} className={`mt-0.5 shrink-0 ${large ? 'text-2xl' : 'text-lg'}`} />
       <div className="flex flex-col">
         {title && <span className="text-sm font-semibold">{title}</span>}
-        {children && <span className={`mt-0.5 text-xs leading-relaxed ${tone === 'error' ? 'text-[#FF6C6C]/90' : 'text-[#C9D7E1]'}`}>{children}</span>}
+        {children && <span className={`mt-0.5 text-xs leading-relaxed ${tone === 'error' ? 'text-luna-danger/90' : 'text-luna-body'}`}>{children}</span>}
       </div>
     </div>
   )
@@ -327,10 +327,10 @@ export function AuthAlert({
 /** Dòng ghi chú bảo mật ở đáy thẻ. */
 export function SecureNote({ tone = 'silver', children, icon = 'shield', aside }: { tone?: MoonTone; children: ReactNode; icon?: string; aside?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-2 text-xs text-[#8EA2AF]">
+    <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-2 text-xs text-luna-muted">
       <span className={`flex items-center gap-1.5 ${aside ? '' : 'mx-auto'}`}>
-        <Icon name={icon} className={`text-[15px] ${tone === 'blood' ? 'text-[#FF6C6C]' : 'text-luna-cyan'}`} />
-        <span className={tone === 'blood' ? 'text-[#FF6C6C]' : undefined}>{children}</span>
+        <Icon name={icon} className={`text-[15px] ${tone === 'blood' ? 'text-luna-danger' : 'text-luna-primary'}`} />
+        <span className={tone === 'blood' ? 'text-luna-danger' : undefined}>{children}</span>
       </span>
       {aside}
     </div>
@@ -401,7 +401,7 @@ export function OtpBoxes({
           autoFocus={autoFocus && i === 0}
           maxLength={6}
           className={`luna-num w-full min-w-0 text-center font-bold ${compact ? 'h-11 max-w-10 rounded-lg text-lg' : 'h-14 max-w-12 rounded-xl text-[22px]'} ${inputBase} ${
-            error ? 'border-[1.5px] border-[#FF6C6C] text-[#FF6C6C]' : 'border-2 border-transparent focus:border-luna-cyan focus:shadow-[0_0_0_3px_rgba(116,220,229,0.25)]'
+            error ? 'border-[1.5px] border-luna-danger text-luna-danger' : 'border-2 border-transparent focus:border-luna-primary focus:shadow-[0_0_0_3px_rgba(116,220,229,0.25)]'
           }`}
         />
       ))}
@@ -416,7 +416,7 @@ export function PasswordChecklist({ password }: { password: string }) {
       {PASSWORD_RULES.map((r) => {
         const ok = r.ok(password)
         return (
-          <li key={r.label} className={`flex items-center gap-2 ${ok ? 'text-luna-cyan' : 'text-[#8EA2AF]'}`}>
+          <li key={r.label} className={`flex items-center gap-2 ${ok ? 'text-luna-primary' : 'text-luna-muted'}`}>
             <Icon name={ok ? 'check_circle' : 'radio_button_unchecked'} className="text-sm" />
             <span>{r.label}</span>
           </li>
@@ -430,12 +430,12 @@ export function PasswordChecklist({ password }: { password: string }) {
 export function RedirectProgress({ label, pct }: { label: string; pct: number }) {
   return (
     <div className="w-full space-y-1.5">
-      <div className="flex justify-between text-xs text-luna-cyan">
+      <div className="flex justify-between text-xs text-luna-primary">
         <span>{label}</span>
         <span className="luna-num font-semibold">{pct}%</span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-        <div className="h-full rounded-full bg-luna-cyan transition-[width] duration-200 ease-linear" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-luna-primary transition-[width] duration-200 ease-linear" style={{ width: `${pct}%` }} />
       </div>
     </div>
   )
@@ -444,7 +444,7 @@ export function RedirectProgress({ label, pct }: { label: string; pct: number })
 /** Biểu tượng tròn dấu tick cho màn thành công. */
 export function SuccessMark({ icon = 'check' }: { icon?: string }) {
   return (
-    <div className="mb-3 flex size-14 items-center justify-center rounded-full border border-luna-cyan bg-luna-cyan/10 text-luna-cyan shadow-[0_0_20px_rgba(116,220,229,0.35)]">
+    <div className="mb-3 flex size-14 items-center justify-center rounded-full border border-luna-primary bg-luna-primary/10 text-luna-primary shadow-[0_0_20px_rgba(116,220,229,0.35)]">
       <Icon name={icon} className="text-3xl" />
     </div>
   )

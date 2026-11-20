@@ -86,15 +86,15 @@ export function AdjustmentForm({
     }
   }
 
-  const label = 'text-xs font-semibold uppercase tracking-[0.08em] text-stone-300'
-  const field = 'w-full rounded-lg border bg-[#03111c] px-3 text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none [color-scheme:dark]'
-  const border = (bad: string | null) => (bad ? 'border-red-400' : 'border-stone-700 focus:border-amber-300')
+  const label = 'text-xs font-semibold uppercase tracking-[0.08em] text-luna-body'
+  const field = 'w-full rounded-lg border bg-luna-bg px-3 text-sm text-luna-text placeholder:text-luna-muted focus:outline-none [color-scheme:dark]'
+  const border = (bad: string | null) => (bad ? 'border-luna-danger' : 'border-luna-line focus:border-luna-primary')
 
   return (
     <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
       <div>
         <label htmlFor="adj-item" className={label}>
-          Hiện vật trong kho <span className="text-red-400">*</span>
+          Hiện vật trong kho <span className="text-luna-danger">*</span>
         </label>
         <select id="adj-item" value={itemId} onChange={(e) => setItemId(e.target.value)} className={`${field} ${border(show('item'))} mt-1.5 h-11`}>
           <option value="">{items ? 'Chọn hiện vật…' : 'Đang tải…'}</option>
@@ -104,16 +104,16 @@ export function AdjustmentForm({
             </option>
           ))}
         </select>
-        {show('item') && <p className="mt-1 text-xs text-red-300">{show('item')}</p>}
+        {show('item') && <p className="mt-1 text-xs text-luna-danger">{show('item')}</p>}
         {item && (
-          <div className="mt-2 flex gap-3 rounded-lg border border-white/5 bg-[#03111c] p-3">
+          <div className="mt-2 flex gap-3 rounded-lg border border-white/5 bg-luna-bg p-3">
             {item.image_url && <img src={item.image_url} alt="" className="size-12 shrink-0 rounded-md object-cover" />}
             <div className="min-w-0 text-xs leading-5">
-              <p className="text-sm font-semibold text-stone-50">{item.name}</p>
-              <p className="text-stone-300">
-                Giá trị bảo hiểm: <b className="text-stone-50">{vnd.format(item.insured_value)} đ</b>
+              <p className="text-sm font-semibold text-luna-text">{item.name}</p>
+              <p className="text-luna-body">
+                Giá trị bảo hiểm: <b className="text-luna-text">{vnd.format(item.insured_value)} đ</b>
               </p>
-              <p className="text-amber-300">
+              <p className="text-luna-primary">
                 {item.location} · {item.condition}
               </p>
             </div>
@@ -123,14 +123,14 @@ export function AdjustmentForm({
 
       <fieldset>
         <legend className={label}>
-          Loại điều chỉnh <span className="text-red-400">*</span>
+          Loại điều chỉnh <span className="text-luna-danger">*</span>
         </legend>
         <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {(Object.keys(ADJ_TYPE) as AdjustmentType[]).map((t) => (
             <label
               key={t}
               className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm transition ${
-                type === t ? 'border-amber-300/60 bg-amber-300/10 text-amber-300' : 'border-white/5 bg-[#03111c] text-stone-200 hover:border-white/15'
+                type === t ? 'border-luna-primary/60 bg-luna-primary/10 text-luna-primary' : 'border-white/5 bg-luna-bg text-luna-text hover:border-white/15'
               }`}
             >
               <input type="radio" name="adj-type" className="sr-only" checked={type === t} onChange={() => setType(t)} />
@@ -139,7 +139,7 @@ export function AdjustmentForm({
             </label>
           ))}
         </div>
-        {show('type') && <p className="mt-1 text-xs text-red-300">{show('type')}</p>}
+        {show('type') && <p className="mt-1 text-xs text-luna-danger">{show('type')}</p>}
         {type === 'COUNT_DIFF' && (
           <div role="radiogroup" aria-label="Chiều sai lệch" className="mt-2 flex gap-2 text-sm">
             {(
@@ -154,7 +154,7 @@ export function AdjustmentForm({
                 role="radio"
                 aria-checked={direction === d}
                 onClick={() => setDirection(d)}
-                className={`min-h-9 rounded-md px-3 font-semibold ${direction === d ? 'bg-[#0a2537] text-amber-300' : 'text-stone-300'}`}
+                className={`min-h-9 rounded-md px-3 font-semibold ${direction === d ? 'bg-luna-card text-luna-primary' : 'text-luna-body'}`}
               >
                 {l}
               </button>
@@ -165,10 +165,10 @@ export function AdjustmentForm({
 
       <div>
         <label htmlFor="adj-amount" className={label}>
-          Giá trị điều chỉnh (đ) <span className="text-red-400">*</span>
+          Giá trị điều chỉnh (đ) <span className="text-luna-danger">*</span>
         </label>
         <div className="relative mt-1.5">
-          <span className={`absolute left-3 top-1/2 -translate-y-1/2 font-mono text-lg font-bold ${negative ? 'text-red-300' : 'text-emerald-300'}`}>{type ? (negative ? '−' : '+') : ''}</span>
+          <span className={`absolute left-3 top-1/2 -translate-y-1/2 font-mono text-lg font-bold ${negative ? 'text-luna-danger' : 'text-luna-success'}`}>{type ? (negative ? '−' : '+') : ''}</span>
           <input
             id="adj-amount"
             inputMode="numeric"
@@ -177,11 +177,11 @@ export function AdjustmentForm({
             placeholder="0"
             className={`${field} ${border(show('amount'))} h-12 pl-8 pr-8 text-right font-mono text-lg font-semibold`}
           />
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-stone-400">đ</span>
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-luna-muted">đ</span>
         </div>
-        {show('amount') && <p className="mt-1 text-xs text-red-300">{show('amount')}</p>}
+        {show('amount') && <p className="mt-1 text-xs text-luna-danger">{show('amount')}</p>}
         {needsL2 && (
-          <p className="mt-2 flex items-start gap-2 rounded-lg border border-orange-400/40 bg-orange-400/[0.06] px-3 py-2 text-xs leading-5 text-orange-300">
+          <p className="mt-2 flex items-start gap-2 rounded-lg border border-luna-warning/40 bg-luna-warning/[0.06] px-3 py-2 text-xs leading-5 text-luna-warning">
             <Icon name="group" className="text-base" />
             Từ {vnd.format(threshold!)} đ cần 2 người duyệt khác nhau: sau khi có người duyệt L1, yêu cầu chuyển cho người duyệt thứ hai.
           </p>
@@ -191,9 +191,9 @@ export function AdjustmentForm({
       <div>
         <label htmlFor="adj-reason" className={`${label} flex justify-between`}>
           <span>
-            Lý do <span className="text-red-400">*</span>
+            Lý do <span className="text-luna-danger">*</span>
           </span>
-          <span className={`font-mono normal-case tracking-normal ${reason.trim().length >= MIN_REASON ? 'text-amber-300' : 'text-stone-400'}`}>
+          <span className={`font-mono normal-case tracking-normal ${reason.trim().length >= MIN_REASON ? 'text-luna-primary' : 'text-luna-muted'}`}>
             {reason.trim().length} / {MIN_REASON} ký tự tối thiểu
           </span>
         </label>
@@ -206,27 +206,27 @@ export function AdjustmentForm({
           placeholder="Ví dụ: Phát hiện vết xước 2mm trên vành bezel tại đợt kiểm kê định kỳ; giảm giá trị theo biên bản thẩm định độc lập…"
           className={`${field} ${border(show('reason'))} mt-1.5 resize-y py-2.5 leading-6`}
         />
-        {show('reason') && <p className="mt-1 text-xs text-red-300">{show('reason')}</p>}
+        {show('reason') && <p className="mt-1 text-xs text-luna-danger">{show('reason')}</p>}
       </div>
 
       <div>
         <p className={`${label} flex justify-between`}>
           <span>
-            Bằng chứng đính kèm <span className="text-red-400">*</span>
+            Bằng chứng đính kèm <span className="text-luna-danger">*</span>
           </span>
-          <span className="font-mono normal-case tracking-normal text-stone-400">
+          <span className="font-mono normal-case tracking-normal text-luna-muted">
             {files.length}/{MAX_FILES} tệp
           </span>
         </p>
         <ul className="mt-1.5 flex flex-col gap-1.5">
           {files.map((f) => (
-            <li key={f.name + f.size} className="flex items-center gap-3 rounded-lg border border-white/5 bg-[#03111c] px-3 py-2">
-              <Icon name={f.type === 'application/pdf' ? 'picture_as_pdf' : 'image'} className="text-xl text-amber-300" />
+            <li key={f.name + f.size} className="flex items-center gap-3 rounded-lg border border-white/5 bg-luna-bg px-3 py-2">
+              <Icon name={f.type === 'application/pdf' ? 'picture_as_pdf' : 'image'} className="text-xl text-luna-primary" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm text-stone-100">{f.name}</span>
-                <span className="font-mono text-[11px] text-stone-400">{size(f.size)}</span>
+                <span className="block truncate text-sm text-luna-text">{f.name}</span>
+                <span className="font-mono text-[11px] text-luna-muted">{size(f.size)}</span>
               </span>
-              <button type="button" aria-label={`Bỏ ${f.name}`} onClick={() => setFiles(files.filter((x) => x !== f))} className="grid size-8 place-items-center rounded-md text-stone-400 hover:text-red-300">
+              <button type="button" aria-label={`Bỏ ${f.name}`} onClick={() => setFiles(files.filter((x) => x !== f))} className="grid size-8 place-items-center rounded-md text-luna-muted hover:text-luna-danger">
                 <Icon name="close" className="text-lg" />
               </button>
             </li>
@@ -248,17 +248,17 @@ export function AdjustmentForm({
             addFiles(e.dataTransfer.files)
           }}
           className={`mt-1.5 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-4 text-sm transition ${
-            dragging ? 'border-amber-300 bg-amber-300/5 text-amber-300' : show('files') ? 'border-red-400 text-red-300' : 'border-white/15 text-stone-300 hover:border-amber-300/50 hover:text-amber-300'
+            dragging ? 'border-luna-primary bg-luna-primary/5 text-luna-primary' : show('files') ? 'border-luna-danger text-luna-danger' : 'border-white/15 text-luna-body hover:border-luna-primary/50 hover:text-luna-primary'
           }`}
         >
           <Icon name="add_a_photo" className="text-xl" />
           Kéo thả hoặc chọn ảnh niêm phong / biên bản PDF (≤ 10 MB)
         </button>
-        {(fileError || show('files')) && <p className="mt-1 text-xs text-red-300">{fileError ?? show('files')}</p>}
+        {(fileError || show('files')) && <p className="mt-1 text-xs text-luna-danger">{fileError ?? show('files')}</p>}
       </div>
 
       {serverError && (
-        <p role="alert" className="flex items-center gap-2 text-sm text-red-300">
+        <p role="alert" className="flex items-center gap-2 text-sm text-luna-danger">
           <Icon name="error" className="text-base" /> {serverError}
         </p>
       )}
@@ -266,7 +266,7 @@ export function AdjustmentForm({
         <Icon name="send" className="text-lg" />
         {busy ? 'Đang gửi…' : 'Gửi yêu cầu điều chỉnh'}
       </button>
-      <p className="flex items-start gap-2 text-xs text-stone-400">
+      <p className="flex items-start gap-2 text-xs text-luna-muted">
         <Icon name="lock" className="text-sm!" /> Bạn sẽ không thể tự duyệt yêu cầu do mình tạo.
       </p>
     </form>

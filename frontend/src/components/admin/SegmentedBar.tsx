@@ -36,11 +36,11 @@ export function SegmentedBar({ label, segments }: { label: string; segments: Seg
       <ul className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
         {segments.map((segment) => (
           <li key={segment.name} className="flex items-baseline justify-between gap-3">
-            <span className="flex min-w-0 items-center gap-1.5 text-stone-300">
+            <span className="flex min-w-0 items-center gap-1.5 text-luna-body">
               <span className="size-2 shrink-0 rounded-xs" style={{ background: segment.color }} />
               {segment.name}
             </span>
-            <span className="whitespace-nowrap tabular-nums text-stone-100">{segment.detail}</span>
+            <span className="whitespace-nowrap tabular-nums text-luna-text">{segment.detail}</span>
           </li>
         ))}
       </ul>

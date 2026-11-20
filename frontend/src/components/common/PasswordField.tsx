@@ -15,7 +15,7 @@ export function PasswordField(props: Omit<FieldProps, 'icon' | 'trailing' | 'typ
           type="button"
           onClick={() => setShow((s) => !s)}
           aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-          className="text-stone-400 transition hover:text-amber-300"
+          className="text-luna-muted transition hover:text-luna-primary"
         >
           <Icon name={show ? 'visibility_off' : 'visibility'} className="text-base" />
         </button>

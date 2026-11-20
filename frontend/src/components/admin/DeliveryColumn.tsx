@@ -36,7 +36,7 @@ function CarrierTable({ rows }: { rows: CarrierRow[] }) {
       <button
         type="button"
         onClick={() => setSort((current) => ({ key, descending: current.key === key ? !current.descending : true }))}
-        className="inline-flex items-center gap-0.5 hover:text-stone-100"
+        className="inline-flex items-center gap-0.5 hover:text-luna-text"
       >
         {label}
         {sort.key === key && <Icon name={sort.descending ? 'arrow_downward' : 'arrow_upward'} className="text-xs" />}
@@ -85,19 +85,19 @@ function ShipmentTracking({ data }: { data: AdminDashboard }) {
             aria-pressed={filter === status}
             onClick={() => setFilter((current) => (current === status ? null : status))}
             className={`rounded-sm border px-2 py-1.5 text-left transition-colors ${
-              filter === status ? 'border-amber-400 bg-amber-300/10' : 'border-transparent hover:bg-white/5'
+              filter === status ? 'border-luna-primary-hover bg-luna-primary/10' : 'border-transparent hover:bg-white/5'
             }`}
           >
-            <span className="flex items-center gap-1.5 text-xs text-stone-300">
+            <span className="flex items-center gap-1.5 text-xs text-luna-body">
               <span className="size-2 rounded-xs" style={{ background: STATUS_COLORS[status] }} />
               {STATUS_LABEL[status]}
             </span>
-            <span className="font-display text-lg font-semibold text-stone-100">{formatCount(data.shipment_status[status])}</span>
+            <span className="font-display text-lg font-semibold text-luna-text">{formatCount(data.shipment_status[status])}</span>
           </button>
         ))}
       </div>
       {rows.length === 0 ? (
-        <p className="border-t border-stone-700/50 py-4 text-xs text-stone-400">
+        <p className="border-t border-luna-line/50 py-4 text-xs text-luna-muted">
           {filter ? `Không có vận đơn nào ở trạng thái này. Bỏ lọc để xem toàn bộ.` : 'Không có vận đơn trong kỳ này.'}
         </p>
       ) : (
@@ -116,8 +116,8 @@ function ShipmentTracking({ data }: { data: AdminDashboard }) {
               {rows.map((shipment) => (
                 <tr key={shipment.id} className={rowClass}>
                   <th scope="row" className={`${cellClass} font-normal`}>
-                    <span className="block text-stone-100">{shipment.tracking_code ?? 'Chờ mã vận đơn'}</span>
-                    <span className="block text-stone-400">{shipment.lot}</span>
+                    <span className="block text-luna-text">{shipment.tracking_code ?? 'Chờ mã vận đơn'}</span>
+                    <span className="block text-luna-muted">{shipment.lot}</span>
                   </th>
                   <td className={cellClass}>{shipment.carrier ?? '—'}</td>
                   <td className={cellClass}>{shipment.destination ?? '—'}</td>
@@ -144,7 +144,7 @@ export function DeliveryColumn({ data }: { data: AdminDashboard }) {
         {economics ? (
           <Panel
             title="Chi phí vận chuyển mỗi đơn"
-            aside={<>Chênh lệch <span className="font-semibold text-stone-100">{formatVndCompact(data.shipping_margin ?? 0)}</span></>}
+            aside={<>Chênh lệch <span className="font-semibold text-luna-text">{formatVndCompact(data.shipping_margin ?? 0)}</span></>}
           >
             <TrendChart
               title="Phí thu của người mua và chi phí thực tế, mỗi đơn"
