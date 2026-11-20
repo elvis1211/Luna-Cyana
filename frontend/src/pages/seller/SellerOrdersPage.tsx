@@ -105,7 +105,7 @@ function Orders() {
               ))}
             </div>
             <form role="search" onSubmit={submit} className="relative lg:w-96">
-              <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+              <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
               <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Tìm đơn bán" placeholder="Tìm theo mã phiên, tên sản phẩm, người mua…" className={`${inputCls} !pl-10`} />
             </form>
           </div>

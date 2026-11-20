@@ -21,6 +21,11 @@ const IGNORE = [
   'index.css',
   'styles/nexusTheme.css',
   'services/mock-api/', // ảnh giả lập trong dữ liệu mock
+  // Ngoại lệ có chủ đích:
+  'components/admin/TemplatePreview.tsx', // xem trước email: mô phỏng đúng giao diện email gửi đi
+  'utils/templateMarkdown.tsx', // HTML email template
+  'pages/StaffOutboundPage.tsx', // CSS phiếu in xuất kho (giấy trắng, mực đen)
+  'components/payment/VnpayLogo.tsx', // màu thương hiệu VNPAY
 ].map((p) => p.split('/').join(sep))
 
 // ── Đọc bảng màu từ luna-palette.css ───────────────────────────────

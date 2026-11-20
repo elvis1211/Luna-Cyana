@@ -320,7 +320,7 @@ function BidForm({ auctionId, next, buyNowPrice, onBuyNow, onChanged }: { auctio
         <label htmlFor="bid-amount" className="text-sm font-medium text-luna-text">Giá đặt tiếp theo</label>
         <span className="luna-num text-xs text-luna-body">Tối thiểu: <span className="font-semibold text-luna-primary">{money(min)}</span></span>
       </div>
-      <div className={`flex items-center gap-2 rounded-luna-sm border bg-luna-surface/80 px-4 transition focus-within:ring-2 ${tooLow ? 'border-luna-danger/60 focus-within:ring-luna-danger/20' : 'border-luna-line focus-within:border-luna-primary focus-within:ring-luna-primary/20'}`}>
+      <div className={`flex items-center gap-2 rounded-luna-sm border bg-luna-input px-4 transition focus-within:ring-2 ${tooLow ? 'border-luna-danger/60 focus-within:ring-luna-danger/20' : 'border-luna-line focus-within:border-luna-primary focus-within:ring-luna-primary/20'}`}>
         <input
           id="bid-amount"
           inputMode="numeric"
@@ -328,9 +328,9 @@ function BidForm({ auctionId, next, buyNowPrice, onBuyNow, onChanged }: { auctio
           value={groupDigits(amount)}
           onChange={(e) => choose(parseAmount(e.target.value) ?? 0)}
           aria-invalid={tooLow}
-          className="luna-num min-w-0 flex-1 bg-transparent py-3.5 text-2xl font-bold text-luna-text outline-none"
+          className="luna-num min-w-0 flex-1 bg-transparent py-3.5 text-2xl font-bold text-luna-input-ink outline-none"
         />
-        <span className="text-lg font-semibold text-luna-body">₫</span>
+        <span className="text-lg font-semibold text-luna-input-ink/60">₫</span>
       </div>
       {tooLow && <p className="text-xs text-luna-danger">Giá đặt phải từ {money(min)} trở lên.</p>}
       <div className="grid grid-cols-3 gap-2">

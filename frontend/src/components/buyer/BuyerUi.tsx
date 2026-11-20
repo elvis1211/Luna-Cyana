@@ -110,7 +110,7 @@ export function Select({ value, onChange, children, label, className = '' }: { v
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={`${inputCls} cursor-pointer appearance-none pr-9`}>
         {children}
       </select>
-      <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+      <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
     </div>
   )
 }

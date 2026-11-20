@@ -4,7 +4,7 @@ import { getErrorMessage } from '../../services/apiError'
 import type { DeliveryAddress } from '../../types/payment'
 
 type Location = { id: string; name: string }
-const style = 'mt-2 w-full rounded-lg border border-white/15 bg-luna-bg px-3 py-3 text-sm text-luna-text outline-none focus:border-luna-primary-hover disabled:opacity-50'
+const style = 'mt-2 w-full rounded-lg border border-white/15 bg-luna-input px-3 py-3 text-sm text-luna-input-ink outline-none focus:border-luna-primary focus:ring-2 focus:ring-luna-primary/40 disabled:opacity-50'
 
 /** selectClass / labelClass: cho phép trang dùng giao diện riêng (vd. Luna ở hồ sơ buyer) */
 export function GhnAddressFields({ address, onChange, selectClass = style, labelClass = 'text-xs text-luna-body', hint = true }: { address: DeliveryAddress; onChange: (next: DeliveryAddress) => void; selectClass?: string; labelClass?: string; hint?: boolean }) {

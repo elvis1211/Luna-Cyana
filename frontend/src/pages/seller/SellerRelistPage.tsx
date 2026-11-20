@@ -200,7 +200,7 @@ function Relist({ consignmentId }: { consignmentId: string }) {
                       placeholder={`Ví dụ: ${(oldReserve * 0.97).toLocaleString('vi-VN', { maximumFractionDigits: 0 })}`}
                       className={`${inputCls} luna-num !pr-10 text-right ${show('custom') ? '!border-luna-danger' : ''}`}
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-luna-body">₫</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-luna-input-ink/60">₫</span>
                   </div>
                   {show('custom') && <p className="mt-1 text-xs text-luna-danger">{show('custom')}</p>}
                 </div>

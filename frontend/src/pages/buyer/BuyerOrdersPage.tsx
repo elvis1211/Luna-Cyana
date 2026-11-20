@@ -115,7 +115,7 @@ function Orders() {
         </div>
         <div className="flex flex-col gap-3 md:flex-row">
           <div className="relative flex-1">
-            <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+            <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
             <input type="search" aria-label="Tìm đơn theo tên sản phẩm" placeholder="Tìm theo tên sản phẩm…" value={draft} onChange={(e) => setDraft(e.target.value)} className={`${inputCls} pl-10`} />
           </div>
           <Select label="Sắp xếp" value={sort} onChange={(v) => set('sap-xep', v || null)} className="md:w-60">

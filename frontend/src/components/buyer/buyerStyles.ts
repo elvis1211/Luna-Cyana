@@ -8,7 +8,7 @@ export const btnGhost =
 
 /** Ô nhập / chọn dùng chung */
 export const inputCls =
-  'w-full rounded-luna-sm border border-luna-line bg-luna-surface/80 px-3.5 py-2.5 text-sm text-luna-text outline-none transition placeholder:text-luna-muted focus:border-luna-primary focus:ring-2 focus:ring-luna-primary/20 disabled:opacity-50 read-only:cursor-not-allowed read-only:text-luna-body'
+  'w-full rounded-luna-sm border border-luna-line bg-luna-input px-3.5 py-2.5 text-sm text-luna-input-ink outline-none transition placeholder:text-luna-input-ink/50 focus:border-luna-primary focus:ring-2 focus:ring-luna-primary/40 disabled:opacity-50 [&:read-only:not(select)]:cursor-not-allowed [&:read-only:not(select)]:bg-luna-input/70'
 export const labelCls = 'mb-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-luna-body'
 
 /** "12:41 hôm nay" / "20:00 hôm qua" / "10/11/2026" theo giờ máy */

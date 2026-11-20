@@ -137,7 +137,7 @@ export function GuidePage({ audience }: { audience: Audience }) {
       >
         <form role="search" onSubmit={onSearch} className="relative mt-2 w-full max-w-2xl">
           <label htmlFor="guide-search" className="sr-only">Tìm trong câu hỏi thường gặp</label>
-          <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl text-luna-body" />
+          <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl text-luna-input-ink/60" />
           <input
             id="guide-search"
             type="search"
@@ -147,9 +147,9 @@ export function GuidePage({ audience }: { audience: Audience }) {
               if (!e.target.value) setApplied('')
             }}
             placeholder="Tìm câu hỏi, quy chế hoặc hướng dẫn thao tác…"
-            className="w-full rounded-luna border border-luna-line bg-luna-card/90 py-3.5 pl-12 pr-32 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary focus:outline-none"
+            className="w-full rounded-luna border border-luna-line bg-luna-input py-3.5 pl-12 pr-32 text-sm text-luna-input-ink placeholder:text-luna-input-ink/50 focus:border-luna-primary focus:outline-none"
           />
-          <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-[0.25rem] border border-luna-line px-2 py-1 text-[10px] uppercase tracking-wider text-luna-body sm:block">
+          <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-[0.25rem] border border-luna-input-ink/20 px-2 py-1 text-[10px] uppercase tracking-wider text-luna-input-ink/60 sm:block">
             Nhấn Enter để tìm
           </span>
         </form>

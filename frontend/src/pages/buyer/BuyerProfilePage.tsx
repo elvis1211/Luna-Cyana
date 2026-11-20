@@ -281,7 +281,7 @@ function Field({ label, icon, locked, children }: { label: string; icon: string;
         {locked && <span className="flex items-center gap-0.5 normal-case tracking-normal text-luna-muted"><Icon name="lock" className="text-xs" />Không đổi được</span>}
       </span>
       <span className="relative block">
-        <Icon name={icon} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+        <Icon name={icon} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
         {children}
       </span>
     </label>

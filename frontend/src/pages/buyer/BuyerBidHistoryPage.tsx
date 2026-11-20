@@ -180,7 +180,7 @@ function History() {
       <section aria-label="Bộ lọc" className="flex flex-col gap-3 rounded-luna border border-luna-line bg-luna-card/70 p-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <div className="relative flex-1">
-            <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+            <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
             <input
               type="search"
               aria-label="Tìm theo tên sản phẩm"

@@ -129,7 +129,7 @@ export function SearchPage() {
           <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Kết quả tìm kiếm' }]} />
           <form role="search" onSubmit={search} className="flex gap-2">
             <div className="relative flex-1">
-              <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl text-luna-body" />
+              <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl text-luna-input-ink/60" />
               <input
                 type="search"
                 value={draft}
@@ -137,7 +137,7 @@ export function SearchPage() {
                 maxLength={100}
                 aria-label="Tìm phiên đấu giá, sản phẩm"
                 placeholder="Tìm phiên đấu giá, sản phẩm, thương hiệu…"
-                className="h-14 w-full rounded-luna-sm border border-luna-line bg-luna-surface pl-12 pr-4 text-base text-luna-text placeholder:text-luna-muted focus:border-luna-primary focus:outline-none"
+                className="h-14 w-full rounded-luna-sm border border-luna-line bg-luna-input pl-12 pr-4 text-base text-luna-input-ink placeholder:text-luna-input-ink/50 focus:border-luna-primary focus:outline-none"
               />
             </div>
             <button type="submit" className="inline-flex h-14 items-center gap-2 rounded-luna-sm bg-luna-primary px-6 text-sm font-bold text-luna-on-primary hover:brightness-110">
@@ -164,7 +164,7 @@ export function SearchPage() {
                 <select
                   value={sort.key}
                   onChange={(e) => update({ 'sap-xep': e.target.value || null })}
-                  className="cursor-pointer appearance-none rounded-luna-sm border border-luna-line bg-luna-elevated py-2 pl-3 pr-9 text-sm text-luna-text focus:border-luna-primary focus:outline-none"
+                  className="cursor-pointer appearance-none rounded-luna-sm border border-luna-line bg-luna-input py-2 pl-3 pr-9 text-sm text-luna-input-ink focus:border-luna-primary focus:outline-none"
                 >
                   {SORTS.map((s) => (
                     <option key={s.key || 'rel'} value={s.key}>
@@ -172,7 +172,7 @@ export function SearchPage() {
                     </option>
                   ))}
                 </select>
-                <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+                <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
               </span>
             </label>
           </div>

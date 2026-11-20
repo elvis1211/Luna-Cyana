@@ -157,7 +157,7 @@ function Inventory() {
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <form role="search" onSubmit={submitSearch} className="relative min-w-0 flex-1">
-          <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+          <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
           <input type="search" value={draft} maxLength={100} onChange={(e) => setDraft(e.target.value)} aria-label="Tìm sản phẩm" placeholder="Tìm theo tên sản phẩm, thương hiệu, danh mục…" className={`${inputCls} !pl-10`} />
         </form>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">

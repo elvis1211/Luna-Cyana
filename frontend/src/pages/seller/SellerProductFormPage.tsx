@@ -327,7 +327,7 @@ function ProductForm({ productId }: { productId: string | null }) {
                 <Field label="Số serial / Mã định danh" htmlFor="f-serial" hint="Có serial thì số lượng luôn là 1.">
                   <div className="relative">
                     <input id="f-serial" value={form.serial} maxLength={100} onChange={(e) => set('serial', e.target.value)} className={`${fieldCls()} !pr-10`} />
-                    <Icon name="fingerprint" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+                    <Icon name="fingerprint" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
                   </div>
                 </Field>
                 <Field label="Tình trạng & phụ kiện" htmlFor="f-condition" required={!direct} error={errors.condition} counter={`${form.condition.length} / ${CONDITION_MAX}`} hint={direct ? 'Tham khảo cho người mua.' : 'Bắt buộc với kho ký gửi, ví dụ "Đã qua sử dụng, còn 95%".'}>
@@ -353,7 +353,7 @@ function ProductForm({ productId }: { productId: string | null }) {
                 <Field label={direct ? 'Giá bán niêm yết (VND)' : 'Giá mong muốn (VND)'} htmlFor="f-price" required error={errors.price} hint={form.price && Number(form.price) > 0 ? <span className="luna-num text-luna-primary">{money(Number(form.price))}</span> : undefined}>
                   <div className="relative">
                     <input id="f-price" type="number" min={1} step={1000} inputMode="numeric" value={form.price} onChange={(e) => set('price', e.target.value)} aria-invalid={errors.price ? true : undefined} className={`${fieldCls(errors.price)} luna-num !pr-14`} />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-luna-body">VND</span>
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-luna-input-ink/60">VND</span>
                   </div>
                 </Field>
                 <Field label="Số lượng" htmlFor="f-quantity" required error={errors.quantity} hint={hasSerial ? 'Đã khoá theo serial.' : undefined}>

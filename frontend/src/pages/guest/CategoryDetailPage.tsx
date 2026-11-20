@@ -91,7 +91,7 @@ export function CategoryDetailPage() {
   const grid = 'grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3'
   const tabBtn = (active: boolean) =>
     `whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${active ? 'bg-luna-primary text-luna-on-primary' : 'text-luna-body hover:text-luna-primary'}`
-  const selectCls = 'cursor-pointer appearance-none rounded-luna-sm border border-luna-line bg-luna-elevated py-2 pl-3 pr-9 text-sm text-luna-text focus:border-luna-primary focus:outline-none'
+  const selectCls = 'cursor-pointer appearance-none rounded-luna-sm border border-luna-line bg-luna-input py-2 pl-3 pr-9 text-sm text-luna-input-ink focus:border-luna-primary focus:outline-none'
 
   if (!categories.loading && !category) {
     return (
@@ -156,8 +156,8 @@ export function CategoryDetailPage() {
             <label htmlFor="cat-search" className="sr-only">Tìm trong danh mục</label>
             <input id="cat-search" type="search" value={draft} placeholder="Tìm mẫu, số tham chiếu (Ref)..."
               onChange={(e) => { setDraft(e.target.value); if (!e.target.value && keyword) update({ q: null }) }}
-              className="w-full rounded-luna-sm border border-luna-line bg-luna-surface py-2.5 pl-4 pr-10 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary focus:outline-none" />
-            <Icon name="search" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+              className="w-full rounded-luna-sm border border-luna-line bg-luna-input py-2.5 pl-4 pr-10 text-sm text-luna-input-ink placeholder:text-luna-input-ink/50 focus:border-luna-primary focus:outline-none" />
+            <Icon name="search" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
           </form>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -167,7 +167,7 @@ export function CategoryDetailPage() {
               <select value={range.key} onChange={(e) => update({ gia: e.target.value || null })} className={selectCls}>
                 {PRICE_RANGES.map((r) => <option key={r.key || 'all'} value={r.key}>{r.label}</option>)}
               </select>
-              <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+              <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
             </span>
           </label>
           <label className="flex items-center gap-2 text-xs text-luna-body">
@@ -176,7 +176,7 @@ export function CategoryDetailPage() {
               <select value={sort.key} onChange={(e) => update({ 'sap-xep': e.target.value || null })} className={selectCls}>
                 {SORTS.map((s) => <option key={s.key || 'default'} value={s.key}>{s.label}</option>)}
               </select>
-              <Icon name="swap_vert" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+              <Icon name="swap_vert" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
             </span>
           </label>
           {filtered && (

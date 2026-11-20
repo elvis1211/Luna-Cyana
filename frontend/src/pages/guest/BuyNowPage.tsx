@@ -145,10 +145,10 @@ export function BuyNowPage() {
           <form role="search" onSubmit={(e) => { e.preventDefault(); update({ q: draft.trim() || null }) }} className="flex flex-col gap-2">
             <label htmlFor="buy-search" className="font-sans text-xs font-semibold uppercase tracking-wider text-luna-body">Tên hoặc thương hiệu</label>
             <div className="relative">
-              <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+              <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
               <input id="buy-search" type="search" value={draft} placeholder="Rolex, Hermès, Leica…"
                 onChange={(e) => { setDraft(e.target.value); if (!e.target.value && keyword) update({ q: null }) }}
-                className="w-full rounded-luna-sm border border-luna-line bg-luna-surface py-2.5 pl-9 pr-3 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary focus:outline-none" />
+                className="w-full rounded-luna-sm border border-luna-line bg-luna-input py-2.5 pl-9 pr-3 text-sm text-luna-input-ink placeholder:text-luna-input-ink/50 focus:border-luna-primary focus:outline-none" />
             </div>
           </form>
 
@@ -165,10 +165,10 @@ export function BuyNowPage() {
             <form onSubmit={applyCustom} className="mt-2 grid grid-cols-[1fr_1fr] gap-2">
               <label className="sr-only" htmlFor="price-min">Giá từ</label>
               <input id="price-min" inputMode="numeric" value={minDraft} onChange={(e) => setMinDraft(e.target.value)} placeholder="Từ ₫"
-                className="luna-num w-full rounded-luna-sm border border-luna-line bg-luna-surface px-3 py-2 text-xs text-luna-text placeholder:text-luna-muted focus:border-luna-primary focus:outline-none" />
+                className="luna-num w-full rounded-luna-sm border border-luna-line bg-luna-input px-3 py-2 text-xs text-luna-input-ink placeholder:text-luna-input-ink/50 focus:border-luna-primary focus:outline-none" />
               <label className="sr-only" htmlFor="price-max">Giá đến</label>
               <input id="price-max" inputMode="numeric" value={maxDraft} onChange={(e) => setMaxDraft(e.target.value)} placeholder="Đến ₫"
-                className="luna-num w-full rounded-luna-sm border border-luna-line bg-luna-surface px-3 py-2 text-xs text-luna-text placeholder:text-luna-muted focus:border-luna-primary focus:outline-none" />
+                className="luna-num w-full rounded-luna-sm border border-luna-line bg-luna-input px-3 py-2 text-xs text-luna-input-ink placeholder:text-luna-input-ink/50 focus:border-luna-primary focus:outline-none" />
               <button type="submit" className="col-span-2 rounded-luna-sm border border-luna-primary/40 py-2 text-xs font-bold uppercase tracking-wider text-luna-primary hover:bg-luna-elevated">Áp dụng</button>
             </form>
           </fieldset>
@@ -184,10 +184,10 @@ export function BuyNowPage() {
               <label htmlFor="buy-sort" className="text-xs text-luna-body">Sắp xếp:</label>
               <div className="relative">
                 <select id="buy-sort" value={sort.key} onChange={(e) => update({ 'sap-xep': e.target.value || null })}
-                  className="cursor-pointer appearance-none rounded-luna-sm border border-luna-line bg-luna-elevated py-2 pl-3 pr-9 text-sm text-luna-text focus:border-luna-primary focus:outline-none">
+                  className="cursor-pointer appearance-none rounded-luna-sm border border-luna-line bg-luna-input py-2 pl-3 pr-9 text-sm text-luna-input-ink focus:border-luna-primary focus:outline-none">
                   {SORTS.map((s) => <option key={s.key || 'new'} value={s.key}>{s.label}</option>)}
                 </select>
-                <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+                <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
               </div>
             </div>
           </div>

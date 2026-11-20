@@ -197,7 +197,7 @@ function Auctions() {
       <section aria-label="Bộ lọc phiên đấu giá" className="flex flex-col gap-4 rounded-luna border border-luna-line bg-luna-card/70 p-4">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
           <div className="relative md:col-span-2 xl:col-span-1">
-            <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+            <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
             <input type="search" aria-label="Tìm phiên đấu giá" placeholder="Tìm tên sản phẩm, thương hiệu, mã lô…" value={draft} onChange={(e) => setDraft(e.target.value)} className={`${inputCls} pl-10`} />
           </div>
           <Select label="Danh mục" value={category} onChange={(v) => update({ 'danh-muc': v || null })}>

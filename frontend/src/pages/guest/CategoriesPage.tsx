@@ -98,14 +98,14 @@ export function CategoriesPage() {
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="relative w-full sm:max-w-sm">
             <label htmlFor="category-search" className="sr-only">Tìm kiếm danh mục</label>
-            <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+            <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
             <input
               id="category-search"
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm kiếm danh mục nhanh..."
-              className="w-full rounded-luna-sm border border-luna-line bg-luna-card py-2.5 pl-10 pr-4 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary focus:outline-none"
+              className="w-full rounded-luna-sm border border-luna-line bg-luna-input py-2.5 pl-10 pr-4 text-sm text-luna-input-ink placeholder:text-luna-input-ink/50 focus:border-luna-primary focus:outline-none"
             />
           </div>
           <span className="flex items-center gap-1.5 text-xs text-luna-body">

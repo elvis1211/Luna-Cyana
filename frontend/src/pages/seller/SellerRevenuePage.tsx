@@ -119,7 +119,7 @@ function Revenue() {
                 ))}
               </div>
               <form role="search" onSubmit={submit} className="relative lg:w-80">
-                <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+                <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
                 <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Tìm giao dịch" placeholder="Tìm theo mã phiên, tên hiện vật…" className={`${inputCls} !pl-10`} />
               </form>
             </div>

@@ -152,7 +152,7 @@ function Consignments() {
             </div>
             <div className="flex flex-col gap-2 lg:flex-row">
               <form role="search" onSubmit={(e) => { e.preventDefault(); update({ q: draft.trim() || undefined }) }} className="relative min-w-0 flex-1">
-                <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+                <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
                 <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Tìm hồ sơ ký gửi" placeholder="Tìm theo mã ký gửi (KG-…) hoặc tên hiện vật…" className={`${inputCls} !pl-10`} />
               </form>
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:flex">

@@ -7,6 +7,7 @@ import { Banner, PageHeader, Pill, Select } from '../../components/buyer/BuyerUi
 import { btnGhost, btnPrimary, relativeDay } from '../../components/buyer/buyerStyles'
 import { money } from '../../components/guest/lunaFormat'
 import { Icon } from '../../components/common/Icon'
+import { VnpayLogo } from '../../components/payment/VnpayLogo'
 import { useAuth } from '../../state/authStore'
 import { getErrorMessage } from '../../services/apiError'
 import { TOPUP_MAX, TOPUP_MIN, createTopup, getWallet, processTopupReturn } from '../../services/walletService'
@@ -197,8 +198,8 @@ function Wallet() {
                 Số tiền muốn nạp
                 <span className="luna-num text-xs font-normal text-luna-body">Hạn mức: {money(MIN)} – {money(MAX)}</span>
               </label>
-              <div className={`flex items-center gap-2 rounded-luna-sm border bg-luna-surface/80 px-4 transition focus-within:ring-2 ${valid || !digits ? 'border-luna-line focus-within:border-luna-primary focus-within:ring-luna-primary/20' : 'border-luna-danger/60 focus-within:ring-luna-danger/20'}`}>
-                <span className="text-xl font-semibold text-luna-body">₫</span>
+              <div className={`flex items-center gap-2 rounded-luna-sm border bg-luna-input px-4 transition focus-within:ring-2 ${valid || !digits ? 'border-luna-line focus-within:border-luna-primary focus-within:ring-luna-primary/20' : 'border-luna-danger/60 focus-within:ring-luna-danger/20'}`}>
+                <span className="text-xl font-semibold text-luna-input-ink/60">₫</span>
                 <input
                   id="topup-amount"
                   inputMode="numeric"
@@ -209,10 +210,10 @@ function Wallet() {
                   aria-invalid={!valid}
                   aria-describedby="topup-help"
                   placeholder="0"
-                  className="luna-num min-w-0 flex-1 bg-transparent py-4 text-2xl font-bold text-luna-text outline-none placeholder:text-luna-muted disabled:opacity-50"
+                  className="luna-num min-w-0 flex-1 bg-transparent py-4 text-2xl font-bold text-luna-input-ink outline-none placeholder:text-luna-input-ink/40 disabled:opacity-50"
                 />
                 {digits && (
-                  <button type="button" onClick={() => setDigits('')} aria-label="Xoá số tiền" className="text-luna-body hover:text-luna-text"><Icon name="cancel" className="text-xl" /></button>
+                  <button type="button" onClick={() => setDigits('')} aria-label="Xoá số tiền" className="text-luna-input-ink/60 hover:text-luna-input-ink"><Icon name="cancel" className="text-xl" /></button>
                 )}
               </div>
               <p id="topup-help" className={`mt-2 flex items-center gap-1 text-xs ${valid || !digits ? 'text-luna-body' : 'text-luna-danger'}`}>
@@ -241,7 +242,7 @@ function Wallet() {
 
             <fieldset className="flex min-w-0 flex-col gap-2.5">
               <legend className="mb-2 text-sm font-medium text-luna-text">Phương thức thanh toán</legend>
-              <Method name="Cổng VNPAY (QR & thẻ nội địa)" text="Quét QR bằng ứng dụng ngân hàng hoặc ví điện tử, hoặc dùng thẻ ATM nội địa." badge="KHUYÊN DÙNG" selected logo={<span className="text-xs font-black tracking-tight"><span className="text-[#e3262f]">VN</span><span className="text-[#0a5aa6]">PAY</span></span>} />
+              <Method name="Cổng VNPAY (QR & thẻ nội địa)" text="Quét QR bằng ứng dụng ngân hàng hoặc ví điện tử, hoặc dùng thẻ ATM nội địa." badge="KHUYÊN DÙNG" selected logo={<VnpayLogo />} />
               <Method name="Thẻ quốc tế Visa / Mastercard / JCB" text="Thanh toán trực tiếp bằng thẻ quốc tế." badge="SẮP CÓ" logo={<Icon name="credit_card" className="text-xl text-luna-body" />} />
               <Method name="PayPal" text="Dành cho người dùng quốc tế." badge="SẮP CÓ" logo={<Icon name="account_balance" className="text-xl text-luna-body" />} />
             </fieldset>

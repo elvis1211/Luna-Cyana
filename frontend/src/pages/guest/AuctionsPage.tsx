@@ -43,7 +43,7 @@ const RULES = [
 ]
 
 const selectCls =
-  'w-full cursor-pointer appearance-none rounded-luna-sm border border-luna-line bg-luna-elevated py-2.5 pl-4 pr-10 text-sm text-luna-text focus:border-luna-primary focus:outline-none'
+  'w-full cursor-pointer appearance-none rounded-luna-sm border border-luna-line bg-luna-input py-2.5 pl-4 pr-10 text-sm text-luna-input-ink focus:border-luna-primary focus:outline-none'
 
 export function AuctionsPage() {
   const [params, setParams] = useSearchParams()
@@ -123,7 +123,7 @@ export function AuctionsPage() {
             </div>
             <form role="search" onSubmit={onSearch} className="relative w-full md:max-w-xs">
               <label htmlFor="auction-search" className="sr-only">Tìm phiên đấu giá</label>
-              <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+              <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
               <input
                 id="auction-search"
                 type="search"
@@ -133,7 +133,7 @@ export function AuctionsPage() {
                   if (!e.target.value && keyword) update({ q: null })
                 }}
                 placeholder="Tên, thương hiệu hoặc mã lot…"
-                className="w-full rounded-luna-sm border border-luna-line bg-luna-card py-2.5 pl-10 pr-4 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary focus:outline-none"
+                className="w-full rounded-luna-sm border border-luna-line bg-luna-input py-2.5 pl-10 pr-4 text-sm text-luna-input-ink placeholder:text-luna-input-ink/50 focus:border-luna-primary focus:outline-none"
               />
             </form>
           </div>
@@ -145,7 +145,7 @@ export function AuctionsPage() {
                   <option value="">Tất cả danh mục{categories.data ? ` (${categories.data.length} danh mục)` : ''}</option>
                   {(categories.data ?? []).map((c) => <option key={c.categoryId} value={c.categoryId}>{c.categoryName}</option>)}
                 </select>
-                <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+                <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
               </div>
               {TRENDING.slice(0, 3).map((t) => (
                 <button key={t} type="button" onClick={() => { setDraft(t); update({ q: t }) }}
@@ -160,7 +160,7 @@ export function AuctionsPage() {
                 <select id="auction-sort" value={sort} onChange={(e) => update({ 'sap-xep': e.target.value === 'ENDING_SOONEST' ? null : e.target.value })} className={selectCls}>
                   {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
-                <Icon name="sort" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+                <Icon name="sort" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
               </div>
             </div>
           </div>

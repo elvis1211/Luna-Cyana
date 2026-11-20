@@ -132,7 +132,7 @@ function BuyNow() {
             {chips.length > 0 && <button type="button" onClick={resetAll} className="text-xs font-semibold text-luna-primary hover:underline">Đặt lại</button>}
           </div>
           <div className="relative">
-            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
+            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
             <input type="search" aria-label="Tìm sản phẩm" placeholder="Tên, thương hiệu…" value={draft} onChange={(e) => setDraft(e.target.value)} className={`${inputCls} pl-9`} />
           </div>
           <div>
