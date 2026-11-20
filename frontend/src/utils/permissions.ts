@@ -23,7 +23,7 @@ export const canViewWarehouse = (user: StaffAccess) =>
 /** Nhóm FINANCE: giải ngân cho người bán, đối soát COD, báo cáo doanh thu */
 export const canViewFinance = (user: StaffAccess) => hasStaffGroup(user, 'FINANCE') && hasPermission(user, 'PAYOUT.VIEW')
 
-/** Nhóm SUPPORT (CSKH): tiếp nhận & xử lý khiếu nại trả hàng (quyền COMPLAINT.VIEW, migration V34) */
+/** Nhóm SUPPORT (CSKH): tiếp nhận & xử lý khiếu nại trả hàng (quyền COMPLAINT.VIEW, migration V35) */
 export const canHandleComplaints = (user: StaffAccess) =>
   hasStaffGroup(user, 'SUPPORT') && hasPermission(user, 'COMPLAINT.VIEW')
 

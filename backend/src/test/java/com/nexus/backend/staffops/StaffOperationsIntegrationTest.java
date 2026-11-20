@@ -39,6 +39,7 @@ import org.springframework.web.context.WebApplicationContext;
  * Job sinh việc không tự chạy trong test (initial-delay 1h), test gọi từng bước.
  */
 @SpringBootTest(properties = {
+        "app.ops.generator.enabled=true",
         "app.ops.generator.initial-delay=1h",
         "app.task.lease-check-interval-ms=3600000",
         "app.storage.image-dir=${java.io.tmpdir}/nexus-ops-test"})

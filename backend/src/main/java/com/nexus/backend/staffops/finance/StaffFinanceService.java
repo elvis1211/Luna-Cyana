@@ -296,7 +296,7 @@ public class StaffFinanceService {
         return map("data", Ops.slice(rows, p, sz), "pagination", Ops.pagination(p, sz, rows.size()), "counts", counts);
     }
 
-    /** Đối soát COD: ghi nhận tiền đã thu, Payment chuyển PAID (Sprint 5 mục 7). Đơn đã đối soát bỏ qua (idempotent) */
+    /** Đối soát COD: ghi nhận tiền đã thu, Payment chuyển SUCCESS (Sprint 5 mục 7). Đơn đã đối soát bỏ qua (idempotent) */
     @Transactional
     public Map<String, Object> reconcile(long staffId, List<String> orderIds) {
         if (orderIds == null || orderIds.isEmpty()) {
@@ -319,7 +319,8 @@ public class StaffFinanceService {
             if (inserted == 0) {
                 continue;
             }
-            jdbc.update("update commerce.payment set status = 'PAID', paid_at = coalesce(paid_at, now()) where order_id = ? and status <> 'PAID'", id);
+            // Thanh toán thành công ghi 'SUCCESS' như CheckoutRepository
+            jdbc.update("update commerce.payment set status = 'SUCCESS', paid_at = coalesce(paid_at, now()) where order_id = ? and status <> 'SUCCESS'", id);
             audit.record(staffId, "COD_RECONCILED", "ORDER", Ops.id(Ops.ORDER, id), null, null, null, map("received_amount", amount));
             count++;
             total = total.add(amount);
