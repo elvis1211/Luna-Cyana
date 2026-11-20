@@ -1,99 +1,72 @@
 # Staff console: phần backend còn thiếu
 
-Kết quả kiểm thử luồng Staff ngày 15/11/2026 trên nhánh `UIProject`, với backend thật (không mock).
+Lần kiểm thử đầu: 15/11/2026 trên nhánh `UIProject`. **Cập nhật 20/11/2026 trên nhánh `BEProject`** sau khi làm SCRUM-552 đến SCRUM-558.
 
-Cách chạy: database QA mới, `APP_SEED_STAFF_ENABLED=true`, nạp `seed data/seed_data_all_tables.sql`, chạy bộ Newman `backend/src/test/postman/nexus-staff-matrix.json`, rồi đăng nhập 5 tài khoản `staff.*@nexus.test` và mở từng trang Staff trên Chrome với `VITE_USE_MOCK_API=false` (xem `docs/staff-testing.md`).
+Cách chạy: database QA mới, `APP_SEED_STAFF_ENABLED=true`, nạp `seed data/seed_data_all_tables.sql`, chạy backend với `--app.task.lease.REVIEW=30s`, chạy bộ Newman `backend/src/test/postman/nexus-staff-matrix.json`, rồi đăng nhập 5 tài khoản `staff.*@nexus.test` và mở từng trang Staff trên Chrome với `VITE_USE_MOCK_API=false` (xem `docs/staff-testing.md`). Bộ Newman chỉ chạy đúng **một lần** cho mỗi database mới (các bước claim tiêu hết task mẫu).
 
-Mức độ: 🔴 thiếu API, trang hoặc chức năng không chạy · 🟡 có API nhưng sai đường dẫn, sai kiểu dữ liệu hoặc phải làm vòng · ⚪ nhỏ, hiển thị hoặc dữ liệu mẫu.
+Mức độ: 🔴 thiếu API, trang hoặc chức năng không chạy · 🟡 có API nhưng còn hạn chế / chờ BA chốt · ⚪ nhỏ · ✅ đã xong.
 
-## Tóm tắt
+## Tóm tắt (20/11/2026)
 
-- **Newman: đạt 93/93 request, 134/134 kiểm tra.** Bộ test chỉ phủ đăng nhập, phân quyền theo nhóm, nhận task, hạn giữ task, duyệt sản phẩm và audit log. Nó không phủ nghiệp vụ của Kho, Đấu giá, Tài chính và Hỗ trợ.
-- **REVIEW** chạy được luồng chính: nhận task → tích checklist → phê duyệt (`POST /staff/tasks/{id}/claim`, `POST /staff/review/requests/{id}/approve` đều trả 200). Trang chủ và trang Lịch sử duyệt vẫn lỗi.
-- **AUCTION, OPERATIONS, FINANCE, SUPPORT**: mọi trang báo lỗi khi tắt mock. 21/27 trang Staff gọi khoảng 60 endpoint mà backend chưa có.
-- Ở chế độ mock (`VITE_USE_MOCK_API=true`, cấu hình mặc định) cả 27 trang đều hiển thị được, nên không thấy các lỗi này.
+- **Newman: 93/93 request, 134/134 kiểm tra** trên database QA mới.
+- **Test backend: 596 test, 0 lỗi** (47 bỏ qua do cần cấu hình riêng như trước). Test mới: `StaffOperationsIntegrationTest` (7 ca) và `StaffPayoutConcurrencyTest` (2 thread giải ngân cùng khoản).
+- **Đăng nhập thật** 4 tài khoản `staff.auction|operations|finance|support`: mọi API của nhóm trả 200, tài khoản nhóm khác (REVIEW) nhận 403.
+- **Chrome với backend thật**: 19 trang của 4 nhóm AUCTION, OPERATIONS, FINANCE, SUPPORT mở được, không lỗi JavaScript, không API 4xx/5xx.
+- Migration mới: `V34__staff_operations.sql` (quyền mới, ký gửi, phiên nhiều lô, nhập/xuất kho, hàng hoàn, điều chỉnh tồn kho, khiếu nại, giải ngân, COD, hoàn tiền, sự cố thanh toán, thông báo Staff).
 
-## API backend đang có cho Staff
+## Quyết định đã áp dụng (cần BA xem lại)
 
-- `StaffTaskController`: `GET /staff/tasks`, `GET /staff/tasks/mine`, `GET /staff/tasks/summary`, `GET /staff/queues/REVIEW/tasks`, `POST /staff/tasks/claim-next`, `POST /staff/tasks/{id}/claim|release`
-- `StaffReviewController`: `GET /staff/review/requests/{id}`, `POST /staff/review/requests/{id}/approve|reject`
-- `StaffProductReviewController`: `/staff/products/{id}/review|approve|reject` (frontend không dùng)
-- `StaffAuctionController`: danh sách, tổng hợp, chi tiết, duyệt, từ chối phiên của seller tại `/staff/auctions/**` (màn cũ, frontend không dùng)
-- Admin: `PUT /admin/staff/{id}/groups`, `POST /admin/tasks/{id}/reassign|revoke`, `GET /admin/audit-logs`, dashboard
+Theo chỉ đạo ngày 20/11/2026 (Sprint 5 mục 2, 3, 10, 11). Các tham số nằm trong `OpsSettings.java`, đổi bằng cấu hình `app.ops.*`, không hardcode.
 
-Chưa có controller nào cho kho, tài chính, khiếu nại, điều chỉnh tồn kho, phiên đấu giá (khởi tạo / giám sát).
-
-## REVIEW (Thẩm định & kiểm duyệt)
-
-| Mức | Thiếu gì | Ảnh hưởng |
+| Chủ đề | Đã làm | Cấu hình |
 |---|---|---|
-| 🔴 | `GET /staff/review/history` trả 404. Backend có DTO `ReviewHistoryListResponse`, `ReviewHistoryItemResponse` nhưng chưa có service / endpoint | Trang **Lịch sử duyệt** (`/staff/review/history`) lỗi. Trước đây trang chủ REVIEW lỗi toàn bộ; **frontend đã đổi sang `Promise.allSettled` (19/11/2026)** nên nay chỉ khối lịch sử báo lỗi. Backend vẫn cần endpoint này |
-| ⚪ | Hồ sơ do seeder Staff tạo không gắn người bán (bảng `catalog.product` không có cột người bán) | Cột "Người bán" ở hàng đợi và khung "Người bán" ở trang chi tiết trống / "Không rõ". Cần kiểm tra lại với sản phẩm do seller thật gửi |
-| 🟡 | Khi quyền giữ task hết hạn, task không thấy trở về OPEN ngay | Trang chi tiết báo "đã trả về hàng đợi chung", nhưng hàng đợi vẫn ghi "Bạn đang giữ… 00:00:00" và không cho nhận task khác. Mới thấy với hạn 30 giây của môi trường test |
+| Duyệt kép (Sprint 5 mục 3: v0.7 bỏ) | **Điều chỉnh tồn kho có hiệu lực ngay** khi tạo, bắt buộc lý do + bằng chứng, audit `INVENTORY_ADJUSTED`. `POST …/adjustments/{id}/approve|reject` luôn 409. **Giải ngân một bước**: `propose` = `release`, cộng ví seller + ghi sổ `PAYOUT`, audit `PAYOUT_RELEASED`; `approve` luôn 409 | — |
+| Sự kiện sinh task (SCRUM-553) | Seller gửi ký gửi / yêu cầu xem lại / đăng lại → `CONSIGNMENT_REQUEST` (AUCTION). Trả phí ký gửi Premium → `INBOUND_RECEIVE` (OPERATIONS). Đơn `PAID`/`PROCESSING` → kiện xuất kho + `OUTBOUND_DISPATCH` (OPERATIONS). Khoản giải ngân đủ điều kiện → `PAYOUT_APPROVAL` (FINANCE). Buyer gửi khiếu nại → `SUPPORT_REQUEST` (SUPPORT). Mỗi task có `sla_due_at` | `app.ops.sla.consignment|inbound|outbound|payout|support` (48h/24h/24h/48h/24h) |
+| Sự kiện thông báo (SCRUM-558) | Được Admin giao task, bị Admin thu hồi task, task hết hạn giữ, task sắp hết hạn giữ | `app.ops.notification.lease-warning` (15m) |
+| Phí ký gửi (BR-FEE-03 chưa chốt biểu phí) | Mặc định **0 đ** (chưa thu). Phí > 0 thì trừ ví Nexus, ghi sổ `CONSIGNMENT_FEE` (chưa có cổng VNPAY cho ký gửi) | `app.ops.consignment.fee.online|premium` |
+| Hoa hồng giải ngân | 10% giá gõ búa (đấu giá), 6% (bán trực tiếp), làm tròn đến đồng | `app.ops.commission.auction|direct-sale` |
+| Điều kiện giải ngân | Hết 7 ngày sau giao hàng, không có khiếu nại đang mở, COD đã đối soát | `app.ops.payout.hold-period` |
+| Khiếu nại | Cửa sổ 7 ngày từ lúc giao; mỗi sản phẩm trong đơn một khiếu nại chưa bị từ chối; khiếu nại mở giữ khoản giải ngân của đơn | `app.ops.complaint.window` |
+| Giám sát phiên | Chỉ đọc (BR-STA-05). Đã gỡ nút tạm dừng / tiếp tục / rút bid / đình chỉ bidder / huỷ phiên ở trang Giám sát | — |
+| Phiên nhiều lô | Xuất bản phiên tạo một `auction.auction` `SCHEDULED` cho mỗi lô: giá khởi điểm + Reserve (bắt buộc, ≥ giá khởi điểm) từ đề xuất seller đã đồng ý, bước giá theo % (≥ 5%), cọc theo `DepositAmounts` (10%). Cửa sổ chống chốt giá phút chót dùng cấu hình chung `app.auction.anti-sniping.*`; bậc bước giá, phí người mua, phòng riêng của bản nháp chỉ lưu để hiển thị | — |
 
-## AUCTION (Đấu giá)
+## Đã xong (20/11/2026)
 
-| Mức | Thiếu gì | Ảnh hưởng |
+| Ticket | Nội dung |
+|---|---|
+| SCRUM-552 | `consignment_id` trong response claim / claim-next (`CSG-042`, null với loại khác) |
+| SCRUM-553 | Sinh task cho AUCTION, OPERATIONS, FINANCE, SUPPORT từ nghiệp vụ thật (bảng trên). Quyền mới: `COMPLAINT.VIEW`, `COMPLAINT.HANDLE` (SUPPORT), `REFUND.VIEW`, `REFUND.CREATE`, `PAYMENT.RECONCILE` (FINANCE), `INVENTORY.ADJUST` (OPERATIONS), ADMIN có tất cả |
+| SCRUM-554 | `GET /staff/auction/consignment-queue`, `GET …/consignments/{id}/appraisal`, `POST …/proposal|inspection|reject`, `GET /staff/auction/sessions/setup`, `PUT …/sessions/draft`, `POST /staff/auction/sessions`, `GET /staff/auction/sessions`, `GET /staff/auctions/{id}/monitor` (chỉ đọc) |
+| SCRUM-555 | `GET /staff/warehouse/dashboard`, nhập kho (`inbound-orders`, `…/receive` multipart 4 ảnh, `…/issue`), xuất kho (`outbound-orders`, `…/handover`), hàng hoàn (`returns`, `…/arrive|verify-tag|accept|flag`), `vault-items`, `adjustments` |
+| SCRUM-556 | `GET /staff/finance/dashboard`, `GET /staff/payouts[/{id}]`, `POST …/propose|release|hold`, `GET /staff/cod/orders`, `POST /staff/cod/reconcile` (Payment → PAID khi đối soát, Sprint 5 mục 7), `GET /staff/refunds/claims`, `POST /staff/refunds` (hoàn vào ví, một lần mỗi khiếu nại), `GET /staff/reports/revenue` (từ khoản đã giải ngân + phí ký gửi đã thu), `GET /staff/payment-incidents`, `POST …/{id}/verify` |
+| SCRUM-557 | `GET /staff/support/dashboard`, `GET /staff/complaints[/{id}]`, `POST …/accept|reject`, `POST …/return-shipment/refresh`. Frontend nhận diện nhóm SUPPORT bằng `COMPLAINT.VIEW` |
+| SCRUM-558 | `GET /staff/notifications`, `GET …/unread-count`, `POST …/{id}/read`, `POST …/read-all`; chuông header có số chưa đọc, danh sách, đánh dấu đã đọc |
+| Phía tạo dữ liệu (ngoài ticket, theo lựa chọn 1-B) | Seller: `POST|GET /seller/consignments`, `GET /consignments/{id}`, `POST …/proposals/{pid}/accept|request-revision`, `…/withdraw`, `…/fee-payments`, `POST /seller/consignments/{id}/relist-requests`, `…/inbound/discrepancy-response`. Buyer: `POST|GET /buyer/complaints` (multipart, nhận `auction_id` vì "Đơn mua" dựng từ phiên đã thắng); form trả hàng của buyer đã gửi thật |
+
+Cách làm chung: mọi API mới có `@PreAuthorize` theo quyền nhóm; thao tác của Staff ghi audit cùng transaction; quyết định trên task gọi `requireLease` trước (task OPEN của kiện xuất kho / khoản giải ngân được người ký nhận rồi đóng); tiền và trạng thái cập nhật có điều kiện + khoá dòng nên gọi lặp không cộng trừ hai lần. Job `StaffWorkGenerator` (mỗi 60 giây, `app.ops.generator.*`) quét dữ liệu và ghi một lần nhờ ràng buộc UNIQUE, không sửa `StaffTaskService` hay luồng thanh toán.
+
+## Còn lại / hạn chế
+
+| Mức | Nội dung | Ghi chú |
 |---|---|---|
-| 🔴 | `GET /staff/auctions/dashboard` bị `GET /staff/auctions/{auctionId}` (`StaffAuctionController.java:60`) bắt mất, trả **400 "Invalid auctionId format"**. `SecurityConfig.java:121-123` cũng gán cả `/staff/auctions/**` cho quyền `AUCTION.REVIEW` | Trang chủ AUCTION lỗi. Các API đề xuất `/staff/auctions/{id}/monitor|suspend|resume|cancel|pause` cũng sẽ đụng namespace này. Cần đổi prefix hoặc tách controller |
-| 🔴 | `GET /staff/auction/consignment-queue` (404) | Hàng đợi ký gửi (`/staff/auction/consignments`) lỗi |
-| ✅ | `POST /staff/tasks/claim-next` và `/{id}/claim` chưa trả `consignment_id` | **Đã sửa (20/11/2026, SCRUM-552):** `StaffTaskResponse` có `consignment_id` dạng `CSG-042` khi task có `ref_type = CONSIGNMENT`, `null` với loại khác; `ref_id`, `assignee_id` giữ nguyên kiểu. Hiện chưa luồng nào sinh task ký gửi nên giá trị thật xuất hiện sau SCRUM-553/554 |
-| 🔴 | Thẩm định / đề xuất giá: `GET /staff/auction/consignments/{id}/appraisal`, `POST …/proposal`, `/inspection`, `/reject` | Trang Xét duyệt & đề xuất giá không chạy |
-| 🔴 | Khởi tạo phiên: `GET /staff/auction/sessions/setup` (404), `PUT /staff/auction/sessions/draft`, `POST /staff/auction/sessions` | Trang Lên lịch phiên báo "Không tải được dữ liệu khởi tạo phiên" |
-| 🔴 | `GET /staff/auction/sessions` | Danh sách phiên không chạy |
-| 🔴 | Giám sát phiên: `GET /staff/auctions/{id}/monitor`, `POST …/suspend`, `/resume`, `/cancel {reason_code, otp}`, `/bids/{bidId}/retract`, `/bidders/{alias}/suspend`, `/pause`, `/bidder-verification` | Trang Giám sát phiên không chạy |
-| ✅ | Thẻ "ISO/IEC 27001 / Hệ thống ký quỹ: đảm bảo 100%" viết cứng (`StaffSessionListPage.tsx:312-321`) | **Đã bỏ (19/11/2026)** |
+| 🟡 | Phí ký gửi theo tier (BR-FEE-03), làm tròn cọc (BR-DEP-02), tỷ lệ chia tiền tịch thu cọc | Đang dùng cấu hình mặc định ở bảng trên. BA chốt thì đổi cấu hình, không phải sửa code |
+| 🟡 | Hậu quả của kết luận sự cố cổng thanh toán (`GATEWAY_ERROR` có gia hạn thanh toán / huỷ tịch thu cọc không) | Hiện chỉ ghi nhận kết luận + audit, chưa tự gia hạn hay hoàn cọc |
+| 🟡 | Khiếu nại `DISPUTE` của seller về biên bản sai lệch nhập kho | Ghi nhận phản hồi; hồ sơ vẫn `DISCREPANCY`, chưa có luồng SUPPORT xử lý tiếp |
+| 🟡 | Vận đơn GHN cho chiều hoàn hàng | Tạo mã vận đơn nội bộ; `return-shipment/refresh` trả trạng thái nội bộ, chưa gọi API GHN |
+| 🟡 | Ảnh/video bằng chứng lưu chung `app.storage.image-dir`, tên file ngẫu nhiên `ops-<uuid>` | Không đoán được đường dẫn nhưng vẫn là file tĩnh công khai; production cần kho riêng có kiểm tra quyền. Giới hạn kích thước theo `spring.servlet.multipart` (video lớn có thể bị từ chối) |
+| ⚪ | Cảm biến kho, RFID, VIP tier, độ trễ engine | Không có nguồn dữ liệu thật: trả giá trị trung tính và liệt kê trong `unavailable_fields` |
+| ⚪ | Trang "Duyệt kép giải ngân" vẫn còn trên menu FINANCE | Trang đã ghi "Không áp dụng" khi backend trả ngưỡng `null`; có thể gỡ mục menu |
+| ⚪ | Hồ sơ do seeder Staff tạo không gắn người bán | Cột "Người bán" ở hàng đợi REVIEW trống với dữ liệu seeder |
 
-## OPERATIONS (Kho)
+## Các mục đã có trên `main` trước đợt này (theo code, cần retest khi có dịp)
 
-| Mức | Thiếu gì | Ảnh hưởng |
-|---|---|---|
-| 🔴 | `GET /staff/warehouse/dashboard` (404) | Trang chủ kho lỗi |
-| 🔴 | `GET /staff/warehouse/inbound-orders` (404), `GET|POST …/inbound-orders/{id}/receive` (multipart), `POST …/{id}/issue` | Đơn gửi kho, Nhận hàng không chạy |
-| 🔴 | `GET /staff/warehouse/outbound-orders`, `POST …/outbound-orders/handover` | Xuất kho / bàn giao GHN không chạy |
-| 🔴 | `GET /staff/warehouse/returns`, `POST …/{id}/arrive|verify-tag|accept|flag` | Hàng hoàn không chạy |
-| 🔴 | `GET /staff/warehouse/vault-items`, `GET|POST /staff/warehouse/adjustments`, `POST …/{id}/approve|reject`; chưa có quyền điều chỉnh tồn kho | Điều chỉnh tồn kho không chạy |
+- `GET /staff/review/history` (Lịch sử duyệt REVIEW).
+- `GET /staff/auctions/dashboard` tách controller riêng, không còn bị `/staff/auctions/{id}` bắt (trang chủ AUCTION mở được ngày 20/11).
+- Admin: `GET /admin/staff/summary`, `PUT /admin/staff/{id}/lock`, `GET /admin/staff-groups`. Còn thiếu `PUT /admin/staff-groups/{g}/policy` (ma trận quyền ở `/admin/permissions`).
+- Tạo Staff (`POST /user/create`) và đổi nhóm (`PUT /admin/staff/{id}/groups`) chạy được cho cả 5 nhóm (test 16/11/2026).
 
-## FINANCE (Tài chính)
+## Frontend đã làm
 
-| Mức | Thiếu gì | Ảnh hưởng |
-|---|---|---|
-| 🔴 | `GET /staff/finance/dashboard` (404) | Trang chủ tài chính lỗi |
-| 🔴 | `GET /staff/payouts` (404), `GET /staff/payouts/{id}`, `POST …/propose|approve|release|hold` | Giải ngân, chi tiết giải ngân, phê duyệt không chạy. Trang Phê duyệt còn gọi chi tiết từng khoản một; nên có API trả sẵn danh sách chờ duyệt kèm chi tiết |
-| 🔴 | `GET /staff/cod/orders`, `POST /staff/cod/reconcile` | Đối soát COD không chạy |
-| 🔴 | `GET /staff/refunds/claims`, `POST /staff/refunds`; chưa có quyền `REFUND.*` | Hoàn tiền không chạy |
-| 🔴 | `GET /staff/reports/revenue` | Báo cáo doanh thu không chạy |
-| 🔴 | `GET /staff/payment-incidents`, `POST …/{id}/verify` | Sự cố thanh toán không chạy |
-
-## SUPPORT (Chăm sóc khách hàng)
-
-| Mức | Thiếu gì | Ảnh hưởng |
-|---|---|---|
-| 🔴 | `GET /staff/support/dashboard` (404) | Trang chủ hỗ trợ lỗi |
-| 🔴 | `GET /staff/complaints` (404), `GET /staff/complaints/{id}`, `POST …/accept {note}`, `/reject {reason}`, `/return-shipment/refresh` | Khiếu nại và chi tiết khiếu nại không chạy |
-| 🟡 | Chưa có quyền `COMPLAINT.*` | Frontend nhận diện nhóm SUPPORT tạm bằng `REPUTATION.PENALTY.VIEW` (`utils/permissions.ts`) |
-
-## Chung cho cả console Staff
-
-| Mức | Thiếu gì | Ảnh hưởng |
-|---|---|---|
-| 🔴 | Backend chỉ tạo task cho `PRODUCT_REVIEW` và `PRODUCT_REVISION_REVIEW` (`StaffTaskService.open`). Các loại task khác trong `TaskTypes.java:22-28` chỉ là mẫu, không có nơi nào sinh ra | Hàng đợi của AUCTION, OPERATIONS, FINANCE, SUPPORT luôn rỗng |
-| ✅ | Route `/staff/*` chỉ kiểm tra vai trò STAFF (`router.tsx:216-255`), không kiểm tra nhóm | **Đã sửa (19/11/2026):** `StaffGroupGuard` bọc 23 route theo nhóm, dùng chung hàm quyền với menu. Mở trang nhóm khác bằng URL sẽ thấy "Trang này dành cho nhóm khác". Backend vẫn là nơi chặn quyền thật |
-| ✅ | Migration V23 (dòng 129-136) đưa mọi nhân viên cũ vào cả REVIEW và AUCTION; nhân viên nhiều nhóm chỉ thấy dashboard REVIEW | **Quyết định BA/PO (20/11/2026): giữ nguyên V23**, không thêm migration chỉnh nhóm; Admin đổi nhóm qua `PUT /admin/staff/{id}/groups` nếu cần. **Frontend đã sửa (20/11/2026):** `/staff/home` có thanh chọn dashboard theo nhóm (`?nhom=tai-chinh`…) khi nhân viên thuộc nhiều nhóm |
-| 🔴 | API thông báo cho Staff | Chuông ở header chỉ là biểu tượng, không bấm được |
-
-## Việc frontend có thể làm ngay (không cần backend)
-
-- ✅ (19/11/2026) Tách `Promise.all` ở trang chủ REVIEW để thiếu API lịch sử không làm hỏng cả trang.
-- ✅ (19/11/2026) Thêm kiểm tra nhóm cho route `/staff/*`.
-- ✅ (19/11/2026) Chặn điều hướng khi thiếu `consignment_id`.
-- ✅ (20/11/2026) Nhân viên nhiều nhóm chọn được dashboard theo nhóm ở `/staff/home`.
-
-## Admin: quản lý nhóm Staff
-
-| Mức | Thiếu gì | Ảnh hưởng |
-|---|---|---|
-| 🟡 | `GET /admin/staff-groups`, `PUT /admin/staff-groups/{g}/policy` (404) | Trang Phân quyền (`/admin/permissions`) không có ma trận quyền theo nhóm. Đã hết lỗi phân trang (19/11/2026) nhưng vẫn báo lỗi do thiếu endpoint |
-| 🔴 | `PUT /admin/staff/{id}/lock` (404) | Không khoá / mở khoá được tài khoản Staff |
-| 🟡 | `GET /admin/staff/summary` (404) | Ô thống kê ở `/admin/staff` không có số liệu |
-| ✅ | Tạo Staff (`POST /user/create`) và đổi nhóm (`PUT /admin/staff/{id}/groups`) | Chạy được cho cả 5 nhóm (test 16/11/2026). Mô tả nhóm trên form đã Việt hoá (19/11/2026) |
+- ✅ (19/11) Tách `Promise.all` ở trang chủ REVIEW; kiểm tra nhóm cho route `/staff/*`; chặn điều hướng khi thiếu `consignment_id`.
+- ✅ (20/11) Trang chủ Staff chọn dashboard theo nhóm (`?nhom=…`) cho nhân viên nhiều nhóm. Quyết định BA/PO: giữ nguyên migration V23.
+- ✅ (20/11) Chuông thông báo Staff; form trả hàng buyer gửi thật; gỡ thao tác can thiệp ở trang Giám sát phiên; điều chỉnh tồn kho và trang duyệt giải ngân hiển thị đúng chế độ một bước; nhãn trạng thái ký gửi `REJECTED` cho seller.

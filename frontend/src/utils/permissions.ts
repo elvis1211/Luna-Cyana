@@ -23,9 +23,9 @@ export const canViewWarehouse = (user: StaffAccess) =>
 /** Nhóm FINANCE: giải ngân cho người bán, đối soát COD, báo cáo doanh thu */
 export const canViewFinance = (user: StaffAccess) => hasStaffGroup(user, 'FINANCE') && hasPermission(user, 'PAYOUT.VIEW')
 
-/** Nhóm SUPPORT (CSKH): tiếp nhận & xử lý khiếu nại trả hàng. COMPLAINT.VIEW là quyền đề xuất; REPUTATION.PENALTY.VIEW chỉ nhóm SUPPORT có (V23). */
+/** Nhóm SUPPORT (CSKH): tiếp nhận & xử lý khiếu nại trả hàng (quyền COMPLAINT.VIEW, migration V34) */
 export const canHandleComplaints = (user: StaffAccess) =>
-  hasStaffGroup(user, 'SUPPORT') && (hasPermission(user, 'COMPLAINT.VIEW') || hasPermission(user, 'REPUTATION.PENALTY.VIEW'))
+  hasStaffGroup(user, 'SUPPORT') && hasPermission(user, 'COMPLAINT.VIEW')
 
 /** Nhóm AUCTION: định giá ký gửi, thiết lập / lên lịch / giám sát phiên đấu giá */
 export const canManageAuctions = (user: StaffAccess) =>
