@@ -236,10 +236,10 @@ export function RegisterPage() {
       </div>
       <div className="flex flex-col gap-2.5">
         <AuthField compact label="Họ và tên" name="full_name" autoComplete="name" placeholder="Nguyễn Minh Anh" value={form.full_name} onChange={set('full_name')} error={errors.full_name} />
-        <AuthField compact label="Email" name="user_mail" type="email" autoComplete="email" placeholder="minh.anh@gmail.com" value={form.user_mail} onChange={set('user_mail')} error={errors.user_mail} />
+        <AuthField compact label="Email" name="user_mail" type="email" autoComplete="email" value={form.user_mail} onChange={set('user_mail')} error={errors.user_mail} />
         <div className="grid gap-2 sm:grid-cols-2">
-          <AuthField compact label="Mật khẩu" hint="≥ 8 ký tự" name="password" type="password" autoComplete="new-password" placeholder="••••••••" value={form.password} onChange={set('password')} error={errors.password} />
-          <AuthField compact label="Nhập lại mật khẩu" name="confirm_password" type="password" autoComplete="new-password" placeholder="••••••••" value={form.confirm_password} onChange={set('confirm_password')} error={errors.confirm_password} />
+          <AuthField compact label="Mật khẩu" hint="≥ 8 ký tự" name="password" type="password" autoComplete="new-password" value={form.password} onChange={set('password')} error={errors.password} />
+          <AuthField compact label="Nhập lại mật khẩu" name="confirm_password" type="password" autoComplete="new-password" value={form.confirm_password} onChange={set('confirm_password')} error={errors.confirm_password} />
         </div>
         <label className="flex cursor-pointer items-start gap-2 pt-1 text-xs text-[#8EA2AF]">
           <input

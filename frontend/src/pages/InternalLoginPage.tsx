@@ -163,7 +163,8 @@ export function InternalLoginPage() {
     )
   }
 
-  const blood = fail?.kind === 'credentials' || fail?.kind === 'throttled'
+  // Mọi lỗi đăng nhập (sai thông tin, chưa xác thực, lỗi mạng, nhập thiếu) đều chuyển sang trăng đỏ
+  const blood = !!fail || !!fieldError.email || !!fieldError.password
   const clearFail = () => fail?.kind === 'credentials' && setFail(null)
 
   return (
@@ -214,7 +215,6 @@ export function InternalLoginPage() {
           name="user_mail"
           type="email"
           autoComplete="username"
-          placeholder="ten.nhanvien@lunacyana.vn"
           value={email}
           onChange={(e) => { setEmail(e.target.value); clearFail() }}
           error={fieldError.email ?? fail?.kind === 'credentials'}
@@ -227,7 +227,6 @@ export function InternalLoginPage() {
           name="password"
           type="password"
           autoComplete="current-password"
-          placeholder="••••••••"
           value={password}
           onChange={(e) => { setPassword(e.target.value); clearFail() }}
           error={fieldError.password ?? fail?.kind === 'credentials'}

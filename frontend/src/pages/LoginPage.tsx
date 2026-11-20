@@ -32,7 +32,8 @@ export function LoginPage() {
   const [fail, setFail] = useState<{ kind: LoginFailKind; message: string } | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const blood = fail?.kind === 'credentials' || fail?.kind === 'locked' || fail?.kind === 'throttled'
+  // Mọi lỗi đăng nhập (sai thông tin, khoá, chưa xác thực, lỗi mạng, nhập thiếu) đều chuyển sang trăng đỏ
+  const blood = !!fail || !!fieldError.email || !!fieldError.password
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -115,7 +116,6 @@ export function LoginPage() {
           name="user_mail"
           type="email"
           autoComplete="email"
-          placeholder="minh.anh@gmail.com"
           value={email}
           onChange={(e) => { setEmail(e.target.value); clearFail() }}
           error={fieldError.email ?? fail?.kind === 'credentials'}
@@ -128,7 +128,6 @@ export function LoginPage() {
           name="password"
           type="password"
           autoComplete="current-password"
-          placeholder="••••••••"
           value={password}
           onChange={(e) => { setPassword(e.target.value); clearFail() }}
           error={fieldError.password ?? fail?.kind === 'credentials'}
