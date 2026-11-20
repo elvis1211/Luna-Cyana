@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/common/Icon'
 import { Photo } from '../components/staff/ReviewGallery'
 import { ReviewHistoryTable } from '../components/staff/ReviewHistoryTable'
@@ -101,24 +101,67 @@ function waitText(minutes: number) {
   return `${h} giờ ${pad2(minutes % 60)} phút`
 }
 
-/** Dashboard cá nhân của Staff REVIEW (§25): task mình đang giữ, số liệu hàng đợi và hồ sơ đã xử lý. */
+type StaffUser = ReturnType<typeof useAuth>['user']
+
+/** Dashboard theo nhóm, thứ tự hiển thị ở thanh chọn (nhóm đầu tiên nhân viên có là mặc định) */
+const GROUP_DASHBOARDS: { key: string; label: string; icon: string; allowed: (user: StaffUser) => boolean }[] = [
+  { key: 'kiem-duyet', label: 'Kiểm duyệt', icon: 'fact_check', allowed: canViewReviewQueue },
+  { key: 'kho', label: 'Kho & vận hành', icon: 'warehouse', allowed: canViewWarehouse },
+  { key: 'dau-gia', label: 'Đấu giá', icon: 'gavel', allowed: canManageAuctions },
+  { key: 'tai-chinh', label: 'Tài chính', icon: 'account_balance', allowed: canViewFinance },
+  { key: 'cham-soc', label: 'Chăm sóc khách hàng', icon: 'support_agent', allowed: canHandleComplaints },
+]
+
+/**
+ * Trang chủ Staff: dashboard của nhóm nhân viên thuộc về. Nhân viên nhiều nhóm (vd FINANCE + REVIEW)
+ * chọn dashboard ở thanh trên cùng; lựa chọn nằm trên URL (?nhom=tai-chinh) để tải lại vẫn giữ.
+ */
 export function StaffHomePage() {
   const { user } = useAuth()
-  if (!canViewReviewQueue(user) && canViewWarehouse(user)) return <StaffWarehouseDashboardPage />
-  if (!canViewReviewQueue(user) && canManageAuctions(user)) return <StaffAuctionDashboardPage />
-  if (!canViewReviewQueue(user) && canViewFinance(user)) return <StaffFinanceDashboardPage />
-  if (!canViewReviewQueue(user) && canHandleComplaints(user)) return <StaffSupportDashboardPage />
-  if (!canViewReviewQueue(user)) {
+  const [params, setParams] = useSearchParams()
+  const available = GROUP_DASHBOARDS.filter((d) => d.allowed(user))
+  if (available.length === 0) {
     return (
       <section className={reviewCard}>
         <h1 className="bm-ui-title text-2xl text-stone-100">Bảng điều khiển cá nhân</h1>
         <p className="mt-2 text-sm text-stone-400">
-          Tài khoản của bạn chưa thuộc nhóm REVIEW nên không có hàng đợi kiểm duyệt. Liên hệ Admin nếu cần được phân quyền.
+          Tài khoản của bạn chưa thuộc nhóm nghiệp vụ nào nên chưa có bảng điều khiển. Liên hệ Admin nếu cần được phân quyền.
         </p>
       </section>
     )
   }
-  return <ReviewDashboard userId={user?.user_id} />
+  const current = available.find((d) => d.key === params.get('nhom')) ?? available[0]
+  const board =
+    current.key === 'kho' ? <StaffWarehouseDashboardPage />
+      : current.key === 'dau-gia' ? <StaffAuctionDashboardPage />
+        : current.key === 'tai-chinh' ? <StaffFinanceDashboardPage />
+          : current.key === 'cham-soc' ? <StaffSupportDashboardPage />
+            : <ReviewDashboard userId={user?.user_id} />
+  if (available.length === 1) return board
+  return (
+    <div className="flex flex-col gap-5">
+      <nav aria-label="Chọn bảng điều khiển theo nhóm" className="flex flex-wrap gap-2">
+        {available.map((d) => {
+          const active = d.key === current.key
+          return (
+            <button
+              key={d.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setParams(d.key === available[0].key ? {} : { nhom: d.key }, { replace: true })}
+              className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-colors ${
+                active ? 'border-amber-300/60 bg-amber-300/10 text-amber-200' : 'border-white/10 bg-[#0a2537] text-stone-300 hover:text-stone-100'
+              }`}
+            >
+              <Icon name={d.icon} className="text-base" />
+              {d.label}
+            </button>
+          )
+        })}
+      </nav>
+      {board}
+    </div>
+  )
 }
 
 function ReviewDashboard({ userId }: { userId: number | string | undefined }) {

@@ -37,7 +37,7 @@ Chưa có controller nào cho kho, tài chính, khiếu nại, điều chỉnh t
 |---|---|---|
 | 🔴 | `GET /staff/auctions/dashboard` bị `GET /staff/auctions/{auctionId}` (`StaffAuctionController.java:60`) bắt mất, trả **400 "Invalid auctionId format"**. `SecurityConfig.java:121-123` cũng gán cả `/staff/auctions/**` cho quyền `AUCTION.REVIEW` | Trang chủ AUCTION lỗi. Các API đề xuất `/staff/auctions/{id}/monitor|suspend|resume|cancel|pause` cũng sẽ đụng namespace này. Cần đổi prefix hoặc tách controller |
 | 🔴 | `GET /staff/auction/consignment-queue` (404) | Hàng đợi ký gửi (`/staff/auction/consignments`) lỗi |
-| 🟡 | `POST /staff/tasks/claim-next` và `/{id}/claim` trả `StaffTaskResponse` (không có `consignment_id`, `ref_id` là số, `assignee_id` là chuỗi). Frontend đọc `task.consignment_id` (`staffAuctionApi.ts:38-43`) | Trước đây bấm nhận việc chuyển tới `?consignment=undefined`. **Frontend đã chặn điều hướng khi thiếu mã (19/11/2026)**; backend vẫn nên trả `consignment_id` để mở thẳng trang thẩm định |
+| ✅ | `POST /staff/tasks/claim-next` và `/{id}/claim` chưa trả `consignment_id` | **Đã sửa (20/11/2026, SCRUM-552):** `StaffTaskResponse` có `consignment_id` dạng `CSG-042` khi task có `ref_type = CONSIGNMENT`, `null` với loại khác; `ref_id`, `assignee_id` giữ nguyên kiểu. Hiện chưa luồng nào sinh task ký gửi nên giá trị thật xuất hiện sau SCRUM-553/554 |
 | 🔴 | Thẩm định / đề xuất giá: `GET /staff/auction/consignments/{id}/appraisal`, `POST …/proposal`, `/inspection`, `/reject` | Trang Xét duyệt & đề xuất giá không chạy |
 | 🔴 | Khởi tạo phiên: `GET /staff/auction/sessions/setup` (404), `PUT /staff/auction/sessions/draft`, `POST /staff/auction/sessions` | Trang Lên lịch phiên báo "Không tải được dữ liệu khởi tạo phiên" |
 | 🔴 | `GET /staff/auction/sessions` | Danh sách phiên không chạy |
@@ -79,7 +79,7 @@ Chưa có controller nào cho kho, tài chính, khiếu nại, điều chỉnh t
 |---|---|---|
 | 🔴 | Backend chỉ tạo task cho `PRODUCT_REVIEW` và `PRODUCT_REVISION_REVIEW` (`StaffTaskService.open`). Các loại task khác trong `TaskTypes.java:22-28` chỉ là mẫu, không có nơi nào sinh ra | Hàng đợi của AUCTION, OPERATIONS, FINANCE, SUPPORT luôn rỗng |
 | ✅ | Route `/staff/*` chỉ kiểm tra vai trò STAFF (`router.tsx:216-255`), không kiểm tra nhóm | **Đã sửa (19/11/2026):** `StaffGroupGuard` bọc 23 route theo nhóm, dùng chung hàm quyền với menu. Mở trang nhóm khác bằng URL sẽ thấy "Trang này dành cho nhóm khác". Backend vẫn là nơi chặn quyền thật |
-| 🟡 | Migration V23 (dòng 129-136) đưa mọi nhân viên cũ vào cả REVIEW và AUCTION | Nhân viên nhiều nhóm chỉ thấy dashboard REVIEW ở `/staff/home`; menu bên vẫn hiện mục của cả hai nhóm |
+| ✅ | Migration V23 (dòng 129-136) đưa mọi nhân viên cũ vào cả REVIEW và AUCTION; nhân viên nhiều nhóm chỉ thấy dashboard REVIEW | **Quyết định BA/PO (20/11/2026): giữ nguyên V23**, không thêm migration chỉnh nhóm; Admin đổi nhóm qua `PUT /admin/staff/{id}/groups` nếu cần. **Frontend đã sửa (20/11/2026):** `/staff/home` có thanh chọn dashboard theo nhóm (`?nhom=tai-chinh`…) khi nhân viên thuộc nhiều nhóm |
 | 🔴 | API thông báo cho Staff | Chuông ở header chỉ là biểu tượng, không bấm được |
 
 ## Việc frontend có thể làm ngay (không cần backend)
@@ -87,7 +87,7 @@ Chưa có controller nào cho kho, tài chính, khiếu nại, điều chỉnh t
 - ✅ (19/11/2026) Tách `Promise.all` ở trang chủ REVIEW để thiếu API lịch sử không làm hỏng cả trang.
 - ✅ (19/11/2026) Thêm kiểm tra nhóm cho route `/staff/*`.
 - ✅ (19/11/2026) Chặn điều hướng khi thiếu `consignment_id`.
-- Còn lại: nhân viên nhiều nhóm chỉ thấy dashboard REVIEW ở `/staff/home` (cần chọn dashboard theo nhóm hoặc cho chuyển nhóm).
+- ✅ (20/11/2026) Nhân viên nhiều nhóm chọn được dashboard theo nhóm ở `/staff/home`.
 
 ## Admin: quản lý nhóm Staff
 
