@@ -4,6 +4,7 @@
 import { ApiError } from '../apiError'
 import type {
   ProductInput,
+  ProductRevision,
   SaveOutcome,
   SaveProductResponse,
   SellerProductDetail,
@@ -13,8 +14,9 @@ import type {
   SellerProductSummary,
   UploadImagesResponse,
 } from '../../types/sellerProduct'
-import type { InventoryType } from '../../types/reviewTask'
+import type { InventoryType, ProductField, ProductSnapshot } from '../../types/reviewTask'
 import { request, toQuery } from './httpClient'
+import { list as listCategories } from './categoryApi'
 
 /** Một dòng của GET /product/my_products */
 interface BackendListItem {
@@ -56,6 +58,94 @@ const enc = encodeURIComponent
 
 // ------------------------------------------------------------------ danh sách / chi tiết
 
+// ------------------------------------------------------------------ bản sửa chờ duyệt
+//
+// Backend chỉ trả revisionId trong response PUT /product/{id}; GET /product/{id} và my_products vẫn báo APPROVED
+// và không cho biết có bản sửa đang chờ (gap trong SELLER_BACKEND_GAPS.md). Frontend ghi nhớ bản sửa đã gửi
+// (theo trình duyệt) rồi đối chiếu với GET /product/{id}/review-history: chưa có quyết định = đang chờ duyệt.
+
+interface TrackedRevision {
+  revision_id: string
+  submitted_at: string
+  payload: ProductSnapshot
+  changed_fields: ProductField[]
+}
+
+const REVISION_KEY = 'luna.seller.pendingRevisions'
+
+function readRevisions(): Record<string, TrackedRevision> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(REVISION_KEY) ?? '{}')
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, TrackedRevision>) : {}
+  } catch {
+    return {}
+  }
+}
+
+function writeRevision(productId: string, value: TrackedRevision | null) {
+  try {
+    const all = readRevisions()
+    if (value) all[productId] = value
+    else delete all[productId]
+    localStorage.setItem(REVISION_KEY, JSON.stringify(all))
+  } catch {
+    // Không lưu được (chế độ ẩn danh…): chỉ mất nhãn "bản sửa chờ duyệt", bản đang bán không ảnh hưởng
+  }
+}
+
+/** "REV-001", "1" → 1 để so khớp mã bản sửa giữa các API */
+const revisionNo = (id: string | null | undefined) => (id ? Number(String(id).replace(/\D/g, '')) || null : null)
+
+/** Ghép bản sửa đã ghi nhớ với lịch sử thẩm định; đã duyệt thì quên đi */
+function resolveRevision(productId: string, history: ReviewHistoryEntry[]): ProductRevision | null {
+  const tracked = readRevisions()[productId]
+  if (!tracked) return null
+  const decision = history.find((entry) => revisionNo(entry.revision_id) === revisionNo(tracked.revision_id))
+  if (decision?.decision === 'APPROVED') {
+    writeRevision(productId, null)
+    return null
+  }
+  return {
+    revision_id: tracked.revision_id,
+    status: decision ? 'REJECTED' : 'PENDING_REVIEW',
+    submitted_at: tracked.submitted_at,
+    reviewed_at: decision?.decided_at ?? null,
+    reject_reason: decision?.reason ?? null,
+    payload: tracked.payload,
+    changed_fields: tracked.changed_fields,
+  }
+}
+
+const loadHistory = (productId: string) =>
+  request<{ data: ReviewHistoryEntry[] }>('GET', `/product/${enc(productId)}/review-history`).then((r) => r.data)
+
+/** Trạng thái bản sửa cho các sản phẩm đã duyệt có bản sửa được ghi nhớ (chỉ gọi lịch sử cho những sản phẩm này) */
+async function revisionStatuses(rows: SellerProductSummary[], complete: boolean): Promise<Map<string, ProductRevision['status']>> {
+  const tracked = readRevisions()
+  const result = new Map<string, ProductRevision['status']>()
+  const ids = new Set(rows.map((row) => row.product_id))
+  // Danh sách đầy đủ (không lọc từ khoá) mà thiếu sản phẩm (đã xoá) thì bỏ ghi nhớ
+  if (complete) Object.keys(tracked).forEach((id) => { if (!ids.has(id)) writeRevision(id, null) })
+  await Promise.all(
+    rows
+      .filter((row) => row.status === 'APPROVED' && tracked[row.product_id])
+      .map(async (row) => {
+        const history = await loadHistory(row.product_id).catch(() => null)
+        const revision = history ? resolveRevision(row.product_id, history) : null
+        if (revision) result.set(row.product_id, revision.status)
+      }),
+  )
+  return result
+}
+
+/** Form chỉ gửi mã danh mục: tra tên để hiện trong bản so sánh */
+const categoryName = (categoryId: string) =>
+  listCategories({ status: 'ACTIVE', size: 50 })
+    .then((res) => res.items.find((c) => c.categoryId === categoryId)?.categoryName ?? categoryId)
+    .catch(() => categoryId)
+
+const SNAPSHOT_FIELDS: ProductField[] = ['name', 'category', 'brand', 'serial', 'quantity', 'condition', 'description', 'price']
+
 function toSummary(item: BackendListItem): SellerProductSummary {
   return {
     product_id: item.product_id,
@@ -84,8 +174,11 @@ export const listMyProducts = async (params: SellerProductListParams = {}): Prom
     `/product/my_products${toQuery({ keyword: params.keyword, page: 1, size: 100 })}`,
   )
   let rows = res.items.map(toSummary)
+  const revisions = await revisionStatuses(rows, !params.keyword && res.items.length < 100)
+  rows = rows.map((row) => ({ ...row, revision_status: revisions.get(row.product_id) ?? null }))
   if (params.inventory_type) rows = rows.filter((row) => row.inventory_type === params.inventory_type)
-  if (params.status) rows = rows.filter((row) => row.status === params.status)
+  // Lọc theo trạng thái thực tế: sản phẩm đã duyệt có bản sửa chờ duyệt / bị từ chối nằm ở nhóm đó
+  if (params.status) rows = rows.filter((row) => (row.revision_status ?? row.status) === params.status)
   const size = params.size ?? 20
   const page = params.page ?? 1
   return {
@@ -136,14 +229,12 @@ interface ReviewHistoryEntry {
 }
 
 export const getMyProduct = async (productId: string): Promise<SellerProductDetail> => {
-  const [detail, history] = await Promise.all([
-    loadDetail(productId),
-    request<{ data: ReviewHistoryEntry[] }>('GET', `/product/${enc(productId)}/review-history`),
-  ])
+  const [detail, history] = await Promise.all([loadDetail(productId), loadHistory(productId)])
   const result = toDetail(detail)
-  const lastProductDecision = history.data.find((entry) => entry.revision_id === null)
+  if (result.status === 'APPROVED') result.revision = resolveRevision(productId, history)
+  const lastProductDecision = history.find((entry) => entry.revision_id === null)
   result.reviewed_at = lastProductDecision?.decided_at ?? null
-  result.history = history.data.slice().reverse().map((entry, index) => ({
+  result.history = history.slice().reverse().map((entry, index) => ({
     submission_no: index + 1,
     submitted_at: entry.submitted_at ?? entry.decided_at,
     result: entry.decision,
@@ -245,9 +336,25 @@ export const updateProduct = async (productId: string, body: ProductInput): Prom
 
   let outcome: SaveOutcome
   try {
-    await request('PUT', `/product/${enc(productId)}`, toBackendBody(body))
+    const saved = await request<{ revisionId?: string | null }>('PUT', `/product/${enc(productId)}`, toBackendBody(body))
     if (review === 'APPROVED') {
       outcome = 'REVISION_SUBMITTED'
+      if (saved?.revisionId) {
+        const before = toDetail(current).product
+        const payload: ProductSnapshot = {
+          ...before,
+          name: body.name,
+          category: body.category_id === current.categoryId ? before.category : await categoryName(body.category_id),
+          brand: body.brand,
+          serial: body.serial,
+          quantity: body.quantity,
+          condition: body.condition,
+          description: body.description,
+          price: body.price,
+        }
+        const changed = SNAPSHOT_FIELDS.filter((field) => JSON.stringify(before[field] ?? null) !== JSON.stringify(payload[field] ?? null))
+        writeRevision(productId, { revision_id: String(saved.revisionId), submitted_at: new Date().toISOString(), payload, changed_fields: changed })
+      }
     } else {
       await sendImages(productId, body.image_urls)
       await request('POST', `/product/${enc(productId)}/submit-review`)

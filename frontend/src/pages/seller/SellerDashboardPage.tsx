@@ -8,7 +8,7 @@ import { EmptyBlock } from '../../components/guest/LunaUi'
 import { hmsLeft, money, startText, timeLeftText } from '../../components/guest/lunaFormat'
 import { useAsync } from '../../components/guest/useAsync'
 import { Icon } from '../../components/common/Icon'
-import { PAY_HOURS, awaitingPayment, consignmentHref, loadSellerDashboard, productHref, sellerAuctionHref } from '../../components/seller/dashboard/dashboardData'
+import { PAY_HOURS, awaitingPayment, consignmentHref, inventoryHref, loadSellerDashboard, productHref, sellerAuctionHref } from '../../components/seller/dashboard/dashboardData'
 import type { SellerDashboard } from '../../components/seller/dashboard/dashboardData'
 import { useNow } from '../../hooks/useNow'
 import { pad2 } from '../../utils/format'
@@ -34,7 +34,8 @@ function buildTasks(d: SellerDashboard, now: number): Task[] {
     else if (c.status === 'UNSOLD') tasks.push({ key: `c-${c.consignment_id}`, tone: 'mute', badge: 'Không bán được', title: `Đăng lại phiên · ${c.consignment_id}`, text: c.product_name, meta: 'Phiên kết thúc không có người thắng, bạn có thể yêu cầu đăng lại.', action: 'Đăng lại', to: `${consignmentHref(c.consignment_id)}/relist` })
   }
   for (const p of d.rejectedProducts) {
-    tasks.push({ key: `p-${p.product_id}`, tone: 'alert', badge: 'Bị từ chối', title: `Sửa và gửi lại: ${p.name}`, text: p.category_name, meta: 'Xem phản hồi của bộ phận thẩm định trong chi tiết sản phẩm.', action: 'Xem & sửa', to: productHref(p.product_id) })
+    const revision = p.revision_status === 'REJECTED'
+    tasks.push({ key: `p-${p.product_id}`, tone: 'alert', badge: revision ? 'Bản sửa không đạt' : 'Bị từ chối', title: `Sửa và gửi lại: ${p.name}`, text: p.category_name, meta: revision ? 'Bản đang bán vẫn giữ nguyên. Xem phản hồi trong chi tiết sản phẩm.' : 'Xem phản hồi của bộ phận thẩm định trong chi tiết sản phẩm.', action: 'Xem & sửa', to: productHref(p.product_id) })
   }
   for (const a of d.ended.filter((x) => awaitingPayment(x, now))) {
     tasks.push({ key: `a-${a.auction_id}`, tone: 'warn', badge: 'Chờ thanh toán', title: `Người thắng chưa thanh toán · ${a.product_name}`, text: `Giá gõ búa ${money(a.hammer_price)}`, meta: `Người thắng có ${PAY_HOURS} giờ để thanh toán. Quá hạn, tiền cọc của họ bị giữ lại.`, action: 'Xem phiên', to: sellerAuctionHref(a.auction_id), due: Date.parse(a.end_time) + PAY_HOURS * 3_600_000 })
@@ -98,8 +99,8 @@ function Dashboard() {
       )}
 
       <section aria-label="Số liệu chính" className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
-        <StatTile label="Sản phẩm chờ duyệt" icon="fact_check" value={d.pendingProducts ?? '—'} sub="Bộ phận thẩm định đang xem" action={<Link to="/seller/inventory?trang-thai=PENDING_REVIEW" className="shrink-0 text-luna-cyan hover:underline">Xem</Link>} />
-        <StatTile label="Bị từ chối" icon="report" tone={d.rejectedProducts.length ? 'alert' : 'cyan'} value={d.rejectedProducts.length} sub={d.rejectedProducts.length ? 'Cần sửa và gửi lại' : 'Không có hồ sơ bị từ chối'} />
+        <StatTile label="Sản phẩm chờ duyệt" icon="fact_check" value={d.pendingProducts ?? '—'} sub="Bộ phận thẩm định đang xem" action={d.pendingProducts ? <Link to={inventoryHref('PENDING_REVIEW', d.pendingInventory)} className="shrink-0 text-luna-cyan hover:underline">Xem</Link> : undefined} />
+        <StatTile label="Bị từ chối" icon="report" tone={d.rejectedProducts.length ? 'alert' : 'cyan'} value={d.rejectedProducts.length} sub={d.rejectedProducts.length ? 'Cần sửa và gửi lại' : 'Không có hồ sơ bị từ chối'} action={d.rejectedProducts.length ? <Link to={inventoryHref('REJECTED', d.rejectedInventory)} className="shrink-0 text-luna-alert hover:underline">Xem</Link> : undefined} />
         <StatTile label="Phiên đang diễn ra" icon="gavel" value={d.summary?.live ?? d.live.length} sub={d.summary?.highest_live_bid ? <>Giá cao nhất <span className="luna-num text-luna-ink">{money(d.summary.highest_live_bid)}</span></> : 'Chưa có lượt đặt giá'} />
         <StatTile label="Phiên sắp mở" icon="event_upcoming" value={d.summary?.upcoming ?? d.upcoming.length} sub={d.summary?.next_open_time ? `Gần nhất: ${startText(d.summary.next_open_time)}` : 'Chưa có phiên lên lịch'} />
         <StatTile label="Ký gửi đang xử lý" icon="move_to_inbox" value={consignOpen ?? '—'} sub={d.consignments ? 'Hồ sơ chưa lên lịch phiên' : 'Chưa kết nối được dữ liệu ký gửi'} />

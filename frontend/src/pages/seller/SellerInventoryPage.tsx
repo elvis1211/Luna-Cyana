@@ -93,7 +93,8 @@ function Inventory() {
 
   const categories = useMemo(() => [...new Set((all ?? []).map((r) => r.category_name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')), [all])
   const filtered = useMemo(
-    () => (all ?? []).filter((r) => (!status || r.status === status) && (!category || r.category_name === category)).sort(SORTS[sort].cmp),
+    // Sản phẩm đã duyệt có bản sửa chờ duyệt / không đạt được lọc theo trạng thái của bản sửa
+    () => (all ?? []).filter((r) => (!status || (r.revision_status ?? r.status) === status) && (!category || r.category_name === category)).sort(SORTS[sort].cmp),
     [all, status, category, sort],
   )
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
