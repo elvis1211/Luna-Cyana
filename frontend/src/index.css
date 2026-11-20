@@ -1,6 +1,7 @@
 /* BLUEMOON: Be Vietnam Pro + Playfair Display. Luna Cyana (trang khách) dùng thêm Inter và Playfair 500/italic 700. */
 @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,600;1,700&family=Inter:wght@400;500;600;700&family=Material+Symbols+Outlined&display=swap');
 @import 'tailwindcss';
+@import './styles/luna-palette.css';
 
 @theme {
   /* BLUEMOON: Playfair Display cho tiêu đề lớn/thương hiệu, Be Vietnam Pro cho mọi thông tin thao tác */
@@ -81,22 +82,7 @@
   --color-sky-400: #7cc4f0;
   --color-sky-300: #a8d8f5;
 
-  /* Luna Cyana (trang chủ khách, theo docs/stitch/guest_home.html): đêm biển sâu + ánh trăng cyan.
-     Tên riêng "luna-*" để không đụng thang màu NEXUS đã ghi đè ở trên. */
-  --color-luna-abyss: #03111c;
-  --color-luna-deep: #061b2a;
-  --color-luna-low: #082133;
-  --color-luna-mid: #0b3045;
-  --color-luna-high: #102d40;
-  --color-luna-line: #1e3d52;
-  --color-luna-cyan: #74dce5;
-  --color-luna-cyan-hi: #a1ebf2;
-  --color-luna-teal: #167c8b;
-  --color-luna-mist: #c5d4dd;
-  --color-luna-ink: #f4f7f8;
-  --color-luna-alert: #ff6b6b;
-  --color-luna-alert-hi: #ff8585;
-  --color-luna-alert-deep: #52161a;
+  /* Màu luna-* nằm trong styles/luna-palette.css */
   --font-luna-display: 'Playfair Display', Georgia, serif;
   --font-luna-num: 'Inter', 'Be Vietnam Pro', system-ui, sans-serif;
   --radius-luna-sm: 0.75rem;
@@ -122,20 +108,7 @@
 
 /* Token toàn cục của BLUEMOON (tham chiếu qua var() khi cần) */
 :root {
-  --bm-primary: #74dce5;
-  --bm-primary-hover: #5fcbd6;
-  --bm-ink-deep: #04202a;
-  --bm-ocean-teal: #1d7f8c;
-  --bm-coral: #ff6c6c;
-  --bm-coral-fill: #43171d;
-  --bm-coral-badge: #3b1a22;
-  --bm-bg-dark: #03111c;
-  --bm-bg-mid: #061b2a;
-  --bm-card: #0a293d;
-  --bm-card-secondary: #0a2537;
-  --bm-elevated: #102d40;
-  --bm-border-glass: rgb(116 220 229 / 0.12);
-  --bm-glow: 0 0 20px 2px rgb(116 220 229 / 0.25);
+  /* --bm-* màu nằm trong styles/luna-palette.css */
   --radius-card: 16px;
   --radius-element: 12px;
   --radius-pill: 999px;
@@ -145,9 +118,9 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #03111c;
+    background-color: var(--color-luna-bg);
     color-scheme: dark;
-    scrollbar-color: #1d4155 #03111c;
+    scrollbar-color: var(--color-luna-line) var(--color-luna-bg);
   }
   body {
     @apply font-sans text-stone-200 antialiased;
@@ -160,12 +133,12 @@
     color: #ffffff;
   }
   :focus-visible {
-    outline: 2px solid #74dce5;
+    outline: 2px solid var(--color-luna-primary);
     outline-offset: 2px;
   }
   input,
   textarea {
-    caret-color: #74dce5;
+    caret-color: var(--color-luna-primary);
   }
   a {
     text-underline-offset: 3px;
@@ -209,8 +182,8 @@ h1.bm-ui-title {
 
 /* ── Luna Cyana: chỉ áp dụng bên trong .luna (trang chủ khách) ── */
 .luna {
-  background-color: var(--color-luna-deep);
-  color: var(--color-luna-ink);
+  background-color: var(--color-luna-bg);
+  color: var(--color-luna-text);
   font-family: var(--font-sans);
   line-height: 1.6;
 }
@@ -226,14 +199,14 @@ h1.bm-ui-title {
   line-height: 1.1;
 }
 .luna ::selection {
-  background: var(--color-luna-cyan);
-  color: var(--color-luna-deep);
+  background: var(--color-luna-primary);
+  color: var(--color-luna-on-primary);
 }
 .luna :focus-visible {
-  outline-color: var(--color-luna-cyan);
+  outline-color: var(--color-luna-primary);
 }
 .luna input {
-  caret-color: var(--color-luna-cyan);
+  caret-color: var(--color-luna-primary);
 }
 /* Số tiền, mã lot, đồng hồ: chữ số cùng độ rộng để không nhảy khi đếm */
 .luna-num {
@@ -241,7 +214,7 @@ h1.bm-ui-title {
   font-variant-numeric: tabular-nums;
 }
 .luna-moonlight {
-  background: linear-gradient(135deg, #ffffff 0%, #e2eef5 45%, #92b2c2 100%);
+  background: linear-gradient(135deg, var(--color-white) 0%, var(--color-luna-text) 45%, var(--color-luna-muted) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -288,7 +261,7 @@ body::before {
   background:
     radial-gradient(ellipse 70% 50% at 85% -10%, rgb(116 220 229 / 0.1), transparent 70%),
     radial-gradient(ellipse 50% 40% at 0% 100%, rgb(29 127 140 / 0.12), transparent 72%),
-    linear-gradient(180deg, #061b2a 0%, #03111c 55%, #020d16 100%);
+    linear-gradient(180deg, var(--color-luna-surface) 0%, var(--color-luna-bg) 55%, var(--color-luna-scrim) 100%);
 }
 body::after {
   content: none;
