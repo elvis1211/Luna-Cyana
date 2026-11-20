@@ -61,8 +61,8 @@ public class OrderService {
         }
         long total = repository.count(filter);
         List<OrderResponse> rows = total == 0 ? List.of() : repository.page(filter, page, size);
-        Map<Long, List<OrderItemResponse>> items = repository.items(rows.stream().map(o -> idOf(o.orderId())).toList());
-        List<OrderResponse> result = rows.stream().map(o -> o.withItems(items.getOrDefault(idOf(o.orderId()), List.of()))).toList();
+        Map<Long, List<OrderItemResponse>> items = repository.items(rows.stream().map(o -> idOf(o.orderId())).toList(), filter.sellerId());
+        List<OrderResponse> result = rows.stream().map(o -> sellerView(o.withItems(items.getOrDefault(idOf(o.orderId()), List.of())), filter.sellerId())).toList();
         return new OrdersPageResponse(page, size, total, result);
     }
 
@@ -72,9 +72,13 @@ public class OrderService {
             throw new ApiException(HttpStatus.NOT_FOUND, NOT_FOUND);
         }
         OrderResponse order = repository.find(id, buyerId, sellerId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, NOT_FOUND));
-        List<OrderItemResponse> items = repository.items(List.of(id)).getOrDefault(id, List.of());
-        return order.withItems(items)
-                .withDetail(repository.address(id).orElse(null), repository.shipments(id), repository.history(id));
+        List<OrderItemResponse> items = repository.items(List.of(id), sellerId).getOrDefault(id, List.of());
+        return sellerView(order.withItems(items), sellerId)
+                .withDetail(repository.address(id).orElse(null), repository.shipments(id, sellerId), repository.history(id));
+    }
+
+    private static OrderResponse sellerView(OrderResponse order, Long sellerId) {
+        return sellerId == null ? order : order.forSeller(PublicId.format(PublicId.USER, sellerId));
     }
 
     private static long idOf(String publicId) {

@@ -38,12 +38,16 @@ import org.springframework.transaction.annotation.Transactional;
         "VNPAY_TMN_CODE=QA_ORDER", "VNPAY_HASH_SECRET=qa-only-order-test-signing-key",
         "VNPAY_RETURN_URL=http://127.0.0.1/qa-return", "VNPAY_QUERY_URL=http://127.0.0.1:1/disabled"
 })
+@org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 @Transactional
 class OrderQueryIntegrationTest {
 
     @Autowired JdbcTemplate jdbc;
     @Autowired OrderService orders;
     @Autowired CheckoutRepository checkout;
+    @Autowired com.nexus.backend.payment.service.CheckoutService checkoutService;
+    @Autowired org.springframework.test.web.servlet.MockMvc mvc;
+    @Autowired com.nexus.backend.common.security.JwtService jwt;
 
     long buyerA, buyerB, sellerX, sellerY;
     /** Đơn của buyerA bán bởi sellerX: phiên thắng đã trả bằng ví, và phiên chốt Mua ngay trả COD đã xác nhận. */
@@ -171,6 +175,112 @@ class OrderQueryIntegrationTest {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    private long mixedOrder() {
+        long product = product("Other seller private item");
+        long vault = jdbc.queryForObject("insert into catalog.warehouse(warehouse_name,warehouse_address) values ('Other seller vault','QA') returning warehouse_id", Long.class);
+        long stock = inventory(sellerY, vault, product);
+        long lot = auction(product, buyerA, true);
+        checkout.orderItem(buyerA, auctionOrder, product, lot, 0, stock, new BigDecimal("200000"),
+                java.util.Map.of("lot_number", Long.toString(lot)), false);
+        return stock;
+    }
+
+    @Test
+    void everySellerCanReadOnlyTheirLinesFromOneCheckout() {
+        mixedOrder();
+        var second = orders.sellerOrders(sellerY, null, null, "Other seller private item", 1, 10);
+        assertEquals(1, second.total());
+        assertEquals(1, second.items().getFirst().items().size());
+        assertEquals("Other seller private item", second.items().getFirst().items().getFirst().productName());
+        var first = orders.sellerOrder(sellerX, pid(auctionOrder));
+        assertEquals(1, first.items().size());
+        assertEquals("Dong ho Seiko Order QA", first.items().getFirst().productName());
+        assertEquals(2, orders.buyerOrder(buyerA, pid(auctionOrder)).items().size());
+        assertEquals(0, orders.sellerOrders(sellerX, null, null, "Other seller private item", 1, 10).total());
+        assertNotFound(() -> orders.sellerOrder(buyerB, pid(auctionOrder)));
+    }
+
+    @Test
+    void mixedSellerProjectionDoesNotExposeOrAllocateCheckoutAmounts() {
+        mixedOrder();
+        var first = orders.sellerOrder(sellerX, pid(auctionOrder));
+        assertEquals(0, new BigDecimal("1500000").compareTo(first.subtotalAmount()));
+        assertNull(first.totalAmount());
+        assertNull(first.discountAmount());
+        assertNull(first.shippingFee());
+        assertNull(first.tax());
+        assertNull(first.depositApplied());
+        assertNull(first.platformFee());
+        assertNull(first.voucherCode());
+        assertEquals(PublicId.format(PublicId.USER, sellerX), first.sellerId());
+        assertEquals("SELLER_ITEMS", first.amountsScope());
+        assertNotNull(orders.buyerOrder(buyerA, pid(auctionOrder)).totalAmount());
+    }
+
+    @Test
+    void sellerHttpResponseOmitsGlobalAmountsAndForeignLines() throws Exception {
+        mixedOrder();
+        var cookie = new jakarta.servlet.http.Cookie(com.nexus.backend.common.security.AuthCookieFactory.ACCESS_COOKIE,
+                jwt.createAccessToken(sellerY, List.of("SELLER"), List.of()));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/seller/orders/" + pid(auctionOrder)).cookie(cookie))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.amounts_scope").value("SELLER_ITEMS"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.items.length()").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.items[0].product_name").value("Other seller private item"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.subtotal_amount").value(200000))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.total_amount").doesNotExist())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.shipping_fee").doesNotExist())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.voucher_code").doesNotExist());
+    }
+
+    @Test
+    void recordedSellerDoesNotChangeWhenInventoryOwnerChanges() {
+        long stock = mixedOrder();
+        jdbc.update("update catalog.inventory set user_id=? where inventory_id=?", sellerX, stock);
+        var second = orders.sellerOrders(sellerY, null, null, "Other seller private item", 1, 10);
+        assertEquals(1, second.total());
+        assertEquals(1, second.items().getFirst().items().size());
+        assertEquals(1, orders.sellerOrder(sellerX, pid(auctionOrder)).items().size());
+    }
+
+    @Test
+    void sellerShipmentViewDoesNotIncludeOtherSellersVault() {
+        long otherStock = mixedOrder();
+        long ownVault = jdbc.queryForObject("select i.warehouse_id from trading.order_product op join catalog.inventory i on i.inventory_id=op.inventory_id where op.order_id=? order by op.order_product_id limit 1", Long.class, auctionOrder);
+        long otherVault = jdbc.queryForObject("select warehouse_id from catalog.inventory where inventory_id=?", Long.class, otherStock);
+        jdbc.update("insert into logistics.ghn_dispatch(order_id,client_order_code,payload,tracking_number) values (?,? ,jsonb_build_object('warehouseId',?::bigint),'OWN-TRACKING'),(?,?,jsonb_build_object('warehouseId',?::bigint),'OTHER-TRACKING')",
+                auctionOrder, "own-" + UUID.randomUUID(), ownVault, auctionOrder, "other-" + UUID.randomUUID(), otherVault);
+        var shipments = orders.sellerOrder(sellerX, pid(auctionOrder)).shipments();
+        assertEquals(1, shipments.size());
+        assertEquals("OWN-TRACKING", shipments.getFirst().trackingNumber());
+        assertEquals(2, orders.buyerOrder(buyerA, pid(auctionOrder)).shipments().size());
+    }
+
+    @Test
+    void checkoutDoesNotAttributeMixedOrderToFirstSeller() {
+        long otherStock = mixedOrder();
+        long ownStock = jdbc.queryForObject("select inventory_id from trading.order_product where order_id=? order by order_product_id limit 1", Long.class, auctionOrder);
+        Long seller = org.springframework.test.util.ReflectionTestUtils.invokeMethod(checkoutService, "sellerOf",
+                java.util.Map.of(1L, ownStock, 2L, otherStock));
+        assertNull(seller);
+    }
+
+    @Test
+    void failedPaymentRetainsBuyNowIdentityAfterReservationIsReleased() {
+        long lot = jdbc.queryForObject("select auction_id from commerce.auction_settlement where order_id=?", Long.class, buyNowOrder);
+        long product = jdbc.queryForObject("select product_id from trading.order_product where order_id=?", Long.class, buyNowOrder);
+        long inventory = jdbc.queryForObject("select inventory_id from trading.order_product where order_id=?", Long.class, buyNowOrder);
+        jdbc.update("delete from commerce.auction_settlement where order_id=?", buyNowOrder);
+        jdbc.update("delete from trading.order_product where order_id=?", buyNowOrder);
+        checkout.orderItem(buyerA, buyNowOrder, product, lot, 0, inventory, new BigDecimal("800000"),
+                java.util.Map.of("lot_number", Long.toString(lot)), false);
+        checkout.releaseInventory(buyNowOrder);
+        jdbc.update("update commerce.orders set order_status='FAILED',payment_status='UNPAID' where order_id=?", buyNowOrder);
+        var item = orders.buyerOrder(buyerA, pid(buyNowOrder)).items().getFirst();
+        assertEquals("BUY_NOW", item.sourceType());
+        assertEquals(PublicId.format(PublicId.AUCTION, lot), item.auctionId());
+    }
 
     private void assertNotFound(Runnable call) {
         ApiException e = assertThrows(ApiException.class, call::run);

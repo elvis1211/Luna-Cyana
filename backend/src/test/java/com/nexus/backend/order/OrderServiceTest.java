@@ -56,7 +56,7 @@ class OrderServiceTest {
     private static OrderResponse order(long id, String orderStatus, String paymentStatus) {
         return new OrderResponse(String.format("ORD-%03d", id), "AUCTION", orderStatus, paymentStatus, "COD", OffsetDateTime.now(),
                 "USR-007", "USR-009", BigDecimal.TEN, BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ZERO,
-                BigDecimal.ZERO, BigDecimal.TEN, List.of(), null, null, null, null, null);
+                BigDecimal.ZERO, BigDecimal.TEN, List.of(), null, null, null, null, null, "ORDER");
     }
 
     @Test
@@ -64,7 +64,7 @@ class OrderServiceTest {
     void listUsesOwnerFilter() {
         when(repository.count(any())).thenReturn(1L);
         when(repository.page(any(), anyInt(), anyInt())).thenReturn(List.of(order(5, "CONFIRMED", "UNPAID")));
-        when(repository.items(any())).thenReturn(Map.of(5L, List.of(new OrderItemResponse("PRD-001", "Dong ho", 1,
+        when(repository.items(any(), any())).thenReturn(Map.of(5L, List.of(new OrderItemResponse("PRD-001", "Dong ho", 1,
                 BigDecimal.TEN, BigDecimal.TEN, "AUC-001", "BUY_NOW"))));
 
         OrdersPageResponse buyer = service.buyerOrders(USER, null, null, null, 1, 10);
@@ -88,7 +88,7 @@ class OrderServiceTest {
     @DisplayName("AC-03: trạng thái đơn và trạng thái thanh toán là hai trường độc lập (COD đã xác nhận nhưng UNPAID)")
     void orderStatusAndPaymentStatusAreIndependent() {
         when(repository.find(anyLong(), any(), any())).thenReturn(Optional.of(order(5, "CONFIRMED", "UNPAID")));
-        when(repository.items(any())).thenReturn(Map.of());
+        when(repository.items(any(), any())).thenReturn(Map.of());
         OrderResponse result = service.buyerOrder(USER, "ORD-005");
         assertEquals("CONFIRMED", result.orderStatus());
         assertEquals("UNPAID", result.paymentStatus());
@@ -131,9 +131,9 @@ class OrderServiceTest {
     @DisplayName("Chi tiết hỏi theo đúng chủ đơn: Buyer truyền buyerId, Seller truyền sellerId; có địa chỉ giao hàng")
     void detailQueriesByOwnerAndIncludesAddress() {
         when(repository.find(anyLong(), any(), any())).thenReturn(Optional.of(order(5, "PAID", "PAID")));
-        when(repository.items(any())).thenReturn(Map.of());
+        when(repository.items(any(), any())).thenReturn(Map.of());
         when(repository.address(5L)).thenReturn(Optional.of(new ShippingAddressResponse("An", "0900000000", "1 Le Loi", "P1", "Q1", "HCM")));
-        when(repository.shipments(5L)).thenReturn(List.of());
+        when(repository.shipments(5L, null)).thenReturn(List.of());
         when(repository.history(5L)).thenReturn(List.of());
 
         OrderResponse asBuyer = service.buyerOrder(USER, "ORD-005");
@@ -150,7 +150,7 @@ class OrderServiceTest {
     void listHasNoAddress() {
         when(repository.count(any())).thenReturn(1L);
         when(repository.page(any(), anyInt(), anyInt())).thenReturn(List.of(order(5, "PAID", "PAID")));
-        when(repository.items(any())).thenReturn(Map.of());
+        when(repository.items(any(), any())).thenReturn(Map.of());
         assertNull(service.sellerOrders(USER, null, null, null, 1, 10).items().get(0).shippingAddress());
         verify(repository, never()).address(anyLong());
     }

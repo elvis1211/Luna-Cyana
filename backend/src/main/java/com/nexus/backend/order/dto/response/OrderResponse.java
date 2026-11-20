@@ -34,18 +34,30 @@ public record OrderResponse(
         @JsonProperty("payment_deadline") OffsetDateTime paymentDeadline,
         @JsonProperty("shipping_address") ShippingAddressResponse shippingAddress,
         @JsonProperty("shipments") List<OrderShipmentResponse> shipments,
-        @JsonProperty("status_history") List<OrderStatusEntryResponse> statusHistory) {
+        @JsonProperty("status_history") List<OrderStatusEntryResponse> statusHistory,
+        /** SELLER_ITEMS omits checkout-wide amounts until fee allocation is specified. */
+        @JsonProperty("amounts_scope") String amountsScope) {
 
     public OrderResponse withItems(List<OrderItemResponse> newItems) {
         return new OrderResponse(orderId, sourceType, orderStatus, paymentStatus, paymentMethod, orderTime, buyerId, sellerId,
                 subtotalAmount, discountAmount, shippingFee, tax, platformFee, depositApplied, totalAmount, newItems,
-                voucherCode, paymentDeadline, shippingAddress, shipments, statusHistory);
+                voucherCode, paymentDeadline, shippingAddress, shipments, statusHistory, amountsScope);
     }
 
     public OrderResponse withDetail(ShippingAddressResponse address, List<OrderShipmentResponse> newShipments,
                                     List<OrderStatusEntryResponse> history) {
         return new OrderResponse(orderId, sourceType, orderStatus, paymentStatus, paymentMethod, orderTime, buyerId, sellerId,
                 subtotalAmount, discountAmount, shippingFee, tax, platformFee, depositApplied, totalAmount, items,
-                voucherCode, paymentDeadline, address, newShipments, history);
+                voucherCode, paymentDeadline, address, newShipments, history, amountsScope);
+    }
+
+    public OrderResponse forSeller(String seller) {
+        if (seller.equals(sellerId)) return this;
+        BigDecimal ownSubtotal = items.stream().map(OrderItemResponse::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        String ownSource = items.stream().map(OrderItemResponse::sourceType).distinct().count() == 1
+                ? items.getFirst().sourceType() : "AUCTION";
+        return new OrderResponse(orderId, ownSource, orderStatus, paymentStatus, paymentMethod, orderTime, buyerId, seller,
+                ownSubtotal, null, null, null, null, null, null, items, null, paymentDeadline,
+                shippingAddress, shipments, statusHistory, "SELLER_ITEMS");
     }
 }

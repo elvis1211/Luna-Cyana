@@ -105,9 +105,12 @@ public class CheckoutRepository {
     public void orderItem(long user, long order, long product, long auction, long cartItem, long inventory,
                           BigDecimal price, Map<String,Object> snapshot, boolean removeFromCart) {
         jdbc.update("""
-            insert into trading.order_product(order_id,product_id,quantity,unit_price,product_snapshot,inventory_id)
-            values (?,?,1,?,?::jsonb,?)
-            """, order,product,price,json.writeValueAsString(snapshot),inventory);
+            insert into trading.order_product(order_id,product_id,quantity,unit_price,product_snapshot,inventory_id,auction_id,source_type,seller_id)
+            select ?,?,1,?,?::jsonb,i.inventory_id,a.auction_id,
+                   case when a.closed_by_buy_now then 'BUY_NOW' else 'AUCTION' end,i.user_id
+            from auction.auction a join catalog.inventory i on i.product_id=a.product_id
+            where a.auction_id=? and a.product_id=? and i.inventory_id=?
+            """, order,product,price,json.writeValueAsString(snapshot),auction,product,inventory);
         jdbc.update("insert into commerce.auction_settlement(auction_id,product_id,order_id) values (?,?,?)",auction,product,order);
         jdbc.update("update catalog.inventory set reserved_quantity=reserved_quantity+1 where inventory_id=?",inventory);
         if (removeFromCart) jdbc.update("""

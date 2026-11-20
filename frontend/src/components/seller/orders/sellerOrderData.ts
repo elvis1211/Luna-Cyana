@@ -1,5 +1,4 @@
-// "Đơn bán" & "Doanh thu" dựng từ dữ liệu thật đang có: backend CHƯA có API đơn bán / giao hàng / giải ngân cho người bán,
-// nên mỗi phiên đấu giá đã kết thúc có người thắng (GET /auction/my_auction_list?tab=ENDED) được coi là một đơn bán.
+// Phiên đã kết thúc cung cấp kết quả đấu giá; API đơn bán cung cấp trạng thái thanh toán đã xác minh.
 // Quy tắc theo docs/business-rules.md: người thắng thanh toán trong 24 giờ; quá hạn thì tịch thu cọc (10% giá khởi điểm),
 // chia 70% cho người bán / 30% cho sàn (DEC-05-14); người bán bàn giao GHN trong 48 giờ, tối đa 72 giờ kể từ khi người mua thanh toán (SHIP-02).
 import { orderService } from '../../../services/orderService'
@@ -73,7 +72,8 @@ async function loadApiOrdersByAuction(): Promise<Map<string, ApiOrder>> {
   try {
     for (let page = 1; page <= MAX_PAGES; page++) {
       const res = await orderService.sellerList({ page, size: PAGE })
-      for (const o of res.items) for (const i of o.items) if (i.auction_id) byAuction.set(i.auction_id, o)
+      // API sorts newest first; a failed earlier attempt must not replace the latest order.
+      for (const o of res.items) for (const i of o.items) if (i.auction_id && !byAuction.has(i.auction_id)) byAuction.set(i.auction_id, o)
       if (page * res.size >= res.total) break
     }
   } catch {
@@ -88,9 +88,9 @@ export async function withOrderDetail(sale: Sale | null): Promise<Sale | null> {
   const real = (await loadApiOrdersByAuction()).get(sale.auction.auction_id)
   if (!real) return sale
   try {
-    return { ...sale, apiOrder: await orderService.sellerGet(real.order_id) }
+    return withApiOrder(sale, await orderService.sellerGet(real.order_id))
   } catch {
-    return { ...sale, apiOrder: real }
+    return withApiOrder(sale, real)
   }
 }
 
@@ -101,10 +101,16 @@ export async function loadSales(): Promise<{ sales: Sale[]; unsold: SellerAuctio
   const unsold: SellerAuction[] = []
   for (const a of ended) {
     const s = toSale(a)
-    if (s) sales.push({ ...s, apiOrder: real.get(a.auction_id) ?? null })
+    if (s) sales.push(withApiOrder(s, real.get(a.auction_id) ?? null))
     else unsold.push(a)
   }
   return { sales, unsold }
+}
+
+function withApiOrder(sale: Sale, apiOrder: ApiOrder | null): Sale {
+  const paid = apiOrder?.payment_status === 'PAID' || apiOrder?.payment_status === 'HELD'
+  // Confirming an order (including COD) is independent of receiving payment.
+  return { ...sale, apiOrder, state: paid ? 'PAID' : sale.state }
 }
 
 export const saleHref = (auctionId: string) => `/seller/orders/${encodeURIComponent(auctionId)}`

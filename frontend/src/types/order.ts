@@ -52,12 +52,14 @@ export interface ApiOrder {
   buyer_id: string
   seller_id: string | null
   subtotal_amount: number
-  discount_amount: number
-  shipping_fee: number
-  tax: number
-  platform_fee: number
-  deposit_applied: number
-  total_amount: number
+  /** Shared multi-Seller orders expose own subtotal only; global amounts are omitted. */
+  amounts_scope?: 'ORDER' | 'SELLER_ITEMS'
+  discount_amount?: number
+  shipping_fee?: number
+  tax?: number
+  platform_fee?: number
+  deposit_applied?: number
+  total_amount?: number
   items: OrderItem[]
   voucher_code?: string
   payment_deadline?: string

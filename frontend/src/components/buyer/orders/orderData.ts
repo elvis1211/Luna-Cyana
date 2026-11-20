@@ -52,7 +52,8 @@ async function loadApiOrdersByAuction(): Promise<Map<string, ApiOrder>> {
   try {
     for (let page = 1; page <= MAX_PAGES; page++) {
       const res = await orderService.list({ page, size: PAGE })
-      for (const o of res.items) for (const i of o.items) if (i.auction_id) byAuction.set(i.auction_id, o)
+      // Newest first: keep the current order rather than an older failed payment attempt.
+      for (const o of res.items) for (const i of o.items) if (i.auction_id && !byAuction.has(i.auction_id)) byAuction.set(i.auction_id, o)
       if (page * res.size >= res.total) break
     }
   } catch {

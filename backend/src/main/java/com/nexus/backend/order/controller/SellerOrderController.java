@@ -28,7 +28,7 @@ public class SellerOrderController {
     }
 
     @Operation(summary = "Danh sách đơn bán của tôi",
-            description = "Cùng bộ lọc với GET /orders. Chỉ đơn mà Seller là người bán.")
+            description = "Chỉ dòng hàng của Seller. Đơn chung nhiều Seller có amounts_scope=SELLER_ITEMS: chỉ subtotal dòng hàng, bỏ phí/voucher/tổng tiền chưa được phân bổ.")
     @GetMapping
     public OrdersPageResponse list(@AuthenticationPrincipal AuthenticatedUser user,
                                    @RequestParam(required = false) String status,

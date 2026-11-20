@@ -61,7 +61,7 @@ public class Order {
 
     // --- V34: module đơn hàng. order_status và payment_status là hai cột riêng. ---
 
-    /** Seller của đơn (1 đơn = 1 Seller). */
+    /** Single Seller when all lines share one owner; null for a multi-Seller checkout. */
     @Column(name = "seller_id")
     private Long sellerId;
 
