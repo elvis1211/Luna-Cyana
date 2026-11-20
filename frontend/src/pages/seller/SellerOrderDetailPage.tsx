@@ -10,7 +10,9 @@ import { hmsLeft, money } from '../../components/guest/lunaFormat'
 import { useAsync } from '../../components/guest/useAsync'
 import { Icon } from '../../components/common/Icon'
 import { sellerAuctionHref } from '../../components/seller/dashboard/dashboardData'
-import { PAY_HOURS, SALE_STATE, toSale } from '../../components/seller/orders/sellerOrderData'
+import { OrderStatusPills } from '../../components/orders/orderStatus'
+import { ORDER_SOURCE_LABEL, shippingAddressLine } from '../../components/orders/orderLabels'
+import { PAY_HOURS, SALE_STATE, toSale, withOrderDetail } from '../../components/seller/orders/sellerOrderData'
 import type { Sale } from '../../components/seller/orders/sellerOrderData'
 import { useNow } from '../../hooks/useNow'
 import { sellerAuctionService } from '../../services/sellerAuctionService'
@@ -27,7 +29,7 @@ export function SellerOrderDetailPage() {
 }
 
 function Detail({ auctionId }: { auctionId: string }) {
-  const res = useAsync(async () => toSale(await sellerAuctionService.getAuctionDetail(auctionId)), `sale-${auctionId}`)
+  const res = useAsync(async () => withOrderDetail(toSale(await sellerAuctionService.getAuctionDetail(auctionId))), `sale-${auctionId}`)
   if (res.loading) return <div className="h-96 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" aria-busy="true" />
   if (!res.data) {
     return (
@@ -78,11 +80,19 @@ function View({ s }: { s: Sale }) {
       <header className="flex flex-col gap-3">
         <h1 className="text-3xl font-semibold text-luna-ink sm:text-4xl">Đơn bán #{a.auction_id}</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <Pill tone="mute" icon="gavel">Đấu giá</Pill>
-          <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>
+          <Pill tone="mute" icon="gavel">{s.apiOrder ? ORDER_SOURCE_LABEL[s.apiOrder.source_type] : 'Đấu giá'}</Pill>
+          {s.apiOrder ? <OrderStatusPills order={s.apiOrder} /> : <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>}
           <span className="flex items-center gap-1 text-xs text-luna-mist"><Icon name="schedule" className="text-sm" />Kết thúc phiên {relativeDay(a.end_time, true)}</span>
         </div>
       </header>
+
+      {s.apiOrder?.shipping_address && (
+        <section aria-label="Địa chỉ giao hàng" className="rounded-luna border border-luna-line bg-luna-mid/50 p-5">
+          <h2 className="mb-2 flex items-center gap-2 text-base font-semibold text-luna-ink"><Icon name="location_on" className="text-xl text-luna-cyan" />Địa chỉ giao hàng</h2>
+          <p className="text-sm font-semibold text-luna-ink">{s.apiOrder.shipping_address.receiver_name} · <span className="luna-num font-normal">{s.apiOrder.shipping_address.receiver_phone}</span></p>
+          <p className="mt-1 text-sm text-luna-mist">{shippingAddressLine(s.apiOrder.shipping_address)}</p>
+        </section>
+      )}
 
       {s.state === 'AWAITING' && left && (
         <section className="flex flex-col gap-4 rounded-luna border border-amber-300/40 bg-amber-950/30 p-5 sm:flex-row sm:items-center sm:justify-between">

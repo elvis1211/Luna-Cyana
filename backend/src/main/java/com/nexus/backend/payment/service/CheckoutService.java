@@ -103,6 +103,11 @@ public class CheckoutService {
         }
         return result;
     }
+    /** Shared checkout: the header has a Seller only when every line belongs to that Seller. */
+    private Long sellerOf(Map<Long,Long> inventory) {
+        List<Long> sellers=inventory.values().stream().map(i -> repository.seller(i).orElse(null)).distinct().toList();
+        return sellers.size()==1?sellers.getFirst():null;
+    }
     private static BigDecimal depositTotal(List<Deposit> deposits) {
         return deposits.stream().map(Deposit::amount).reduce(BigDecimal.ZERO,BigDecimal::add);
     }
@@ -177,6 +182,8 @@ public class CheckoutService {
         String reference=UUID.randomUUID().toString().replace("-","");
         String paymentUrl=external?vnpay.paymentUrl(reference,total,session.expiresAt(),ip):null;
         long order=repository.order(user,session,address,delivery,total);
+        repository.stampOrder(order,id,sellerOf(inventory),external?"VNPAY":"NEXUS_WALLET",external?"PENDING":"PAID",
+            repository.orderSource(items.stream().map(CheckoutService::auction).toList()));
         if (external) {
             repository.pendingPayment(user,id,order,total,reference);
             for (var item:items) repository.orderItem(user,order,product(item),auction(item),cartItem(item),inventory.get(product(item)),amount(item),item,false);

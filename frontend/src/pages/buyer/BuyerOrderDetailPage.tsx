@@ -14,6 +14,8 @@ import { useAsync } from '../../components/guest/useAsync'
 import { Icon } from '../../components/common/Icon'
 import { getSession, getShipment } from '../../services/paymentService'
 import type { CheckoutSession } from '../../types/payment'
+import { OrderStatusPills } from '../../components/orders/orderStatus'
+import { shippingAddressLine } from '../../components/orders/orderLabels'
 
 type Shipment = { status: string; tracking_number: string | null; last_error: string | null; warehouse_name: string | null }
 const METHOD_LABEL: Record<string, string> = { vnpay: 'VNPAY', wallet: 'Ví Luna Cyana' }
@@ -66,6 +68,7 @@ function Detail({ auctionId }: { auctionId: string }) {
   const st = ORDER_STATE[state]
   const tracking = shipments.find((s) => s.tracking_number)?.tracking_number ?? null
   const receipt = session?.receipt
+  const real = o.apiOrder
   const address = session?.delivery?.address
 
   const steps: { icon: string; title: string; time?: string; text: string; state: 'done' | 'now' | 'next' | 'fail' }[] = [
@@ -91,7 +94,7 @@ function Detail({ auctionId }: { auctionId: string }) {
         <div>
           <div className="flex flex-wrap gap-2">
             <Pill tone="cyan" icon="gavel">Đơn đấu giá</Pill>
-            <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>
+            {real ? <OrderStatusPills order={real} /> : <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>}
           </div>
           <h1 className="mt-3 text-3xl font-semibold text-luna-ink">Chi tiết đơn hàng <span className="luna-num text-luna-cyan">#{session?.orderId ?? bid.auction_id}</span></h1>
           <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-luna-mist">
@@ -156,7 +159,12 @@ function Detail({ auctionId }: { auctionId: string }) {
           </Card>
 
           <Card icon="location_on" title="Địa chỉ nhận hàng">
-            {address ? (
+            {real?.shipping_address ? (
+              <div className="text-sm text-luna-mist">
+                <p className="font-semibold text-luna-ink">{real.shipping_address.receiver_name} · <span className="luna-num font-normal">{real.shipping_address.receiver_phone}</span></p>
+                <p className="mt-1">{shippingAddressLine(real.shipping_address)}</p>
+              </div>
+            ) : address ? (
               <div className="text-sm text-luna-mist">
                 <p className="font-semibold text-luna-ink">{address.name} · <span className="luna-num font-normal">{address.phone}</span></p>
                 <p className="mt-1">{addressLine(address)}</p>

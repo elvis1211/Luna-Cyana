@@ -10,6 +10,8 @@ import { EmptyBlock } from '../../components/guest/LunaUi'
 import { hmsLeft, money } from '../../components/guest/lunaFormat'
 import { useAsync } from '../../components/guest/useAsync'
 import { Icon } from '../../components/common/Icon'
+import { OrderStatusPills } from '../../components/orders/orderStatus'
+import { ORDER_SOURCE_LABEL } from '../../components/orders/orderLabels'
 import { useNow } from '../../hooks/useNow'
 import { pad2 } from '../../utils/format'
 
@@ -29,8 +31,7 @@ const SORTS = [
 ]
 
 /**
- * Đơn mua (Quản_lí_đơn_buyer.html). Backend chưa có API đơn hàng: mỗi phiên đã thắng (GET /bids/me?status=WON)
- * là một đơn, trạng thái suy từ tiền cọc. Đơn Mua ngay giá cố định, trạng thái giao hàng, huỷ đơn: chưa có backend.
+ * Đơn mua (Quản_lí_đơn_buyer.html). Mỗi phiên đã thắng (GET /bids/me?status=WON) là một dòng; phiên đã trả tiền kèm đơn thật từ GET /orders. Đơn Mua ngay giá cố định, trạng thái giao hàng, huỷ đơn: chưa có backend.
  */
 export function BuyerOrdersPage() {
   return (
@@ -153,10 +154,10 @@ function OrderCard({ order, now }: { order: Order; now: number }) {
           <span>•</span>
           <span>{relativeDay(bid.end_time, true)}</span>
           <span>•</span>
-          <span className="rounded-full bg-luna-high px-2 py-0.5 font-semibold text-luna-ink"><Icon name="gavel" className="mr-1 align-[-2px] text-xs" />Đấu giá</span>
+          <span className="rounded-full bg-luna-high px-2 py-0.5 font-semibold text-luna-ink"><Icon name="gavel" className="mr-1 align-[-2px] text-xs" />{order.apiOrder ? ORDER_SOURCE_LABEL[order.apiOrder.source_type] : 'Đấu giá'}</span>
         </span>
         <span className="flex flex-wrap items-center gap-2">
-          <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>
+          {order.apiOrder ? <OrderStatusPills order={order.apiOrder} /> : <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>}
           {state === 'AWAITING' && !left.done && <span className="luna-num font-semibold text-amber-200">Hết hạn sau {pad2(left.h)}:{pad2(left.m)}:{pad2(left.s)}</span>}
         </span>
       </div>
