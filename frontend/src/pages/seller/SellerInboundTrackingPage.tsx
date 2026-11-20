@@ -92,7 +92,7 @@ function Inbound({ consignmentId }: { consignmentId: string }) {
       </EmptyBlock>
     )
   }
-  if (!data) return <div className="h-96 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" aria-busy="true" />
+  if (!data) return <div className="h-96 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" aria-busy="true" />
 
   const back = consignmentHref(consignmentId)
   const inb = data.inbound
@@ -111,14 +111,14 @@ function Inbound({ consignmentId }: { consignmentId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link to={back} className="flex items-center gap-1.5 self-start text-sm text-luna-mist hover:text-luna-cyan"><Icon name="arrow_back" className="text-base" />Hồ sơ ký gửi {data.consignment_id}</Link>
+      <Link to={back} className="flex items-center gap-1.5 self-start text-sm text-luna-body hover:text-luna-primary"><Icon name="arrow_back" className="text-base" />Hồ sơ ký gửi {data.consignment_id}</Link>
       <PageHeader
         trail={['Kênh người bán', 'Ký gửi đấu giá', 'Gửi hàng về kho']}
         title="Vận chuyển hiện vật về kho"
         text={
           <span className="flex flex-wrap items-center gap-2">
-            Mã vận đơn <span className="luna-num font-semibold text-luna-ink">{inb.tracking_code}</span>
-            <button type="button" onClick={() => void copy(inb.tracking_code)} className="inline-flex items-center gap-1 rounded-full border border-luna-line px-2 py-0.5 text-xs text-luna-mist hover:text-luna-cyan">
+            Mã vận đơn <span className="luna-num font-semibold text-luna-text">{inb.tracking_code}</span>
+            <button type="button" onClick={() => void copy(inb.tracking_code)} className="inline-flex items-center gap-1 rounded-full border border-luna-line px-2 py-0.5 text-xs text-luna-body hover:text-luna-primary">
               <Icon name={copied ? 'check' : 'content_copy'} className="text-sm" />{copied ? 'Đã chép' : 'Sao chép'}
             </button>
           </span>
@@ -138,44 +138,44 @@ function Inbound({ consignmentId }: { consignmentId: string }) {
       </Banner>
 
       {flagged && disc && (
-        <section aria-labelledby="disc-title" className="flex flex-col gap-4 rounded-luna border border-luna-alert/40 bg-luna-alert-deep/40 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+        <section aria-labelledby="disc-title" className="flex flex-col gap-4 rounded-luna border border-luna-danger/40 bg-luna-danger-fill/40 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex gap-4">
-            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-luna-alert/15 text-luna-alert"><Icon name="warning" className="text-2xl" /></span>
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-luna-danger/15 text-luna-danger"><Icon name="warning" className="text-2xl" /></span>
             <div>
-              <h2 id="disc-title" className="flex flex-wrap items-center gap-2 text-lg font-semibold text-luna-ink">Phát hiện sai khác khi nhận hàng<Pill tone="alert">Tạm dừng lên lịch</Pill></h2>
-              <p className="mt-1 text-sm leading-relaxed text-luna-mist">{inb.discrepancy_report}</p>
-              <p className="mt-2 text-xs text-luna-mist/80">Người lập biên bản: {disc.inspector} · {relativeDay(disc.reported_at, true)}</p>
+              <h2 id="disc-title" className="flex flex-wrap items-center gap-2 text-lg font-semibold text-luna-text">Phát hiện sai khác khi nhận hàng<Pill tone="alert">Tạm dừng lên lịch</Pill></h2>
+              <p className="mt-1 text-sm leading-relaxed text-luna-body">{inb.discrepancy_report}</p>
+              <p className="mt-2 text-xs text-luna-muted">Người lập biên bản: {disc.inspector} · {relativeDay(disc.reported_at, true)}</p>
             </div>
           </div>
           {disc.seller_response ? (
-            <p className="text-sm text-luna-ink lg:max-w-xs">Bạn đã {disc.seller_response === 'ACCEPT' ? 'chấp nhận hiện trạng' : 'khiếu nại biên bản'}{disc.responded_at ? ` ${relativeDay(disc.responded_at, true)}` : ''}.</p>
+            <p className="text-sm text-luna-text lg:max-w-xs">Bạn đã {disc.seller_response === 'ACCEPT' ? 'chấp nhận hiện trạng' : 'khiếu nại biên bản'}{disc.responded_at ? ` ${relativeDay(disc.responded_at, true)}` : ''}.</p>
           ) : (
             <div className="flex shrink-0 flex-wrap gap-2">
               {disc.photos.length > 0 && <button type="button" onClick={() => setPreview(disc.photos[0])} className={btnGhost}><Icon name="visibility" className="text-base" />Xem ảnh đối chiếu</button>}
-              <button type="button" onClick={() => { setActionError(null); setDialog('DISPUTE') }} className="inline-flex items-center gap-2 rounded-luna-sm border border-luna-alert/50 px-4 py-2.5 text-sm font-semibold text-luna-alert hover:bg-luna-alert/10">Khiếu nại biên bản</button>
+              <button type="button" onClick={() => { setActionError(null); setDialog('DISPUTE') }} className="inline-flex items-center gap-2 rounded-luna-sm border border-luna-danger/50 px-4 py-2.5 text-sm font-semibold text-luna-danger hover:bg-luna-danger/10">Khiếu nại biên bản</button>
               <button type="button" onClick={() => { setActionError(null); setDialog('ACCEPT') }} className={btnPrimary}>Chấp nhận hiện trạng</button>
             </div>
           )}
         </section>
       )}
 
-      <section aria-labelledby="stages-title" className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 sm:p-6">
-        <h2 id="stages-title" className="mb-4 text-lg font-semibold text-luna-ink">Hành trình gửi kho</h2>
+      <section aria-labelledby="stages-title" className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 sm:p-6">
+        <h2 id="stages-title" className="mb-4 text-lg font-semibold text-luna-text">Hành trình gửi kho</h2>
         <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {STAGES.map((s, i) => {
             const done = i < stage || (i === stage && inb.status === 'RECEIVED')
             const current = i === stage && inb.status !== 'RECEIVED'
             const stopped = current && flagged
             return (
-              <li key={s.title} className={`flex flex-col gap-2 rounded-luna-sm border p-4 ${stopped ? 'border-luna-alert/50 bg-luna-alert-deep/30' : current ? 'border-luna-cyan/50 bg-luna-cyan/5' : done ? 'border-luna-line bg-luna-deep/50' : 'border-luna-line opacity-60'}`}>
+              <li key={s.title} className={`flex flex-col gap-2 rounded-luna-sm border p-4 ${stopped ? 'border-luna-danger/50 bg-luna-danger-fill/30' : current ? 'border-luna-primary/50 bg-luna-primary/5' : done ? 'border-luna-line bg-luna-surface/50' : 'border-luna-line opacity-60'}`}>
                 <span className="flex items-center justify-between">
-                  <span className={`grid size-8 place-items-center rounded-full ${stopped ? 'bg-luna-alert text-luna-deep' : done ? 'bg-luna-cyan text-luna-deep' : current ? 'text-luna-cyan ring-2 ring-luna-cyan' : 'bg-luna-high text-luna-mist'}`}>
+                  <span className={`grid size-8 place-items-center rounded-full ${stopped ? 'bg-luna-danger text-luna-on-primary' : done ? 'bg-luna-primary text-luna-on-primary' : current ? 'text-luna-primary ring-2 ring-luna-primary' : 'bg-luna-elevated text-luna-body'}`}>
                     <Icon name={stopped ? 'priority_high' : done ? 'check' : s.icon} className="text-base" />
                   </span>
-                  <span className={`text-[11px] font-semibold uppercase tracking-wider ${stopped ? 'text-luna-alert' : current ? 'text-luna-cyan' : 'text-luna-mist'}`}>{stopped ? 'Tạm dừng' : current ? 'Hiện tại' : done ? 'Xong' : `Bước ${i + 1}`}</span>
+                  <span className={`text-[11px] font-semibold uppercase tracking-wider ${stopped ? 'text-luna-danger' : current ? 'text-luna-primary' : 'text-luna-body'}`}>{stopped ? 'Tạm dừng' : current ? 'Hiện tại' : done ? 'Xong' : `Bước ${i + 1}`}</span>
                 </span>
-                <span className="font-semibold text-luna-ink">{s.title}</span>
-                <span className="text-xs leading-relaxed text-luna-mist">{s.desc}</span>
+                <span className="font-semibold text-luna-text">{s.title}</span>
+                <span className="text-xs leading-relaxed text-luna-body">{s.desc}</span>
               </li>
             )
           })}
@@ -184,36 +184,36 @@ function Inbound({ consignmentId }: { consignmentId: string }) {
 
       <div className="grid items-start gap-6 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
-          <section className="flex flex-col gap-4 rounded-luna border border-luna-line bg-luna-mid/50 p-5 sm:flex-row">
-            <div className="aspect-square w-full shrink-0 overflow-hidden rounded-luna-sm bg-luna-high sm:w-36"><FallbackImg src={data.cover_url} categoryName="" alt="" /></div>
+          <section className="flex flex-col gap-4 rounded-luna border border-luna-line bg-luna-elevated/50 p-5 sm:flex-row">
+            <div className="aspect-square w-full shrink-0 overflow-hidden rounded-luna-sm bg-luna-elevated sm:w-36"><FallbackImg src={data.cover_url} categoryName="" alt="" /></div>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-mist">Hiện vật ký gửi</p>
-              <h2 className="mt-1 text-lg font-semibold text-luna-ink">{data.product_name}</h2>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">Hiện vật ký gửi</p>
+              <h2 className="mt-1 text-lg font-semibold text-luna-text">{data.product_name}</h2>
               {proposal && (
                 <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                  <div className="rounded-luna-sm bg-luna-deep/50 px-3 py-2"><dt className="text-xs text-luna-mist">Định giá sơ bộ</dt><dd className="luna-num font-semibold text-luna-cyan">{money(proposal.assessed_market_value)}</dd></div>
-                  <div className="rounded-luna-sm bg-luna-deep/50 px-3 py-2"><dt className="text-xs text-luna-mist">Giá sàn</dt><dd className="luna-num font-semibold text-luna-ink">{money(proposal.reserve_price)}</dd></div>
+                  <div className="rounded-luna-sm bg-luna-surface/50 px-3 py-2"><dt className="text-xs text-luna-body">Định giá sơ bộ</dt><dd className="luna-num font-semibold text-luna-primary">{money(proposal.assessed_market_value)}</dd></div>
+                  <div className="rounded-luna-sm bg-luna-surface/50 px-3 py-2"><dt className="text-xs text-luna-body">Giá sàn</dt><dd className="luna-num font-semibold text-luna-text">{money(proposal.reserve_price)}</dd></div>
                 </dl>
               )}
             </div>
           </section>
 
           {(inb.sender || inb.warehouse) && (
-            <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-luna-ink"><Icon name="route" className="text-xl text-luna-cyan" />Tuyến giao nhận</h2>
+            <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-luna-text"><Icon name="route" className="text-xl text-luna-primary" />Tuyến giao nhận</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {inb.sender && (
-                  <div className="rounded-luna-sm border border-luna-line bg-luna-deep/50 p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-mist">Điểm gửi</p>
-                    <p className="mt-1 text-sm leading-relaxed text-luna-ink">{inb.sender.address}</p>
-                    <p className="luna-num mt-1 text-xs text-luna-mist">SĐT: {inb.sender.phone_masked}</p>
+                  <div className="rounded-luna-sm border border-luna-line bg-luna-surface/50 p-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">Điểm gửi</p>
+                    <p className="mt-1 text-sm leading-relaxed text-luna-text">{inb.sender.address}</p>
+                    <p className="luna-num mt-1 text-xs text-luna-body">SĐT: {inb.sender.phone_masked}</p>
                   </div>
                 )}
                 {inb.warehouse && (
-                  <div className="rounded-luna-sm border border-luna-cyan/30 bg-luna-cyan/5 p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-cyan">Điểm nhận</p>
-                    <p className="mt-1 text-sm font-semibold text-luna-ink">{inb.warehouse.name}</p>
-                    <p className="mt-0.5 text-sm leading-relaxed text-luna-mist">{inb.warehouse.address}</p>
+                  <div className="rounded-luna-sm border border-luna-primary/30 bg-luna-primary/5 p-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-primary">Điểm nhận</p>
+                    <p className="mt-1 text-sm font-semibold text-luna-text">{inb.warehouse.name}</p>
+                    <p className="mt-0.5 text-sm leading-relaxed text-luna-body">{inb.warehouse.address}</p>
                   </div>
                 )}
               </div>
@@ -221,23 +221,23 @@ function Inbound({ consignmentId }: { consignmentId: string }) {
           )}
         </div>
 
-        <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 lg:col-span-5">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-luna-ink"><Icon name="timeline" className="text-xl text-luna-cyan" />Nhật ký vận hành</h2>
+        <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 lg:col-span-5">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-luna-text"><Icon name="timeline" className="text-xl text-luna-primary" />Nhật ký vận hành</h2>
           {inb.events?.length ? (
             <ol className="mt-4 flex flex-col gap-4 border-l border-luna-line pl-5">
               {inb.events.map((e) => (
                 <li key={e.at + e.title} className="relative">
-                  <span aria-hidden className={`absolute -left-[26px] top-1.5 size-2.5 rounded-full ${e.tone === 'bad' ? 'bg-luna-alert' : e.tone === 'ok' ? 'bg-luna-cyan' : 'bg-luna-mist'}`} />
+                  <span aria-hidden className={`absolute -left-[26px] top-1.5 size-2.5 rounded-full ${e.tone === 'bad' ? 'bg-luna-danger' : e.tone === 'ok' ? 'bg-luna-primary' : 'bg-luna-body'}`} />
                   <p className="flex flex-wrap justify-between gap-2 text-sm font-semibold">
-                    <span className={e.tone === 'bad' ? 'text-luna-alert' : 'text-luna-ink'}>{e.title}</span>
-                    <span className="text-xs font-normal text-luna-mist">{relativeDay(e.at, true)}</span>
+                    <span className={e.tone === 'bad' ? 'text-luna-danger' : 'text-luna-text'}>{e.title}</span>
+                    <span className="text-xs font-normal text-luna-body">{relativeDay(e.at, true)}</span>
                   </p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-luna-mist">{e.detail}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-luna-body">{e.detail}</p>
                 </li>
               ))}
             </ol>
           ) : (
-            <p className="mt-3 text-sm text-luna-mist">{inb.status === 'RECEIVED' ? `Kho đã nhận${inb.received_at ? ` ${relativeDay(inb.received_at, true)}` : ''}.` : inb.status === 'IN_TRANSIT' ? 'Đang vận chuyển.' : 'Chờ bạn gửi hàng.'}</p>
+            <p className="mt-3 text-sm text-luna-body">{inb.status === 'RECEIVED' ? `Kho đã nhận${inb.received_at ? ` ${relativeDay(inb.received_at, true)}` : ''}.` : inb.status === 'IN_TRANSIT' ? 'Đang vận chuyển.' : 'Chờ bạn gửi hàng.'}</p>
           )}
         </section>
       </div>
@@ -257,9 +257,9 @@ function Inbound({ consignmentId }: { consignmentId: string }) {
         />
       )}
       {preview && (
-        <div className="luna fixed inset-0 z-[60] flex items-center justify-center bg-luna-abyss/90 p-4" role="dialog" aria-modal="true" aria-label="Ảnh sai lệch" onClick={() => setPreview(null)}>
+        <div className="luna fixed inset-0 z-[60] flex items-center justify-center bg-luna-bg/90 p-4" role="dialog" aria-modal="true" aria-label="Ảnh sai lệch" onClick={() => setPreview(null)}>
           <img src={preview} alt="Ảnh sai lệch do kho chụp" className="max-h-[80vh] rounded-luna object-contain" />
-          <button type="button" aria-label="Đóng" className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-luna-low text-luna-ink"><Icon name="close" className="text-xl" /></button>
+          <button type="button" aria-label="Đóng" className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-luna-card text-luna-text"><Icon name="close" className="text-xl" /></button>
         </div>
       )}
     </div>

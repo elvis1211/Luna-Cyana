@@ -2,7 +2,7 @@
 import type { AdminStaff, AdminTask, AdminTaskType, AuditAction } from '../../types/adminStaff'
 import type { StaffGroupCode } from '../../types/user'
 
-export const adminCard = 'rounded-2xl border border-white/5 bg-[#061b2a]'
+export const adminCard = 'rounded-2xl border border-white/5 bg-luna-surface'
 export const adminTag = 'inline-flex shrink-0 items-center rounded-md border px-2.5 py-1 font-mono text-xs leading-4'
 export const adminPill = 'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold leading-4'
 
@@ -17,11 +17,11 @@ export const GROUP_META: Record<StaffGroupCode, { label: string; icon: string; d
 
 /** Màu chip mã nhóm trên bảng nhân viên (theo mockup Quản lý nhân viên) */
 export const GROUP_CHIP: Record<StaffGroupCode, string> = {
-  REVIEW: 'border-amber-300/40 bg-amber-300/10 text-amber-300',
-  SUPPORT: 'border-sky-400/40 bg-sky-400/10 text-sky-300',
-  FINANCE: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300',
-  OPERATIONS: 'border-orange-400/40 bg-orange-400/10 text-orange-300',
-  AUCTION: 'border-violet-400/40 bg-violet-400/10 text-violet-300',
+  REVIEW: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary',
+  SUPPORT: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary-soft',
+  FINANCE: 'border-luna-success/40 bg-luna-success/10 text-luna-success',
+  OPERATIONS: 'border-luna-teal bg-luna-teal/25 text-luna-text',
+  AUCTION: 'border-luna-body/40 bg-luna-body/10 text-luna-body',
 }
 
 /** Quyền của từng nhóm theo V23 (API_LIST v0.6, S-01) — hiển thị ở phần chính sách phân quyền */
@@ -52,10 +52,10 @@ export const TASK_TYPE_LABEL: Record<AdminTaskType, string> = {
 
 export type Tone = 'cyan' | 'coral' | 'plain' | 'muted'
 export const TONE: Record<Tone, string> = {
-  cyan: 'border-amber-300/40 bg-amber-300/5 text-amber-300',
-  coral: 'border-red-400/40 bg-red-900/70 text-red-300',
-  plain: 'border-white/10 bg-[#0a2537] text-stone-100',
-  muted: 'border-white/5 bg-transparent text-stone-400',
+  cyan: 'border-luna-primary/40 bg-luna-primary/5 text-luna-primary',
+  coral: 'border-luna-danger/40 bg-luna-danger-fill/70 text-luna-danger',
+  plain: 'border-white/10 bg-luna-card text-luna-text',
+  muted: 'border-white/5 bg-transparent text-luna-muted',
 }
 
 export const AUDIT_ACTION: Record<AuditAction, { label: string; tone: Tone }> = {

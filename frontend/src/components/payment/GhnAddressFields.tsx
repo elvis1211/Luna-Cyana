@@ -4,10 +4,10 @@ import { getErrorMessage } from '../../services/apiError'
 import type { DeliveryAddress } from '../../types/payment'
 
 type Location = { id: string; name: string }
-const style = 'mt-2 w-full rounded-lg border border-white/15 bg-neutral-950 px-3 py-3 text-sm text-stone-100 outline-none focus:border-[#5fcbd6] disabled:opacity-50'
+const style = 'mt-2 w-full rounded-lg border border-white/15 bg-luna-bg px-3 py-3 text-sm text-luna-text outline-none focus:border-luna-primary-hover disabled:opacity-50'
 
 /** selectClass / labelClass: cho phép trang dùng giao diện riêng (vd. Luna ở hồ sơ buyer) */
-export function GhnAddressFields({ address, onChange, selectClass = style, labelClass = 'text-xs text-stone-300', hint = true }: { address: DeliveryAddress; onChange: (next: DeliveryAddress) => void; selectClass?: string; labelClass?: string; hint?: boolean }) {
+export function GhnAddressFields({ address, onChange, selectClass = style, labelClass = 'text-xs text-luna-body', hint = true }: { address: DeliveryAddress; onChange: (next: DeliveryAddress) => void; selectClass?: string; labelClass?: string; hint?: boolean }) {
   const [provinces, setProvinces] = useState<Location[]>([])
   const [districts, setDistricts] = useState<{ parent: string; rows: Location[] }>({ parent: '', rows: [] })
   const [wards, setWards] = useState<{ parent: string; rows: Location[] }>({ parent: '', rows: [] })
@@ -40,13 +40,13 @@ export function GhnAddressFields({ address, onChange, selectClass = style, label
     { key: 'ward', label: 'Phường / xã', rows: wardRows, disabled: !district || !wardRows.length },
   ] as const
   return <>
-    {hint && <p className="text-xs text-stone-400 sm:col-span-2">Chọn tỉnh, quận, phường theo danh sách địa chỉ của GHN để giao hàng.</p>}
+    {hint && <p className="text-xs text-luna-muted sm:col-span-2">Chọn tỉnh, quận, phường theo danh sách địa chỉ của GHN để giao hàng.</p>}
     {fields.map(field => <label key={field.key} className={labelClass}>{field.label}<select className={selectClass} value={address[field.key] ?? ''} disabled={field.disabled} onChange={e => {
       const next = { ...address, [field.key]: e.target.value }
       if (field.key === 'city') { next.district = ''; next.ward = '' }
       if (field.key === 'district') next.ward = ''
       onChange(next)
     }} required><option value="">Chọn {field.label.toLowerCase()}</option>{address[field.key] && !field.rows.some(r => r.name === address[field.key]) && <option value={address[field.key]}>{address[field.key]} (chọn lại theo danh sách GHN)</option>}{field.rows.map(row => <option key={row.id} value={row.name}>{row.name}</option>)}</select></label>)}
-    {error && <p role="alert" className="text-xs text-red-300 sm:col-span-2">{error} <button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Tải lại danh sách địa chỉ</button></p>}
+    {error && <p role="alert" className="text-xs text-luna-danger sm:col-span-2">{error} <button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Tải lại danh sách địa chỉ</button></p>}
   </>
 }

@@ -24,12 +24,12 @@ function DashboardSkeleton() {
   return (
     <div role="status" aria-label="Đang tải" className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 min-[1500px]:grid-cols-6">
-        {PERIODS.concat(PERIODS).slice(0, 6).map((_, index) => <div key={index} className="h-30 animate-pulse rounded-lg bg-stone-900" />)}
+        {PERIODS.concat(PERIODS).slice(0, 6).map((_, index) => <div key={index} className="h-30 animate-pulse rounded-lg bg-luna-card" />)}
       </div>
-      <div className="h-72 animate-pulse rounded-lg bg-stone-900" />
+      <div className="h-72 animate-pulse rounded-lg bg-luna-card" />
       <div className="grid gap-5 xl:grid-cols-2">
-        <div className="h-96 animate-pulse rounded-lg bg-stone-900" />
-        <div className="h-96 animate-pulse rounded-lg bg-stone-900" />
+        <div className="h-96 animate-pulse rounded-lg bg-luna-card" />
+        <div className="h-96 animate-pulse rounded-lg bg-luna-card" />
       </div>
     </div>
   )
@@ -40,7 +40,7 @@ function Marketplace({ data }: { data: AdminDashboard }) {
   return (
     <section>
       <SectionHeading>Đấu giá và người dùng</SectionHeading>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-lg bg-stone-900 p-4 sm:grid-cols-4 sm:p-5 min-[1500px]:grid-cols-7">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-lg bg-luna-card p-4 sm:grid-cols-4 sm:p-5 min-[1500px]:grid-cols-7">
         <Figure label="Phiên đang diễn ra" value={formatCount(auctions.live)} note="Right now" />
         <Figure label="Phiên đã đóng" value={formatCount(auctions.closed)} />
         <Figure
@@ -87,7 +87,7 @@ export function AdminDashboardPage() {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-4xl font-normal text-stone-100">Bảng điều khiển quản trị</h1>
+            <h1 className="font-display text-4xl font-normal text-luna-text">Bảng điều khiển quản trị</h1>
             {USE_MOCK && <span className="nx-tag nx-tag-rust">Dữ liệu mẫu</span>}
           </div>
           <div role="group" aria-label="Kỳ báo cáo" className="flex gap-1.5">
@@ -106,7 +106,7 @@ export function AdminDashboardPage() {
             ))}
           </div>
         </div>
-        <p className="max-w-3xl text-sm text-stone-300">
+        <p className="max-w-3xl text-sm text-luna-body">
           {USE_MOCK
             ? 'Số liệu minh hoạ vì ứng dụng đang chạy dữ liệu mẫu.'
             : 'Số liệu thật từ đơn đã thanh toán, phiên đấu giá và lượt đặt giá, theo giờ Việt Nam. Mục "Chưa ghi nhận" cần dữ liệu phí, giải ngân hoặc vận chuyển mà hệ thống chưa lưu.'}
@@ -138,7 +138,7 @@ export function AdminDashboardPage() {
         <ReviewSummaryCards />
       </section>
 
-      <Link to="/admin/staff/new" className="inline-flex items-center gap-2 self-start text-sm font-semibold text-amber-300 hover:text-amber-200">
+      <Link to="/admin/staff/new" className="inline-flex items-center gap-2 self-start text-sm font-semibold text-luna-primary hover:text-luna-primary-soft">
         Create a staff account <Icon name="arrow_forward" className="text-base" />
       </Link>
     </>

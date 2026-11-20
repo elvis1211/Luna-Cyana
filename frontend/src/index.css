@@ -272,8 +272,8 @@ body::after {
   position: relative;
 }
 .nx-gold {
-  background: #74dce5;
-  color: #04202a;
+  background: var(--color-luna-primary);
+  color: var(--color-luna-on-primary);
   font-family: var(--font-sans);
   font-size: 0.875rem;
   font-weight: 700;
@@ -284,7 +284,7 @@ body::after {
   transition: background-color 0.18s, box-shadow 0.18s, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .nx-gold:hover:not(:disabled) {
-  background: #5fcbd6;
+  background: var(--color-luna-primary-hover);
   box-shadow: var(--bm-glow);
 }
 .nx-gold:active:not(:disabled) {
@@ -300,20 +300,20 @@ body::after {
   position: relative;
 }
 .nx-ghost {
-  background: #0a2537;
-  color: #e6eef2;
+  background: var(--color-luna-card);
+  color: var(--color-luna-text);
   font-family: var(--font-sans);
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
-  border: 1px solid #1d4155;
+  border: 1px solid var(--color-luna-line);
   border-radius: var(--radius-element);
   transition: color 0.18s, border-color 0.18s, background-color 0.18s;
 }
 .nx-ghost:hover:not(:disabled) {
-  background: #102d40;
-  color: #74dce5;
+  background: var(--color-luna-elevated);
+  color: var(--color-luna-primary);
   border-color: rgb(116 220 229 / 0.6);
 }
 .nx-ghost:disabled {
@@ -325,13 +325,13 @@ body::after {
   position: relative;
 }
 .nx-paper {
-  --nx-text: #e6eef2;
-  --nx-text-muted: #c4d2da;
-  --nx-text-subtle: #a7b9c4;
-  --nx-text-faint: #7f94a1;
-  --nx-primary: #74dce5;
-  color: #e6eef2;
-  background: linear-gradient(170deg, #102d40, #0a2537);
+  --nx-text: var(--color-luna-text);
+  --nx-text-muted: var(--color-luna-body);
+  --nx-text-subtle: var(--color-luna-muted);
+  --nx-text-faint: var(--color-luna-muted);
+  --nx-primary: var(--color-luna-primary);
+  color: var(--color-luna-text);
+  background: linear-gradient(170deg, var(--color-luna-elevated), var(--color-luna-card));
   border: 1px solid var(--bm-border-glass);
   border-radius: var(--radius-card);
 }
@@ -350,21 +350,21 @@ body::after {
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
-  color: #74dce5;
+  color: var(--color-luna-primary);
   background: rgb(116 220 229 / 0.1);
   border: 1px solid rgb(116 220 229 / 0.35);
   border-radius: var(--radius-pill);
 }
-.nx-tag-rust { color: #ff6c6c; background: #43171d; border-color: rgb(255 108 108 / 0.45); }
-.nx-tag-ink { color: #e6eef2; background: #03111c; border-color: #1d4155; }
-.nx-tag-gold { color: #04202a; background: #74dce5; border-color: #74dce5; }
+.nx-tag-rust { color: var(--color-luna-danger); background: var(--color-luna-danger-fill); border-color: rgb(255 108 108 / 0.45); }
+.nx-tag-ink { color: var(--color-luna-text); background: var(--color-luna-bg); border-color: var(--color-luna-line); }
+.nx-tag-gold { color: var(--color-luna-on-primary); background: var(--color-luna-primary); border-color: var(--color-luna-primary); }
 
 /* Khung card có viền glass (như ô KPI) */
 .nx-plate:not(.absolute) {
   position: relative;
 }
 .nx-plate {
-  background: linear-gradient(170deg, #0a293d, #061b2a);
+  background: linear-gradient(170deg, var(--color-luna-card), var(--color-luna-surface));
   border: 1px solid var(--bm-border-glass);
   border-radius: var(--radius-card);
   box-shadow: 0 10px 28px rgb(1 10 17 / 0.5);
@@ -372,8 +372,8 @@ body::after {
 
 /* Ô KPI đang được chọn: viền cyan và ánh glow */
 .nx-plate-lit {
-  background: linear-gradient(170deg, #102d40, #0a2537 70%);
-  border-color: #74dce5;
+  background: linear-gradient(170deg, var(--color-luna-elevated), var(--color-luna-card) 70%);
+  border-color: var(--color-luna-primary);
   box-shadow: var(--bm-glow);
 }
 
@@ -388,7 +388,7 @@ body::after {
 .nx-stroke {
   display: block;
   height: 0.25rem;
-  background: #74dce5;
+  background: var(--color-luna-primary);
   border-radius: 999px;
   box-shadow: var(--bm-glow);
 }

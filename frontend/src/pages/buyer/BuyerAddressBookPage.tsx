@@ -46,8 +46,8 @@ function AddressPage() {
       <PageHeader trail={['Tài khoản', 'Sổ địa chỉ']} title="Sổ địa chỉ giao nhận" text="Quản lý địa chỉ nhận lô đấu giá đã thắng và sản phẩm đã mua." />
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {NOTES.map((n) => (
-          <li key={n.icon} className="flex items-center gap-3 rounded-luna-sm border border-luna-line bg-luna-low/70 px-4 py-3 text-sm text-luna-mist">
-            <Icon name={n.icon} className="text-lg text-luna-cyan" />{n.text}
+          <li key={n.icon} className="flex items-center gap-3 rounded-luna-sm border border-luna-line bg-luna-card/70 px-4 py-3 text-sm text-luna-body">
+            <Icon name={n.icon} className="text-lg text-luna-primary" />{n.text}
           </li>
         ))}
       </ul>

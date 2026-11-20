@@ -7,7 +7,7 @@ import { useAuth } from '../../state/authStore'
 import { getRoleHome } from '../../utils/roles'
 
 const linkCls = ({ isActive }: { isActive: boolean }) =>
-  `transition-colors duration-200 hover:text-luna-cyan ${isActive ? 'text-luna-cyan' : 'text-luna-mist'}`
+  `transition-colors duration-200 hover:text-luna-primary ${isActive ? 'text-luna-primary' : 'text-luna-body'}`
 
 /**
  * Header cố định của các trang khách Luna Cyana (giữ nguyên giao diện của guest home ở mọi trang).
@@ -22,7 +22,7 @@ export function GuestNavbar() {
   const setOpen = (fn: (v: boolean) => boolean) => setOpenAt(fn(open) ? pathname : null)
 
   return (
-    <header className="fixed left-0 top-0 z-50 w-full border-b border-luna-line/60 bg-luna-deep/85 shadow-[0_12px_32px_-8px_rgb(3_17_28/0.75)] backdrop-blur-md">
+    <header className="fixed left-0 top-0 z-50 w-full border-b border-luna-line/60 bg-luna-surface/85 shadow-[0_12px_32px_-8px_rgb(1_21_36/0.75)] backdrop-blur-md">
       <div className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-12">
         <LunaLogo />
         <nav aria-label="Điều hướng chính" className="hidden items-center gap-6 text-sm font-medium lg:flex">
@@ -37,7 +37,7 @@ export function GuestNavbar() {
             // Đã đăng nhập (vd. buyer bấm "Mua ngay"/"Danh mục"): thay Đăng nhập/Đăng ký bằng nút về tài khoản
             <Link
               to={getRoleHome(user.roles)}
-              className="inline-flex items-center gap-2 rounded-full bg-luna-cyan px-4 py-2 text-xs font-semibold uppercase tracking-wider text-luna-deep shadow-[0_0_16px_rgb(116_220_229/0.35)] transition-colors hover:bg-luna-cyan-hi"
+              className="inline-flex items-center gap-2 rounded-full bg-luna-primary px-4 py-2 text-xs font-semibold uppercase tracking-wider text-luna-on-primary shadow-[0_0_16px_rgb(116_220_229/0.35)] transition-colors hover:bg-luna-primary-hover"
             >
               <Icon name="account_circle" className="text-lg" />
               <span className="hidden sm:inline">Tài khoản</span>
@@ -47,14 +47,14 @@ export function GuestNavbar() {
             to="/tim-kiem"
             aria-label="Tìm kiếm"
             title="Tìm kiếm"
-            className="flex size-9 items-center justify-center rounded-full text-luna-mist transition-colors hover:text-luna-cyan"
+            className="flex size-9 items-center justify-center rounded-full text-luna-body transition-colors hover:text-luna-primary"
           >
             <Icon name="search" className="text-xl" />
           </Link>
           <Link
             to="/login"
             aria-label="Đăng nhập"
-            className="flex size-9 items-center justify-center rounded-full border border-luna-line text-luna-mist transition-colors hover:text-luna-cyan sm:size-auto sm:border-0 sm:px-3 sm:py-1.5"
+            className="flex size-9 items-center justify-center rounded-full border border-luna-line text-luna-body transition-colors hover:text-luna-primary sm:size-auto sm:border-0 sm:px-3 sm:py-1.5"
           >
             {/* Bọc span: .material-symbols-outlined đặt display ngoài @layer nên sm:hidden đặt thẳng lên Icon không ăn */}
             <span className="flex sm:hidden"><Icon name="login" className="text-lg" /></span>
@@ -62,7 +62,7 @@ export function GuestNavbar() {
           </Link>
           <Link
             to="/register"
-            className="inline-flex items-center justify-center rounded-full bg-luna-cyan px-4 py-2 text-xs font-semibold uppercase tracking-wider text-luna-deep shadow-[0_0_16px_rgb(116_220_229/0.35)] transition-colors hover:bg-luna-cyan-hi"
+            className="inline-flex items-center justify-center rounded-full bg-luna-primary px-4 py-2 text-xs font-semibold uppercase tracking-wider text-luna-on-primary shadow-[0_0_16px_rgb(116_220_229/0.35)] transition-colors hover:bg-luna-primary-hover"
           >
             Đăng ký
           </Link>
@@ -73,14 +73,14 @@ export function GuestNavbar() {
             aria-controls="luna-mobile-nav"
             aria-label={open ? 'Đóng menu' : 'Mở menu'}
             onClick={() => setOpen((v) => !v)}
-            className="flex size-9 items-center justify-center rounded-full border border-luna-line text-luna-mist transition-colors hover:text-luna-cyan lg:hidden"
+            className="flex size-9 items-center justify-center rounded-full border border-luna-line text-luna-body transition-colors hover:text-luna-primary lg:hidden"
           >
             <Icon name={open ? 'close' : 'menu'} className="text-xl" />
           </button>
         </div>
       </div>
       {open && (
-        <nav id="luna-mobile-nav" aria-label="Điều hướng chính" className="border-t border-luna-line/60 bg-luna-deep/95 px-4 py-3 lg:hidden">
+        <nav id="luna-mobile-nav" aria-label="Điều hướng chính" className="border-t border-luna-line/60 bg-luna-surface/95 px-4 py-3 lg:hidden">
           <ul className="mx-auto flex max-w-7xl flex-col">
             {NAV_LINKS.map((l) => (
               <li key={l.to}>
@@ -88,7 +88,7 @@ export function GuestNavbar() {
                   to={l.to}
                   end={l.to === '/'}
                   className={({ isActive }) =>
-                    `block rounded-luna-sm px-3 py-3 text-sm font-medium transition-colors hover:bg-luna-high ${isActive ? 'text-luna-cyan' : 'text-luna-mist'}`
+                    `block rounded-luna-sm px-3 py-3 text-sm font-medium transition-colors hover:bg-luna-elevated ${isActive ? 'text-luna-primary' : 'text-luna-body'}`
                   }
                 >
                   {l.label}

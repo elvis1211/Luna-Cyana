@@ -52,7 +52,7 @@ function CartCheckout() {
     />
   )
 
-  if (loading) return <div className="h-96 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" aria-busy="true" />
+  if (loading) return <div className="h-96 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" aria-busy="true" />
 
   if (!session) {
     return (
@@ -66,20 +66,20 @@ function CartCheckout() {
   }
 
   const lots = (
-    <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5">
+    <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-luna-ink">Lô thanh toán</h2>
-        <span className="text-xs text-luna-mist"><span className="luna-num text-luna-ink">{session.items.length}</span> lô</span>
+        <h2 className="text-base font-semibold text-luna-text">Lô thanh toán</h2>
+        <span className="text-xs text-luna-body"><span className="luna-num text-luna-text">{session.items.length}</span> lô</span>
       </div>
       <ul className="flex max-h-80 flex-col gap-3 overflow-y-auto pr-1">
         {session.items.map((i) => (
           <li key={i.cart_product_id} className="flex items-center gap-3">
-            <div className="size-12 shrink-0 overflow-hidden rounded-luna-sm bg-luna-high"><FallbackImg src={i.image_url} categoryName="" alt="" /></div>
+            <div className="size-12 shrink-0 overflow-hidden rounded-luna-sm bg-luna-elevated"><FallbackImg src={i.image_url} categoryName="" alt="" /></div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm text-luna-ink">{i.product_name}</p>
-              <p className="luna-num text-xs text-luna-mist">Lô #{i.lot_number || i.product_id}</p>
+              <p className="truncate text-sm text-luna-text">{i.product_name}</p>
+              <p className="luna-num text-xs text-luna-body">Lô #{i.lot_number || i.product_id}</p>
             </div>
-            <span className="luna-num shrink-0 text-sm font-semibold text-luna-ink">{money(i.line_total)}</span>
+            <span className="luna-num shrink-0 text-sm font-semibold text-luna-text">{money(i.line_total)}</span>
           </li>
         ))}
       </ul>

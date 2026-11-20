@@ -14,8 +14,8 @@ import { auctionCard, auctionGhostButton } from './auctionOpsStyles'
 const ENDING_SOON_MS = 15 * 60_000
 
 const FLAG_LABEL: Record<LiveSessionFlag, { text: string; className: string }> = {
-  EARLY_END: { text: 'Kết thúc sớm', className: 'bg-red-900 text-red-400' },
-  EXCLUSIVE: { text: 'Soi đặc quyền', className: 'bg-amber-300/10 text-amber-300' },
+  EARLY_END: { text: 'Kết thúc sớm', className: 'bg-luna-danger-fill text-luna-danger' },
+  EXCLUSIVE: { text: 'Soi đặc quyền', className: 'bg-luna-primary/10 text-luna-primary' },
 }
 
 const decimal1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
@@ -49,12 +49,12 @@ function SessionMeta({ session }: { session: LiveSession }) {
     parts.push({ icon: 'local_fire_department', text: 'Tần suất trả giá cao:', strong: `${decimal1.format(session.bids_per_minute)} lượt/phút` })
   }
   return (
-    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-400">
+    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-luna-muted">
       {parts.map((p) => (
         <li key={p.icon} className="inline-flex items-center gap-1.5">
-          <Icon name={p.icon} className="text-base text-amber-300" />
+          <Icon name={p.icon} className="text-base text-luna-primary" />
           {p.text}
-          {p.strong && <b className="font-semibold text-stone-100">{p.strong}</b>}
+          {p.strong && <b className="font-semibold text-luna-text">{p.strong}</b>}
         </li>
       ))}
     </ul>
@@ -67,15 +67,15 @@ export function LiveSessionRow({ session, now }: { session: LiveSession; now: nu
   const ended = left <= 0
   const urgent = !ended && left <= ENDING_SOON_MS
   const flag = session.flag && FLAG_LABEL[session.flag]
-  const accent = session.flag === 'EARLY_END' ? 'before:bg-red-400' : session.priority ? 'before:bg-amber-300' : 'before:bg-transparent'
+  const accent = session.flag === 'EARLY_END' ? 'before:bg-luna-danger' : session.priority ? 'before:bg-luna-primary' : 'before:bg-transparent'
 
   return (
     <article
       className={`${auctionCard} relative flex flex-col gap-4 overflow-hidden p-4 before:absolute before:inset-y-0 before:left-0 before:w-1 sm:flex-row sm:p-5 ${accent}`}
     >
-      <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-xl bg-[#03111c] sm:h-24 sm:w-24">
+      <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-xl bg-luna-bg sm:h-24 sm:w-24">
         <Photo url={session.image_url} alt={session.title} className="size-full object-cover" />
-        <span className="absolute bottom-1.5 left-1.5 rounded bg-[#03111c]/85 px-1.5 py-0.5 text-[0.6875rem] font-semibold tabular-nums text-stone-100">
+        <span className="absolute bottom-1.5 left-1.5 rounded bg-luna-bg/85 px-1.5 py-0.5 text-[0.6875rem] font-semibold tabular-nums text-luna-text">
           {session.bid_count} lượt
         </span>
       </div>
@@ -83,16 +83,16 @@ export function LiveSessionRow({ session, now }: { session: LiveSession; now: nu
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
-            <span className={`inline-flex rounded-md px-2 py-0.5 text-xs font-bold ${flag ? `uppercase ${flag.className}` : 'bg-[#0a2537] text-stone-300'}`}>
+            <span className={`inline-flex rounded-md px-2 py-0.5 text-xs font-bold ${flag ? `uppercase ${flag.className}` : 'bg-luna-card text-luna-body'}`}>
               {flag ? flag.text : session.category}
             </span>
-            <h3 className="mt-1.5 truncate text-lg font-bold text-stone-50" title={session.title}>
+            <h3 className="mt-1.5 truncate text-lg font-bold text-luna-text" title={session.title}>
               {session.title}
             </h3>
           </div>
           <div className="shrink-0 md:text-right">
-            <p className="text-xs text-stone-400">Giá cao nhất hiện thời</p>
-            <p className="text-xl font-bold tabular-nums text-amber-300 sm:text-2xl">{formatDong(session.current_price)}</p>
+            <p className="text-xs text-luna-muted">Giá cao nhất hiện thời</p>
+            <p className="text-xl font-bold tabular-nums text-luna-primary sm:text-2xl">{formatDong(session.current_price)}</p>
           </div>
         </div>
 
@@ -101,7 +101,7 @@ export function LiveSessionRow({ session, now }: { session: LiveSession; now: nu
           <div className="flex shrink-0 items-center gap-2">
             <span
               className={`inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold tabular-nums ${
-                urgent ? 'bg-red-900 text-red-400' : 'bg-[#0a2537] text-stone-200'
+                urgent ? 'bg-luna-danger-fill text-luna-danger' : 'bg-luna-card text-luna-text'
               }`}
               title="Thời gian còn lại"
             >
@@ -131,42 +131,42 @@ export function AppraisalPanel({ items, total, now }: { items: UrgentAppraisal[]
   return (
     <section aria-labelledby="urgent-appraisal" className={`${auctionCard} flex flex-col gap-4 p-5`}>
       <div className="flex items-start justify-between gap-3">
-        <h2 id="urgent-appraisal" className="flex items-start gap-3 text-xl font-bold text-stone-50">
-          <Icon name="assignment_late" className="mt-0.5 text-2xl text-amber-300" />
+        <h2 id="urgent-appraisal" className="flex items-start gap-3 text-xl font-bold text-luna-text">
+          <Icon name="assignment_late" className="mt-0.5 text-2xl text-luna-primary" />
           Ký gửi cần thẩm định gấp
         </h2>
         {items && (
-          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-red-900 text-xs font-bold text-red-400">{items.length}</span>
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-luna-danger-fill text-xs font-bold text-luna-danger">{items.length}</span>
         )}
       </div>
 
-      {!items && <div className="h-48 animate-pulse rounded-xl bg-[#03111c]/70" />}
-      {items?.length === 0 && <p className="text-sm text-stone-400">Không có hồ sơ nào cần định giá gấp.</p>}
+      {!items && <div className="h-48 animate-pulse rounded-xl bg-luna-bg/70" />}
+      {items?.length === 0 && <p className="text-sm text-luna-muted">Không có hồ sơ nào cần định giá gấp.</p>}
       <ul className="flex flex-col gap-3">
         {items?.map((item) => (
-          <li key={item.consignment_id} className="flex gap-3 rounded-xl bg-[#03111c]/70 p-3">
+          <li key={item.consignment_id} className="flex gap-3 rounded-xl bg-luna-bg/70 p-3">
             <Photo url={item.image_url} alt={item.title} className="size-16 shrink-0 rounded-lg object-cover" />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-start justify-between gap-2">
-                <p className="truncate font-bold text-stone-50" title={item.title}>
+                <p className="truncate font-bold text-luna-text" title={item.title}>
                   {item.title}
                 </p>
-                <span className={`shrink-0 text-xs tabular-nums ${item.vip ? 'font-semibold text-amber-300' : 'text-stone-400'}`}>
+                <span className={`shrink-0 text-xs tabular-nums ${item.vip ? 'font-semibold text-luna-primary' : 'text-luna-muted'}`}>
                   {waited(item.submitted_at, now)}
                 </span>
               </div>
-              <p className="truncate text-sm text-stone-400">
+              <p className="truncate text-sm text-luna-muted">
                 Chủ sở hữu: {item.owner_name}
                 {item.owner_tier && ` (${item.owner_tier})`}
               </p>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold tabular-nums text-stone-100">
+                <span className="text-sm font-semibold tabular-nums text-luna-text">
                   {shortMoney(item.estimate_low)} – {shortMoney(item.estimate_high)}
                 </span>
                 <Link
                   to={staffAuctionPricingPath(item.consignment_id)}
                   className={`rounded-md px-2.5 py-1 text-xs font-bold transition ${
-                    item.vip ? 'bg-amber-300 text-amber-950 hover:bg-amber-200' : 'bg-[#0a2537] text-stone-100 hover:text-amber-300'
+                    item.vip ? 'bg-luna-primary text-luna-on-primary hover:bg-luna-primary-hover' : 'bg-luna-card text-luna-text hover:text-luna-primary'
                   }`}
                 >
                   Duyệt giá
@@ -224,53 +224,53 @@ export function AnomalyPanel({
   return (
     <section
       aria-labelledby="bid-anomaly"
-      className="flex flex-col gap-4 rounded-2xl border border-red-400/15 bg-[linear-gradient(160deg,#2a1520_0%,#061b2a_45%)] p-5"
+      className="flex flex-col gap-4 rounded-2xl border border-luna-danger/15 bg-[linear-gradient(160deg,#2a1520_0%,#061b2a_45%)] p-5"
     >
-      <h2 id="bid-anomaly" className="flex items-start gap-3 text-xl font-bold text-stone-50">
-        <Icon name="report" className="mt-0.5 text-2xl text-red-400" />
+      <h2 id="bid-anomaly" className="flex items-start gap-3 text-xl font-bold text-luna-text">
+        <Icon name="report" className="mt-0.5 text-2xl text-luna-danger" />
         Cảnh báo bước giá bất thường
       </h2>
 
       {!anomaly ? (
-        <p className="text-sm text-stone-400">Chưa ghi nhận phiên nào có bước giá vượt biên độ cho phép.</p>
+        <p className="text-sm text-luna-muted">Chưa ghi nhận phiên nào có bước giá vượt biên độ cho phép.</p>
       ) : (
         <>
-          <p className="text-sm leading-6 text-stone-300">
+          <p className="text-sm leading-6 text-luna-body">
             Hệ thống giám sát ghi nhận 01 phiên tăng vọt ngoài biên độ, cần thẩm vấn tín dụng người trả giá.
           </p>
-          <div className="flex flex-col gap-3 rounded-xl bg-[#03111c]/80 p-4">
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-red-400">
-              <span aria-hidden className="size-2 animate-pulse rounded-full bg-red-400" />
+          <div className="flex flex-col gap-3 rounded-xl bg-luna-bg/80 p-4">
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-luna-danger">
+              <span aria-hidden className="size-2 animate-pulse rounded-full bg-luna-danger" />
               Biên độ đột biến (+{Math.round(anomaly.spike_ratio * 100)}%)
             </p>
-            <p className="text-base font-bold text-stone-50">{anomaly.title}</p>
-            <p className="flex items-center justify-between gap-2 text-sm text-stone-300">
+            <p className="text-base font-bold text-luna-text">{anomaly.title}</p>
+            <p className="flex items-center justify-between gap-2 text-sm text-luna-body">
               <span>
-                Từ: <b className="tabular-nums text-stone-100">{shortMoney(anomaly.price_from)}</b>
+                Từ: <b className="tabular-nums text-luna-text">{shortMoney(anomaly.price_from)}</b>
               </span>
-              <Icon name="trending_up" className="text-lg text-red-400" />
+              <Icon name="trending_up" className="text-lg text-luna-danger" />
               <span>
-                Lên: <b className="tabular-nums text-red-400">{shortMoney(anomaly.price_to)}</b>
+                Lên: <b className="tabular-nums text-luna-danger">{shortMoney(anomaly.price_to)}</b>
               </span>
             </p>
-            <p className="rounded-lg bg-white/[0.03] p-3 text-sm leading-6 text-stone-400">
-              Tài khoản trả giá: <b className="text-stone-100">{anomaly.bidder_alias}</b> — {anomaly.bidder_note}
+            <p className="rounded-lg bg-white/[0.03] p-3 text-sm leading-6 text-luna-muted">
+              Tài khoản trả giá: <b className="text-luna-text">{anomaly.bidder_alias}</b> — {anomaly.bidder_note}
             </p>
 
             {anomaly.status === 'PAUSED' && (
-              <p className="inline-flex items-center gap-2 text-sm font-semibold text-amber-300">
+              <p className="inline-flex items-center gap-2 text-sm font-semibold text-luna-primary">
                 <Icon name="pause_circle" className="text-lg" /> Phiên đã tạm dừng, chờ xử lý tiếp.
               </p>
             )}
             {anomaly.status === 'OTP_REQUESTED' && (
-              <p className="inline-flex items-center gap-2 text-sm font-semibold text-amber-300">
+              <p className="inline-flex items-center gap-2 text-sm font-semibold text-luna-primary">
                 <Icon name="sms" className="text-lg" /> Đã gửi yêu cầu xác thực OTP tới người trả giá.
               </p>
             )}
 
             {pausing ? (
               <form onSubmit={submitPause} className="flex flex-col gap-2">
-                <label htmlFor="pause-reason" className="text-sm font-semibold text-stone-200">
+                <label htmlFor="pause-reason" className="text-sm font-semibold text-luna-text">
                   Lý do tạm dừng
                 </label>
                 <textarea
@@ -281,13 +281,13 @@ export function AnomalyPanel({
                   rows={2}
                   required
                   placeholder="Vd. Nghi ngờ đặt giá ảo, chờ xác minh tín dụng"
-                  className="rounded-lg border border-white/10 bg-[#061b2a] px-3 py-2 text-sm text-stone-100 placeholder:text-stone-500 focus:border-red-400/60 focus:outline-none"
+                  className="rounded-lg border border-white/10 bg-luna-surface px-3 py-2 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-danger/60 focus:outline-none"
                 />
                 <div className="flex gap-2">
                   <button
                     type="submit"
                     disabled={busy != null || !reason.trim()}
-                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-red-400 px-3 text-sm font-bold text-[#2a0c0c] transition hover:bg-red-300 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-luna-danger px-3 text-sm font-bold text-luna-danger-fill transition hover:bg-luna-danger/90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {busy === 'pause' ? 'Đang dừng…' : 'Xác nhận tạm dừng'}
                   </button>
@@ -302,7 +302,7 @@ export function AnomalyPanel({
                   <button
                     type="button"
                     onClick={() => setPausing(true)}
-                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-red-400/40 bg-red-900 px-3 text-sm font-semibold text-red-400 transition hover:border-red-400"
+                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-luna-danger/40 bg-luna-danger-fill px-3 text-sm font-semibold text-luna-danger transition hover:border-luna-danger"
                   >
                     <Icon name="pause_circle" className="text-lg" /> Tạm dừng phiên
                   </button>
@@ -318,7 +318,7 @@ export function AnomalyPanel({
               )
             )}
             {error && (
-              <p role="alert" className="text-sm text-red-400">
+              <p role="alert" className="text-sm text-luna-danger">
                 {error}
               </p>
             )}
@@ -327,12 +327,12 @@ export function AnomalyPanel({
       )}
 
       {engine && (
-        <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
+        <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-luna-muted">
           <span>
             Bộ giám sát: {engine.name} · {engine.healthy ? 'Hoạt động' : 'Mất kết nối'}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden className={`size-1.5 rounded-full ${engine.healthy ? 'bg-amber-300' : 'bg-red-400'}`} />
+            <span aria-hidden className={`size-1.5 rounded-full ${engine.healthy ? 'bg-luna-primary' : 'bg-luna-danger'}`} />
             {engine.socket_latency_ms === 0 ? 'Không có độ trễ socket' : `Độ trễ socket ${engine.socket_latency_ms}ms`}
           </span>
         </p>

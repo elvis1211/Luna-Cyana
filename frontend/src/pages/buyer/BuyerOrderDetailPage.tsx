@@ -55,7 +55,7 @@ function Detail({ auctionId }: { auctionId: string }) {
     return () => { alive = false }
   }, [o])
 
-  if (order.loading) return <div className="h-96 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" aria-busy="true" />
+  if (order.loading) return <div className="h-96 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" aria-busy="true" />
   if (!o) {
     return (
       <EmptyBlock icon="search_off" title="Không tìm thấy đơn hàng" text={order.error || 'Đơn này không tồn tại hoặc không thuộc tài khoản của bạn.'}>
@@ -84,10 +84,10 @@ function Detail({ auctionId }: { auctionId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1.5 text-xs text-luna-mist">
-        <Link to="/buyer/home" className="hover:text-luna-cyan">Tài khoản</Link><span>/</span>
-        <Link to="/buyer/orders" className="hover:text-luna-cyan">Đơn mua</Link><span>/</span>
-        <span className="text-luna-ink">Đơn #{bid.auction_id}</span>
+      <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1.5 text-xs text-luna-body">
+        <Link to="/buyer/home" className="hover:text-luna-primary">Tài khoản</Link><span>/</span>
+        <Link to="/buyer/orders" className="hover:text-luna-primary">Đơn mua</Link><span>/</span>
+        <span className="text-luna-text">Đơn #{bid.auction_id}</span>
       </nav>
 
       <header className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -96,10 +96,10 @@ function Detail({ auctionId }: { auctionId: string }) {
             <Pill tone="cyan" icon="gavel">Đơn đấu giá</Pill>
             {real ? <OrderStatusPills order={real} /> : <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>}
           </div>
-          <h1 className="mt-3 text-3xl font-semibold text-luna-ink">Chi tiết đơn hàng <span className="luna-num text-luna-cyan">#{session?.orderId ?? bid.auction_id}</span></h1>
-          <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-luna-mist">
-            <span>Ngày chốt: <strong className="text-luna-ink">{relativeDay(bid.end_time, true)}</strong></span>
-            <span>Mã phiên: <strong className="luna-num text-luna-ink">{bid.auction_id}</strong></span>
+          <h1 className="mt-3 text-3xl font-semibold text-luna-text">Chi tiết đơn hàng <span className="luna-num text-luna-primary">#{session?.orderId ?? bid.auction_id}</span></h1>
+          <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-luna-body">
+            <span>Ngày chốt: <strong className="text-luna-text">{relativeDay(bid.end_time, true)}</strong></span>
+            <span>Mã phiên: <strong className="luna-num text-luna-text">{bid.auction_id}</strong></span>
           </p>
         </div>
         <Link to="/buyer/orders" className={btnGhost}><Icon name="arrow_back" className="text-base" />Quay lại Đơn mua</Link>
@@ -111,16 +111,16 @@ function Detail({ auctionId }: { auctionId: string }) {
           <Card icon="timeline" title="Tiến trình đơn hàng">
             <ol className="relative flex flex-col gap-5 border-l border-luna-line pl-6">
               {steps.map((s) => {
-                const dot = s.state === 'done' ? 'bg-emerald-400 text-luna-deep' : s.state === 'now' ? 'bg-luna-cyan text-luna-deep ring-4 ring-luna-cyan/20' : s.state === 'fail' ? 'bg-luna-alert text-luna-deep' : 'bg-luna-high text-luna-mist'
+                const dot = s.state === 'done' ? 'bg-luna-success text-luna-on-primary' : s.state === 'now' ? 'bg-luna-primary text-luna-on-primary ring-4 ring-luna-primary/20' : s.state === 'fail' ? 'bg-luna-danger text-luna-on-primary' : 'bg-luna-elevated text-luna-body'
                 return (
                   <li key={s.title} className={`relative ${s.state === 'next' ? 'opacity-60' : ''}`}>
                     <span className={`absolute -left-[37px] grid size-7 place-items-center rounded-full ${dot}`}><Icon name={s.state === 'done' ? 'check' : s.icon} className="text-base" /></span>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-semibold text-luna-ink">{s.title}</h3>
-                      {s.state === 'now' && <span className="rounded-full bg-luna-cyan/15 px-2 py-0.5 text-[10px] font-bold text-luna-cyan">Hiện tại</span>}
+                      <h3 className="text-sm font-semibold text-luna-text">{s.title}</h3>
+                      {s.state === 'now' && <span className="rounded-full bg-luna-primary/15 px-2 py-0.5 text-[10px] font-bold text-luna-primary">Hiện tại</span>}
                     </div>
-                    {s.time && <p className="luna-num mt-0.5 text-xs text-luna-mist">{s.time}</p>}
-                    <p className="mt-1 text-sm text-luna-mist">{s.text}</p>
+                    {s.time && <p className="luna-num mt-0.5 text-xs text-luna-body">{s.time}</p>}
+                    <p className="mt-1 text-sm text-luna-body">{s.text}</p>
                   </li>
                 )
               })}
@@ -130,13 +130,13 @@ function Detail({ auctionId }: { auctionId: string }) {
           {/* Sản phẩm */}
           <Card icon="inventory_2" title="Thông tin hiện vật đấu giá">
             <div className="flex flex-col gap-4 sm:flex-row">
-              <Link to={`/auction/${encodeURIComponent(bid.auction_id)}`} className="size-28 shrink-0 overflow-hidden rounded-luna-sm bg-luna-low"><FallbackImg src={bid.image_url} categoryName="" alt="" /></Link>
+              <Link to={`/auction/${encodeURIComponent(bid.auction_id)}`} className="size-28 shrink-0 overflow-hidden rounded-luna-sm bg-luna-card"><FallbackImg src={bid.image_url} categoryName="" alt="" /></Link>
               <div className="min-w-0 flex-1">
-                <h3 className="text-lg font-semibold text-luna-ink">{bid.product_name}</h3>
-                <p className="mt-1 text-xs text-luna-mist">Mã sản phẩm: <span className="luna-num text-luna-ink">{bid.product_id}</span> · Số lượng: <strong className="text-luna-ink">1</strong></p>
-                <div className="mt-3 flex items-baseline justify-between gap-3 rounded-luna-sm border border-luna-line bg-luna-deep/50 px-4 py-3">
-                  <span className="text-sm text-luna-mist">Giá gõ búa</span>
-                  <span className="luna-num text-xl font-bold text-luna-cyan">{money(o.price)}</span>
+                <h3 className="text-lg font-semibold text-luna-text">{bid.product_name}</h3>
+                <p className="mt-1 text-xs text-luna-body">Mã sản phẩm: <span className="luna-num text-luna-text">{bid.product_id}</span> · Số lượng: <strong className="text-luna-text">1</strong></p>
+                <div className="mt-3 flex items-baseline justify-between gap-3 rounded-luna-sm border border-luna-line bg-luna-surface/50 px-4 py-3">
+                  <span className="text-sm text-luna-body">Giá gõ búa</span>
+                  <span className="luna-num text-xl font-bold text-luna-primary">{money(o.price)}</span>
                 </div>
               </div>
             </div>
@@ -145,9 +145,9 @@ function Detail({ auctionId }: { auctionId: string }) {
 
         <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:col-span-5">
           {state === 'AWAITING' && (
-            <section className="rounded-luna border border-amber-300/40 bg-amber-950/30 p-5">
-              <p className="flex items-center gap-2 text-sm font-semibold text-amber-200"><Icon name="timer" className="text-lg" />Chờ thanh toán</p>
-              <p className="mt-2 text-sm text-luna-mist">Hạn chót <strong className="luna-num text-luna-ink">{full(o.dueAt)}</strong>. Quá hạn sẽ mất tiền cọc.</p>
+            <section className="rounded-luna border border-luna-primary/40 bg-luna-primary/10 p-5">
+              <p className="flex items-center gap-2 text-sm font-semibold text-luna-primary-soft"><Icon name="timer" className="text-lg" />Chờ thanh toán</p>
+              <p className="mt-2 text-sm text-luna-body">Hạn chót <strong className="luna-num text-luna-text">{full(o.dueAt)}</strong>. Quá hạn sẽ mất tiền cọc.</p>
               <Link to={payHref(bid.auction_id)} className={`${btnPrimary} mt-4 w-full`}><Icon name="account_balance_wallet" className="text-base" />Thanh toán ngay</Link>
             </section>
           )}
@@ -155,21 +155,21 @@ function Detail({ auctionId }: { auctionId: string }) {
           <Card icon="local_shipping" title="Vận chuyển GHN">
             <Row k="Đơn vị vận chuyển" v="GHN Express" />
             <Row k="Mã vận đơn" v={tracking ? <span className="luna-num font-mono">{tracking}</span> : '—'} />
-            <p className="mt-2 text-xs text-luna-mist">{tracking ? 'Tra cứu hành trình trên GHN bằng mã vận đơn.' : state === 'PAID' ? 'Mã vận đơn hiển thị khi GHN tạo đơn giao.' : 'Có sau khi thanh toán.'}</p>
+            <p className="mt-2 text-xs text-luna-body">{tracking ? 'Tra cứu hành trình trên GHN bằng mã vận đơn.' : state === 'PAID' ? 'Mã vận đơn hiển thị khi GHN tạo đơn giao.' : 'Có sau khi thanh toán.'}</p>
           </Card>
 
           <Card icon="location_on" title="Địa chỉ nhận hàng">
             {real?.shipping_address ? (
-              <div className="text-sm text-luna-mist">
-                <p className="font-semibold text-luna-ink">{real.shipping_address.receiver_name} · <span className="luna-num font-normal">{real.shipping_address.receiver_phone}</span></p>
+              <div className="text-sm text-luna-body">
+                <p className="font-semibold text-luna-text">{real.shipping_address.receiver_name} · <span className="luna-num font-normal">{real.shipping_address.receiver_phone}</span></p>
                 <p className="mt-1">{shippingAddressLine(real.shipping_address)}</p>
               </div>
             ) : address ? (
-              <div className="text-sm text-luna-mist">
-                <p className="font-semibold text-luna-ink">{address.name} · <span className="luna-num font-normal">{address.phone}</span></p>
+              <div className="text-sm text-luna-body">
+                <p className="font-semibold text-luna-text">{address.name} · <span className="luna-num font-normal">{address.phone}</span></p>
                 <p className="mt-1">{addressLine(address)}</p>
               </div>
-            ) : <p className="text-sm text-luna-mist">{state === 'PAID' ? 'Địa chỉ đã chọn lúc thanh toán (chưa có API tra lại theo đơn).' : 'Chọn khi thanh toán.'}</p>}
+            ) : <p className="text-sm text-luna-body">{state === 'PAID' ? 'Địa chỉ đã chọn lúc thanh toán (chưa có API tra lại theo đơn).' : 'Chọn khi thanh toán.'}</p>}
           </Card>
 
           <Card icon="receipt_long" title="Thanh toán & chi phí">
@@ -182,10 +182,10 @@ function Detail({ auctionId }: { auctionId: string }) {
                   <Ledger
                     rows={[
                       { label: 'Giá gõ búa', value: money(session.subtotal) },
-                      { label: 'Tiền cọc cấn trừ', value: `− ${money(session.depositCredit)}`, tone: 'text-emerald-300' },
+                      { label: 'Tiền cọc cấn trừ', value: `− ${money(session.depositCredit)}`, tone: 'text-luna-success' },
                       { label: 'Thuế VAT', value: money(session.tax) },
                       { label: 'Phí giao hàng GHN', value: money(receipt.shipping) },
-                      { label: 'Tổng đã thanh toán', value: money(receipt.total), tone: 'text-luna-cyan', strong: true },
+                      { label: 'Tổng đã thanh toán', value: money(receipt.total), tone: 'text-luna-primary', strong: true },
                     ]}
                   />
                 </div>
@@ -195,7 +195,7 @@ function Detail({ auctionId }: { auctionId: string }) {
                 rows={[
                   { label: 'Giá gõ búa', value: money(o.price) },
                   { label: 'Tiền cọc', value: money(bid.deposit.required_amount) },
-                  { label: 'Trạng thái', value: st.label, tone: state === 'PAID' ? 'text-emerald-300' : state === 'AWAITING' ? 'text-amber-200' : 'text-luna-alert' },
+                  { label: 'Trạng thái', value: st.label, tone: state === 'PAID' ? 'text-luna-success' : state === 'AWAITING' ? 'text-luna-primary-soft' : 'text-luna-danger' },
                 ]}
               />
             )}
@@ -213,13 +213,13 @@ function Detail({ auctionId }: { auctionId: string }) {
 
 function Card({ icon, title, children }: { icon: string; title: string; children: ReactNode }) {
   return (
-    <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)] sm:p-6">
-      <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-luna-ink"><Icon name={icon} className="text-xl text-luna-cyan" />{title}</h2>
+    <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] sm:p-6">
+      <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-luna-text"><Icon name={icon} className="text-xl text-luna-primary" />{title}</h2>
       {children}
     </section>
   )
 }
 
 function Row({ k, v }: { k: string; v: ReactNode }) {
-  return <div className="flex items-start justify-between gap-3 py-1 text-sm"><span className="text-luna-mist">{k}</span><span className="text-right text-luna-ink">{v}</span></div>
+  return <div className="flex items-start justify-between gap-3 py-1 text-sm"><span className="text-luna-body">{k}</span><span className="text-right text-luna-text">{v}</span></div>
 }

@@ -15,8 +15,8 @@ export function AuditActionPill({ action }: { action: AuditAction }) {
 export function GroupChip({ group }: { group: StaffGroupCode }) {
   const meta = GROUP_META[group]
   return (
-    <span className={`${adminTag} gap-1.5 border-white/10 bg-[#0a2537] font-sans text-stone-200`}>
-      <Icon name={meta.icon} className="text-sm! text-amber-300" />
+    <span className={`${adminTag} gap-1.5 border-white/10 bg-luna-card font-sans text-luna-text`}>
+      <Icon name={meta.icon} className="text-sm! text-luna-primary" />
       {meta.label}
     </span>
   )
@@ -45,7 +45,7 @@ export function Avatar({ name, locked = false }: { name: string; locked?: boolea
     <span
       aria-hidden
       className={`grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold ${
-        locked ? 'bg-stone-700 text-stone-300' : 'bg-amber-300 text-amber-950'
+        locked ? 'bg-luna-line text-luna-body' : 'bg-luna-primary text-luna-on-primary'
       }`}
     >
       {initials(name)}
@@ -83,7 +83,7 @@ function DialogShell({
         onSubmit={onSubmit}
         noValidate
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-amber-300/10 bg-[#061b2a] p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-luna-primary/10 bg-luna-surface p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
       >
         {children}
       </form>
@@ -98,7 +98,7 @@ function DialogActions({ busy, submitLabel, onCancel, danger = false }: { busy: 
         type="button"
         onClick={onCancel}
         disabled={busy}
-        className="min-h-10 rounded-lg border border-white/10 px-4 text-sm font-semibold text-stone-200 transition hover:border-amber-300/40 hover:text-amber-300 disabled:opacity-50"
+        className="min-h-10 rounded-lg border border-white/10 px-4 text-sm font-semibold text-luna-text transition hover:border-luna-primary/40 hover:text-luna-primary disabled:opacity-50"
       >
         Huỷ
       </button>
@@ -107,7 +107,7 @@ function DialogActions({ busy, submitLabel, onCancel, danger = false }: { busy: 
         disabled={busy}
         className={
           danger
-            ? 'min-h-10 rounded-lg bg-red-400 px-4 text-sm font-bold text-red-950 transition hover:bg-red-300 disabled:opacity-60'
+            ? 'min-h-10 rounded-lg bg-luna-danger px-4 text-sm font-bold text-luna-on-primary transition hover:bg-luna-danger/90 disabled:opacity-60'
             : 'nx-gold min-h-10 px-4 disabled:opacity-60'
         }
       >
@@ -118,13 +118,13 @@ function DialogActions({ busy, submitLabel, onCancel, danger = false }: { busy: 
 }
 
 const fieldCls =
-  'mt-2 w-full rounded-lg border bg-[#03111c] px-4 py-3 text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none [color-scheme:dark]'
+  'mt-2 w-full rounded-lg border bg-luna-bg px-4 py-3 text-sm text-luna-text placeholder:text-luna-muted focus:outline-none [color-scheme:dark]'
 
 function ReasonField({ value, onChange, invalid, placeholder }: { value: string; onChange: (v: string) => void; invalid: boolean; placeholder: string }) {
   return (
     <>
-      <label htmlFor="task-reason" className="mt-5 block text-xs font-bold text-stone-100">
-        Lý do <span className="text-red-400">*</span>
+      <label htmlFor="task-reason" className="mt-5 block text-xs font-bold text-luna-text">
+        Lý do <span className="text-luna-danger">*</span>
       </label>
       <textarea
         id="task-reason"
@@ -134,7 +134,7 @@ function ReasonField({ value, onChange, invalid, placeholder }: { value: string;
         placeholder={placeholder}
         aria-invalid={invalid || undefined}
         onChange={(e) => onChange(e.target.value)}
-        className={`${fieldCls} resize-y leading-6 ${invalid ? 'border-red-400' : 'border-stone-700 focus:border-amber-300'}`}
+        className={`${fieldCls} resize-y leading-6 ${invalid ? 'border-luna-danger' : 'border-luna-line focus:border-luna-primary'}`}
       />
     </>
   )
@@ -143,7 +143,7 @@ function ReasonField({ value, onChange, invalid, placeholder }: { value: string;
 function DialogError({ message }: { message: string | null }) {
   if (!message) return null
   return (
-    <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-red-300">
+    <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-luna-danger">
       <Icon name="error" className="text-base" />
       {message}
     </p>
@@ -181,21 +181,21 @@ export function ReassignDialog({
 
   return (
     <DialogShell titleId="reassign-title" busy={busy} onCancel={onCancel} onSubmit={submit}>
-      <h2 id="reassign-title" className="text-xl font-bold text-stone-50">Giao lại task</h2>
-      <p className="mt-1.5 text-sm leading-6 text-stone-400">
-        <span className="font-semibold text-stone-200">{task.title}</span> · {TASK_TYPE_LABEL[task.task_type]}. Chỉ giao được cho nhân viên nhóm{' '}
+      <h2 id="reassign-title" className="text-xl font-bold text-luna-text">Giao lại task</h2>
+      <p className="mt-1.5 text-sm leading-6 text-luna-muted">
+        <span className="font-semibold text-luna-text">{task.title}</span> · {TASK_TYPE_LABEL[task.task_type]}. Chỉ giao được cho nhân viên nhóm{' '}
         {GROUP_META[task.queue].label}.{task.queue === 'REVIEW' && ' Người nhận có 2 giờ giữ task kể từ lúc giao.'}
       </p>
 
-      <label htmlFor="reassign-staff" className="mt-5 block text-xs font-bold text-stone-100">
-        Nhân viên nhận <span className="text-red-400">*</span>
+      <label htmlFor="reassign-staff" className="mt-5 block text-xs font-bold text-luna-text">
+        Nhân viên nhận <span className="text-luna-danger">*</span>
       </label>
       <select
         id="reassign-staff"
         value={assignee}
         disabled={!candidates}
         onChange={(e) => setAssignee(e.target.value)}
-        className={`${fieldCls} border-stone-700 focus:border-amber-300`}
+        className={`${fieldCls} border-luna-line focus:border-luna-primary`}
       >
         <option value="">{candidates ? (options.length ? 'Chọn nhân viên…' : 'Không còn nhân viên khả dụng') : 'Đang tải…'}</option>
         {options.map((s) => (
@@ -235,9 +235,9 @@ export function RevokeDialog({
   }
   return (
     <DialogShell titleId="revoke-title" busy={busy} onCancel={onCancel} onSubmit={submit}>
-      <h2 id="revoke-title" className="text-xl font-bold text-stone-50">Thu hồi task</h2>
-      <p className="mt-1.5 text-sm leading-6 text-stone-400">
-        <span className="font-semibold text-stone-200">{task.title}</span> sẽ quay về hàng đợi {GROUP_META[task.queue].label}
+      <h2 id="revoke-title" className="text-xl font-bold text-luna-text">Thu hồi task</h2>
+      <p className="mt-1.5 text-sm leading-6 text-luna-muted">
+        <span className="font-semibold text-luna-text">{task.title}</span> sẽ quay về hàng đợi {GROUP_META[task.queue].label}
         {task.assignee && <> và {task.assignee.user_name} không thao tác tiếp được</>}.
       </p>
       <ReasonField
@@ -285,13 +285,13 @@ export function StaffGroupsDialog({
 
   return (
     <DialogShell titleId="groups-title" busy={busy} onCancel={onCancel} onSubmit={submit}>
-      <h2 id="groups-title" className="text-xl font-bold text-stone-50">Đổi nhóm nhân viên</h2>
-      <p className="mt-1.5 text-sm leading-6 text-stone-400">
+      <h2 id="groups-title" className="text-xl font-bold text-luna-text">Đổi nhóm nhân viên</h2>
+      <p className="mt-1.5 text-sm leading-6 text-luna-muted">
         {staffName(person)} · {person.user_mail}. Quyền mới có hiệu lực khi nhân viên được cấp lại phiên (tối đa 15 phút).
       </p>
       <fieldset className="mt-5 flex flex-col gap-2">
-        <legend className="mb-2 text-xs font-bold text-stone-100">
-          Nhóm <span className="text-red-400">*</span>
+        <legend className="mb-2 text-xs font-bold text-luna-text">
+          Nhóm <span className="text-luna-danger">*</span>
         </legend>
         {GROUP_ORDER.map((group) => {
           const meta = GROUP_META[group]
@@ -300,23 +300,23 @@ export function StaffGroupsDialog({
             <label
               key={group}
               className={`flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 transition ${
-                checked ? 'border-amber-300/40 bg-amber-300/5' : 'border-white/5 bg-[#03111c] hover:border-white/15'
+                checked ? 'border-luna-primary/40 bg-luna-primary/5' : 'border-white/5 bg-luna-bg hover:border-white/15'
               }`}
             >
-              <input type="checkbox" checked={checked} onChange={() => toggle(group)} className="mt-1 size-4 accent-[#74dce5]" />
+              <input type="checkbox" checked={checked} onChange={() => toggle(group)} className="mt-1 size-4 accent-luna-primary" />
               <span className="flex flex-col">
-                <span className="flex items-center gap-2 text-sm font-semibold text-stone-50">
-                  <Icon name={meta.icon} className="text-base text-amber-300" />
+                <span className="flex items-center gap-2 text-sm font-semibold text-luna-text">
+                  <Icon name={meta.icon} className="text-base text-luna-primary" />
                   {meta.label}
                 </span>
-                <span className="text-xs text-stone-400">{meta.description}</span>
+                <span className="text-xs text-luna-muted">{meta.description}</span>
               </span>
             </label>
           )
         })}
       </fieldset>
       {removed.length > 0 && (
-        <p className="mt-4 flex items-start gap-2 rounded-lg border border-red-400/30 bg-red-900/40 px-3 py-2.5 text-sm text-red-300">
+        <p className="mt-4 flex items-start gap-2 rounded-lg border border-luna-danger/30 bg-luna-danger-fill/40 px-3 py-2.5 text-sm text-luna-danger">
           <Icon name="warning" className="text-base" />
           Task đang xử lý ở nhóm {removed.map((g) => GROUP_META[g].label).join(', ')} sẽ được thu hồi về hàng đợi.
         </p>
@@ -351,9 +351,9 @@ export function LockStaffDialog({
   }
   return (
     <DialogShell titleId="lock-title" busy={busy} onCancel={onCancel} onSubmit={submit}>
-      <h2 id="lock-title" className="text-xl font-bold text-stone-50">{locking ? 'Tạm khoá tài khoản' : 'Mở khoá tài khoản'}</h2>
-      <p className="mt-1.5 text-sm leading-6 text-stone-400">
-        <span className="font-semibold text-stone-200">{staffName(person)}</span> · {person.user_mail}.{' '}
+      <h2 id="lock-title" className="text-xl font-bold text-luna-text">{locking ? 'Tạm khoá tài khoản' : 'Mở khoá tài khoản'}</h2>
+      <p className="mt-1.5 text-sm leading-6 text-luna-muted">
+        <span className="font-semibold text-luna-text">{staffName(person)}</span> · {person.user_mail}.{' '}
         {locking
           ? 'Nhân viên sẽ không đăng nhập được và các task đang xử lý được thu hồi ngay về hàng đợi.'
           : 'Nhân viên đăng nhập lại được với các nhóm hiện có.'}
@@ -384,12 +384,12 @@ export function Notice({ message, onClose }: { message: string | null; onClose: 
   }, [message, onClose])
   if (!message) return null
   return (
-    <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-amber-300">
+    <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-luna-primary/30 bg-luna-primary/10 px-4 py-3 text-sm text-luna-primary">
       <span className="flex items-center gap-2">
         <Icon name="check_circle" className="text-base" />
         {message}
       </span>
-      <button type="button" onClick={onClose} aria-label="Đóng thông báo" className="text-amber-300/80 hover:text-amber-200">
+      <button type="button" onClick={onClose} aria-label="Đóng thông báo" className="text-luna-primary/80 hover:text-luna-primary-soft">
         <Icon name="close" className="text-base" />
       </button>
     </div>

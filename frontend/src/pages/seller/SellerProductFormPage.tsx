@@ -61,34 +61,34 @@ const KINDS: { key: InventoryType; icon: string; badge: string; text: string; no
   { key: 'CONSIGNMENT', icon: 'gavel', badge: 'Thẩm định chọn lọc', text: 'Bộ phận đấu giá thẩm định, đề xuất giá khởi điểm và xếp vào phiên Online hoặc Premium.', note: 'Bắt buộc khai báo tình trạng' },
 ]
 
-const fieldCls = (bad?: string) => `${inputCls} ${bad ? '!border-luna-alert focus:!border-luna-alert' : ''}`
+const fieldCls = (bad?: string) => `${inputCls} ${bad ? '!border-luna-danger focus:!border-luna-danger' : ''}`
 
 function Field({ label, htmlFor, required, hint, counter, error, children }: { label: string; htmlFor: string; required?: boolean; hint?: ReactNode; counter?: string; error?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={htmlFor} className="text-[11px] font-semibold uppercase tracking-wider text-luna-mist">
-          {label} {required ? <span className="text-luna-alert">*</span> : <span className="normal-case tracking-normal text-luna-mist/60">(tuỳ chọn)</span>}
+        <label htmlFor={htmlFor} className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">
+          {label} {required ? <span className="text-luna-danger">*</span> : <span className="normal-case tracking-normal text-luna-muted">(tuỳ chọn)</span>}
         </label>
-        {counter && <span className="luna-num text-[11px] text-luna-mist/80">{counter}</span>}
+        {counter && <span className="luna-num text-[11px] text-luna-muted">{counter}</span>}
       </div>
       {children}
-      {error ? <p id={`${htmlFor}-error`} className="text-xs text-luna-alert">{error}</p> : hint && <p className="text-xs text-luna-mist/80">{hint}</p>}
+      {error ? <p id={`${htmlFor}-error`} className="text-xs text-luna-danger">{error}</p> : hint && <p className="text-xs text-luna-muted">{hint}</p>}
     </div>
   )
 }
 
 function Section({ step, icon, title, sub, children }: { step: number; icon: string; title: string; sub?: string; children: ReactNode }) {
   return (
-    <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)] sm:p-6">
+    <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] sm:p-6">
       <div className="mb-5 flex items-start gap-3">
-        <span className="relative grid size-10 shrink-0 place-items-center rounded-full bg-luna-cyan/15 text-luna-cyan">
+        <span className="relative grid size-10 shrink-0 place-items-center rounded-full bg-luna-primary/15 text-luna-primary">
           <Icon name={icon} className="text-xl" />
-          <span className="luna-num absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-luna-cyan text-[10px] font-bold text-luna-deep">{step}</span>
+          <span className="luna-num absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-luna-primary text-[10px] font-bold text-luna-on-primary">{step}</span>
         </span>
         <div>
-          <h2 className="text-lg font-semibold text-luna-ink">{title}</h2>
-          {sub && <p className="mt-0.5 text-sm text-luna-mist">{sub}</p>}
+          <h2 className="text-lg font-semibold text-luna-text">{title}</h2>
+          {sub && <p className="mt-0.5 text-sm text-luna-body">{sub}</p>}
         </div>
       </div>
       {children}
@@ -221,7 +221,7 @@ function ProductForm({ productId }: { productId: string | null }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link to={backTo} className="flex items-center gap-1.5 self-start text-sm text-luna-mist hover:text-luna-cyan"><Icon name="arrow_back" className="text-base" />{editing ? 'Quay lại sản phẩm' : 'Quay lại kho của tôi'}</Link>
+      <Link to={backTo} className="flex items-center gap-1.5 self-start text-sm text-luna-body hover:text-luna-primary"><Icon name="arrow_back" className="text-base" />{editing ? 'Quay lại sản phẩm' : 'Quay lại kho của tôi'}</Link>
       <PageHeader
         trail={['Kênh người bán', 'Kho', editing ? 'Chỉnh sửa' : 'Thêm mới']}
         title={title}
@@ -229,7 +229,7 @@ function ProductForm({ productId }: { productId: string | null }) {
       />
 
       {loading ? (
-        <div className="h-96 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" aria-busy="true" />
+        <div className="h-96 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" aria-busy="true" />
       ) : loadError ? (
         <EmptyBlock icon="cloud_off" title="Không tải được sản phẩm" text={loadError}>
           <Link to="/seller/inventory" className={btnPrimary}>Về kho của tôi</Link>
@@ -249,15 +249,15 @@ function ProductForm({ productId }: { productId: string | null }) {
             )}
 
             {/* Chọn kho */}
-            <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 sm:p-6">
+            <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 sm:p-6">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-luna-ink">Chọn kho lưu trữ <span className="text-luna-alert">*</span></h2>
-                {!editing && <span className="text-xs text-luna-mist">Chọn 1 trong 2 hình thức</span>}
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-luna-text">Chọn kho lưu trữ <span className="text-luna-danger">*</span></h2>
+                {!editing && <span className="text-xs text-luna-body">Chọn 1 trong 2 hình thức</span>}
               </div>
               {editing ? (
-                <p className="flex flex-wrap items-center gap-2 text-sm text-luna-ink">
-                  <Icon name={direct ? 'shopping_bag' : 'gavel'} className="text-lg text-luna-cyan" />{KHO_LABEL[form.inventory_type]}
-                  <span className="text-xs text-luna-mist">Không chuyển được sang kho khác; cần tạo hồ sơ mới.</span>
+                <p className="flex flex-wrap items-center gap-2 text-sm text-luna-text">
+                  <Icon name={direct ? 'shopping_bag' : 'gavel'} className="text-lg text-luna-primary" />{KHO_LABEL[form.inventory_type]}
+                  <span className="text-xs text-luna-body">Không chuyển được sang kho khác; cần tạo hồ sơ mới.</span>
                 </p>
               ) : (
                 <div role="radiogroup" aria-label="Loại kho" className="grid gap-3 sm:grid-cols-2">
@@ -270,16 +270,16 @@ function ProductForm({ productId }: { productId: string | null }) {
                         role="radio"
                         aria-checked={on}
                         onClick={() => set('inventory_type', k.key)}
-                        className={`relative flex flex-col gap-2 rounded-luna-sm border p-4 text-left transition ${on ? 'border-luna-cyan bg-luna-cyan/5 shadow-[0_0_24px_rgb(116_220_229/0.1)]' : 'border-luna-line hover:border-luna-cyan/40'}`}
+                        className={`relative flex flex-col gap-2 rounded-luna-sm border p-4 text-left transition ${on ? 'border-luna-primary bg-luna-primary/5 shadow-[0_0_24px_rgb(116_220_229/0.1)]' : 'border-luna-line hover:border-luna-primary/40'}`}
                       >
-                        {on && <span className="absolute right-3 top-3 flex items-center gap-1 text-[11px] font-semibold text-luna-cyan"><Icon name="check_circle" className="text-base" />Đang chọn</span>}
-                        <span className={`grid size-10 place-items-center rounded-full ${on ? 'bg-luna-cyan/15 text-luna-cyan' : 'bg-luna-high text-luna-mist'}`}><Icon name={k.icon} className="text-xl" /></span>
+                        {on && <span className="absolute right-3 top-3 flex items-center gap-1 text-[11px] font-semibold text-luna-primary"><Icon name="check_circle" className="text-base" />Đang chọn</span>}
+                        <span className={`grid size-10 place-items-center rounded-full ${on ? 'bg-luna-primary/15 text-luna-primary' : 'bg-luna-elevated text-luna-body'}`}><Icon name={k.icon} className="text-xl" /></span>
                         <span className="flex flex-wrap items-center gap-2">
-                          <span className={`font-semibold ${on ? 'text-luna-cyan' : 'text-luna-ink'}`}>{KHO_LABEL[k.key]}</span>
-                          <span className="rounded-full bg-luna-high px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-luna-mist">{k.badge}</span>
+                          <span className={`font-semibold ${on ? 'text-luna-primary' : 'text-luna-text'}`}>{KHO_LABEL[k.key]}</span>
+                          <span className="rounded-full bg-luna-elevated px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-luna-body">{k.badge}</span>
                         </span>
-                        <span className="text-xs leading-relaxed text-luna-mist">{k.text}</span>
-                        <span className="flex items-center gap-1 text-[11px] text-luna-mist/80"><Icon name="info" className="text-sm" />{k.note}</span>
+                        <span className="text-xs leading-relaxed text-luna-body">{k.text}</span>
+                        <span className="flex items-center gap-1 text-[11px] text-luna-muted"><Icon name="info" className="text-sm" />{k.note}</span>
                       </button>
                     )
                   })}
@@ -290,8 +290,8 @@ function ProductForm({ productId }: { productId: string | null }) {
             {/* Thanh bước */}
             <ol className="grid grid-cols-3 gap-2" aria-label="Các bước">
               {steps.map((s, i) => (
-                <li key={s.label} className={`flex items-center gap-2 rounded-luna-sm border px-3 py-2.5 text-xs sm:text-sm ${s.done ? 'border-luna-cyan/40 bg-luna-cyan/5 text-luna-cyan' : 'border-luna-line text-luna-mist'}`}>
-                  <span className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${s.done ? 'bg-luna-cyan text-luna-deep' : 'bg-luna-high text-luna-mist'}`}>{s.done ? <Icon name="check" className="text-sm" /> : i + 1}</span>
+                <li key={s.label} className={`flex items-center gap-2 rounded-luna-sm border px-3 py-2.5 text-xs sm:text-sm ${s.done ? 'border-luna-primary/40 bg-luna-primary/5 text-luna-primary' : 'border-luna-line text-luna-body'}`}>
+                  <span className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${s.done ? 'bg-luna-primary text-luna-on-primary' : 'bg-luna-elevated text-luna-body'}`}>{s.done ? <Icon name="check" className="text-sm" /> : i + 1}</span>
                   <span className="min-w-0 truncate font-medium">{s.label}</span>
                 </li>
               ))}
@@ -327,7 +327,7 @@ function ProductForm({ productId }: { productId: string | null }) {
                 <Field label="Số serial / Mã định danh" htmlFor="f-serial" hint="Có serial thì số lượng luôn là 1.">
                   <div className="relative">
                     <input id="f-serial" value={form.serial} maxLength={100} onChange={(e) => set('serial', e.target.value)} className={`${fieldCls()} !pr-10`} />
-                    <Icon name="fingerprint" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-mist" />
+                    <Icon name="fingerprint" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
                   </div>
                 </Field>
                 <Field label="Tình trạng & phụ kiện" htmlFor="f-condition" required={!direct} error={errors.condition} counter={`${form.condition.length} / ${CONDITION_MAX}`} hint={direct ? 'Tham khảo cho người mua.' : 'Bắt buộc với kho ký gửi, ví dụ "Đã qua sử dụng, còn 95%".'}>
@@ -350,17 +350,17 @@ function ProductForm({ productId }: { productId: string | null }) {
 
             <Section step={3} icon="sell" title={direct ? 'Giá niêm yết & số lượng' : 'Giá mong muốn & số lượng'} sub={direct ? 'Giá do bạn quyết định; bộ phận thẩm định không định giá.' : 'Giá khởi điểm và giá sàn chính thức do bộ phận đấu giá đề xuất sau khi thẩm định.'}>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <Field label={direct ? 'Giá bán niêm yết (VND)' : 'Giá mong muốn (VND)'} htmlFor="f-price" required error={errors.price} hint={form.price && Number(form.price) > 0 ? <span className="luna-num text-luna-cyan">{money(Number(form.price))}</span> : undefined}>
+                <Field label={direct ? 'Giá bán niêm yết (VND)' : 'Giá mong muốn (VND)'} htmlFor="f-price" required error={errors.price} hint={form.price && Number(form.price) > 0 ? <span className="luna-num text-luna-primary">{money(Number(form.price))}</span> : undefined}>
                   <div className="relative">
                     <input id="f-price" type="number" min={1} step={1000} inputMode="numeric" value={form.price} onChange={(e) => set('price', e.target.value)} aria-invalid={errors.price ? true : undefined} className={`${fieldCls(errors.price)} luna-num !pr-14`} />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-luna-mist">VND</span>
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-luna-body">VND</span>
                   </div>
                 </Field>
                 <Field label="Số lượng" htmlFor="f-quantity" required error={errors.quantity} hint={hasSerial ? 'Đã khoá theo serial.' : undefined}>
                   <div className="flex items-center gap-2">
-                    <button type="button" aria-label="Giảm số lượng" disabled={hasSerial || Number(form.quantity) <= 1} onClick={() => set('quantity', String(Math.max(1, Number(form.quantity) - 1)))} className="grid size-11 shrink-0 place-items-center rounded-luna-sm border border-luna-line text-luna-mist hover:text-luna-cyan disabled:opacity-40"><Icon name="remove" className="text-lg" /></button>
+                    <button type="button" aria-label="Giảm số lượng" disabled={hasSerial || Number(form.quantity) <= 1} onClick={() => set('quantity', String(Math.max(1, Number(form.quantity) - 1)))} className="grid size-11 shrink-0 place-items-center rounded-luna-sm border border-luna-line text-luna-body hover:text-luna-primary disabled:opacity-40"><Icon name="remove" className="text-lg" /></button>
                     <input id="f-quantity" type="number" min={1} step={1} inputMode="numeric" value={form.quantity} disabled={hasSerial} onChange={(e) => set('quantity', e.target.value)} aria-invalid={errors.quantity ? true : undefined} className={`${fieldCls(errors.quantity)} luna-num text-center`} />
-                    <button type="button" aria-label="Tăng số lượng" disabled={hasSerial} onClick={() => set('quantity', String(Math.max(1, Number(form.quantity) || 0) + 1))} className="grid size-11 shrink-0 place-items-center rounded-luna-sm border border-luna-line text-luna-mist hover:text-luna-cyan disabled:opacity-40"><Icon name="add" className="text-lg" /></button>
+                    <button type="button" aria-label="Tăng số lượng" disabled={hasSerial} onClick={() => set('quantity', String(Math.max(1, Number(form.quantity) || 0) + 1))} className="grid size-11 shrink-0 place-items-center rounded-luna-sm border border-luna-line text-luna-body hover:text-luna-primary disabled:opacity-40"><Icon name="add" className="text-lg" /></button>
                   </div>
                 </Field>
               </div>
@@ -377,16 +377,16 @@ function ProductForm({ productId }: { productId: string | null }) {
           </div>
 
           <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:col-span-4">
-            <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5">
-              <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-luna-ink"><Icon name="verified" className="text-xl text-luna-cyan" />Quy trình thẩm định</h2>
-              <ol className="flex flex-col gap-3 text-sm text-luna-mist">
+            <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5">
+              <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-luna-text"><Icon name="verified" className="text-xl text-luna-primary" />Quy trình thẩm định</h2>
+              <ol className="flex flex-col gap-3 text-sm text-luna-body">
                 {['Bạn gửi hồ sơ: ảnh, thông tin, giá.', 'Bộ phận thẩm định kiểm tra ảnh và mô tả.', direct ? 'Được duyệt: sản phẩm lên sàn Mua ngay.' : 'Được duyệt: bạn đăng ký dịch vụ ký gửi để lên phiên.', 'Không đạt: bạn nhận phản hồi, sửa và gửi lại.'].map((t, i) => (
-                  <li key={t} className="flex gap-3"><span className="luna-num grid size-6 shrink-0 place-items-center rounded-full bg-luna-cyan/15 text-[11px] font-bold text-luna-cyan">{i + 1}</span>{t}</li>
+                  <li key={t} className="flex gap-3"><span className="luna-num grid size-6 shrink-0 place-items-center rounded-full bg-luna-primary/15 text-[11px] font-bold text-luna-primary">{i + 1}</span>{t}</li>
                 ))}
               </ol>
             </section>
-            <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 text-sm leading-relaxed text-luna-mist">
-              <h2 className="mb-2 flex items-center gap-2 font-semibold text-luna-ink"><Icon name="photo_camera" className="text-xl text-luna-cyan" />Mẹo chụp ảnh</h2>
+            <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 text-sm leading-relaxed text-luna-body">
+              <h2 className="mb-2 flex items-center gap-2 font-semibold text-luna-text"><Icon name="photo_camera" className="text-xl text-luna-primary" />Mẹo chụp ảnh</h2>
               <ul className="flex flex-col gap-1.5">
                 <li>• Ánh sáng tự nhiên, không dùng bộ lọc màu.</li>
                 <li>• Chụp đủ mặt trước, mặt sau, các góc nghiêng.</li>

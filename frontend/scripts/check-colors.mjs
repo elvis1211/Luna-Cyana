@@ -52,7 +52,7 @@ function normalizeHex(raw) {
 const FORBIDDEN_SCALES = ['orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'rose', 'slate', 'gray', 'indigo', 'teal', 'cyan', 'lime', 'violet', 'fuchsia']
 const LEGACY_SCALES = ['amber', 'stone', 'zinc', 'neutral', 'red', 'emerald', 'sky']
 const UTIL = '(?:bg|text|border|border-[trblxy]|ring|ring-offset|outline|from|via|to|fill|stroke|divide|placeholder|caret|accent|decoration|shadow)'
-const classRe = (scales) => new RegExp(`(?<![\w-])${UTIL}-(${scales.join('|')})-(\d{2,3})(?![\w-])`, 'g')
+const classRe = (scales) => new RegExp(`(?<![\\w-])${UTIL}-(${scales.join('|')})-(\\d{2,3})(?![\\w-])`, 'g')
 const FORBIDDEN_RE = classRe(FORBIDDEN_SCALES)
 const LEGACY_RE = classRe(LEGACY_SCALES)
 const HEX_RE = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b/gi

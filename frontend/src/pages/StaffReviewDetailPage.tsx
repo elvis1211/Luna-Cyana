@@ -46,7 +46,7 @@ function useQueueTarget(): string {
 
 function BackLink({ to }: { to: string }) {
   return (
-    <Link to={to} className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-400 transition hover:text-amber-300">
+    <Link to={to} className="inline-flex items-center gap-1.5 text-xs font-medium text-luna-muted transition hover:text-luna-primary">
       <Icon name="arrow_back" className="text-sm!" /> Hàng đợi chung
     </Link>
   )
@@ -57,7 +57,7 @@ function Banner({ tone, children, action }: { tone: 'error' | 'info'; children: 
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       className={`flex flex-col gap-2 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
-        tone === 'error' ? 'border-red-400/50 bg-red-900 text-red-400' : 'border-amber-300/25 bg-amber-300/[0.06] text-stone-200'
+        tone === 'error' ? 'border-luna-danger/50 bg-luna-danger-fill text-luna-danger' : 'border-luna-primary/25 bg-luna-primary/[0.06] text-luna-text'
       }`}
     >
       <p className="flex items-center gap-2.5 text-sm font-semibold">
@@ -72,8 +72,8 @@ function Banner({ tone, children, action }: { tone: 'error' | 'info'; children: 
 function InfoRow({ label, children, accent = false }: { label: ReactNode; children: ReactNode; accent?: boolean }) {
   return (
     <div className="flex items-start justify-between gap-4 py-1.5">
-      <dt className="flex shrink-0 items-center gap-2 text-xs text-stone-500">{label}</dt>
-      <dd className={`min-w-0 break-words text-right text-xs font-semibold ${accent ? 'text-amber-300' : 'text-stone-100'}`}>{children}</dd>
+      <dt className="flex shrink-0 items-center gap-2 text-xs text-luna-muted">{label}</dt>
+      <dd className={`min-w-0 break-words text-right text-xs font-semibold ${accent ? 'text-luna-primary' : 'text-luna-text'}`}>{children}</dd>
     </div>
   )
 }
@@ -154,14 +154,14 @@ function StaffReviewDetail({ requestId }: { requestId: string }) {
     }
   }
 
-  if (loading) return <p className="text-sm text-stone-400">Đang tải hồ sơ…</p>
+  if (loading) return <p className="text-sm text-luna-muted">Đang tải hồ sơ…</p>
 
   if (!request) {
     const notFound = loadError?.status === 404
     return (
       <section className={`flex flex-col items-start gap-4 ${reviewCard}`}>
-        <h1 className="bm-ui-title text-2xl text-stone-100">{notFound ? 'Không tìm thấy hồ sơ' : 'Không tải được hồ sơ'}</h1>
-        <p className="break-words text-sm text-stone-400">
+        <h1 className="bm-ui-title text-2xl text-luna-text">{notFound ? 'Không tìm thấy hồ sơ' : 'Không tải được hồ sơ'}</h1>
+        <p className="break-words text-sm text-luna-muted">
           {notFound ? `Yêu cầu ${requestId} không tồn tại hoặc đã bị gỡ.` : loadError?.message}
         </p>
         <div className="flex flex-wrap items-center gap-4">
@@ -316,7 +316,7 @@ function ReviewView({
         <Banner
           tone="error"
           action={
-            <Link to={queueTarget} className="shrink-0 text-xs font-bold text-stone-50 underline-offset-4 hover:underline">
+            <Link to={queueTarget} className="shrink-0 text-xs font-bold text-luna-text underline-offset-4 hover:underline">
               Trở về hàng đợi chung →
             </Link>
           }
@@ -335,7 +335,7 @@ function ReviewView({
         <div className="flex min-w-0 flex-col gap-2">
           <BackLink to={queueTarget} />
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="bm-ui-title break-words text-2xl text-stone-50 sm:text-[1.75rem]">{product.name}</h1>
+            <h1 className="bm-ui-title break-words text-2xl text-luna-text sm:text-[1.75rem]">{product.name}</h1>
             <span className={chipCyan}>{INVENTORY_LABEL[request.inventory_type]}</span>
             <span className={chipLight}>{REQUEST_TYPE_LABEL[request.type]}</span>
             <span className={chipMuted}>Lần gửi {request.submission_no}</span>
@@ -348,7 +348,7 @@ function ReviewView({
             <>
               {task.lease_expires_at && <LeaseTimer expiresAt={task.lease_expires_at} />}
               {leaseExpired ? (
-                <span className="inline-flex min-h-9 items-center rounded-lg border border-white/5 px-4 text-xs font-semibold text-stone-600">
+                <span className="inline-flex min-h-9 items-center rounded-lg border border-white/5 px-4 text-xs font-semibold text-luna-line">
                   Trả về hàng đợi
                 </span>
               ) : (
@@ -389,9 +389,9 @@ function ReviewView({
               <InfoRow label="Tên">{product.name}</InfoRow>
               <InfoRow label="Danh mục">{product.category}</InfoRow>
               <InfoRow label="Kho">{INVENTORY_LABEL[request.inventory_type]}</InfoRow>
-              <InfoRow label="Thương hiệu">{product.brand ?? <span className="font-normal text-stone-500">Không khai báo</span>}</InfoRow>
+              <InfoRow label="Thương hiệu">{product.brand ?? <span className="font-normal text-luna-muted">Không khai báo</span>}</InfoRow>
               <InfoRow label="Serial" accent={product.serial != null}>
-                {product.serial ?? <span className="font-normal text-stone-500">Không có</span>}
+                {product.serial ?? <span className="font-normal text-luna-muted">Không có</span>}
               </InfoRow>
               <InfoRow
                 label={
@@ -412,7 +412,7 @@ function ReviewView({
                 }
               >
                 {product.condition ?? (
-                  <span className="font-normal text-stone-500">{consign ? 'Chưa khai báo' : 'Không cung cấp (không bắt buộc)'}</span>
+                  <span className="font-normal text-luna-muted">{consign ? 'Chưa khai báo' : 'Không cung cấp (không bắt buộc)'}</span>
                 )}
               </InfoRow>
               <InfoRow
@@ -430,30 +430,30 @@ function ReviewView({
             </dl>
 
             <div className="mt-4 flex items-center justify-between gap-3">
-              <h3 className="flex items-center gap-2 text-xs text-stone-500">
+              <h3 className="flex items-center gap-2 text-xs text-luna-muted">
                 Mô tả
                 {descOutOfRange && <span className={chipCoral}>Cần {DIRECT_DESCRIPTION_MIN}–{DIRECT_DESCRIPTION_MAX} ký tự</span>}
               </h3>
-              <span className="text-[0.6875rem] text-stone-600">{formatCount(description.length)} ký tự</span>
+              <span className="text-[0.6875rem] text-luna-line">{formatCount(description.length)} ký tự</span>
             </div>
-            <p className={`mt-2 whitespace-pre-line break-words p-3.5 text-xs leading-5 text-stone-300 ${reviewTile}`}>
+            <p className={`mt-2 whitespace-pre-line break-words p-3.5 text-xs leading-5 text-luna-body ${reviewTile}`}>
               {description || 'Người bán chưa nhập mô tả.'}
             </p>
 
             {!consign && product.price != null && (
               <div className="mt-5 border-t border-white/5 pt-4">
                 <div className="flex items-end justify-between gap-4">
-                  <span className="text-xs text-stone-500">Giá bán</span>
-                  <span className="text-xl font-bold text-stone-50 tabular-nums">{formatDong(product.price)}</span>
+                  <span className="text-xs text-luna-muted">Giá bán</span>
+                  <span className="text-xl font-bold text-luna-text tabular-nums">{formatDong(product.price)}</span>
                 </div>
-                <p className="mt-1 text-right text-[0.6875rem] text-stone-500">Chỉ xem để đối chiếu hồ sơ — không thuộc tiêu chí kiểm duyệt.</p>
+                <p className="mt-1 text-right text-[0.6875rem] text-luna-muted">Chỉ xem để đối chiếu hồ sơ — không thuộc tiêu chí kiểm duyệt.</p>
               </div>
             )}
 
             {decided && (
               <p
                 className={`mt-4 break-words rounded-lg border p-3 text-xs leading-5 ${
-                  request.status === 'APPROVED' ? 'border-amber-300/30 bg-amber-300/[0.06] text-amber-200' : 'border-red-400/30 bg-red-900/60 text-red-300'
+                  request.status === 'APPROVED' ? 'border-luna-primary/30 bg-luna-primary/[0.06] text-luna-primary-soft' : 'border-luna-danger/30 bg-luna-danger-fill/60 text-luna-danger'
                 }`}
               >
                 {request.status === 'APPROVED' ? 'Đã phê duyệt' : 'Không đạt yêu cầu'}
@@ -476,14 +476,14 @@ function ReviewView({
       </div>
 
       {!decided && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/5 bg-[#061b2a]/95 backdrop-blur lg:left-64">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/5 bg-luna-surface/95 backdrop-blur lg:left-64">
           <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-8">
             <button
               type="button"
               onClick={onOpenReject}
               disabled={!canAct || busy !== null}
               className={`min-h-10 rounded-lg border px-5 text-sm font-bold transition ${
-                canAct ? 'border-red-400 text-red-400 hover:bg-red-400/10 disabled:opacity-60' : 'cursor-not-allowed border-stone-700 text-stone-500'
+                canAct ? 'border-luna-danger text-luna-danger hover:bg-luna-danger/10 disabled:opacity-60' : 'cursor-not-allowed border-luna-line text-luna-muted'
               }`}
             >
               Không đạt yêu cầu
@@ -496,7 +496,7 @@ function ReviewView({
               className={
                 canAct && allChecked
                   ? 'nx-gold min-h-10 px-6'
-                  : 'min-h-10 cursor-not-allowed rounded-lg bg-[#0a2537] px-6 text-sm font-bold text-stone-500'
+                  : 'min-h-10 cursor-not-allowed rounded-lg bg-luna-card px-6 text-sm font-bold text-luna-muted'
               }
             >
               {busy === 'approve' ? 'Đang phê duyệt…' : 'Phê duyệt'}

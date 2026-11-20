@@ -39,9 +39,9 @@ function Balance({ value, className = '' }: { value: number | null | undefined; 
 function Avatar({ name, src, size = 'md' }: { name: string; src?: string | null; size?: 'md' | 'lg' }) {
   const cls = size === 'lg' ? 'size-11 text-base' : 'size-8 text-xs'
   return src ? (
-    <img src={src} alt="" className={`${cls} shrink-0 rounded-full object-cover ring-1 ring-luna-cyan/30`} />
+    <img src={src} alt="" className={`${cls} shrink-0 rounded-full object-cover ring-1 ring-luna-primary/30`} />
   ) : (
-    <span className={`${cls} grid shrink-0 place-items-center rounded-full bg-luna-high font-semibold text-luna-cyan ring-1 ring-luna-cyan/30`} aria-hidden="true">
+    <span className={`${cls} grid shrink-0 place-items-center rounded-full bg-luna-elevated font-semibold text-luna-primary ring-1 ring-luna-primary/30`} aria-hidden="true">
       {initials(name)}
     </span>
   )
@@ -67,7 +67,7 @@ function UserMenu({ name, email, rating, onLogout }: { name: string; email: stri
     }
   }, [isOpen])
 
-  const item = 'flex items-center gap-3 rounded-luna-sm px-3 py-2 text-sm text-luna-mist transition-colors hover:bg-luna-high hover:text-luna-cyan'
+  const item = 'flex items-center gap-3 rounded-luna-sm px-3 py-2 text-sm text-luna-body transition-colors hover:bg-luna-elevated hover:text-luna-primary'
   return (
     <div ref={ref} className="relative">
       <button
@@ -75,19 +75,19 @@ function UserMenu({ name, email, rating, onLogout }: { name: string; email: stri
         onClick={() => { setOpen((v) => !v); setOpenAt(pathname) }}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-luna-high"
+        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-luna-elevated"
       >
         <Avatar name={name} />
-        <span className="hidden max-w-32 truncate text-sm font-medium text-luna-ink md:block">{name}</span>
-        <Icon name="expand_more" className={`hidden text-lg text-luna-mist transition-transform md:block ${isOpen ? 'rotate-180' : ''}`} />
+        <span className="hidden max-w-32 truncate text-sm font-medium text-luna-text md:block">{name}</span>
+        <Icon name="expand_more" className={`hidden text-lg text-luna-body transition-transform md:block ${isOpen ? 'rotate-180' : ''}`} />
       </button>
       {isOpen && (
-        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-luna border border-luna-line bg-luna-low shadow-2xl">
+        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-luna border border-luna-line bg-luna-card shadow-2xl">
           <div className="border-b border-luna-line px-4 py-3">
-            <p className="truncate text-sm font-semibold text-luna-ink">{name}</p>
-            <p className="truncate text-xs text-luna-mist">{email}</p>
+            <p className="truncate text-sm font-semibold text-luna-text">{name}</p>
+            <p className="truncate text-xs text-luna-body">{email}</p>
             {rating != null && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-luna-cyan">
+              <p className="mt-1 flex items-center gap-1 text-xs text-luna-primary">
                 <Icon name="star" className="text-sm" /> Điểm uy tín <span className="luna-num font-semibold">{rating}</span>
               </p>
             )}
@@ -98,7 +98,7 @@ function UserMenu({ name, email, rating, onLogout }: { name: string; email: stri
             <Link role="menuitem" to="/buyer/cart" className={item}><Icon name="shopping_bag" className="text-lg" />Giỏ đồ</Link>
             <Link role="menuitem" to="/buyer/wallet" className={item}><Icon name="account_balance_wallet" className="text-lg" />Ví của tôi</Link>
             <Link role="menuitem" to="/buyer/profile" className={item}><Icon name="manage_accounts" className="text-lg" />Hồ sơ & địa chỉ</Link>
-            <button role="menuitem" type="button" onClick={onLogout} className={`${item} mt-1 border-t border-luna-line pt-2.5 hover:bg-luna-alert-deep hover:text-luna-alert`}>
+            <button role="menuitem" type="button" onClick={onLogout} className={`${item} mt-1 border-t border-luna-line pt-2.5 hover:bg-luna-danger-fill hover:text-luna-danger`}>
               <Icon name="logout" className="text-lg" />Đăng xuất
             </button>
           </div>
@@ -111,9 +111,9 @@ function UserMenu({ name, email, rating, onLogout }: { name: string; email: stri
 function SideLink({ item, onNavigate }: { item: SideItem; onNavigate: () => void }) {
   if (item.soon) {
     return (
-      <span className="flex cursor-not-allowed items-center justify-between rounded-luna-sm px-3.5 py-2.5 text-sm text-luna-mist/60" aria-disabled="true">
+      <span className="flex cursor-not-allowed items-center justify-between rounded-luna-sm px-3.5 py-2.5 text-sm text-luna-muted" aria-disabled="true">
         <span className="flex min-w-0 items-center gap-3"><Icon name={item.icon} className="shrink-0 text-xl" /><span className="leading-snug">{item.label}</span></span>
-        <span className="shrink-0 whitespace-nowrap rounded-full bg-luna-high px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-luna-mist">SẮP CÓ</span>
+        <span className="shrink-0 whitespace-nowrap rounded-full bg-luna-elevated px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-luna-body">SẮP CÓ</span>
       </span>
     )
   }
@@ -124,8 +124,8 @@ function SideLink({ item, onNavigate }: { item: SideItem; onNavigate: () => void
       className={({ isActive }) =>
         `relative flex items-center justify-between rounded-luna-sm px-3.5 py-2.5 text-sm transition-colors ${
           isActive
-            ? 'bg-luna-cyan/10 font-semibold text-luna-cyan before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-luna-cyan'
-            : 'text-luna-mist hover:bg-luna-high hover:text-luna-ink'
+            ? 'bg-luna-primary/10 font-semibold text-luna-primary before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-luna-primary'
+            : 'text-luna-body hover:bg-luna-elevated hover:text-luna-text'
         }`
       }
     >
@@ -216,26 +216,26 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
     { label: 'Tổng quan', icon: 'dashboard', to: '/buyer/home' },
     {
       label: 'Lịch sử đặt giá', icon: 'gavel', to: '/buyer/history',
-      badge: live > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-cyan px-1.5 text-[11px] font-bold text-luna-deep">{live}</span> : undefined,
+      badge: live > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-primary px-1.5 text-[11px] font-bold text-luna-on-primary">{live}</span> : undefined,
     },
     {
       label: 'Ví của tôi', icon: 'account_balance_wallet', to: '/buyer/wallet',
-      badge: <Balance value={wallet?.balance} className="text-xs text-luna-cyan" />,
+      badge: <Balance value={wallet?.balance} className="text-xs text-luna-primary" />,
     },
     { label: 'Hồ sơ & địa chỉ', icon: 'badge', to: '/buyer/profile' },
   ]
   const extra: SideItem[] = [
     {
       label: 'Giỏ đồ', icon: 'shopping_bag', to: '/buyer/cart',
-      badge: cartCount > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-cyan px-1.5 text-[11px] font-bold text-luna-deep">{cartCount}</span> : undefined,
+      badge: cartCount > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-primary px-1.5 text-[11px] font-bold text-luna-on-primary">{cartCount}</span> : undefined,
     },
     {
       label: 'Đơn mua', icon: 'local_mall', to: '/buyer/orders',
-      badge: ordersBadge > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-alert px-1.5 text-[11px] font-bold text-luna-deep">{ordersBadge}</span> : undefined,
+      badge: ordersBadge > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-danger px-1.5 text-[11px] font-bold text-luna-on-primary">{ordersBadge}</span> : undefined,
     },
     {
       label: 'Yêu cầu trả hàng', icon: 'assignment_return', to: '/buyer/returns',
-      badge: <span className="shrink-0 whitespace-nowrap rounded-full bg-luna-high px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-luna-mist">SẮP CÓ</span>,
+      badge: <span className="shrink-0 whitespace-nowrap rounded-full bg-luna-elevated px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-luna-body">SẮP CÓ</span>,
     },
   ]
   const help: SideItem[] = [
@@ -247,34 +247,34 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
   const sidebar = (
     <div className="flex h-full flex-col justify-between">
       <div className="flex-1 overflow-y-auto px-4 py-5">
-        <div className="mb-5 rounded-luna border border-luna-line bg-luna-mid/60 p-4 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)]">
+        <div className="mb-5 rounded-luna border border-luna-line bg-luna-elevated/60 p-4 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)]">
           <div className="flex items-center gap-3">
             <Avatar name={name} src={profile?.avatar_url} size="lg" />
             <div className="min-w-0">
-              <h3 className="truncate text-base font-semibold text-luna-ink">{name}</h3>
-              <span className="mt-0.5 inline-block rounded-full bg-luna-high px-2 py-0.5 text-[10px] font-semibold tracking-wider text-luna-cyan">
+              <h3 className="truncate text-base font-semibold text-luna-text">{name}</h3>
+              <span className="mt-0.5 inline-block rounded-full bg-luna-elevated px-2 py-0.5 text-[10px] font-semibold tracking-wider text-luna-primary">
                 {seller ? 'NGƯỜI BÁN' : 'NGƯỜI MUA'}
               </span>
             </div>
           </div>
           {profile?.rating != null && (
-            <div className="mt-3 flex items-center justify-between rounded-luna-sm bg-luna-deep/60 px-3 py-2 text-xs">
-              <span className="text-luna-mist">Điểm uy tín</span>
-              <span className="luna-num flex items-center gap-1 font-semibold text-luna-cyan"><Icon name="star" className="text-sm" />{profile.rating}</span>
+            <div className="mt-3 flex items-center justify-between rounded-luna-sm bg-luna-surface/60 px-3 py-2 text-xs">
+              <span className="text-luna-body">Điểm uy tín</span>
+              <span className="luna-num flex items-center gap-1 font-semibold text-luna-primary"><Icon name="star" className="text-sm" />{profile.rating}</span>
             </div>
           )}
         </div>
         <nav aria-label="Tài khoản người mua" className="flex flex-col gap-1">
           {main.map((i) => <SideLink key={i.to} item={i} onNavigate={closeDrawer} />)}
-          <p className="mt-4 px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-luna-mist/60">Giao dịch bổ sung</p>
+          <p className="mt-4 px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-luna-muted">Giao dịch bổ sung</p>
           {extra.map((i) => <SideLink key={i.to} item={i} onNavigate={closeDrawer} />)}
           {seller && <SideLink item={{ label: 'Kênh người bán', icon: 'storefront', to: '/seller/dashboard' }} onNavigate={closeDrawer} />}
-          <p className="mt-4 px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-luna-mist/60">Trợ giúp</p>
+          <p className="mt-4 px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-luna-muted">Trợ giúp</p>
           {help.map((i) => <SideLink key={i.to} item={i} onNavigate={closeDrawer} />)}
         </nav>
       </div>
-      <div className="border-t border-luna-line bg-luna-abyss/70 p-3">
-        <button type="button" onClick={onLogout} className="flex w-full items-center gap-3 rounded-luna-sm px-3.5 py-2.5 text-sm text-luna-alert transition-colors hover:bg-luna-alert-deep">
+      <div className="border-t border-luna-line bg-luna-bg/70 p-3">
+        <button type="button" onClick={onLogout} className="flex w-full items-center gap-3 rounded-luna-sm px-3.5 py-2.5 text-sm text-luna-danger transition-colors hover:bg-luna-danger-fill">
           <Icon name="logout" className="text-xl" />Đăng xuất
         </button>
       </div>
@@ -284,14 +284,14 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
   return (
     <BuyerShellContext.Provider value={shell}>
       <div className="luna min-h-screen antialiased" lang="vi">
-        <header className="fixed inset-x-0 top-0 z-40 h-16 border-b border-luna-line/60 bg-luna-deep/90 backdrop-blur-md">
+        <header className="fixed inset-x-0 top-0 z-40 h-16 border-b border-luna-line/60 bg-luna-surface/90 backdrop-blur-md">
           <div className="flex h-full items-center gap-3 px-4 lg:px-6">
             <button
               type="button"
               onClick={() => setDrawerAt(drawerOpen ? null : pathname)}
               aria-label={drawerOpen ? 'Đóng menu tài khoản' : 'Mở menu tài khoản'}
               aria-expanded={drawerOpen}
-              className="grid size-9 place-items-center rounded-full border border-luna-line text-luna-mist hover:text-luna-cyan lg:hidden"
+              className="grid size-9 place-items-center rounded-full border border-luna-line text-luna-body hover:text-luna-primary lg:hidden"
             >
               <Icon name={drawerOpen ? 'close' : 'menu'} className="text-xl" />
             </button>
@@ -301,7 +301,7 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
                 <NavLink
                   key={l.to}
                   to={l.to}
-                  className={({ isActive }) => `transition-colors hover:text-luna-cyan ${isActive || (l.to === '/buyer/auctions' && pathname.startsWith('/auction/')) ? 'text-luna-cyan' : 'text-luna-mist'}`}
+                  className={({ isActive }) => `transition-colors hover:text-luna-primary ${isActive || (l.to === '/buyer/auctions' && pathname.startsWith('/auction/')) ? 'text-luna-primary' : 'text-luna-body'}`}
                 >
                   {l.label}
                 </NavLink>
@@ -311,22 +311,22 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
               <Link
                 to="/buyer/wallet"
                 title="Ví của tôi / Nạp tiền"
-                className="hidden items-center gap-2 rounded-full border border-luna-line bg-luna-low/80 px-3 py-1.5 shadow-[0_0_12px_rgb(116_220_229/0.12)] transition-colors hover:border-luna-cyan/50 sm:flex"
+                className="hidden items-center gap-2 rounded-full border border-luna-line bg-luna-card/80 px-3 py-1.5 shadow-[0_0_12px_rgb(116_220_229/0.12)] transition-colors hover:border-luna-primary/50 sm:flex"
               >
-                <Icon name="account_balance_wallet" className="text-lg text-luna-cyan" />
-                <span className="text-xs text-luna-mist">Số dư:</span>
-                <Balance value={wallet?.balance} className="text-sm font-semibold text-luna-cyan" />
+                <Icon name="account_balance_wallet" className="text-lg text-luna-primary" />
+                <span className="text-xs text-luna-body">Số dư:</span>
+                <Balance value={wallet?.balance} className="text-sm font-semibold text-luna-primary" />
               </Link>
               <BalanceEye />
               <Link
                 to="/buyer/cart"
                 title="Giỏ đồ"
                 aria-label={cartCount > 0 ? `Giỏ đồ, ${cartCount} lô` : 'Giỏ đồ'}
-                className="relative grid size-9 place-items-center rounded-full text-luna-mist transition-colors hover:bg-luna-high hover:text-luna-cyan"
+                className="relative grid size-9 place-items-center rounded-full text-luna-body transition-colors hover:bg-luna-elevated hover:text-luna-primary"
               >
                 <Icon name="shopping_bag" className="text-xl" />
                 {cartCount > 0 && (
-                  <span className="luna-num absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-luna-cyan px-1 text-[10px] font-bold leading-4 text-luna-deep">{cartCount > 99 ? '99+' : cartCount}</span>
+                  <span className="luna-num absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-luna-primary px-1 text-[10px] font-bold leading-4 text-luna-on-primary">{cartCount > 99 ? '99+' : cartCount}</span>
                 )}
               </Link>
               <UserMenu name={name} email={user?.user_mail ?? ''} rating={profile?.rating ?? null} onLogout={onLogout} />
@@ -335,13 +335,13 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
         </header>
 
         {/* Sidebar desktop */}
-        <aside className="fixed bottom-0 left-0 top-16 z-30 hidden w-[260px] border-r border-luna-line/60 bg-luna-low/95 lg:block">{sidebar}</aside>
+        <aside className="fixed bottom-0 left-0 top-16 z-30 hidden w-[260px] border-r border-luna-line/60 bg-luna-card/95 lg:block">{sidebar}</aside>
 
         {/* Sidebar mobile (ngăn kéo) */}
         {drawerOpen && (
           <div className="fixed inset-0 top-16 z-30 lg:hidden">
-            <button type="button" aria-label="Đóng menu" onClick={closeDrawer} className="absolute inset-0 bg-luna-abyss/70 backdrop-blur-sm" />
-            <aside className="relative h-full w-[280px] max-w-[85vw] border-r border-luna-line bg-luna-low shadow-2xl">{sidebar}</aside>
+            <button type="button" aria-label="Đóng menu" onClick={closeDrawer} className="absolute inset-0 bg-luna-bg/70 backdrop-blur-sm" />
+            <aside className="relative h-full w-[280px] max-w-[85vw] border-r border-luna-line bg-luna-card shadow-2xl">{sidebar}</aside>
           </div>
         )}
 
@@ -364,7 +364,7 @@ function BalanceEye() {
       aria-pressed={hidden}
       aria-label={hidden ? 'Hiện số dư' : 'Ẩn số dư'}
       title={hidden ? 'Hiện số dư' : 'Ẩn số dư'}
-      className="hidden size-8 place-items-center rounded-full text-luna-mist transition-colors hover:bg-luna-high hover:text-luna-cyan sm:grid"
+      className="hidden size-8 place-items-center rounded-full text-luna-body transition-colors hover:bg-luna-elevated hover:text-luna-primary sm:grid"
     >
       <Icon name={hidden ? 'visibility_off' : 'visibility'} className="text-lg" />
     </button>

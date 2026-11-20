@@ -38,18 +38,18 @@ const rate = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.'))
 function Field({ id, label, error, children, hint }: { id: string; label: string; error?: string; children: ReactNode; hint?: string }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-xs font-bold text-stone-100">
-        {label} <span className="text-red-400">*</span>
+      <label htmlFor={id} className="block text-xs font-bold text-luna-text">
+        {label} <span className="text-luna-danger">*</span>
       </label>
       {children}
-      {error ? <p className="mt-1 text-xs text-red-300">{error}</p> : hint && <p className="mt-1 text-xs text-stone-400">{hint}</p>}
+      {error ? <p className="mt-1 text-xs text-luna-danger">{error}</p> : hint && <p className="mt-1 text-xs text-luna-muted">{hint}</p>}
     </div>
   )
 }
 
 const inputCls = (bad?: string) =>
-  `mt-1.5 h-11 w-full rounded-lg border bg-[#03111c] px-3 text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none [color-scheme:dark] ${
-    bad ? 'border-red-400' : 'border-stone-700 focus:border-amber-300'
+  `mt-1.5 h-11 w-full rounded-lg border bg-luna-bg px-3 text-sm text-luna-text placeholder:text-luna-muted focus:outline-none [color-scheme:dark] ${
+    bad ? 'border-luna-danger' : 'border-luna-line focus:border-luna-primary'
   }`
 
 export function FeeTierDialog({
@@ -112,10 +112,10 @@ export function FeeTierDialog({
         onSubmit={submit}
         noValidate
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-xl border border-amber-300/10 bg-[#061b2a] p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
+        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-xl border border-luna-primary/10 bg-luna-surface p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
       >
-        <h2 id="tier-title" className="text-xl font-bold text-stone-50">{tier ? `Sửa ${tier.name}` : 'Thêm bậc phí ký gửi'}</h2>
-        <p className="mt-1 text-sm text-stone-400">Không có số mặc định. Dải giá phải liền mạch với các bậc khác và không chồng lên nhau.</p>
+        <h2 id="tier-title" className="text-xl font-bold text-luna-text">{tier ? `Sửa ${tier.name}` : 'Thêm bậc phí ký gửi'}</h2>
+        <p className="mt-1 text-sm text-luna-muted">Không có số mặc định. Dải giá phải liền mạch với các bậc khác và không chồng lên nhau.</p>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -141,8 +141,8 @@ export function FeeTierDialog({
               placeholder={d.open_ended ? 'Trở lên' : '0'}
               className={`${inputCls(errors.max_value)} text-right font-mono disabled:opacity-50`}
             />
-            <label className="mt-1.5 flex items-center gap-2 text-xs text-stone-300">
-              <input type="checkbox" checked={d.open_ended} onChange={(e) => set({ open_ended: e.target.checked })} className="size-4 accent-[#74dce5]" />
+            <label className="mt-1.5 flex items-center gap-2 text-xs text-luna-body">
+              <input type="checkbox" checked={d.open_ended} onChange={(e) => set({ open_ended: e.target.checked })} className="size-4 accent-luna-primary" />
               Không giới hạn trên (trở lên)
             </label>
           </Field>
@@ -168,19 +168,19 @@ export function FeeTierDialog({
             <input id="tier-from" type="date" min={today} value={d.effective_from} onChange={(e) => set({ effective_from: e.target.value })} className={inputCls(errors.effective_from)} />
           </Field>
           <div className="sm:col-span-2">
-            <label htmlFor="tier-note" className="block text-xs font-bold text-stone-100">Ghi chú</label>
+            <label htmlFor="tier-note" className="block text-xs font-bold text-luna-text">Ghi chú</label>
             <input id="tier-note" maxLength={120} value={d.note} onChange={(e) => set({ note: e.target.value })} placeholder="Ví dụ: Dải giá thông dụng" className={inputCls()} />
           </div>
         </div>
 
         {error && (
-          <p role="alert" className="mt-4 flex items-start gap-2 text-sm text-red-300">
+          <p role="alert" className="mt-4 flex items-start gap-2 text-sm text-luna-danger">
             <Icon name="error" className="text-base" />
             {error}
           </p>
         )}
         <div className="mt-6 flex justify-end gap-3">
-          <button type="button" onClick={onCancel} disabled={busy} className="min-h-10 rounded-lg border border-white/10 px-4 text-sm font-semibold text-stone-200 hover:text-amber-300 disabled:opacity-50">
+          <button type="button" onClick={onCancel} disabled={busy} className="min-h-10 rounded-lg border border-white/10 px-4 text-sm font-semibold text-luna-text hover:text-luna-primary disabled:opacity-50">
             Huỷ
           </button>
           <button type="submit" disabled={busy} className="nx-gold min-h-10 px-4 disabled:opacity-60">

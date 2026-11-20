@@ -89,7 +89,7 @@ function Status() {
     try { setSession(await getCheckoutStatus(session.id)) } catch (e) { setError(getErrorMessage(e)) } finally { setChecking(false) }
   }
 
-  if (loading) return <div className="h-96 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" aria-busy="true" />
+  if (loading) return <div className="h-96 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" aria-busy="true" />
   if (!session) {
     return (
       <EmptyBlock icon="receipt_long" title="Không có giao dịch nào đang xử lý" text={error || 'Các phiên đã thắng được thanh toán từ trang Lịch sử đặt giá.'}>
@@ -137,48 +137,48 @@ function Pending({ session, checking, onRecheck }: { session: CheckoutSession; c
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
           <Pill tone="warn" dot>Đơn đã tạo • Đang giữ hàng</Pill>
-          <h1 className="mt-3 text-3xl font-semibold text-luna-ink sm:text-4xl">Chờ thanh toán <span className="text-luna-cyan">VNPAY</span></h1>
-          <p className="mt-2 max-w-2xl text-sm text-luna-mist">Hoàn tất thanh toán trong thời gian giữ hàng để đơn được xác nhận. Trang tự cập nhật khi VNPAY báo kết quả.</p>
+          <h1 className="mt-3 text-3xl font-semibold text-luna-text sm:text-4xl">Chờ thanh toán <span className="text-luna-primary">VNPAY</span></h1>
+          <p className="mt-2 max-w-2xl text-sm text-luna-body">Hoàn tất thanh toán trong thời gian giữ hàng để đơn được xác nhận. Trang tự cập nhật khi VNPAY báo kết quả.</p>
         </div>
-        <div className="flex items-center gap-3 rounded-luna-sm border border-luna-line bg-luna-low/80 px-4 py-3">
+        <div className="flex items-center gap-3 rounded-luna-sm border border-luna-line bg-luna-card/80 px-4 py-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-mist">Mã đơn</p>
-            <p className="luna-num font-mono text-sm text-luna-ink">{code}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">Mã đơn</p>
+            <p className="luna-num font-mono text-sm text-luna-text">{code}</p>
           </div>
-          <button type="button" onClick={() => { void navigator.clipboard?.writeText(code).then(() => setCopied(true)) }} aria-label="Sao chép mã đơn" className="grid size-8 place-items-center rounded-full text-luna-mist hover:bg-luna-high hover:text-luna-cyan">
+          <button type="button" onClick={() => { void navigator.clipboard?.writeText(code).then(() => setCopied(true)) }} aria-label="Sao chép mã đơn" className="grid size-8 place-items-center rounded-full text-luna-body hover:bg-luna-elevated hover:text-luna-primary">
             <Icon name={copied ? 'check' : 'content_copy'} className="text-lg" />
           </button>
         </div>
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-12">
-        <section className={`relative overflow-hidden rounded-luna border p-6 sm:p-8 lg:col-span-7 ${urgent ? 'border-luna-alert/50 bg-luna-alert-deep/30' : 'border-luna-cyan/30 bg-luna-mid/60'}`}>
-          <div className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-luna-cyan/10 blur-3xl" aria-hidden="true" />
+        <section className={`relative overflow-hidden rounded-luna border p-6 sm:p-8 lg:col-span-7 ${urgent ? 'border-luna-danger/50 bg-luna-danger-fill/30' : 'border-luna-primary/30 bg-luna-elevated/60'}`}>
+          <div className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-luna-primary/10 blur-3xl" aria-hidden="true" />
           <div className="relative flex items-center justify-between">
-            <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-luna-mist"><Icon name="timer" className="text-lg text-luna-cyan" />Thời gian giữ hàng còn lại</span>
+            <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-luna-body"><Icon name="timer" className="text-lg text-luna-primary" />Thời gian giữ hàng còn lại</span>
           </div>
-          <p role="timer" className={`luna-num relative mt-4 text-6xl font-bold tracking-tight ${urgent ? 'text-luna-alert' : 'text-luna-ink'}`}>
+          <p role="timer" className={`luna-num relative mt-4 text-6xl font-bold tracking-tight ${urgent ? 'text-luna-danger' : 'text-luna-text'}`}>
             {left ? `${left.h > 0 ? `${pad2(left.h)}:` : ''}${pad2(left.m)}:${pad2(left.s)}` : '—'}
           </p>
-          <div className="relative mt-4 h-1.5 overflow-hidden rounded-full bg-luna-high">
-            <div className={`h-full rounded-full transition-all ${urgent ? 'bg-luna-alert' : 'bg-luna-cyan'}`} style={{ width: `${pct}%` }} />
+          <div className="relative mt-4 h-1.5 overflow-hidden rounded-full bg-luna-elevated">
+            <div className={`h-full rounded-full transition-all ${urgent ? 'bg-luna-danger' : 'bg-luna-primary'}`} style={{ width: `${pct}%` }} />
           </div>
-          <p className="relative mt-3 text-xs text-luna-mist">Hết thời gian giữ hàng mà chưa thanh toán, phiên thanh toán sẽ tự huỷ.</p>
-          {urgent && <p className="relative mt-3 flex items-center gap-1.5 text-xs font-semibold text-luna-alert"><Icon name="warning" className="text-base" />Thời gian giữ hàng sắp hết (dưới 2 phút)</p>}
+          <p className="relative mt-3 text-xs text-luna-body">Hết thời gian giữ hàng mà chưa thanh toán, phiên thanh toán sẽ tự huỷ.</p>
+          {urgent && <p className="relative mt-3 flex items-center gap-1.5 text-xs font-semibold text-luna-danger"><Icon name="warning" className="text-base" />Thời gian giữ hàng sắp hết (dưới 2 phút)</p>}
           <div className="relative mt-6 flex flex-col gap-2 sm:flex-row">
             {session.paymentUrl && <a href={session.paymentUrl} className={`${btnPrimary} !py-3.5 !text-sm sm:flex-1`}><Icon name="lock_open" className="text-lg" />Thanh toán qua VNPAY</a>}
             <button type="button" onClick={onRecheck} disabled={checking} className={`${btnGhost} !py-3.5`}><Icon name="refresh" className={`text-base ${checking ? 'animate-spin' : ''}`} />Kiểm tra lại</button>
           </div>
-          <p className="relative mt-4 text-xs text-luna-mist">Nếu bạn đã thanh toán, đừng thanh toán lần nữa. Liên hệ hỗ trợ kèm mã đơn nếu trạng thái không đổi.</p>
+          <p className="relative mt-4 text-xs text-luna-body">Nếu bạn đã thanh toán, đừng thanh toán lần nữa. Liên hệ hỗ trợ kèm mã đơn nếu trạng thái không đổi.</p>
         </section>
 
         <aside className="flex flex-col gap-5 lg:col-span-5">
           <Summary session={session} total={session.pendingTotal ?? null} />
-          <div className="rounded-luna border border-luna-line bg-luna-low/70 p-5">
-            <p className="flex items-center gap-2 text-sm font-semibold text-luna-ink"><Icon name="qr_code_scanner" className="text-lg text-luna-cyan" />Hướng dẫn thanh toán VNPAY</p>
-            <ol className="mt-3 flex flex-col gap-2 text-sm text-luna-mist">
+          <div className="rounded-luna border border-luna-line bg-luna-card/70 p-5">
+            <p className="flex items-center gap-2 text-sm font-semibold text-luna-text"><Icon name="qr_code_scanner" className="text-lg text-luna-primary" />Hướng dẫn thanh toán VNPAY</p>
+            <ol className="mt-3 flex flex-col gap-2 text-sm text-luna-body">
               {['Bấm "Thanh toán qua VNPAY" để mở cổng thanh toán.', 'Quét mã QR bằng ứng dụng ngân hàng hoặc nhập thẻ.', 'Xác nhận OTP. Trang này tự cập nhật khi có kết quả.'].map((t, i) => (
-                <li key={t} className="flex gap-2"><span className="luna-num grid size-5 shrink-0 place-items-center rounded-full bg-luna-cyan/15 text-[11px] font-bold text-luna-cyan">{i + 1}</span>{t}</li>
+                <li key={t} className="flex gap-2"><span className="luna-num grid size-5 shrink-0 place-items-center rounded-full bg-luna-primary/15 text-[11px] font-bold text-luna-primary">{i + 1}</span>{t}</li>
               ))}
             </ol>
           </div>
@@ -229,12 +229,12 @@ function Complete({ session, shipments }: { session: CheckoutSession; shipments:
   return (
     <div className="flex flex-col gap-6">
       {/* Con dấu thành công */}
-      <section className="relative overflow-hidden rounded-luna border border-luna-cyan/30 bg-gradient-to-b from-luna-mid/80 to-luna-low p-6 text-center sm:p-10">
-        <div className="pointer-events-none absolute left-1/2 top-0 h-1 w-2/3 -translate-x-1/2 bg-gradient-to-r from-transparent via-luna-cyan to-transparent" aria-hidden="true" />
-        <span className="mx-auto grid size-20 place-items-center rounded-full bg-luna-cyan text-luna-deep shadow-[0_0_48px_rgb(116_220_229/0.5)]"><Icon name="check_circle" className="text-5xl" /></span>
-        <h1 className="mt-5 text-2xl font-semibold text-luna-ink sm:text-3xl">Đơn <span className="luna-num text-luna-cyan">#{session.orderId ?? session.id.slice(0, 8)}</span> đã được ghi nhận</h1>
-        <p className="mx-auto mt-2 max-w-xl text-sm text-luna-mist">
-          Cảm ơn bạn đã tin chọn Luna Cyana. Thanh toán đã hoàn tất{user?.user_mail ? <> và thông tin đơn được gắn với tài khoản <span className="text-luna-ink">{user.user_mail}</span></> : ''}.
+      <section className="relative overflow-hidden rounded-luna border border-luna-primary/30 bg-gradient-to-b from-luna-elevated/80 to-luna-card p-6 text-center sm:p-10">
+        <div className="pointer-events-none absolute left-1/2 top-0 h-1 w-2/3 -translate-x-1/2 bg-gradient-to-r from-transparent via-luna-primary to-transparent" aria-hidden="true" />
+        <span className="mx-auto grid size-20 place-items-center rounded-full bg-luna-primary text-luna-on-primary shadow-[0_0_48px_rgb(116_220_229/0.5)]"><Icon name="check_circle" className="text-5xl" /></span>
+        <h1 className="mt-5 text-2xl font-semibold text-luna-text sm:text-3xl">Đơn <span className="luna-num text-luna-primary">#{session.orderId ?? session.id.slice(0, 8)}</span> đã được ghi nhận</h1>
+        <p className="mx-auto mt-2 max-w-xl text-sm text-luna-body">
+          Cảm ơn bạn đã tin chọn Luna Cyana. Thanh toán đã hoàn tất{user?.user_mail ? <> và thông tin đơn được gắn với tài khoản <span className="text-luna-text">{user.user_mail}</span></> : ''}.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <Pill tone="warn" dot>Đơn: chờ người bán chuẩn bị</Pill>
@@ -243,55 +243,55 @@ function Complete({ session, shipments }: { session: CheckoutSession; shipments:
       </section>
 
       {/* Tiến trình giao hàng */}
-      <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 sm:p-6">
+      <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-luna-ink"><Icon name="local_shipping" className="text-xl text-luna-cyan" />Tiến trình giao hàng</h2>
-          <span className="rounded-full border border-luna-line px-3 py-1 text-[11px] text-luna-mist">Đơn vị: GHN Express</span>
+          <h2 className="flex items-center gap-2 text-base font-semibold text-luna-text"><Icon name="local_shipping" className="text-xl text-luna-primary" />Tiến trình giao hàng</h2>
+          <span className="rounded-full border border-luna-line px-3 py-1 text-[11px] text-luna-body">Đơn vị: GHN Express</span>
         </div>
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s, i) => {
             const state = s.done ? 'done' : i === current ? 'now' : 'next'
             return (
-              <li key={s.title} className={`rounded-luna-sm border p-4 ${state === 'now' ? 'border-luna-cyan/50 bg-luna-cyan/5' : state === 'done' ? 'border-emerald-400/30 bg-emerald-400/5' : 'border-luna-line bg-luna-deep/40 opacity-70'}`}>
+              <li key={s.title} className={`rounded-luna-sm border p-4 ${state === 'now' ? 'border-luna-primary/50 bg-luna-primary/5' : state === 'done' ? 'border-luna-success/30 bg-luna-success/5' : 'border-luna-line bg-luna-surface/40 opacity-70'}`}>
                 <div className="flex items-center justify-between">
-                  <span className={`grid size-9 place-items-center rounded-full ${state === 'done' ? 'bg-emerald-400/15 text-emerald-300' : state === 'now' ? 'bg-luna-cyan/15 text-luna-cyan' : 'bg-luna-high text-luna-mist'}`}>
+                  <span className={`grid size-9 place-items-center rounded-full ${state === 'done' ? 'bg-luna-success/15 text-luna-success' : state === 'now' ? 'bg-luna-primary/15 text-luna-primary' : 'bg-luna-elevated text-luna-body'}`}>
                     <Icon name={state === 'done' ? 'check' : state === 'now' ? 'hourglass_top' : s.icon} className="text-lg" />
                   </span>
-                  <span className="luna-num text-[10px] text-luna-mist">Bước {pad2(i + 1)}/04</span>
+                  <span className="luna-num text-[10px] text-luna-body">Bước {pad2(i + 1)}/04</span>
                 </div>
-                <p className="mt-3 text-sm font-semibold text-luna-ink">{s.title}</p>
-                <p className="mt-1 break-words text-xs text-luna-mist">{s.text}</p>
+                <p className="mt-3 text-sm font-semibold text-luna-text">{s.title}</p>
+                <p className="mt-1 break-words text-xs text-luna-body">{s.text}</p>
               </li>
             )
           })}
         </ol>
-        <p className="mt-4 text-xs text-luna-mist">Trạng thái sau khi tạo vận đơn sẽ được cập nhật khi hệ thống đồng bộ với GHN.</p>
+        <p className="mt-4 text-xs text-luna-body">Trạng thái sau khi tạo vận đơn sẽ được cập nhật khi hệ thống đồng bộ với GHN.</p>
       </section>
 
       <div className="grid items-start gap-6 lg:grid-cols-12">
-        <section className="flex flex-col gap-4 rounded-luna border border-luna-line bg-luna-mid/50 p-5 sm:p-6 lg:col-span-7">
-          <h2 className="text-base font-semibold text-luna-ink">Sản phẩm trong đơn</h2>
+        <section className="flex flex-col gap-4 rounded-luna border border-luna-line bg-luna-elevated/50 p-5 sm:p-6 lg:col-span-7">
+          <h2 className="text-base font-semibold text-luna-text">Sản phẩm trong đơn</h2>
           <ul className="flex flex-col gap-3">
             {session.items.map((i) => (
-              <li key={i.cart_product_id} className="flex items-center gap-4 rounded-luna-sm border border-luna-line bg-luna-deep/50 p-3">
-                <div className="size-16 shrink-0 overflow-hidden rounded-luna-sm bg-luna-high"><FallbackImg src={i.image_url} categoryName="" alt="" /></div>
+              <li key={i.cart_product_id} className="flex items-center gap-4 rounded-luna-sm border border-luna-line bg-luna-surface/50 p-3">
+                <div className="size-16 shrink-0 overflow-hidden rounded-luna-sm bg-luna-elevated"><FallbackImg src={i.image_url} categoryName="" alt="" /></div>
                 <div className="min-w-0 flex-1">
-                  <p className="luna-num text-[11px] text-luna-cyan">Lô #{i.lot_number}</p>
-                  <p className="line-clamp-2 text-sm font-semibold text-luna-ink">{i.product_name}</p>
-                  {i.warehouse_name && <p className="text-xs text-luna-mist">Kho: {i.warehouse_name}</p>}
+                  <p className="luna-num text-[11px] text-luna-primary">Lô #{i.lot_number}</p>
+                  <p className="line-clamp-2 text-sm font-semibold text-luna-text">{i.product_name}</p>
+                  {i.warehouse_name && <p className="text-xs text-luna-body">Kho: {i.warehouse_name}</p>}
                 </div>
-                <p className="luna-num shrink-0 text-sm font-semibold text-luna-ink">{money(i.line_total)}</p>
+                <p className="luna-num shrink-0 text-sm font-semibold text-luna-text">{money(i.line_total)}</p>
               </li>
             ))}
           </ul>
           <Ledger
             rows={[
               { label: 'Tạm tính', value: money(session.subtotal) },
-              ...(session.discount > 0 ? [{ label: 'Giảm giá', value: `− ${money(session.discount)}`, tone: 'text-emerald-300' }] : []),
-              ...(session.depositCredit > 0 ? [{ label: 'Tiền cọc cấn trừ', value: `− ${money(session.depositCredit)}`, tone: 'text-emerald-300' }] : []),
+              ...(session.discount > 0 ? [{ label: 'Giảm giá', value: `− ${money(session.discount)}`, tone: 'text-luna-success' }] : []),
+              ...(session.depositCredit > 0 ? [{ label: 'Tiền cọc cấn trừ', value: `− ${money(session.depositCredit)}`, tone: 'text-luna-success' }] : []),
               { label: 'Thuế VAT', value: money(session.tax) },
               { label: 'Phí giao hàng GHN', value: money(receipt?.shipping ?? 0) },
-              { label: 'Tổng đã thanh toán', value: money(receipt?.total ?? 0), tone: 'text-luna-cyan', strong: true },
+              { label: 'Tổng đã thanh toán', value: money(receipt?.total ?? 0), tone: 'text-luna-primary', strong: true },
             ]}
           />
         </section>
@@ -300,7 +300,7 @@ function Complete({ session, shipments }: { session: CheckoutSession; shipments:
           <InfoCard icon="pin_drop" title="Địa chỉ nhận hàng">
             {address ? (
               <>
-                <p className="font-semibold text-luna-ink">{address.name}</p>
+                <p className="font-semibold text-luna-text">{address.name}</p>
                 <p className="luna-num">{address.phone}</p>
                 <p>{addressLine(address)}</p>
               </>
@@ -325,25 +325,25 @@ function Complete({ session, shipments }: { session: CheckoutSession; shipments:
 
 function Summary({ session, total }: { session: CheckoutSession; total: number | null }) {
   return (
-    <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5">
+    <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-luna-ink">Tóm tắt đơn hàng</h2>
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-luna-mist">{session.items.length} sản phẩm</span>
+        <h2 className="text-base font-semibold text-luna-text">Tóm tắt đơn hàng</h2>
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-luna-body">{session.items.length} sản phẩm</span>
       </div>
       <ul className="mb-4 flex flex-col gap-3">
         {session.items.map((i) => (
           <li key={i.cart_product_id} className="flex items-center gap-3">
-            <div className="size-14 shrink-0 overflow-hidden rounded-luna-sm bg-luna-high"><FallbackImg src={i.image_url} categoryName="" alt="" /></div>
-            <p className="line-clamp-2 min-w-0 flex-1 text-sm font-medium text-luna-ink">{i.product_name}</p>
+            <div className="size-14 shrink-0 overflow-hidden rounded-luna-sm bg-luna-elevated"><FallbackImg src={i.image_url} categoryName="" alt="" /></div>
+            <p className="line-clamp-2 min-w-0 flex-1 text-sm font-medium text-luna-text">{i.product_name}</p>
           </li>
         ))}
       </ul>
       <Ledger
         rows={[
           { label: 'Tạm tính', value: money(session.subtotal) },
-          ...(session.depositCredit > 0 ? [{ label: 'Tiền cọc cấn trừ', value: `− ${money(session.depositCredit)}`, tone: 'text-emerald-300' }] : []),
+          ...(session.depositCredit > 0 ? [{ label: 'Tiền cọc cấn trừ', value: `− ${money(session.depositCredit)}`, tone: 'text-luna-success' }] : []),
           { label: 'Thuế VAT', value: money(session.tax) },
-          { label: 'Tổng thanh toán', value: total != null ? money(total) : '—', tone: 'text-luna-cyan', strong: true },
+          { label: 'Tổng thanh toán', value: total != null ? money(total) : '—', tone: 'text-luna-primary', strong: true },
         ]}
       />
     </section>
@@ -352,25 +352,25 @@ function Summary({ session, total }: { session: CheckoutSession; total: number |
 
 function InfoCard({ icon, title, children }: { icon: string; title: string; children: ReactNode }) {
   return (
-    <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5">
-      <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-luna-ink"><Icon name={icon} className="text-lg text-luna-cyan" />{title}</p>
-      <div className="flex flex-col gap-1.5 text-sm text-luna-mist">{children}</div>
+    <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5">
+      <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-luna-text"><Icon name={icon} className="text-lg text-luna-primary" />{title}</p>
+      <div className="flex flex-col gap-1.5 text-sm text-luna-body">{children}</div>
     </section>
   )
 }
 
 function Row({ k, v }: { k: string; v: ReactNode }) {
-  return <div className="flex items-start justify-between gap-3"><span>{k}</span><span className="text-right text-luna-ink">{v}</span></div>
+  return <div className="flex items-start justify-between gap-3"><span>{k}</span><span className="text-right text-luna-text">{v}</span></div>
 }
 
 function Variant({ tone, icon, tag, title, text, children }: { tone: 'alert' | 'warn' | 'cyan'; icon: string; tag: string; title: string; text: string; children: ReactNode }) {
-  const cls = tone === 'alert' ? 'border-luna-alert/40 bg-luna-alert-deep/30 text-luna-alert' : tone === 'warn' ? 'border-amber-300/40 bg-amber-950/30 text-amber-200' : 'border-luna-cyan/30 bg-luna-mid/60 text-luna-cyan'
+  const cls = tone === 'alert' ? 'border-luna-danger/40 bg-luna-danger-fill/30 text-luna-danger' : tone === 'warn' ? 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary-soft' : 'border-luna-primary/30 bg-luna-elevated/60 text-luna-primary'
   return (
     <section className={`mx-auto flex w-full max-w-2xl flex-col items-center gap-4 rounded-luna border p-8 text-center ${cls}`}>
       <span className="grid size-16 place-items-center rounded-full bg-current/10"><Icon name={icon} className="text-4xl" /></span>
       <span className="text-[11px] font-semibold uppercase tracking-[0.2em]">{tag}</span>
-      <h1 className="text-2xl font-semibold text-luna-ink">{title}</h1>
-      <p className="max-w-md text-sm leading-relaxed text-luna-mist">{text}</p>
+      <h1 className="text-2xl font-semibold text-luna-text">{title}</h1>
+      <p className="max-w-md text-sm leading-relaxed text-luna-body">{text}</p>
       <div className="mt-2 flex flex-col gap-2 sm:flex-row">{children}</div>
     </section>
   )

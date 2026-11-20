@@ -19,7 +19,7 @@ export function Field({ label, icon, error, trailing, id, ...rest }: FieldProps)
       <div className="relative">
         <Icon
           name={icon}
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base text-stone-400"
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base text-luna-muted"
         />
         <input
           id={inputId}
@@ -29,7 +29,7 @@ export function Field({ label, icon, error, trailing, id, ...rest }: FieldProps)
         />
         {trailing && <div className="absolute right-3 top-1/2 -translate-y-1/2">{trailing}</div>}
       </div>
-      {error && <p className="text-xs text-red-300">{error}</p>}
+      {error && <p className="text-xs text-luna-danger">{error}</p>}
     </div>
   )
 }

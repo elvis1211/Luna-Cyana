@@ -15,7 +15,7 @@ const MAX_NOTE = 500
 /** "1.250.000" → 1250000; rỗng → 0 */
 const parseAmount = (text: string) => Number(text.replace(/\D/g, '') || 0)
 
-const fieldBox = 'w-full rounded-lg border border-white/5 bg-[#03111c] px-4 text-base text-stone-100'
+const fieldBox = 'w-full rounded-lg border border-white/5 bg-luna-bg px-4 text-base text-luna-text'
 
 /** Màn Ghi hoàn tiền: chọn khiếu nại trả hàng đã chấp nhận và ghi nhận số tiền hoàn cho người mua. */
 export function StaffFinanceRefundsPage() {
@@ -87,19 +87,19 @@ export function StaffFinanceRefundsPage() {
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="bm-ui-title text-[2rem] text-stone-50 sm:text-[2.5rem]">Ghi hoàn tiền</h1>
-        <p className="mt-1 text-base text-stone-300">Ghi nhận khoản hoàn tiền cho khiếu nại trả hàng đã được chấp nhận.</p>
+        <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Ghi hoàn tiền</h1>
+        <p className="mt-1 text-base text-luna-body">Ghi nhận khoản hoàn tiền cho khiếu nại trả hàng đã được chấp nhận.</p>
       </header>
 
-      <p className="flex items-start gap-3 rounded-xl border border-amber-300/10 bg-[#0a2537]/70 px-5 py-3.5 text-sm text-stone-100">
-        <Icon name="info" className="mt-px text-lg text-amber-300" />
+      <p className="flex items-start gap-3 rounded-xl border border-luna-primary/10 bg-luna-card/70 px-5 py-3.5 text-sm text-luna-text">
+        <Icon name="info" className="mt-px text-lg text-luna-primary" />
         Đây là bản ghi mô phỏng. Hệ thống không chuyển tiền ngân hàng thật.
       </p>
 
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-400/40 bg-red-900/70 px-4 py-3 text-sm text-red-300">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>Không tải được danh sách khiếu nại. {error}</span>
-          <button type="button" onClick={reload} className="font-semibold text-red-200 underline underline-offset-4 hover:text-stone-50">
+          <button type="button" onClick={reload} className="font-semibold text-luna-danger underline underline-offset-4 hover:text-luna-text">
             Thử lại
           </button>
         </div>
@@ -108,10 +108,10 @@ export function StaffFinanceRefundsPage() {
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <section aria-labelledby="claims-title" className={`${financeCard} p-6`}>
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="claims-title" className="bm-ui-title text-2xl text-stone-50 sm:text-[1.75rem]">
+            <h2 id="claims-title" className="bm-ui-title text-2xl text-luna-text sm:text-[1.75rem]">
               Khiếu nại chờ ghi hoàn tiền
             </h2>
-            {claims && <span className="shrink-0 font-mono text-xs uppercase tracking-[0.12em] text-stone-400">{claims.length} hồ sơ</span>}
+            {claims && <span className="shrink-0 font-mono text-xs uppercase tracking-[0.12em] text-luna-muted">{claims.length} hồ sơ</span>}
           </div>
 
           {!claims ? (
@@ -121,13 +121,13 @@ export function StaffFinanceRefundsPage() {
               ))}
             </div>
           ) : claims.length === 0 ? (
-            <div className="mt-6 flex flex-col items-center gap-3 rounded-xl border border-white/5 bg-[#0a2537]/50 px-6 py-10 text-center">
-              <Icon name="inbox" className="text-4xl! text-stone-400" />
-              <p className="text-base text-stone-200">Chưa có khiếu nại nào chờ ghi hoàn tiền</p>
+            <div className="mt-6 flex flex-col items-center gap-3 rounded-xl border border-white/5 bg-luna-card/50 px-6 py-10 text-center">
+              <Icon name="inbox" className="text-4xl! text-luna-muted" />
+              <p className="text-base text-luna-text">Chưa có khiếu nại nào chờ ghi hoàn tiền</p>
             </div>
           ) : (
             <>
-              <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] gap-3 px-4 pb-2 text-sm text-stone-400">
+              <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] gap-3 px-4 pb-2 text-sm text-luna-muted">
                 <span>Người mua</span>
                 <span className="text-right">Số tiền hoàn đề xuất</span>
               </div>
@@ -140,14 +140,14 @@ export function StaffFinanceRefundsPage() {
                         type="button"
                         onClick={() => select(c)}
                         className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border px-4 py-3 text-left transition ${
-                          active ? 'border-amber-300/60 bg-[#0a2537]' : 'border-transparent hover:bg-white/[0.03]'
+                          active ? 'border-luna-primary/60 bg-luna-card' : 'border-transparent hover:bg-white/[0.03]'
                         }`}
                       >
                         <span className="min-w-0">
-                          <span className="block truncate text-base font-medium text-stone-50">{c.buyer_name}</span>
-                          <span className="block truncate text-sm text-stone-400">{c.product_name}</span>
+                          <span className="block truncate text-base font-medium text-luna-text">{c.buyer_name}</span>
+                          <span className="block truncate text-sm text-luna-muted">{c.product_name}</span>
                         </span>
-                        <Money value={c.proposed_amount} className="text-base font-bold text-stone-50" unitClassName="text-xs text-stone-400" />
+                        <Money value={c.proposed_amount} className="text-base font-bold text-luna-text" unitClassName="text-xs text-luna-muted" />
                       </button>
                     </li>
                   )
@@ -159,22 +159,22 @@ export function StaffFinanceRefundsPage() {
 
         <section aria-labelledby="record-title" className={`${financeCard} p-6`}>
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="record-title" className="bm-ui-title text-2xl text-stone-50 sm:text-[1.75rem]">
+            <h2 id="record-title" className="bm-ui-title text-2xl text-luna-text sm:text-[1.75rem]">
               Ghi nhận hoàn tiền
             </h2>
-            {selected && <span className="max-w-48 shrink-0 truncate rounded-md bg-[#03111c] px-2.5 py-1 text-sm text-stone-300">{selected.buyer_name}</span>}
+            {selected && <span className="max-w-48 shrink-0 truncate rounded-md bg-luna-bg px-2.5 py-1 text-sm text-luna-body">{selected.buyer_name}</span>}
           </div>
 
           {record ? (
             <div className="mt-6 flex flex-col gap-5">
-              <div role="status" className="rounded-xl border border-amber-300/20 bg-[#0a2537]/70 px-5 py-4 shadow-[0_0_24px_rgb(116_220_229/0.08)]">
-                <p className="flex items-center gap-2.5 text-base font-semibold text-amber-300">
+              <div role="status" className="rounded-xl border border-luna-primary/20 bg-luna-card/70 px-5 py-4 shadow-[0_0_24px_rgb(116_220_229/0.08)]">
+                <p className="flex items-center gap-2.5 text-base font-semibold text-luna-primary">
                   <Icon name="check_circle" className="text-xl" />
                   Đã ghi nhận hoàn tiền {formatDong(record.amount)}.
                 </p>
                 <p className="mt-2 flex items-center justify-between gap-3 pl-8 text-sm">
-                  <span className="text-stone-300">Người mua: {record.buyer_name}</span>
-                  <span className={`${financePill} border-amber-300/40 bg-amber-300/10 text-amber-300`}>Đã hoàn tiền</span>
+                  <span className="text-luna-body">Người mua: {record.buyer_name}</span>
+                  <span className={`${financePill} border-luna-primary/40 bg-luna-primary/10 text-luna-primary`}>Đã hoàn tiền</span>
                 </p>
               </div>
               {claims && claims.length > 0 ? (
@@ -182,32 +182,32 @@ export function StaffFinanceRefundsPage() {
                   Ghi nhận khiếu nại tiếp theo <Icon name="arrow_forward" className="text-xl!" />
                 </button>
               ) : (
-                <p className="text-center text-sm text-stone-400">Đã xử lý hết khiếu nại chờ ghi hoàn tiền.</p>
+                <p className="text-center text-sm text-luna-muted">Đã xử lý hết khiếu nại chờ ghi hoàn tiền.</p>
               )}
             </div>
           ) : !selected ? (
-            <p className="mt-6 rounded-xl border border-white/5 bg-[#0a2537]/50 px-6 py-10 text-center text-base text-stone-400">
+            <p className="mt-6 rounded-xl border border-white/5 bg-luna-card/50 px-6 py-10 text-center text-base text-luna-muted">
               {claims ? 'Không có khiếu nại nào để ghi nhận.' : 'Đang tải…'}
             </p>
           ) : (
             <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-5">
               <div>
-                <p className="text-sm text-stone-300">Sản phẩm</p>
-                <p className={`${fieldBox} mt-2 flex min-h-12 items-center text-stone-300`}>{selected.product_name}</p>
+                <p className="text-sm text-luna-body">Sản phẩm</p>
+                <p className={`${fieldBox} mt-2 flex min-h-12 items-center text-luna-body`}>{selected.product_name}</p>
               </div>
               <div>
-                <p className="text-sm text-stone-300">Phương thức thanh toán gốc</p>
+                <p className="text-sm text-luna-body">Phương thức thanh toán gốc</p>
                 <p className={`${fieldBox} mt-2 flex min-h-12 items-center`}>{selected.payment_method_label}</p>
               </div>
               <div>
-                <p className="text-sm text-stone-300">Giá trị đơn hàng gốc</p>
+                <p className="text-sm text-luna-body">Giá trị đơn hàng gốc</p>
                 <p className={`${fieldBox} mt-2 flex min-h-12 items-center justify-between`}>
-                  <span className="text-sm text-stone-400">Tham chiếu</span>
-                  <Money value={selected.order_value} className="font-bold text-stone-50" unitClassName="text-xs text-stone-400" />
+                  <span className="text-sm text-luna-muted">Tham chiếu</span>
+                  <Money value={selected.order_value} className="font-bold text-luna-text" unitClassName="text-xs text-luna-muted" />
                 </p>
               </div>
               <div>
-                <label htmlFor="refund-amount" className="text-sm text-stone-300">
+                <label htmlFor="refund-amount" className="text-sm text-luna-body">
                   Số tiền hoàn
                 </label>
                 <div className="relative mt-2">
@@ -224,20 +224,20 @@ export function StaffFinanceRefundsPage() {
                       setAmountText(e.target.value.replace(/\D/g, '') ? formatCount(n) : '')
                       setSubmitError(null)
                     }}
-                    className={`h-12 w-full rounded-lg border bg-[#0a2537] pl-4 pr-10 text-base font-bold tabular-nums text-stone-50 focus:outline-none disabled:opacity-60 ${
-                      amountError ? 'border-red-400 focus:border-red-400' : 'border-transparent focus:border-amber-300/60'
+                    className={`h-12 w-full rounded-lg border bg-luna-card pl-4 pr-10 text-base font-bold tabular-nums text-luna-text focus:outline-none disabled:opacity-60 ${
+                      amountError ? 'border-luna-danger focus:border-luna-danger' : 'border-transparent focus:border-luna-primary/60'
                     }`}
                   />
-                  <span aria-hidden className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-stone-400">
+                  <span aria-hidden className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-luna-muted">
                     đ
                   </span>
                 </div>
-                <p id="refund-amount-hint" className={`mt-2 text-xs ${amountError ? 'text-red-400' : 'font-mono text-stone-400'}`}>
+                <p id="refund-amount-hint" className={`mt-2 text-xs ${amountError ? 'text-luna-danger' : 'font-mono text-luna-muted'}`}>
                   {amountError ?? `Tối đa ${formatDong(selected.order_value)}`}
                 </p>
               </div>
               <div>
-                <label htmlFor="refund-note" className="text-sm text-stone-300">
+                <label htmlFor="refund-note" className="text-sm text-luna-body">
                   Ghi chú
                 </label>
                 <textarea
@@ -247,11 +247,11 @@ export function StaffFinanceRefundsPage() {
                   value={note}
                   disabled={!canRecord}
                   onChange={(e) => setNote(e.target.value)}
-                  className="mt-2 w-full resize-y rounded-lg border border-transparent bg-[#0a2537] px-4 py-3 text-base leading-6 text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none disabled:opacity-60"
+                  className="mt-2 w-full resize-y rounded-lg border border-transparent bg-luna-card px-4 py-3 text-base leading-6 text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none disabled:opacity-60"
                 />
               </div>
               {submitError && (
-                <p role="alert" className="flex items-start gap-1.5 text-sm text-red-400">
+                <p role="alert" className="flex items-start gap-1.5 text-sm text-luna-danger">
                   <Icon name="error" className="mt-0.5 text-base" />
                   {submitError}
                 </p>
@@ -260,12 +260,12 @@ export function StaffFinanceRefundsPage() {
                 <button
                   type="submit"
                   disabled={invalid || busy}
-                  className="nx-gold min-h-12 w-full text-base! disabled:cursor-not-allowed disabled:bg-[#0a2537]! disabled:text-stone-500! disabled:shadow-none!"
+                  className="nx-gold min-h-12 w-full text-base! disabled:cursor-not-allowed disabled:bg-luna-card! disabled:text-luna-muted! disabled:shadow-none!"
                 >
                   {busy ? 'Đang ghi nhận…' : 'Ghi nhận hoàn tiền'}
                 </button>
               ) : (
-                <p className="text-sm text-stone-400">Bạn chỉ có quyền xem khiếu nại hoàn tiền.</p>
+                <p className="text-sm text-luna-muted">Bạn chỉ có quyền xem khiếu nại hoàn tiền.</p>
               )}
             </form>
           )}

@@ -53,15 +53,15 @@ function Countdown({ target, now, label }: { target: string; now: number; label:
   ] as const
   return (
     <div>
-      <p className="mb-2 flex items-center justify-between text-xs text-luna-mist">
-        <span className="flex items-center gap-1"><Icon name="timer" className="text-base text-luna-cyan" />{label}</span>
+      <p className="mb-2 flex items-center justify-between text-xs text-luna-body">
+        <span className="flex items-center gap-1"><Icon name="timer" className="text-base text-luna-primary" />{label}</span>
         <span>UTC+7</span>
       </p>
       <div role="timer" aria-label={`${parts.map(([v, u]) => `${v} ${u}`).join(' ')}`} className="grid grid-cols-4 gap-2">
         {parts.map(([v, u]) => (
-          <div key={u} className="flex flex-col items-center rounded-luna-sm border border-luna-line bg-luna-deep py-2">
-            <span className="luna-num text-2xl font-bold text-luna-cyan">{pad(v)}</span>
-            <span className="text-[10px] uppercase tracking-wider text-luna-mist">{u}</span>
+          <div key={u} className="flex flex-col items-center rounded-luna-sm border border-luna-line bg-luna-surface py-2">
+            <span className="luna-num text-2xl font-bold text-luna-primary">{pad(v)}</span>
+            <span className="text-[10px] uppercase tracking-wider text-luna-body">{u}</span>
           </div>
         ))}
       </div>
@@ -96,8 +96,8 @@ export function GuestAuctionDetailPage() {
     return (
       <LunaLayout title="Chi tiết đấu giá">
         <div className="mx-auto grid max-w-7xl gap-8 px-6 py-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:px-12" aria-busy="true" aria-label="Đang tải">
-          <div className="h-[32rem] motion-safe:animate-pulse rounded-luna border border-luna-line bg-luna-mid/50" />
-          <div className="h-[32rem] motion-safe:animate-pulse rounded-luna border border-luna-line bg-luna-mid/50" />
+          <div className="h-[32rem] motion-safe:animate-pulse rounded-luna border border-luna-line bg-luna-elevated/50" />
+          <div className="h-[32rem] motion-safe:animate-pulse rounded-luna border border-luna-line bg-luna-elevated/50" />
         </div>
       </LunaLayout>
     )
@@ -108,7 +108,7 @@ export function GuestAuctionDetailPage() {
       <LunaLayout title="Không tìm thấy phiên">
         <LunaSection>
           <EmptyBlock icon="search_off" title="Không tìm thấy phiên đấu giá" text="Phiên có thể đã bị gỡ, chưa được công bố hoặc đường dẫn không đúng.">
-            <Link to="/dau-gia" className="rounded-full bg-luna-cyan px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-luna-deep">Xem các phiên khác</Link>
+            <Link to="/dau-gia" className="rounded-full bg-luna-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-luna-on-primary">Xem các phiên khác</Link>
           </EmptyBlock>
         </LunaSection>
       </LunaLayout>
@@ -135,9 +135,9 @@ export function GuestAuctionDetailPage() {
             { label: name },
           ]} />
           <div className="flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-wider">
-            <span className="luna-num rounded-full border border-luna-line bg-luna-low px-3 py-1 text-luna-mist">Mã lô: {lot}</span>
-            {auction.vault_location && <span className="rounded-full border border-luna-cyan/40 px-3 py-1 text-luna-cyan"><Icon name="workspace_premium" className="mr-1 align-[-3px] text-sm" />{auction.vault_location}</span>}
-            <span className={`rounded-full px-3 py-1 ${live ? 'bg-luna-alert/20 text-luna-alert' : 'bg-luna-high text-luna-mist'}`}>{STATUS_LABEL[auction.status] ?? auction.status}</span>
+            <span className="luna-num rounded-full border border-luna-line bg-luna-card px-3 py-1 text-luna-body">Mã lô: {lot}</span>
+            {auction.vault_location && <span className="rounded-full border border-luna-primary/40 px-3 py-1 text-luna-primary"><Icon name="workspace_premium" className="mr-1 align-[-3px] text-sm" />{auction.vault_location}</span>}
+            <span className={`rounded-full px-3 py-1 ${live ? 'bg-luna-danger/20 text-luna-danger' : 'bg-luna-elevated text-luna-body'}`}>{STATUS_LABEL[auction.status] ?? auction.status}</span>
           </div>
         </div>
       </div>
@@ -145,12 +145,12 @@ export function GuestAuctionDetailPage() {
       <section className="mx-auto grid max-w-7xl gap-8 px-6 py-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:px-12">
         {/* Cột trái: ảnh + hồ sơ */}
         <div className="flex min-w-0 flex-col gap-5">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-luna border border-luna-line bg-luna-low">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-luna border border-luna-line bg-luna-card">
             <FallbackImg src={current.url || null} categoryName={categoryName} alt={current.caption || name} />
             <div className="absolute left-4 top-4 flex gap-2">
-              <span className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${live ? 'bg-luna-alert/90 text-luna-ink' : 'bg-luna-high/90 text-luna-mist'}`}>● {STATUS_LABEL[auction.status] ?? auction.status}</span>
+              <span className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${live ? 'bg-luna-danger/90 text-luna-text' : 'bg-luna-elevated/90 text-luna-body'}`}>● {STATUS_LABEL[auction.status] ?? auction.status}</span>
             </div>
-            <span className="absolute bottom-4 right-4 flex items-center gap-1 rounded-full bg-luna-deep/80 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-luna-cyan backdrop-blur">
+            <span className="absolute bottom-4 right-4 flex items-center gap-1 rounded-full bg-luna-surface/80 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-luna-primary backdrop-blur">
               <Icon name="verified" className="text-sm" />Hình ảnh thẩm định thực tế
             </span>
           </div>
@@ -158,30 +158,30 @@ export function GuestAuctionDetailPage() {
             <div className="grid grid-cols-5 gap-2">
               {images.slice(0, 10).map((img, i) => (
                 <button key={`${img.url}-${i}`} type="button" onClick={() => setShot(i)} aria-label={`Xem ảnh ${i + 1}`} aria-pressed={i === shot}
-                  className={`aspect-square overflow-hidden rounded-luna-sm border-2 transition-colors ${i === shot ? 'border-luna-cyan' : 'border-transparent opacity-70 hover:opacity-100'}`}>
+                  className={`aspect-square overflow-hidden rounded-luna-sm border-2 transition-colors ${i === shot ? 'border-luna-primary' : 'border-transparent opacity-70 hover:opacity-100'}`}>
                   <FallbackImg src={img.url} categoryName={categoryName} alt="" />
                 </button>
               ))}
             </div>
           )}
 
-          <div className="flex gap-3 rounded-luna border border-luna-line bg-luna-low p-5">
-            <Icon name="security" className="text-2xl text-luna-cyan" />
+          <div className="flex gap-3 rounded-luna border border-luna-line bg-luna-card p-5">
+            <Icon name="security" className="text-2xl text-luna-primary" />
             <div>
-              <p className="flex items-center gap-2 text-sm font-bold text-luna-ink">
-                Bảo chứng Giám định Hiện vật <span className="rounded-full bg-luna-cyan/15 px-2 py-0.5 text-[10px] text-luna-cyan">100% Verified</span>
+              <p className="flex items-center gap-2 text-sm font-bold text-luna-text">
+                Bảo chứng Giám định Hiện vật <span className="rounded-full bg-luna-primary/15 px-2 py-0.5 text-[10px] text-luna-primary">100% Verified</span>
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-luna-mist">
+              <p className="mt-1 text-xs leading-relaxed text-luna-body">
                 Toàn bộ hình ảnh thực tế và hồ sơ của lô được Hội đồng Thẩm định Luna Cyana kiểm duyệt trước khi phiên được công bố.
               </p>
             </div>
           </div>
 
-          <div className="rounded-luna border border-luna-line bg-luna-mid/50">
+          <div className="rounded-luna border border-luna-line bg-luna-elevated/50">
             <div role="tablist" aria-label="Thông tin lô" className="flex overflow-x-auto border-b border-luna-line">
               {([['desc', 'menu_book', 'Mô tả kiệt tác'], ['cond', 'verified_user', 'Tình trạng & Thẻ'], ['lot', 'gavel', 'Thông tin phiên']] as const).map(([k, i, l]) => (
                 <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)}
-                  className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-5 py-3.5 text-sm font-semibold transition-colors ${tab === k ? 'border-luna-cyan text-luna-cyan' : 'border-transparent text-luna-mist hover:text-luna-ink'}`}>
+                  className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-5 py-3.5 text-sm font-semibold transition-colors ${tab === k ? 'border-luna-primary text-luna-primary' : 'border-transparent text-luna-body hover:text-luna-text'}`}>
                   <Icon name={i} className="text-lg" />{l}
                 </button>
               ))}
@@ -189,18 +189,18 @@ export function GuestAuctionDetailPage() {
             <div role="tabpanel" className="p-6">
               {tab === 'desc' && (
                 <div className="flex flex-col gap-3">
-                  <h3 className="text-2xl font-bold text-luna-ink">{name}</h3>
-                  <p className="whitespace-pre-line text-sm leading-relaxed text-luna-mist">{product?.description || 'Người bán chưa cung cấp mô tả chi tiết cho lô này.'}</p>
-                  {product?.brand && <p className="text-sm text-luna-ink">Thương hiệu: <strong className="text-luna-cyan">{product.brand}</strong></p>}
+                  <h3 className="text-2xl font-bold text-luna-text">{name}</h3>
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-luna-body">{product?.description || 'Người bán chưa cung cấp mô tả chi tiết cho lô này.'}</p>
+                  {product?.brand && <p className="text-sm text-luna-text">Thương hiệu: <strong className="text-luna-primary">{product.brand}</strong></p>}
                 </div>
               )}
               {tab === 'cond' && (
                 <div className="flex flex-col gap-3">
-                  <p className="flex items-start gap-2 text-sm text-luna-mist">
-                    <Icon name="check_circle" className="text-lg text-luna-cyan" />
+                  <p className="flex items-start gap-2 text-sm text-luna-body">
+                    <Icon name="check_circle" className="text-lg text-luna-primary" />
                     {product?.conditionNote || 'Báo cáo tình trạng chi tiết sẽ được cung cấp cho người tham gia sau khi đăng ký đặt cọc.'}
                   </p>
-                  <p className="text-xs text-luna-mist">Danh mục: <span className="text-luna-ink">{categoryName || '—'}</span></p>
+                  <p className="text-xs text-luna-body">Danh mục: <span className="text-luna-text">{categoryName || '—'}</span></p>
                 </div>
               )}
               {tab === 'lot' && (
@@ -213,9 +213,9 @@ export function GuestAuctionDetailPage() {
                     ['Đã gia hạn', `${auction.extended_minutes ?? 0} phút`],
                     ['Mã phiên', auction.auction_id],
                   ].map(([k, v]) => (
-                    <div key={k} className="rounded-luna-sm border border-luna-line bg-luna-low p-4">
-                      <dt className="text-[11px] uppercase tracking-wider text-luna-mist">{k}</dt>
-                      <dd className="mt-1 text-sm font-semibold text-luna-ink">{v}</dd>
+                    <div key={k} className="rounded-luna-sm border border-luna-line bg-luna-card p-4">
+                      <dt className="text-[11px] uppercase tracking-wider text-luna-body">{k}</dt>
+                      <dd className="mt-1 text-sm font-semibold text-luna-text">{v}</dd>
                     </div>
                   ))}
                 </dl>
@@ -226,31 +226,31 @@ export function GuestAuctionDetailPage() {
 
         {/* Cột phải: bảng điều khiển phiên */}
         <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:self-start">
-          <div className="flex flex-col gap-5 rounded-luna border border-luna-line bg-luna-mid/80 p-6 shadow-2xl">
+          <div className="flex flex-col gap-5 rounded-luna border border-luna-line bg-luna-elevated/80 p-6 shadow-2xl">
             <div>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-luna-cyan">{categoryArt(categoryName).tag}</span>
-              <h1 className="mt-1 text-3xl font-bold text-luna-ink">{name}</h1>
-              <p className="mt-1 text-sm text-luna-mist">{[product?.brand, `Lô ${lot}`].filter(Boolean).join(' • ')}</p>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-luna-primary">{categoryArt(categoryName).tag}</span>
+              <h1 className="mt-1 text-3xl font-bold text-luna-text">{name}</h1>
+              <p className="mt-1 text-sm text-luna-body">{[product?.brand, `Lô ${lot}`].filter(Boolean).join(' • ')}</p>
             </div>
 
             {live && <Countdown target={auction.end_time} now={now} label="Thời gian còn lại của phiên" />}
             {upcoming && <Countdown target={auction.start_time} now={now} label="Phiên sẽ mở sau" />}
             {!live && !upcoming && (
-              <p className="rounded-luna-sm border border-luna-line bg-luna-deep p-4 text-center text-sm text-luna-mist">
+              <p className="rounded-luna-sm border border-luna-line bg-luna-surface p-4 text-center text-sm text-luna-body">
                 Phiên đã {auction.status === 'CANCELLED' ? 'huỷ' : 'kết thúc'} lúc {startText(auction.end_time)}.
               </p>
             )}
 
             {urgent && (
-              <p className="flex gap-2 rounded-luna-sm border border-amber-300/40 bg-amber-300/10 p-3 text-xs text-luna-ink">
-                <Icon name="notification_important" className="text-lg text-amber-300" />
+              <p className="flex gap-2 rounded-luna-sm border border-luna-primary/40 bg-luna-primary/10 p-3 text-xs text-luna-text">
+                <Icon name="notification_important" className="text-lg text-luna-primary" />
                 Phiên đang trong 10 phút cuối: mỗi lượt đặt giá hợp lệ sẽ tự động kéo dài thêm 3 phút để đảm bảo cạnh tranh công bằng (cơ chế chống phút chót).
               </p>
             )}
 
-            <div className="rounded-luna-sm border border-luna-cyan/30 bg-luna-deep p-4">
-              <span className="text-xs uppercase tracking-wider text-luna-mist">{live ? 'Giá hiện tại' : upcoming ? 'Giá khởi điểm' : 'Giá cuối phiên'}</span>
-              <p className="luna-num mt-1 text-3xl font-bold text-luna-cyan">{money(upcoming ? auction.starting_price : auction.current_price)}</p>
+            <div className="rounded-luna-sm border border-luna-primary/30 bg-luna-surface p-4">
+              <span className="text-xs uppercase tracking-wider text-luna-body">{live ? 'Giá hiện tại' : upcoming ? 'Giá khởi điểm' : 'Giá cuối phiên'}</span>
+              <p className="luna-num mt-1 text-3xl font-bold text-luna-primary">{money(upcoming ? auction.starting_price : auction.current_price)}</p>
             </div>
 
             <dl className="flex flex-col gap-2 text-sm">
@@ -261,41 +261,41 @@ export function GuestAuctionDetailPage() {
                 ['Giá sàn (Reserve)', 'Bảo mật'],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between gap-3 border-b border-luna-line/50 pb-2">
-                  <dt className="text-luna-mist">{k}:</dt>
-                  <dd className="luna-num text-right font-semibold text-luna-ink">{v}</dd>
+                  <dt className="text-luna-body">{k}:</dt>
+                  <dd className="luna-num text-right font-semibold text-luna-text">{v}</dd>
                 </div>
               ))}
             </dl>
 
             {(live || upcoming) && (
               isBuyer ? (
-                <Link to={enterHref} className="flex w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-luna-cyan to-luna-teal py-3.5 text-sm font-bold uppercase tracking-wider text-luna-deep shadow-[0_0_20px_rgb(116_220_229/0.35)]">
+                <Link to={enterHref} className="flex w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-luna-primary to-luna-teal py-3.5 text-sm font-bold uppercase tracking-wider text-luna-on-primary shadow-[0_0_20px_rgb(116_220_229/0.35)]">
                   <Icon name="gavel" className="text-xl" />Vào phòng đấu giá
                 </Link>
               ) : (
                 <>
-                  <p className="flex gap-2 rounded-luna-sm border border-luna-line bg-luna-low p-3 text-xs text-luna-mist">
-                    <Icon name="account_circle" className="text-lg text-luna-cyan" />
+                  <p className="flex gap-2 rounded-luna-sm border border-luna-line bg-luna-card p-3 text-xs text-luna-body">
+                    <Icon name="account_circle" className="text-lg text-luna-primary" />
                     Bạn đang xem với tư cách khách. Vui lòng đăng nhập và nạp cọc để kích hoạt quyền trả giá.
                   </p>
-                  <Link to="/login" state={{ from: enterHref }} className="flex w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-luna-cyan to-luna-teal py-3.5 text-sm font-bold uppercase tracking-wider text-luna-deep shadow-[0_0_20px_rgb(116_220_229/0.35)]">
+                  <Link to="/login" state={{ from: enterHref }} className="flex w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-luna-primary to-luna-teal py-3.5 text-sm font-bold uppercase tracking-wider text-luna-on-primary shadow-[0_0_20px_rgb(116_220_229/0.35)]">
                     <Icon name="lock_open" className="text-xl" />Đăng nhập để đặt cọc
                   </Link>
                 </>
               )
             )}
-            <p className="text-center text-[11px] text-luna-mist">Bảo mật đa tầng Escrow Vault • Hoàn 100% tiền cọc nếu không trúng đấu giá</p>
+            <p className="text-center text-[11px] text-luna-body">Bảo mật đa tầng Escrow Vault • Hoàn 100% tiền cọc nếu không trúng đấu giá</p>
           </div>
 
-          <div className="rounded-luna border border-luna-line bg-luna-low p-6">
+          <div className="rounded-luna border border-luna-line bg-luna-card p-6">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 font-sans text-base font-bold text-luna-ink"><Icon name="history" className="text-lg text-luna-cyan" />Lịch sử đặt giá</h2>
-              <span className="text-[11px] uppercase tracking-wider text-luna-mist">Ẩn danh bảo mật</span>
+              <h2 className="flex items-center gap-2 font-sans text-base font-bold text-luna-text"><Icon name="history" className="text-lg text-luna-primary" />Lịch sử đặt giá</h2>
+              <span className="text-[11px] uppercase tracking-wider text-luna-body">Ẩn danh bảo mật</span>
             </div>
             <div className="mt-4 flex flex-col items-center gap-3 rounded-luna-sm border border-dashed border-luna-line px-4 py-6 text-center">
-              <Icon name="lock" className="text-3xl text-luna-mist/70" />
-              <p className="text-sm text-luna-mist">Lịch sử đặt giá và danh sách người tham gia chỉ hiển thị cho hội viên đã đăng nhập.</p>
-              <Link to={isBuyer ? enterHref : '/login'} className="text-xs font-bold uppercase tracking-wider text-luna-cyan hover:underline">
+              <Icon name="lock" className="text-3xl text-luna-muted" />
+              <p className="text-sm text-luna-body">Lịch sử đặt giá và danh sách người tham gia chỉ hiển thị cho hội viên đã đăng nhập.</p>
+              <Link to={isBuyer ? enterHref : '/login'} className="text-xs font-bold uppercase tracking-wider text-luna-primary hover:underline">
                 {isBuyer ? 'Xem trong phòng đấu giá' : 'Đăng nhập để xem'} ›
               </Link>
             </div>
@@ -308,10 +308,10 @@ export function GuestAuctionDetailPage() {
           desc="Minh bạch chuẩn mực quốc tế, bảo vệ quyền lợi tối cao cho cả chủ nhân và nhà sưu tập tham gia." />
         <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
           {RULES.map((r) => (
-            <li key={r.title} className="flex flex-col gap-3 rounded-luna border border-luna-line bg-luna-low p-6">
-              <Icon name={r.icon} className="text-3xl text-luna-cyan" />
-              <h3 className="text-lg font-bold text-luna-ink">{r.title}</h3>
-              <p className="text-sm leading-relaxed text-luna-mist">{r.body}</p>
+            <li key={r.title} className="flex flex-col gap-3 rounded-luna border border-luna-line bg-luna-card p-6">
+              <Icon name={r.icon} className="text-3xl text-luna-primary" />
+              <h3 className="text-lg font-bold text-luna-text">{r.title}</h3>
+              <p className="text-sm leading-relaxed text-luna-body">{r.body}</p>
             </li>
           ))}
         </ul>
@@ -321,7 +321,7 @@ export function GuestAuctionDetailPage() {
         <LunaSection>
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <SectionHeading eyebrow={`Cùng phân khúc ${categoryName}`} title="Các Phiên Đang Diễn Ra Tương Tự" />
-            <Link to={product ? `/dau-gia?danh-muc=${encodeURIComponent(product.categoryId)}` : '/dau-gia'} className="inline-flex items-center gap-1 text-sm font-semibold text-luna-cyan hover:text-luna-cyan-hi">
+            <Link to={product ? `/dau-gia?danh-muc=${encodeURIComponent(product.categoryId)}` : '/dau-gia'} className="inline-flex items-center gap-1 text-sm font-semibold text-luna-primary hover:text-luna-primary-soft">
               Khám phá toàn bộ sàn <Icon name="arrow_forward" className="text-lg" />
             </Link>
           </div>

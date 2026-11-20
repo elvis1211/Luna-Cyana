@@ -17,7 +17,7 @@ export function MoneyColumn({ data }: { data: AdminDashboard }) {
         {cashFlow ? (
           <Panel
             title="Dòng tiền"
-            aside={<>Ròng <span className="font-semibold text-stone-100">{formatVndCompact(data.net_cash ?? 0)}</span></>}
+            aside={<>Ròng <span className="font-semibold text-luna-text">{formatVndCompact(data.net_cash ?? 0)}</span></>}
           >
             <TrendChart
               title="Tiền vào từ người mua và tiền ra cho người bán, vận chuyển, cổng thanh toán"
@@ -37,8 +37,8 @@ export function MoneyColumn({ data }: { data: AdminDashboard }) {
         {escrow ? (
           <Panel title="Tiền đang giữ" aside="Right now, across all periods">
             <p className="mb-3 flex flex-wrap items-baseline gap-x-2">
-              <span className="font-display text-3xl font-semibold text-stone-100">{formatVndCompact(escrow.total)}</span>
-              <span className="text-xs text-stone-400">buyer funds held on {formatCount(escrow.orders)} orders until completion</span>
+              <span className="font-display text-3xl font-semibold text-luna-text">{formatVndCompact(escrow.total)}</span>
+              <span className="text-xs text-luna-muted">buyer funds held on {formatCount(escrow.orders)} orders until completion</span>
             </p>
             <SegmentedBar
               label="Tiền đang giữ theo giai đoạn"
@@ -59,7 +59,7 @@ export function MoneyColumn({ data }: { data: AdminDashboard }) {
             title="Giải ngân"
             aside={
               <>
-                Avg. payout in <span className="font-semibold text-stone-100">{settlements.average_days_to_payout.toLocaleString('vi-VN')} days</span>
+                Avg. payout in <span className="font-semibold text-luna-text">{settlements.average_days_to_payout.toLocaleString('vi-VN')} days</span>
                 {' '}({faster ? 'faster than' : 'slower than'} {settlements.previous_average_days.toLocaleString('vi-VN')})
               </>
             }

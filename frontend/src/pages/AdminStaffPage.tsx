@@ -39,23 +39,23 @@ const TAB_ORDER: StaffGroupCode[] = ['SUPPORT', 'REVIEW', 'AUCTION', 'OPERATIONS
 type Pending = { kind: 'groups' | 'lock'; person: AdminStaff } | null
 
 function StatCard({ label, value, icon, tone = 'plain', live = false }: { label: string; value: number | undefined; icon: string; tone?: 'plain' | 'cyan' | 'coral'; live?: boolean }) {
-  const valueCls = tone === 'coral' ? 'text-red-400' : 'text-stone-50'
+  const valueCls = tone === 'coral' ? 'text-luna-danger' : 'text-luna-text'
   const iconCls =
     tone === 'coral'
-      ? 'border-red-400/40 bg-red-900/60 text-red-400'
+      ? 'border-luna-danger/40 bg-luna-danger-fill/60 text-luna-danger'
       : tone === 'cyan'
-        ? 'border-amber-300/30 bg-amber-300/10 text-amber-300'
-        : 'border-white/10 bg-[#0a2537] text-stone-200'
+        ? 'border-luna-primary/30 bg-luna-primary/10 text-luna-primary'
+        : 'border-white/10 bg-luna-card text-luna-text'
   return (
     <div className={`${adminCard} flex items-center justify-between gap-4 p-5`}>
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-stone-300">{label}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-luna-body">{label}</p>
         {value === undefined ? (
           <span className="mt-2 inline-block h-8 w-14 animate-pulse rounded-md bg-white/5" />
         ) : (
           <p className={`mt-1 flex items-center gap-2 text-[2rem] font-bold leading-tight tabular-nums ${valueCls}`}>
             {tone === 'coral' ? pad2(value) : formatCount(value)}
-            {live && <span aria-hidden className="size-2 rounded-full bg-amber-300 shadow-[0_0_0_4px_rgb(116_220_229/0.18)]" />}
+            {live && <span aria-hidden className="size-2 rounded-full bg-luna-primary shadow-[0_0_0_4px_rgb(116_220_229/0.18)]" />}
           </p>
         )}
       </div>
@@ -73,14 +73,14 @@ function Chip({ className, children }: { className: string; children: ReactNode 
 function StatusPill({ person }: { person: AdminStaff }) {
   if (person.is_locked) {
     return (
-      <span className={`${adminPill} whitespace-nowrap border-red-400/50 bg-red-900/60 text-red-300`}>
+      <span className={`${adminPill} whitespace-nowrap border-luna-danger/50 bg-luna-danger-fill/60 text-luna-danger`}>
         <Icon name="lock" className="text-sm!" />
         Tạm khoá
       </span>
     )
   }
   return (
-    <span className={`${adminPill} whitespace-nowrap border-amber-300/40 bg-amber-300/5 text-amber-300`}>
+    <span className={`${adminPill} whitespace-nowrap border-luna-primary/40 bg-luna-primary/5 text-luna-primary`}>
       <Icon name={person.is_online ? 'radio_button_checked' : 'check_circle'} className="text-sm!" />
       {person.is_online ? 'Trực tuyến' : 'Hoạt động'}
     </span>
@@ -88,7 +88,7 @@ function StatusPill({ person }: { person: AdminStaff }) {
 }
 
 const iconBtn =
-  'grid size-10 place-items-center rounded-lg text-stone-300 transition hover:bg-white/5 hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300/60'
+  'grid size-10 place-items-center rounded-lg text-luna-body transition hover:bg-white/5 hover:text-luna-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-luna-primary/60'
 
 /** Phân quyền 3 lớp: bấm để xem quyền của từng nhóm */
 function PolicyPanel() {
@@ -97,12 +97,12 @@ function PolicyPanel() {
     <section className={`${adminCard} p-5 sm:p-6`}>
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex items-start gap-4">
-          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#0a2537] text-stone-200">
+          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-xl border border-white/10 bg-luna-card text-luna-text">
             <Icon name="shield" className="text-2xl" />
           </span>
           <div>
-            <h2 className="text-lg font-bold text-stone-50">Phân quyền theo 3 lớp: Role → Nhóm Staff → Permission + Scope</h2>
-            <p className="mt-1 text-sm text-stone-400">Hệ thống kiểm tra theo permission, không theo tên nhóm. Mỗi nhóm chỉ thấy hàng đợi của riêng mình.</p>
+            <h2 className="text-lg font-bold text-luna-text">Phân quyền theo 3 lớp: Role → Nhóm Staff → Permission + Scope</h2>
+            <p className="mt-1 text-sm text-luna-muted">Hệ thống kiểm tra theo permission, không theo tên nhóm. Mỗi nhóm chỉ thấy hàng đợi của riêng mình.</p>
           </div>
         </div>
         <button
@@ -110,7 +110,7 @@ function PolicyPanel() {
           aria-expanded={open}
           aria-controls="policy-detail"
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-lg border border-amber-300/40 px-4 text-sm font-semibold text-amber-300 transition hover:bg-amber-300/10 md:self-auto"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-lg border border-luna-primary/40 px-4 text-sm font-semibold text-luna-primary transition hover:bg-luna-primary/10 md:self-auto"
         >
           {open ? 'Thu gọn chính sách' : 'Xem chính sách phân quyền'}
           <Icon name={open ? 'expand_less' : 'arrow_forward'} className="text-base" />
@@ -119,26 +119,26 @@ function PolicyPanel() {
       {open && (
         <dl id="policy-detail" className="mt-5 grid gap-3 border-t border-white/5 pt-5 md:grid-cols-2 xl:grid-cols-3">
           {GROUP_ORDER.map((g) => (
-            <div key={g} className="rounded-xl border border-white/5 bg-[#03111c] p-4">
+            <div key={g} className="rounded-xl border border-white/5 bg-luna-bg p-4">
               <dt className="flex items-center gap-2">
                 <Chip className={GROUP_CHIP[g]}>{g}</Chip>
-                <span className="text-sm font-semibold text-stone-100">{GROUP_META[g].label}</span>
+                <span className="text-sm font-semibold text-luna-text">{GROUP_META[g].label}</span>
               </dt>
               <dd className="mt-3 flex flex-wrap gap-1.5">
                 {GROUP_PERMISSIONS[g].map((p) => (
-                  <span key={p} className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[11px] text-stone-300">
+                  <span key={p} className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[11px] text-luna-body">
                     {p}
                   </span>
                 ))}
               </dd>
             </div>
           ))}
-          <div className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-4">
+          <div className="rounded-xl border border-luna-primary/20 bg-luna-primary/5 p-4">
             <dt className="flex items-center gap-2">
-              <Chip className="border-amber-300/50 bg-amber-300 text-amber-950">ADMIN</Chip>
-              <span className="text-sm font-semibold text-stone-100">Quản trị viên</span>
+              <Chip className="border-luna-primary/50 bg-luna-primary text-luna-on-primary">ADMIN</Chip>
+              <span className="text-sm font-semibold text-luna-text">Quản trị viên</span>
             </dt>
-            <dd className="mt-3 text-sm text-stone-300">
+            <dd className="mt-3 text-sm text-luna-body">
               Toàn bộ quyền. Chỉ Admin có <span className="font-mono text-xs">TASK.REASSIGN</span>, <span className="font-mono text-xs">STAFF_GROUP.MANAGE</span>,{' '}
               <span className="font-mono text-xs">AUDIT_LOG.VIEW</span>.
             </dd>
@@ -240,13 +240,13 @@ export function AdminStaffPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <nav aria-label="Breadcrumb" className="text-xs font-semibold uppercase tracking-[0.12em] text-stone-400">
-            <Link to={ADMIN_PATHS.dashboard} className="hover:text-stone-200">Bảng điều khiển</Link>
+          <nav aria-label="Breadcrumb" className="text-xs font-semibold uppercase tracking-[0.12em] text-luna-muted">
+            <Link to={ADMIN_PATHS.dashboard} className="hover:text-luna-text">Bảng điều khiển</Link>
             <span aria-hidden className="mx-1.5">/</span>
-            <span className="text-amber-300">Nhân viên</span>
+            <span className="text-luna-primary">Nhân viên</span>
           </nav>
-          <h1 className="bm-ui-title mt-2 text-[2rem] text-stone-50 sm:text-[2.5rem]">Quản lý nhân viên</h1>
-          <p className="mt-1 max-w-2xl text-base text-stone-300">Danh sách tài khoản nội bộ và cấp phát tài khoản cho các nhóm tác nghiệp toàn sàn.</p>
+          <h1 className="bm-ui-title mt-2 text-[2rem] text-luna-text sm:text-[2.5rem]">Quản lý nhân viên</h1>
+          <p className="mt-1 max-w-2xl text-base text-luna-body">Danh sách tài khoản nội bộ và cấp phát tài khoản cho các nhóm tác nghiệp toàn sàn.</p>
         </div>
         <Link to={ADMIN_PATHS.createStaff} className="nx-gold inline-flex min-h-11 shrink-0 items-center gap-2 self-start px-5">
           <Icon name="person_add" className="text-lg" />
@@ -265,7 +265,7 @@ export function AdminStaffPage() {
 
       <section aria-label="Bộ lọc" className={`${adminCard} flex flex-col gap-3 p-4 lg:flex-row lg:items-center`}>
         <form role="search" onSubmit={search} className="relative w-full lg:max-w-sm">
-          <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-stone-500" />
+          <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
           <input
             type="search"
             value={draft}
@@ -273,7 +273,7 @@ export function AdminStaffPage() {
             maxLength={100}
             aria-label="Tìm nhân viên"
             placeholder="Tìm theo tên, email…"
-            className="h-11 w-full rounded-lg border border-white/10 bg-[#03111c] pl-10 pr-3 text-sm text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none"
+            className="h-11 w-full rounded-lg border border-white/10 bg-luna-bg pl-10 pr-3 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none"
           />
         </form>
         <div role="tablist" aria-label="Lọc theo nhóm" className="flex flex-1 flex-wrap gap-1">
@@ -287,7 +287,7 @@ export function AdminStaffPage() {
                 aria-selected={active}
                 onClick={() => update({ group: tab.id, page: undefined })}
                 className={`min-h-10 rounded-lg px-3.5 text-sm font-semibold transition ${
-                  active ? 'bg-amber-300 text-amber-950' : 'text-stone-300 hover:bg-white/5 hover:text-stone-50'
+                  active ? 'bg-luna-primary text-luna-on-primary' : 'text-luna-body hover:bg-white/5 hover:text-luna-text'
                 }`}
               >
                 {tab.label}
@@ -299,7 +299,7 @@ export function AdminStaffPage() {
           aria-label="Lọc theo trạng thái"
           value={status ?? ''}
           onChange={(e) => update({ status: e.target.value || undefined, page: undefined })}
-          className="h-11 rounded-lg border border-white/10 bg-[#03111c] px-3 text-sm text-stone-100 focus:border-amber-300/60 focus:outline-none [color-scheme:dark] lg:w-52"
+          className="h-11 rounded-lg border border-white/10 bg-luna-bg px-3 text-sm text-luna-text focus:border-luna-primary/60 focus:outline-none [color-scheme:dark] lg:w-52"
         >
           <option value="">Tất cả trạng thái</option>
           <option value="ACTIVE">Hoạt động</option>
@@ -309,7 +309,7 @@ export function AdminStaffPage() {
 
       <section aria-label="Danh sách nhân viên" className={`${adminCard} flex min-w-0 flex-col overflow-hidden`}>
         {error && (
-          <p role="alert" className="m-5 flex flex-wrap items-center gap-3 rounded-xl border border-red-400/40 bg-red-900/70 px-4 py-3 text-sm text-red-300">
+          <p role="alert" className="m-5 flex flex-wrap items-center gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
             Không tải được danh sách nhân viên. {error}
             <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold underline underline-offset-4">
               Thử lại
@@ -326,8 +326,8 @@ export function AdminStaffPage() {
         )}
 
         {data && data.data.length === 0 && (
-          <p className="flex flex-col items-center gap-2 py-16 text-center text-sm text-stone-400">
-            <Icon name="person_search" className="text-3xl text-stone-500" />
+          <p className="flex flex-col items-center gap-2 py-16 text-center text-sm text-luna-muted">
+            <Icon name="person_search" className="text-3xl text-luna-muted" />
             Không có nhân viên nào khớp bộ lọc.
           </p>
         )}
@@ -337,12 +337,12 @@ export function AdminStaffPage() {
             {data.data.map((person) => {
               const name = staffName(person)
               return (
-                <li key={person.user_id} className={`flex flex-col gap-3 border-b border-white/5 p-5 last:border-b-0 ${person.is_locked ? 'bg-red-900/15' : ''}`}>
+                <li key={person.user_id} className={`flex flex-col gap-3 border-b border-white/5 p-5 last:border-b-0 ${person.is_locked ? 'bg-luna-danger-fill/15' : ''}`}>
                   <div className="flex items-start gap-3">
                     <Avatar name={name} locked={person.is_locked} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-base font-medium text-stone-50">{name}</p>
-                      <p className="truncate text-sm text-stone-400">{person.user_mail}</p>
+                      <p className="truncate text-base font-medium text-luna-text">{name}</p>
+                      <p className="truncate text-sm text-luna-muted">{person.user_mail}</p>
                     </div>
                     <StatusPill person={person} />
                   </div>
@@ -353,7 +353,7 @@ export function AdminStaffPage() {
                       </Chip>
                     ))}
                   </div>
-                  <p className="text-sm text-stone-300">
+                  <p className="text-sm text-luna-body">
                     {person.position ?? 'Chưa có chức danh'} · {SCOPE_LABEL[person.scope ?? 'ASSIGNED']}
                     {person.last_login_at && <> · Đăng nhập {timeAgo(person.last_login_at, now)}</>}
                   </p>
@@ -361,7 +361,7 @@ export function AdminStaffPage() {
                     <button
                       type="button"
                       onClick={() => setPending({ kind: 'groups', person })}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/10 bg-[#0a2537] px-3 text-sm font-semibold text-stone-100"
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/10 bg-luna-card px-3 text-sm font-semibold text-luna-text"
                     >
                       <Icon name="edit" className="text-base" />
                       Đổi nhóm
@@ -369,7 +369,7 @@ export function AdminStaffPage() {
                     <button
                       type="button"
                       onClick={() => setPending({ kind: 'lock', person })}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/10 bg-[#0a2537] px-3 text-sm font-semibold text-stone-100"
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/10 bg-luna-card px-3 text-sm font-semibold text-luna-text"
                     >
                       <Icon name={person.is_locked ? 'lock_open' : 'lock'} className="text-base" />
                       {person.is_locked ? 'Mở khoá' : 'Tạm khoá'}
@@ -385,7 +385,7 @@ export function AdminStaffPage() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[1040px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-white/5 bg-[#03111c]/60 text-xs font-semibold uppercase tracking-[0.08em] text-stone-300">
+                <tr className="border-b border-white/5 bg-luna-bg/60 text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
                   <th scope="col" className="py-4 pl-6 pr-4 font-semibold">Họ và tên</th>
                   <th scope="col" className="px-3 py-4 font-semibold">Role</th>
                   <th scope="col" className="px-3 py-4 font-semibold">Nhóm Staff</th>
@@ -400,18 +400,18 @@ export function AdminStaffPage() {
                 {data.data.map((person) => {
                   const name = staffName(person)
                   return (
-                    <tr key={person.user_id} className={`border-b border-white/5 last:border-b-0 ${person.is_locked ? 'bg-red-900/15' : ''}`}>
+                    <tr key={person.user_id} className={`border-b border-white/5 last:border-b-0 ${person.is_locked ? 'bg-luna-danger-fill/15' : ''}`}>
                       <td className="py-4 pl-6 pr-4">
                         <div className="flex items-center gap-3">
                           <Avatar name={name} locked={person.is_locked} />
                           <div className="min-w-0">
-                            <p className="truncate text-base font-medium text-stone-50">{name}</p>
-                            <p className="truncate text-sm text-stone-400">{person.user_mail}</p>
+                            <p className="truncate text-base font-medium text-luna-text">{name}</p>
+                            <p className="truncate text-sm text-luna-muted">{person.user_mail}</p>
                           </div>
                         </div>
                       </td>
                       <td className="px-3 py-4">
-                        <Chip className="border-white/10 bg-[#0a2537] text-stone-100">STAFF</Chip>
+                        <Chip className="border-white/10 bg-luna-card text-luna-text">STAFF</Chip>
                       </td>
                       <td className="px-3 py-4">
                         <div className="flex flex-wrap gap-1.5" title={person.staff_groups.map((g) => GROUP_META[g].label).join(', ')}>
@@ -422,12 +422,12 @@ export function AdminStaffPage() {
                           ))}
                         </div>
                       </td>
-                      <td className="px-3 py-4 text-sm text-stone-100">{person.position ?? <span className="text-stone-500">—</span>}</td>
-                      <td className="px-3 py-4 text-sm text-stone-300">{SCOPE_LABEL[person.scope ?? 'ASSIGNED']}</td>
+                      <td className="px-3 py-4 text-sm text-luna-text">{person.position ?? <span className="text-luna-muted">—</span>}</td>
+                      <td className="px-3 py-4 text-sm text-luna-body">{SCOPE_LABEL[person.scope ?? 'ASSIGNED']}</td>
                       <td className="px-3 py-4">
                         <StatusPill person={person} />
                       </td>
-                      <td className="whitespace-nowrap px-3 py-4 text-sm text-stone-300">
+                      <td className="whitespace-nowrap px-3 py-4 text-sm text-luna-body">
                         {person.last_login_at === undefined ? '—' : person.last_login_at === null ? 'Chưa đăng nhập' : timeAgo(person.last_login_at, now)}
                       </td>
                       <td className="py-4 pl-3 pr-6">
@@ -439,7 +439,7 @@ export function AdminStaffPage() {
                             <button
                               type="button"
                               onClick={() => setPending({ kind: 'lock', person })}
-                              className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 bg-[#0a2537] px-3 text-sm font-semibold text-stone-100 transition hover:border-amber-300/40 hover:text-amber-300"
+                              className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 bg-luna-card px-3 text-sm font-semibold text-luna-text transition hover:border-luna-primary/40 hover:text-luna-primary"
                             >
                               <Icon name="lock_open" className="text-base" />
                               Mở khoá
@@ -450,7 +450,7 @@ export function AdminStaffPage() {
                               onClick={() => setPending({ kind: 'lock', person })}
                               aria-label={`Tạm khoá ${name}`}
                               title="Tạm khoá"
-                              className={`${iconBtn} hover:text-red-400`}
+                              className={`${iconBtn} hover:text-luna-danger`}
                             >
                               <Icon name="lock" className="text-xl" />
                             </button>
@@ -467,8 +467,8 @@ export function AdminStaffPage() {
 
         {pg && pg.total_items > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/5 px-6 py-4">
-            <p className="text-sm text-stone-300">
-              Hiển thị <b className="text-stone-50">{from}</b> – <b className="text-stone-50">{to}</b> trong số <b className="text-stone-50">{pg.total_items}</b> nhân viên
+            <p className="text-sm text-luna-body">
+              Hiển thị <b className="text-luna-text">{from}</b> – <b className="text-luna-text">{to}</b> trong số <b className="text-luna-text">{pg.total_items}</b> nhân viên
             </p>
             <Pagination page={pg.page} totalPages={pg.total_pages} onChange={(p) => update({ page: String(p) })} />
           </div>

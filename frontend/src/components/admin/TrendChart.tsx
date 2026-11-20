@@ -72,7 +72,7 @@ export function TrendChart({ title, labels, series, format, formatAxis = format,
   return (
     <div>
       {series.length > 1 && (
-        <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-300">
+        <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-luna-body">
           {series.map((item) => (
             <li key={item.name} className="flex items-center gap-1.5">
               <span className="h-0.5 w-4 rounded-full" style={{ background: item.color }} />
@@ -102,15 +102,15 @@ export function TrendChart({ title, labels, series, format, formatAxis = format,
             </defs>
             {ticks.map((tick) => (
               <g key={tick}>
-                <line x1={PADDING.left} x2={width - PADDING.right} y1={y(tick)} y2={y(tick)} stroke="#1d4155" strokeOpacity={0.55} />
-                <text x={PADDING.left - 8} y={y(tick) + 4} textAnchor="end" className="fill-stone-400 text-[11px] tabular-nums">
+                <line x1={PADDING.left} x2={width - PADDING.right} y1={y(tick)} y2={y(tick)} stroke="#1e3d52" strokeOpacity={0.55} />
+                <text x={PADDING.left - 8} y={y(tick) + 4} textAnchor="end" className="fill-luna-muted text-[11px] tabular-nums">
                   {formatAxis(tick)}
                 </text>
               </g>
             ))}
             {labels.map((label, index) =>
               (labels.length - 1 - index) % labelEvery === 0 ? (
-                <text key={`${label}-${index}`} x={x(index)} y={height - 6} textAnchor={index === labels.length - 1 ? 'end' : 'middle'} className="fill-stone-400 text-[11px]">
+                <text key={`${label}-${index}`} x={x(index)} y={height - 6} textAnchor={index === labels.length - 1 ? 'end' : 'middle'} className="fill-luna-muted text-[11px]">
                   {label}
                 </text>
               ) : null,
@@ -129,7 +129,7 @@ export function TrendChart({ title, labels, series, format, formatAxis = format,
             </g>
             {active !== null && (
               <g pointerEvents="none">
-                <line x1={x(active)} x2={x(active)} y1={PADDING.top} y2={PADDING.top + plotHeight} stroke="#c4d2da" strokeOpacity={0.45} />
+                <line x1={x(active)} x2={x(active)} y1={PADDING.top} y2={PADDING.top + plotHeight} stroke="#c5d4dd" strokeOpacity={0.45} />
                 {series.map((item) => (
                   <circle key={item.name} cx={x(active)} cy={y(item.values[active])} r={4} fill={item.color} stroke="#0a2537" strokeWidth={2} />
                 ))}
@@ -139,13 +139,13 @@ export function TrendChart({ title, labels, series, format, formatAxis = format,
         )}
         {active !== null && (
           <div
-            className="pointer-events-none absolute top-1 z-10 min-w-40 rounded-sm border border-amber-400/40 bg-neutral-950 px-3 py-2 text-xs shadow-lg shadow-black/50"
+            className="pointer-events-none absolute top-1 z-10 min-w-40 rounded-sm border border-luna-primary-hover/40 bg-luna-bg px-3 py-2 text-xs shadow-lg shadow-black/50"
             style={flip ? { right: width - tooltipLeft + 10 } : { left: tooltipLeft + 10 }}
           >
-            <p className="mb-1 text-stone-300">{labels[active]}</p>
+            <p className="mb-1 text-luna-body">{labels[active]}</p>
             {series.map((item) => (
-              <p key={item.name} className="flex items-center justify-between gap-4 whitespace-nowrap text-stone-100">
-                <span className="flex items-center gap-1.5 text-stone-300">
+              <p key={item.name} className="flex items-center justify-between gap-4 whitespace-nowrap text-luna-text">
+                <span className="flex items-center gap-1.5 text-luna-body">
                   <span className="size-2 rounded-full" style={{ background: item.color }} />
                   {item.name}
                 </span>
@@ -155,20 +155,20 @@ export function TrendChart({ title, labels, series, format, formatAxis = format,
           </div>
         )}
       </div>
-      <details className="mt-2 text-xs text-stone-400">
-        <summary className="w-fit cursor-pointer hover:text-stone-200">Xem dạng bảng</summary>
+      <details className="mt-2 text-xs text-luna-muted">
+        <summary className="w-fit cursor-pointer hover:text-luna-text">Xem dạng bảng</summary>
         <div className="mt-2 max-h-52 overflow-auto">
           <table className="w-full text-left tabular-nums">
             <caption className="sr-only">{title}</caption>
-            <thead className="sticky top-0 bg-stone-900 text-stone-400">
+            <thead className="sticky top-0 bg-luna-card text-luna-muted">
               <tr>
                 <th scope="col" className="py-1 pr-3 font-normal">Ngày</th>
                 {series.map((item) => <th key={item.name} scope="col" className="py-1 pr-3 text-right font-normal">{item.name}</th>)}
               </tr>
             </thead>
-            <tbody className="text-stone-200">
+            <tbody className="text-luna-text">
               {labels.map((label, index) => (
-                <tr key={`${label}-${index}`} className="border-t border-stone-700/50">
+                <tr key={`${label}-${index}`} className="border-t border-luna-line/50">
                   <th scope="row" className="py-1 pr-3 font-normal">{label}</th>
                   {series.map((item) => <td key={item.name} className="py-1 pr-3 text-right">{format(item.values[index])}</td>)}
                 </tr>

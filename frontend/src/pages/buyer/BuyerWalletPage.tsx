@@ -147,58 +147,58 @@ function Wallet() {
 
       {/* Số dư */}
       <section aria-label="Số dư ví" className="grid gap-4 md:grid-cols-2">
-        <div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-luna border border-luna-cyan/30 bg-gradient-to-br from-luna-cyan/15 via-luna-mid/70 to-luna-low p-6 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)] sm:p-7">
-          <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-luna-cyan/10 blur-3xl" aria-hidden="true" />
+        <div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-luna border border-luna-primary/30 bg-gradient-to-br from-luna-primary/15 via-luna-elevated/70 to-luna-card p-6 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] sm:p-7">
+          <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-luna-primary/10 blur-3xl" aria-hidden="true" />
           <div className="relative flex items-center justify-between">
-            <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-luna-cyan"><span className="size-1.5 rounded-full bg-luna-cyan" />Số dư khả dụng</span>
-            <button type="button" onClick={toggle} aria-pressed={hidden} aria-label={hidden ? 'Hiện số dư' : 'Ẩn số dư'} className="grid size-9 place-items-center rounded-full text-luna-mist transition-colors hover:bg-luna-high hover:text-luna-cyan">
+            <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-luna-primary"><span className="size-1.5 rounded-full bg-luna-primary" />Số dư khả dụng</span>
+            <button type="button" onClick={toggle} aria-pressed={hidden} aria-label={hidden ? 'Hiện số dư' : 'Ẩn số dư'} className="grid size-9 place-items-center rounded-full text-luna-body transition-colors hover:bg-luna-elevated hover:text-luna-primary">
               <Icon name={hidden ? 'visibility_off' : 'visibility'} className="text-xl" />
             </button>
           </div>
           <div className="relative">
-            <p className="luna-num break-words text-4xl font-bold tracking-tight text-luna-ink sm:text-5xl">{wallet ? show(wallet.balance) : '—'}</p>
-            <p className="mt-2 text-sm text-luna-mist">Dùng để đặt cọc khi tham gia đấu giá.</p>
+            <p className="luna-num break-words text-4xl font-bold tracking-tight text-luna-text sm:text-5xl">{wallet ? show(wallet.balance) : '—'}</p>
+            <p className="mt-2 text-sm text-luna-body">Dùng để đặt cọc khi tham gia đấu giá.</p>
           </div>
           <div className="relative flex flex-wrap items-center justify-between gap-3 border-t border-luna-line/60 pt-4">
-            <span className="flex items-center gap-1.5 text-xs text-luna-mist"><Icon name="verified" className="text-base text-luna-cyan" />Ví {wallet?.status === 'ACTIVE' ? 'đang hoạt động' : wallet ? 'chưa kích hoạt' : '…'}</span>
+            <span className="flex items-center gap-1.5 text-xs text-luna-body"><Icon name="verified" className="text-base text-luna-primary" />Ví {wallet?.status === 'ACTIVE' ? 'đang hoạt động' : wallet ? 'chưa kích hoạt' : '…'}</span>
             <button type="button" onClick={() => goRecharge()} className={btnPrimary}><Icon name="add" className="text-base" />Nạp tiền ngay</button>
           </div>
         </div>
 
-        <div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-luna border border-luna-line bg-luna-mid/50 p-6 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)] sm:p-7">
+        <div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-luna border border-luna-line bg-luna-elevated/50 p-6 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] sm:p-7">
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-luna-mist"><span className="size-1.5 rounded-full bg-amber-300" />Tiền cọc đang khoá</span>
-            <span className="grid size-9 place-items-center rounded-full bg-luna-high text-amber-200"><Icon name="lock" className="text-xl" /></span>
+            <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-luna-body"><span className="size-1.5 rounded-full bg-luna-primary" />Tiền cọc đang khoá</span>
+            <span className="grid size-9 place-items-center rounded-full bg-luna-elevated text-luna-primary-soft"><Icon name="lock" className="text-xl" /></span>
           </div>
           <div>
-            <p className="luna-num break-words text-3xl font-bold tracking-tight text-luna-ink sm:text-4xl">{wallet ? show(wallet.heldBalance) : '—'}</p>
-            <p className="mt-2 text-sm text-luna-mist">Đang khoá cho các phiên bạn tham gia, không tính vào số dư khả dụng.</p>
+            <p className="luna-num break-words text-3xl font-bold tracking-tight text-luna-text sm:text-4xl">{wallet ? show(wallet.heldBalance) : '—'}</p>
+            <p className="mt-2 text-sm text-luna-body">Đang khoá cho các phiên bạn tham gia, không tính vào số dư khả dụng.</p>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-luna-line/60 pt-4">
-            <span className="text-xs text-luna-mist">{summary ? <>Đang tham gia <span className="luna-num font-semibold text-luna-ink">{summary.active}</span> phiên đấu giá</> : 'Các phiên đang tham gia'}</span>
-            <Link to="/buyer/history" className="flex items-center gap-1 text-xs font-semibold text-luna-cyan hover:underline">Chi tiết <Icon name="arrow_forward" className="text-sm" /></Link>
+            <span className="text-xs text-luna-body">{summary ? <>Đang tham gia <span className="luna-num font-semibold text-luna-text">{summary.active}</span> phiên đấu giá</> : 'Các phiên đang tham gia'}</span>
+            <Link to="/buyer/history" className="flex items-center gap-1 text-xs font-semibold text-luna-primary hover:underline">Chi tiết <Icon name="arrow_forward" className="text-sm" /></Link>
           </div>
         </div>
       </section>
 
       {/* Nạp tiền */}
-      <div ref={rechargeRef} className="scroll-mt-24 rounded-luna border border-luna-line bg-luna-mid/50 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)]">
+      <div ref={rechargeRef} className="scroll-mt-24 rounded-luna border border-luna-line bg-luna-elevated/50 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)]">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-luna-line/60 p-5 sm:px-7">
           <div>
-            <h2 className="text-xl font-semibold text-luna-ink">Nạp tiền vào ví</h2>
-            <p className="mt-1 text-sm text-luna-mist">Thanh toán qua cổng VNPAY (QR hoặc thẻ nội địa).</p>
+            <h2 className="text-xl font-semibold text-luna-text">Nạp tiền vào ví</h2>
+            <p className="mt-1 text-sm text-luna-body">Thanh toán qua cổng VNPAY (QR hoặc thẻ nội địa).</p>
           </div>
-          <span className="flex items-center gap-1.5 rounded-full bg-luna-high px-3 py-1 text-[11px] font-semibold text-luna-cyan"><Icon name="security" className="text-sm" />Thanh toán bảo mật</span>
+          <span className="flex items-center gap-1.5 rounded-full bg-luna-elevated px-3 py-1 text-[11px] font-semibold text-luna-primary"><Icon name="security" className="text-sm" />Thanh toán bảo mật</span>
         </div>
         <form className="grid gap-6 p-5 sm:p-7 lg:grid-cols-12" onSubmit={(e) => { e.preventDefault(); void topup() }}>
           <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
             <div>
-              <label htmlFor="topup-amount" className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-luna-ink">
+              <label htmlFor="topup-amount" className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-luna-text">
                 Số tiền muốn nạp
-                <span className="luna-num text-xs font-normal text-luna-mist">Hạn mức: {money(MIN)} – {money(MAX)}</span>
+                <span className="luna-num text-xs font-normal text-luna-body">Hạn mức: {money(MIN)} – {money(MAX)}</span>
               </label>
-              <div className={`flex items-center gap-2 rounded-luna-sm border bg-luna-deep/80 px-4 transition focus-within:ring-2 ${valid || !digits ? 'border-luna-line focus-within:border-luna-cyan focus-within:ring-luna-cyan/20' : 'border-luna-alert/60 focus-within:ring-luna-alert/20'}`}>
-                <span className="text-xl font-semibold text-luna-mist">₫</span>
+              <div className={`flex items-center gap-2 rounded-luna-sm border bg-luna-surface/80 px-4 transition focus-within:ring-2 ${valid || !digits ? 'border-luna-line focus-within:border-luna-primary focus-within:ring-luna-primary/20' : 'border-luna-danger/60 focus-within:ring-luna-danger/20'}`}>
+                <span className="text-xl font-semibold text-luna-body">₫</span>
                 <input
                   id="topup-amount"
                   inputMode="numeric"
@@ -209,20 +209,20 @@ function Wallet() {
                   aria-invalid={!valid}
                   aria-describedby="topup-help"
                   placeholder="0"
-                  className="luna-num min-w-0 flex-1 bg-transparent py-4 text-2xl font-bold text-luna-ink outline-none placeholder:text-luna-mist/40 disabled:opacity-50"
+                  className="luna-num min-w-0 flex-1 bg-transparent py-4 text-2xl font-bold text-luna-text outline-none placeholder:text-luna-muted disabled:opacity-50"
                 />
                 {digits && (
-                  <button type="button" onClick={() => setDigits('')} aria-label="Xoá số tiền" className="text-luna-mist hover:text-luna-ink"><Icon name="cancel" className="text-xl" /></button>
+                  <button type="button" onClick={() => setDigits('')} aria-label="Xoá số tiền" className="text-luna-body hover:text-luna-text"><Icon name="cancel" className="text-xl" /></button>
                 )}
               </div>
-              <p id="topup-help" className={`mt-2 flex items-center gap-1 text-xs ${valid || !digits ? 'text-luna-mist' : 'text-luna-alert'}`}>
+              <p id="topup-help" className={`mt-2 flex items-center gap-1 text-xs ${valid || !digits ? 'text-luna-body' : 'text-luna-danger'}`}>
                 {!valid && digits && <Icon name="error" className="text-sm" />}
                 {valid || !digits ? 'Nhập số nguyên từ 10.000 đến 50.000.000 VND.' : 'Vui lòng nhập trong hạn mức 10.000 – 50.000.000 VND.'}
               </p>
             </div>
 
             <div>
-              <p className="mb-2 text-xs font-medium text-luna-mist">Chọn nhanh số tiền:</p>
+              <p className="mb-2 text-xs font-medium text-luna-body">Chọn nhanh số tiền:</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {QUICK.map((v) => (
                   <button
@@ -231,7 +231,7 @@ function Wallet() {
                     disabled={busy || !canTopup}
                     aria-pressed={amount === v}
                     onClick={() => setDigits(String(v))}
-                    className={`luna-num rounded-luna-sm border px-2 py-2.5 text-sm font-semibold transition-colors disabled:opacity-40 ${amount === v ? 'border-luna-cyan bg-luna-cyan/10 text-luna-cyan' : 'border-luna-line text-luna-mist hover:border-luna-cyan/50 hover:text-luna-ink'}`}
+                    className={`luna-num rounded-luna-sm border px-2 py-2.5 text-sm font-semibold transition-colors disabled:opacity-40 ${amount === v ? 'border-luna-primary bg-luna-primary/10 text-luna-primary' : 'border-luna-line text-luna-body hover:border-luna-primary/50 hover:text-luna-text'}`}
                   >
                     {money(v)}
                   </button>
@@ -240,33 +240,33 @@ function Wallet() {
             </div>
 
             <fieldset className="flex min-w-0 flex-col gap-2.5">
-              <legend className="mb-2 text-sm font-medium text-luna-ink">Phương thức thanh toán</legend>
+              <legend className="mb-2 text-sm font-medium text-luna-text">Phương thức thanh toán</legend>
               <Method name="Cổng VNPAY (QR & thẻ nội địa)" text="Quét QR bằng ứng dụng ngân hàng hoặc ví điện tử, hoặc dùng thẻ ATM nội địa." badge="KHUYÊN DÙNG" selected logo={<span className="text-xs font-black tracking-tight"><span className="text-[#e3262f]">VN</span><span className="text-[#0a5aa6]">PAY</span></span>} />
-              <Method name="Thẻ quốc tế Visa / Mastercard / JCB" text="Thanh toán trực tiếp bằng thẻ quốc tế." badge="SẮP CÓ" logo={<Icon name="credit_card" className="text-xl text-luna-mist" />} />
-              <Method name="PayPal" text="Dành cho người dùng quốc tế." badge="SẮP CÓ" logo={<Icon name="account_balance" className="text-xl text-luna-mist" />} />
+              <Method name="Thẻ quốc tế Visa / Mastercard / JCB" text="Thanh toán trực tiếp bằng thẻ quốc tế." badge="SẮP CÓ" logo={<Icon name="credit_card" className="text-xl text-luna-body" />} />
+              <Method name="PayPal" text="Dành cho người dùng quốc tế." badge="SẮP CÓ" logo={<Icon name="account_balance" className="text-xl text-luna-body" />} />
             </fieldset>
           </div>
 
-          <div className="flex min-w-0 flex-col justify-between gap-5 rounded-luna border border-luna-line bg-luna-low/80 p-5 lg:col-span-5">
+          <div className="flex min-w-0 flex-col justify-between gap-5 rounded-luna border border-luna-line bg-luna-card/80 p-5 lg:col-span-5">
             <div>
               <div className="flex items-center justify-between border-b border-luna-line/60 pb-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-luna-mist">Tóm tắt giao dịch</span>
+                <span className="text-xs font-semibold uppercase tracking-wider text-luna-body">Tóm tắt giao dịch</span>
                 <Pill tone="cyan">VNPAY</Pill>
               </div>
               <dl className="mt-4 flex flex-col gap-3 text-sm">
-                <div className="flex justify-between gap-3"><dt className="text-luna-mist">Số tiền nạp</dt><dd className="luna-num font-semibold text-luna-ink">{valid ? money(amount) : '—'}</dd></div>
-                <div className="flex justify-between gap-3"><dt className="text-luna-mist">Phí giao dịch</dt><dd className="luna-num text-luna-ink">0 ₫</dd></div>
-                <div className="flex justify-between gap-3"><dt className="text-luna-mist">Cổng thanh toán</dt><dd className="text-luna-ink">VNPAY</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-luna-body">Số tiền nạp</dt><dd className="luna-num font-semibold text-luna-text">{valid ? money(amount) : '—'}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-luna-body">Phí giao dịch</dt><dd className="luna-num text-luna-text">0 ₫</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-luna-body">Cổng thanh toán</dt><dd className="text-luna-text">VNPAY</dd></div>
                 <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-dashed border-luna-line pt-4">
-                  <dt className="font-semibold text-luna-ink">Thực nhận vào ví</dt>
-                  <dd className="luna-num text-2xl font-bold text-luna-cyan">{valid ? money(amount) : '—'}</dd>
+                  <dt className="font-semibold text-luna-text">Thực nhận vào ví</dt>
+                  <dd className="luna-num text-2xl font-bold text-luna-primary">{valid ? money(amount) : '—'}</dd>
                 </div>
               </dl>
             </div>
             <div className="flex flex-col gap-3">
-              {error && <p role="alert" className="rounded-luna-sm border border-luna-alert/40 bg-luna-alert-deep/50 p-3 text-xs text-luna-alert">{error}</p>}
+              {error && <p role="alert" className="rounded-luna-sm border border-luna-danger/40 bg-luna-danger-fill/50 p-3 text-xs text-luna-danger">{error}</p>}
               {wallet && (!canTopup || wallet.status !== 'ACTIVE') && (
-                <p role="status" className="rounded-luna-sm border border-amber-300/40 bg-amber-950/40 p-3 text-xs text-amber-200">
+                <p role="status" className="rounded-luna-sm border border-luna-primary/40 bg-luna-primary/10 p-3 text-xs text-luna-primary-soft">
                   {wallet.status !== 'ACTIVE' ? 'Ví chưa được kích hoạt. Vui lòng liên hệ hỗ trợ.' : 'Chức năng nạp tiền đang tạm ngưng. Vui lòng thử lại sau.'}
                 </p>
               )}
@@ -274,7 +274,7 @@ function Wallet() {
                 {busy ? 'Đang chuyển tới VNPAY…' : 'Tiếp tục tới VNPAY'}
                 <Icon name="arrow_forward" className="text-lg" />
               </button>
-              <p className="text-center text-xs leading-relaxed text-luna-mist">Số dư được cập nhật sau khi VNPAY xác nhận thanh toán.</p>
+              <p className="text-center text-xs leading-relaxed text-luna-body">Số dư được cập nhật sau khi VNPAY xác nhận thanh toán.</p>
             </div>
           </div>
         </form>
@@ -284,8 +284,8 @@ function Wallet() {
       <section aria-labelledby="topup-history" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="topup-history" className="text-xl font-semibold text-luna-ink">Lịch sử nạp tiền</h2>
-            <p className="mt-1 text-sm text-luna-mist">Các lần nạp tiền vào ví và trạng thái thanh toán.</p>
+            <h2 id="topup-history" className="text-xl font-semibold text-luna-text">Lịch sử nạp tiền</h2>
+            <p className="mt-1 text-sm text-luna-body">Các lần nạp tiền vào ví và trạng thái thanh toán.</p>
           </div>
           <div className="flex items-center gap-2">
             <Select label="Lọc trạng thái giao dịch" value={filter} onChange={(v) => setFilter(v as typeof filter)} className="w-48">
@@ -294,24 +294,24 @@ function Wallet() {
               <option value="PENDING">Chờ xác nhận</option>
               <option value="FAILED">Thất bại</option>
             </Select>
-            <button type="button" disabled={refreshing} onClick={() => void refreshNow()} aria-label="Làm mới" title="Làm mới" className="grid size-10 shrink-0 place-items-center rounded-full border border-luna-line text-luna-mist transition-colors hover:text-luna-cyan disabled:opacity-50">
+            <button type="button" disabled={refreshing} onClick={() => void refreshNow()} aria-label="Làm mới" title="Làm mới" className="grid size-10 shrink-0 place-items-center rounded-full border border-luna-line text-luna-body transition-colors hover:text-luna-primary disabled:opacity-50">
               <Icon name="refresh" className={`text-xl ${refreshing ? 'animate-spin' : ''}`} />
             </button>
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-luna border border-luna-line bg-luna-mid/50">
+        <div className="overflow-hidden rounded-luna border border-luna-line bg-luna-elevated/50">
           {!wallet ? (
             <div className="h-40 motion-safe:animate-pulse" aria-busy="true" />
           ) : topups.length === 0 ? (
             <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-              <span className="grid size-14 place-items-center rounded-full border border-luna-cyan/30 bg-luna-high text-luna-cyan"><Icon name="wallet" className="text-2xl" /></span>
-              <p className="font-semibold text-luna-ink">{filter ? 'Không có giao dịch ở trạng thái này' : 'Chưa có lần nạp nào'}</p>
-              <p className="max-w-md text-sm text-luna-mist">{filter ? 'Chọn “Tất cả trạng thái” để xem toàn bộ lịch sử.' : 'Lịch sử nạp tiền sẽ xuất hiện ở đây sau giao dịch đầu tiên.'}</p>
+              <span className="grid size-14 place-items-center rounded-full border border-luna-primary/30 bg-luna-elevated text-luna-primary"><Icon name="wallet" className="text-2xl" /></span>
+              <p className="font-semibold text-luna-text">{filter ? 'Không có giao dịch ở trạng thái này' : 'Chưa có lần nạp nào'}</p>
+              <p className="max-w-md text-sm text-luna-body">{filter ? 'Chọn “Tất cả trạng thái” để xem toàn bộ lịch sử.' : 'Lịch sử nạp tiền sẽ xuất hiện ở đây sau giao dịch đầu tiên.'}</p>
             </div>
           ) : (
             <>
-              <div className="hidden grid-cols-[1.3fr_1fr_1fr_0.7fr_1fr_1fr] gap-4 border-b border-luna-line bg-luna-high/60 px-5 py-3 text-[11px] font-medium uppercase tracking-wider text-luna-mist md:grid">
+              <div className="hidden grid-cols-[1.3fr_1fr_1fr_0.7fr_1fr_1fr] gap-4 border-b border-luna-line bg-luna-elevated/60 px-5 py-3 text-[11px] font-medium uppercase tracking-wider text-luna-body md:grid">
                 <span>Mã giao dịch</span><span>Số tiền nạp</span><span>Thời gian</span><span>Phương thức</span><span>Trạng thái</span><span className="text-right">Thao tác</span>
               </div>
               <ul className="divide-y divide-luna-line/60">
@@ -337,18 +337,18 @@ function Wallet() {
 
 function Method({ name, text, badge, selected = false, logo }: { name: string; text: string; badge: string; selected?: boolean; logo: ReactNode }) {
   return (
-    <div aria-disabled={!selected} className={`flex items-center justify-between gap-3 rounded-luna-sm border p-3.5 ${selected ? 'border-luna-cyan bg-luna-cyan/5' : 'cursor-not-allowed border-luna-line opacity-60'}`}>
+    <div aria-disabled={!selected} className={`flex items-center justify-between gap-3 rounded-luna-sm border p-3.5 ${selected ? 'border-luna-primary bg-luna-primary/5' : 'cursor-not-allowed border-luna-line opacity-60'}`}>
       <div className="flex min-w-0 items-center gap-3">
-        <span className={`grid h-10 w-14 shrink-0 place-items-center rounded-md ${selected ? 'bg-white' : 'bg-luna-high'}`}>{logo}</span>
+        <span className={`grid h-10 w-14 shrink-0 place-items-center rounded-md ${selected ? 'bg-white' : 'bg-luna-elevated'}`}>{logo}</span>
         <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-luna-ink">
+          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-luna-text">
             {name}
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider ${selected ? 'bg-luna-cyan/15 text-luna-cyan' : 'bg-luna-high text-luna-mist'}`}>{badge}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider ${selected ? 'bg-luna-primary/15 text-luna-primary' : 'bg-luna-elevated text-luna-body'}`}>{badge}</span>
           </p>
-          <p className="mt-0.5 text-xs text-luna-mist">{text}</p>
+          <p className="mt-0.5 text-xs text-luna-body">{text}</p>
         </div>
       </div>
-      <Icon name={selected ? 'check_circle' : 'lock'} className={`shrink-0 text-xl ${selected ? 'text-luna-cyan' : 'text-luna-mist'}`} />
+      <Icon name={selected ? 'check_circle' : 'lock'} className={`shrink-0 text-xl ${selected ? 'text-luna-primary' : 'text-luna-body'}`} />
     </div>
   )
 }
@@ -356,17 +356,17 @@ function Method({ name, text, badge, selected = false, logo }: { name: string; t
 function TopupRow({ t, open, onToggle, canResume, onRetry, hidden }: { t: WalletTopup; open: boolean; onToggle: () => void; canResume: boolean; onRetry: () => void; hidden: boolean }) {
   const st = STATUS_VIEW[t.status]
   const amount = hidden ? MASKED_AMOUNT : `${t.status === 'SUCCESS' ? '+' : ''}${money(t.amount)}`
-  const link = 'text-xs font-semibold text-luna-cyan hover:underline'
+  const link = 'text-xs font-semibold text-luna-primary hover:underline'
   return (
     <li className="px-5 py-4">
       <div className="grid grid-cols-2 items-center gap-x-4 gap-y-2 md:grid-cols-[1.3fr_1fr_1fr_0.7fr_1fr_1fr]">
-        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 items-center gap-1 text-left font-mono text-xs text-luna-mist hover:text-luna-ink">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 items-center gap-1 text-left font-mono text-xs text-luna-body hover:text-luna-text">
           <span className="truncate">#{t.reference}</span>
           <Icon name="expand_more" className={`shrink-0 text-base transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
-        <span className={`luna-num text-right font-semibold md:text-left ${t.status === 'SUCCESS' ? 'text-emerald-300' : t.status === 'FAILED' ? 'text-luna-mist line-through decoration-luna-mist/40' : 'text-luna-ink'}`}>{amount}</span>
-        <span className="text-xs text-luna-mist">{relativeDay(t.createdAt, true)}</span>
-        <span className="hidden text-xs text-luna-mist md:block">VNPAY</span>
+        <span className={`luna-num text-right font-semibold md:text-left ${t.status === 'SUCCESS' ? 'text-luna-success' : t.status === 'FAILED' ? 'text-luna-body line-through decoration-luna-body/40' : 'text-luna-text'}`}>{amount}</span>
+        <span className="text-xs text-luna-body">{relativeDay(t.createdAt, true)}</span>
+        <span className="hidden text-xs text-luna-body md:block">VNPAY</span>
         <span className="justify-self-end md:justify-self-start"><Pill tone={st.tone} icon={st.icon}>{st.label}</Pill></span>
         <span className="col-span-2 text-right md:col-span-1">
           {canResume ? (
@@ -378,15 +378,15 @@ function TopupRow({ t, open, onToggle, canResume, onRetry, hidden }: { t: Wallet
           )}
         </span>
       </div>
-      {t.status === 'FAILED' && <p className="mt-2 text-xs text-luna-alert">Hệ thống thanh toán báo lỗi. Số dư ví không đổi; bạn có thể nạp lại.</p>}
-      {t.status === 'PENDING' && !canResume && <p className="mt-2 text-xs text-amber-200">VNPAY đang xác nhận giao dịch. Bạn vẫn có thể nạp tiếp trong lúc chờ.</p>}
+      {t.status === 'FAILED' && <p className="mt-2 text-xs text-luna-danger">Hệ thống thanh toán báo lỗi. Số dư ví không đổi; bạn có thể nạp lại.</p>}
+      {t.status === 'PENDING' && !canResume && <p className="mt-2 text-xs text-luna-primary-soft">VNPAY đang xác nhận giao dịch. Bạn vẫn có thể nạp tiếp trong lúc chờ.</p>}
       {open && (
-        <dl className="mt-3 grid gap-2 rounded-luna-sm border border-luna-line bg-luna-low/80 p-4 text-xs sm:grid-cols-3">
-          <div><dt className="text-luna-mist">Mã giao dịch</dt><dd className="mt-0.5 break-all font-mono text-luna-ink">{t.reference}</dd></div>
-          <div><dt className="text-luna-mist">Tạo lúc</dt><dd className="luna-num mt-0.5 text-luna-ink">{new Date(t.createdAt).toLocaleString('vi-VN')}</dd></div>
+        <dl className="mt-3 grid gap-2 rounded-luna-sm border border-luna-line bg-luna-card/80 p-4 text-xs sm:grid-cols-3">
+          <div><dt className="text-luna-body">Mã giao dịch</dt><dd className="mt-0.5 break-all font-mono text-luna-text">{t.reference}</dd></div>
+          <div><dt className="text-luna-body">Tạo lúc</dt><dd className="luna-num mt-0.5 text-luna-text">{new Date(t.createdAt).toLocaleString('vi-VN')}</dd></div>
           <div>
-            <dt className="text-luna-mist">{t.paidAt ? 'Ghi có vào ví lúc' : t.status === 'PENDING' ? 'Hết hạn thanh toán' : 'Kết quả'}</dt>
-            <dd className="luna-num mt-0.5 text-luna-ink">{t.paidAt ? new Date(t.paidAt).toLocaleString('vi-VN') : t.status === 'PENDING' ? new Date(t.expiresAt).toLocaleString('vi-VN') : 'Không ghi có'}</dd>
+            <dt className="text-luna-body">{t.paidAt ? 'Ghi có vào ví lúc' : t.status === 'PENDING' ? 'Hết hạn thanh toán' : 'Kết quả'}</dt>
+            <dd className="luna-num mt-0.5 text-luna-text">{t.paidAt ? new Date(t.paidAt).toLocaleString('vi-VN') : t.status === 'PENDING' ? new Date(t.expiresAt).toLocaleString('vi-VN') : 'Không ghi có'}</dd>
           </div>
         </dl>
       )}
@@ -395,11 +395,11 @@ function TopupRow({ t, open, onToggle, canResume, onRetry, hidden }: { t: Wallet
 }
 
 function ReturnBanner({ result, hidden, onClose, onRetry, onRecheck }: { result: ReturnResult; hidden: boolean; onClose: () => void; onRetry: () => void; onRecheck: () => void }) {
-  const close = <button type="button" onClick={onClose} aria-label="Đóng thông báo" className="grid size-8 place-items-center rounded-full text-luna-mist hover:bg-luna-high hover:text-luna-ink"><Icon name="close" className="text-lg" /></button>
+  const close = <button type="button" onClick={onClose} aria-label="Đóng thông báo" className="grid size-8 place-items-center rounded-full text-luna-body hover:bg-luna-elevated hover:text-luna-text"><Icon name="close" className="text-lg" /></button>
   if (result.kind === 'success') {
     return (
-      <Banner tone="ok" icon="check_circle" title="Thanh toán VNPAY thành công" action={<>{result.reference && <span className="hidden font-mono text-[11px] text-luna-mist sm:inline">Mã: {result.reference}</span>}{close}</>}>
-        Số dư ví đã được cộng thêm <strong className="luna-num text-emerald-300">+{hidden ? MASKED_AMOUNT : money(result.amount)}</strong>.
+      <Banner tone="ok" icon="check_circle" title="Thanh toán VNPAY thành công" action={<>{result.reference && <span className="hidden font-mono text-[11px] text-luna-body sm:inline">Mã: {result.reference}</span>}{close}</>}>
+        Số dư ví đã được cộng thêm <strong className="luna-num text-luna-success">+{hidden ? MASKED_AMOUNT : money(result.amount)}</strong>.
       </Banner>
     )
   }

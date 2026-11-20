@@ -54,20 +54,20 @@ function ProductDetail({ productId }: { productId: string }) {
       </EmptyBlock>
     )
   }
-  if (!detail) return <div className="h-96 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" aria-busy="true" />
+  if (!detail) return <div className="h-96 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" aria-busy="true" />
   return <DetailView detail={detail} notice={notice} onDismiss={() => setNotice(null)} />
 }
 
 function Info({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 px-4 py-3">
-      <dt className="shrink-0 text-sm text-luna-mist">{label}</dt>
-      <dd className="min-w-0 break-words text-right text-sm font-medium text-luna-ink">{children}</dd>
+      <dt className="shrink-0 text-sm text-luna-body">{label}</dt>
+      <dd className="min-w-0 break-words text-right text-sm font-medium text-luna-text">{children}</dd>
     </div>
   )
 }
 
-const muted = (t: string) => <span className="font-normal text-luna-mist/70">{t}</span>
+const muted = (t: string) => <span className="font-normal text-luna-muted">{t}</span>
 
 function DetailView({ detail, notice, onDismiss }: { detail: SellerProductDetail; notice: string | null; onDismiss: () => void }) {
   const { product, revision } = detail
@@ -95,7 +95,7 @@ function DetailView({ detail, notice, onDismiss }: { detail: SellerProductDetail
 
   return (
     <div className="flex flex-col gap-6">
-      <Link to={backTo} className="flex items-center gap-1.5 self-start text-sm text-luna-mist hover:text-luna-cyan"><Icon name="arrow_back" className="text-base" />Kho của tôi</Link>
+      <Link to={backTo} className="flex items-center gap-1.5 self-start text-sm text-luna-body hover:text-luna-primary"><Icon name="arrow_back" className="text-base" />Kho của tôi</Link>
       <PageHeader
         trail={['Kênh người bán', 'Kho', KHO_LABEL[detail.inventory_type]]}
         title={product.name}
@@ -144,18 +144,18 @@ function DetailView({ detail, notice, onDismiss }: { detail: SellerProductDetail
         </div>
 
         <aside className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-24 lg:col-span-5">
-          <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)]">
+          <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)]">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-luna-ink">{detail.status === 'APPROVED' ? 'Bản đang áp dụng' : 'Nội dung đã gửi'}</h2>
+              <h2 className="text-base font-semibold text-luna-text">{detail.status === 'APPROVED' ? 'Bản đang áp dụng' : 'Nội dung đã gửi'}</h2>
               <Pill tone="cyan" icon={detail.inventory_type === 'CONSIGNMENT' ? 'gavel' : 'storefront'}>{KHO_LABEL[detail.inventory_type]}</Pill>
             </div>
             {product.price != null && (
-              <div className="mb-4 rounded-luna-sm border border-luna-cyan/30 bg-luna-cyan/5 px-4 py-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-mist">{detail.inventory_type === 'DIRECT_SALE' ? 'Giá bán niêm yết' : 'Giá mong muốn'}</p>
-                <p className="luna-num mt-0.5 text-2xl font-bold text-luna-cyan">{money(product.price)}</p>
+              <div className="mb-4 rounded-luna-sm border border-luna-primary/30 bg-luna-primary/5 px-4 py-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">{detail.inventory_type === 'DIRECT_SALE' ? 'Giá bán niêm yết' : 'Giá mong muốn'}</p>
+                <p className="luna-num mt-0.5 text-2xl font-bold text-luna-primary">{money(product.price)}</p>
               </div>
             )}
-            <dl className="flex flex-col divide-y divide-luna-line/60 rounded-luna-sm border border-luna-line bg-luna-deep/50">
+            <dl className="flex flex-col divide-y divide-luna-line/60 rounded-luna-sm border border-luna-line bg-luna-surface/50">
               <Info label="Danh mục">{product.category}</Info>
               <Info label="Thương hiệu">{product.brand ?? muted('Không khai báo')}</Info>
               <Info label="Serial"><span className="luna-num">{product.serial ?? muted('Không có')}</span></Info>
@@ -163,8 +163,8 @@ function DetailView({ detail, notice, onDismiss }: { detail: SellerProductDetail
               <Info label="Tình trạng">{product.condition ?? muted('Không cung cấp')}</Info>
               <Info label="Cập nhật">{relativeDay(detail.updated_at, true)}</Info>
             </dl>
-            <h3 className="mb-2 mt-5 text-[11px] font-semibold uppercase tracking-wider text-luna-mist">Mô tả</h3>
-            <p className="whitespace-pre-line break-words rounded-luna-sm border border-luna-line bg-luna-deep/50 p-4 text-sm leading-relaxed text-luna-mist">{product.description}</p>
+            <h3 className="mb-2 mt-5 text-[11px] font-semibold uppercase tracking-wider text-luna-body">Mô tả</h3>
+            <p className="whitespace-pre-line break-words rounded-luna-sm border border-luna-line bg-luna-surface/50 p-4 text-sm leading-relaxed text-luna-body">{product.description}</p>
           </section>
         </aside>
       </div>

@@ -66,44 +66,44 @@ export function StaffNotificationBell() {
         onClick={() => setOpen((v) => !v)}
         aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'}
         aria-expanded={open}
-        className="relative grid size-9 place-items-center rounded-full text-stone-300 transition hover:bg-white/5 hover:text-stone-50"
+        className="relative grid size-9 place-items-center rounded-full text-luna-body transition hover:bg-white/5 hover:text-luna-text"
       >
         <Icon name="notifications" className="text-xl" />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-4 text-white">
+          <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-luna-danger px-1 text-[10px] font-bold leading-4 text-luna-on-primary">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
       </button>
       {open && (
-        <div className="absolute right-0 top-11 z-30 w-[22rem] overflow-hidden rounded-xl border border-white/10 bg-[#071b2a] shadow-2xl">
+        <div className="absolute right-0 top-11 z-30 w-[22rem] overflow-hidden rounded-xl border border-white/10 bg-luna-surface shadow-2xl">
           <div className="flex items-center justify-between border-b border-white/5 px-4 py-3">
-            <span className="text-sm font-semibold text-stone-50">Thông báo</span>
+            <span className="text-sm font-semibold text-luna-text">Thông báo</span>
             {unread > 0 && (
-              <button type="button" onClick={() => void readAll()} className="text-xs font-semibold text-amber-300 hover:text-amber-200">
+              <button type="button" onClick={() => void readAll()} className="text-xs font-semibold text-luna-primary hover:text-luna-primary-soft">
                 Đánh dấu tất cả đã đọc
               </button>
             )}
           </div>
           {error ? (
-            <p className="px-4 py-6 text-sm text-red-300">{error}</p>
+            <p className="px-4 py-6 text-sm text-luna-danger">{error}</p>
           ) : items === null ? (
-            <p className="px-4 py-6 text-sm text-stone-400">Đang tải…</p>
+            <p className="px-4 py-6 text-sm text-luna-muted">Đang tải…</p>
           ) : items.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-stone-400">Chưa có thông báo nào.</p>
+            <p className="px-4 py-6 text-sm text-luna-muted">Chưa có thông báo nào.</p>
           ) : (
             <ul className="max-h-96 divide-y divide-white/5 overflow-y-auto">
               {items.map((n) => (
                 <li key={n.notification_id}>
                   <button type="button" onClick={() => void openItem(n)} className={`flex w-full gap-3 px-4 py-3 text-left transition hover:bg-white/5 ${n.read ? 'opacity-70' : ''}`}>
-                    <Icon name={KIND_ICON[n.kind] ?? 'notifications'} className={`mt-0.5 text-lg ${n.read ? 'text-stone-500' : 'text-amber-300'}`} />
+                    <Icon name={KIND_ICON[n.kind] ?? 'notifications'} className={`mt-0.5 text-lg ${n.read ? 'text-luna-muted' : 'text-luna-primary'}`} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2 text-sm font-semibold text-stone-100">
+                      <span className="flex items-center gap-2 text-sm font-semibold text-luna-text">
                         {n.title}
-                        {!n.read && <span className="size-1.5 shrink-0 rounded-full bg-amber-300" aria-label="Chưa đọc" />}
+                        {!n.read && <span className="size-1.5 shrink-0 rounded-full bg-luna-primary" aria-label="Chưa đọc" />}
                       </span>
-                      <span className="mt-0.5 block text-xs leading-relaxed text-stone-400">{n.body}</span>
-                      <span className="mt-1 block font-mono text-[11px] text-stone-500">{formatViDateTime(n.created_at)}</span>
+                      <span className="mt-0.5 block text-xs leading-relaxed text-luna-muted">{n.body}</span>
+                      <span className="mt-1 block font-mono text-[11px] text-luna-muted">{formatViDateTime(n.created_at)}</span>
                     </span>
                   </button>
                 </li>

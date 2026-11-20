@@ -10,7 +10,7 @@ export function ProductImage({ src, alt = '' }: { src?: string | null; alt?: str
   if (!src || failed) {
     return (
       <span className="absolute inset-0 grid place-items-center bg-[radial-gradient(closest-side,rgb(116_220_229/0.1),transparent)]" aria-hidden="true">
-        <Lantern className="h-16 w-auto text-amber-700" />
+        <Lantern className="h-16 w-auto text-luna-teal" />
       </span>
     )
   }

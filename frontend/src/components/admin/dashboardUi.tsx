@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 export function Panel({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-lg bg-stone-900 p-4 sm:p-5">
+    <section className="rounded-lg bg-luna-card p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="nx-title font-display text-lg font-semibold text-stone-100">{title}</h3>
-        {aside && <div className="text-xs text-stone-400">{aside}</div>}
+        <h3 className="nx-title font-display text-lg font-semibold text-luna-text">{title}</h3>
+        {aside && <div className="text-xs text-luna-muted">{aside}</div>}
       </div>
       {children}
     </section>
@@ -15,7 +15,7 @@ export function Panel({ title, aside, children }: { title: string; aside?: React
 export function NotTracked({ title, reason }: { title: string; reason: string }) {
   return (
     <Panel title={title} aside="Chưa ghi nhận">
-      <p className="text-sm text-stone-400">{reason}</p>
+      <p className="text-sm text-luna-muted">{reason}</p>
     </Panel>
   )
 }
@@ -23,7 +23,7 @@ export function NotTracked({ title, reason }: { title: string; reason: string })
 export function SectionHeading({ children }: { children: ReactNode }) {
   return (
     <div className="mb-4">
-      <h2 className="font-display text-2xl text-stone-100">{children}</h2>
+      <h2 className="font-display text-2xl text-luna-text">{children}</h2>
       <span aria-hidden className="nx-stroke mt-1 w-24" />
     </div>
   )
@@ -33,9 +33,9 @@ export function SectionHeading({ children }: { children: ReactNode }) {
 export function Figure({ label, value, note }: { label: string; value: string; note?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-stone-400">{label}</dt>
-      <dd className="font-display text-xl font-semibold leading-snug text-stone-100">{value}</dd>
-      {note && <dd className="text-xs text-stone-400">{note}</dd>}
+      <dt className="text-xs text-luna-muted">{label}</dt>
+      <dd className="font-display text-xl font-semibold leading-snug text-luna-text">{value}</dd>
+      {note && <dd className="text-xs text-luna-muted">{note}</dd>}
     </div>
   )
 }

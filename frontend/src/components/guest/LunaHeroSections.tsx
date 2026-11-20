@@ -155,7 +155,7 @@ export function LunaSearchBar({ categories }: { categories: Slice<Category[]> })
             <Link
               key={t}
               to={`${AUCTIONS_PATH}?q=${encodeURIComponent(t)}`}
-              className="rounded-full border border-luna-line bg-luna-elevated px-3 py-1 text-luna-body transition-colors hover:bg-luna-elevated hover:text-luna-primary"
+              className="rounded-full border border-luna-line bg-luna-elevated px-3 py-1 text-luna-body transition-colors hover:bg-luna-line hover:text-luna-primary"
             >
               {t}
             </Link>

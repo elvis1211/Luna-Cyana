@@ -43,16 +43,16 @@ export function StaffFinanceDashboardPage() {
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="bm-ui-title text-[2rem] text-stone-50 sm:text-[2.5rem]">Bảng điều khiển</h1>
-        <p className="mt-1 max-w-2xl text-base text-stone-300">
+        <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Bảng điều khiển</h1>
+        <p className="mt-1 max-w-2xl text-base text-luna-body">
           Tổng quan dòng tiền giải ngân, đối soát COD và các khoản cần xử lý trong ngày.
         </p>
       </header>
 
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-400/40 bg-red-900/70 px-4 py-3 text-sm text-red-300">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>Không tải được dữ liệu tài chính. {error}</span>
-          <button type="button" onClick={reload} className="font-semibold text-red-200 underline underline-offset-4 hover:text-stone-50">
+          <button type="button" onClick={reload} className="font-semibold text-luna-danger underline underline-offset-4 hover:text-luna-text">
             Thử lại
           </button>
         </div>
@@ -79,13 +79,13 @@ export function StaffFinanceDashboardPage() {
         <section aria-labelledby="priority-title" className={`${financeCard} flex min-w-0 flex-col gap-6 p-6 sm:p-8`}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2 id="priority-title" className="bm-ui-title text-2xl text-stone-50 sm:text-[1.75rem]">
+              <h2 id="priority-title" className="bm-ui-title text-2xl text-luna-text sm:text-[1.75rem]">
                 Khoản cần xử lý
               </h2>
-              <p className="mt-2 text-base text-stone-400">Các khoản giải ngân gần nhất cần đề xuất hoặc phê duyệt.</p>
+              <p className="mt-2 text-base text-luna-muted">Các khoản giải ngân gần nhất cần đề xuất hoặc phê duyệt.</p>
             </div>
             {priority && (
-              <span className="shrink-0 self-start rounded-lg border border-white/5 bg-[#03111c] px-3 py-1.5 font-mono text-xs text-stone-300">
+              <span className="shrink-0 self-start rounded-lg border border-white/5 bg-luna-bg px-3 py-1.5 font-mono text-xs text-luna-body">
                 {priority.length} giao dịch ưu tiên
               </span>
             )}

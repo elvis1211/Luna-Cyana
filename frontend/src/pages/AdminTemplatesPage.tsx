@@ -21,7 +21,7 @@ const toDraft = (t: NotificationTemplate): Draft => ({ email: t.email ? { ...t.e
 const sameDraft = (a: Draft, b: Draft) => JSON.stringify(a) === JSON.stringify(b)
 
 const fieldCls =
-  'w-full rounded-lg border border-stone-700 bg-[#03111c] px-3 text-sm text-stone-100 placeholder:text-stone-500 focus:border-amber-300 focus:outline-none'
+  'w-full rounded-lg border border-luna-line bg-luna-bg px-3 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary focus:outline-none'
 
 function TemplateList({
   templates,
@@ -45,10 +45,10 @@ function TemplateList({
   return (
     <section aria-label="Danh sách mẫu" className={`${adminCard} flex flex-col gap-3 p-4`}>
       <div className="relative">
-        <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-stone-500" />
+        <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tìm mẫu thông báo" placeholder="Tìm mẫu thông báo…" className={`${fieldCls} h-10 pl-9`} />
       </div>
-      <div role="tablist" aria-label="Kênh" className="grid grid-cols-3 gap-1 rounded-lg bg-[#03111c] p-1">
+      <div role="tablist" aria-label="Kênh" className="grid grid-cols-3 gap-1 rounded-lg bg-luna-bg p-1">
         {(
           [
             ['ALL', 'Tất cả'],
@@ -62,7 +62,7 @@ function TemplateList({
             role="tab"
             aria-selected={filter === id}
             onClick={() => setFilter(id)}
-            className={`min-h-9 rounded-md px-1 text-xs font-semibold ${filter === id ? 'bg-[#0a2537] text-amber-300' : 'text-stone-300 hover:text-stone-50'}`}
+            className={`min-h-9 rounded-md px-1 text-xs font-semibold ${filter === id ? 'bg-luna-card text-luna-primary' : 'text-luna-body hover:text-luna-text'}`}
           >
             {label} ({count(id)})
           </button>
@@ -78,26 +78,26 @@ function TemplateList({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onSelect(t.key)}
-                className={`flex w-full flex-col gap-1.5 rounded-xl border p-3 text-left transition ${active ? 'border-amber-300/50 bg-amber-300/10' : 'border-transparent hover:bg-white/[0.03]'}`}
+                className={`flex w-full flex-col gap-1.5 rounded-xl border p-3 text-left transition ${active ? 'border-luna-primary/50 bg-luna-primary/10' : 'border-transparent hover:bg-white/[0.03]'}`}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className={`text-sm font-semibold ${active ? 'text-amber-300' : 'text-stone-50'}`}>{t.name}</span>
+                  <span className={`text-sm font-semibold ${active ? 'text-luna-primary' : 'text-luna-text'}`}>{t.name}</span>
                   <span
                     aria-label={dirty.has(t.key) ? 'Có thay đổi chưa xuất bản' : 'Đang dùng'}
                     title={dirty.has(t.key) ? 'Có thay đổi chưa xuất bản' : 'Đang dùng'}
-                    className={`size-2 shrink-0 rounded-full ${dirty.has(t.key) ? 'bg-orange-400' : 'bg-amber-300'}`}
+                    className={`size-2 shrink-0 rounded-full ${dirty.has(t.key) ? 'bg-luna-warning' : 'bg-luna-primary'}`}
                   />
                 </span>
                 <span className="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span className="rounded bg-[#0a2537] px-1.5 py-0.5 font-mono text-stone-200">{t.channels.map((c) => CHANNEL_LABEL[c]).join(' & ')}</span>
-                  <span className="font-mono text-stone-400">v{t.version} · {formatViDate(t.updated_at)}</span>
+                  <span className="rounded bg-luna-card px-1.5 py-0.5 font-mono text-luna-text">{t.channels.map((c) => CHANNEL_LABEL[c]).join(' & ')}</span>
+                  <span className="font-mono text-luna-muted">v{t.version} · {formatViDate(t.updated_at)}</span>
                 </span>
-                <span className="text-[11px] text-stone-400">Bởi: {t.updated_by}</span>
+                <span className="text-[11px] text-luna-muted">Bởi: {t.updated_by}</span>
               </button>
             </li>
           )
         })}
-        {rows?.length === 0 && <li className="py-6 text-center text-sm text-stone-400">Không có mẫu nào.</li>}
+        {rows?.length === 0 && <li className="py-6 text-center text-sm text-luna-muted">Không có mẫu nào.</li>}
       </ul>
     </section>
   )
@@ -235,17 +235,17 @@ export function AdminTemplatesPage() {
       return next
     })
 
-  const toolBtn = 'grid size-8 place-items-center rounded-md text-stone-300 hover:bg-white/5 hover:text-amber-300'
+  const toolBtn = 'grid size-8 place-items-center rounded-md text-luna-body hover:bg-white/5 hover:text-luna-primary'
 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <h1 className="bm-ui-title text-[2rem] text-stone-50 sm:text-[2.5rem]">Mẫu email & thông báo</h1>
-          <p className="mt-2 inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-amber-300/5 px-3 py-1 text-xs font-semibold uppercase tracking-[0.1em] text-amber-300">
-            <span aria-hidden className="size-1.5 rounded-full bg-amber-300" /> Thông báo tự động theo sự kiện
+          <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Mẫu email & thông báo</h1>
+          <p className="mt-2 inline-flex items-center gap-2 rounded-full border border-luna-primary/30 bg-luna-primary/5 px-3 py-1 text-xs font-semibold uppercase tracking-[0.1em] text-luna-primary">
+            <span aria-hidden className="size-1.5 rounded-full bg-luna-primary" /> Thông báo tự động theo sự kiện
           </p>
-          <p className="mt-2 max-w-3xl text-base text-stone-300">
+          <p className="mt-2 max-w-3xl text-base text-luna-body">
             Quản lý nội dung email, SMS và Push gửi tự động tới người mua, người bán và nhân viên. Có kiểm tra thương hiệu BLUEMOON và lưu vết nhật ký audit cho mỗi lần xuất bản.
           </p>
         </div>
@@ -254,7 +254,7 @@ export function AdminTemplatesPage() {
             type="button"
             disabled={!isDirty}
             onClick={revert}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 bg-[#0a2537] px-4 text-sm font-semibold text-stone-100 hover:text-amber-300 disabled:opacity-40"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text hover:text-luna-primary disabled:opacity-40"
           >
             <Icon name="history" className="text-lg" />
             Khôi phục bản đang dùng
@@ -263,7 +263,7 @@ export function AdminTemplatesPage() {
             type="button"
             disabled={!template || blocking || busy !== null}
             onClick={() => void sendTest()}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 bg-[#0a2537] px-4 text-sm font-semibold text-stone-100 hover:text-amber-300 disabled:opacity-40"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text hover:text-luna-primary disabled:opacity-40"
           >
             <Icon name="send" className="text-lg" />
             {busy === 'test' ? 'Đang gửi…' : 'Gửi thử cho tôi'}
@@ -273,7 +273,7 @@ export function AdminTemplatesPage() {
 
       <Notice message={notice} onClose={() => setNotice(null)} />
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-400/40 bg-red-900/70 px-4 py-3 text-sm text-red-300">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>Không tải được mẫu thông báo. {error}</span>
           <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold underline underline-offset-4">
             Thử lại
@@ -288,18 +288,18 @@ export function AdminTemplatesPage() {
           <section aria-labelledby="editor-title" className={`${adminCard} flex min-w-0 flex-col gap-4 p-5`}>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs text-stone-400">
+                <p className="text-xs text-luna-muted">
                   {AUDIENCE[template.audience]} · {template.trigger}
                 </p>
-                <h2 id="editor-title" className="mt-1 text-xl font-bold text-stone-50">{template.name}</h2>
+                <h2 id="editor-title" className="mt-1 text-xl font-bold text-luna-text">{template.name}</h2>
               </div>
-              <span className={`shrink-0 rounded-md border px-2 py-1 font-mono text-xs ${isDirty ? 'border-orange-400/40 text-orange-300' : 'border-amber-300/30 text-amber-300'}`}>
+              <span className={`shrink-0 rounded-md border px-2 py-1 font-mono text-xs ${isDirty ? 'border-luna-warning/40 text-luna-warning' : 'border-luna-primary/30 text-luna-primary'}`}>
                 v{template.version} · {isDirty ? 'Đang sửa' : 'Đang dùng'}
               </span>
             </div>
 
             {hasEmail && hasShort && (
-              <div role="tablist" aria-label="Kênh soạn" className="grid grid-cols-2 gap-1 rounded-lg bg-[#03111c] p-1">
+              <div role="tablist" aria-label="Kênh soạn" className="grid grid-cols-2 gap-1 rounded-lg bg-luna-bg p-1">
                 {(
                   [
                     ['EMAIL', 'Email'],
@@ -312,7 +312,7 @@ export function AdminTemplatesPage() {
                     role="tab"
                     aria-selected={activeTab === id}
                     onClick={() => setTab(id)}
-                    className={`min-h-9 rounded-md text-sm font-semibold ${activeTab === id ? 'bg-[#0a2537] text-amber-300' : 'text-stone-300'}`}
+                    className={`min-h-9 rounded-md text-sm font-semibold ${activeTab === id ? 'bg-luna-card text-luna-primary' : 'text-luna-body'}`}
                   >
                     {label}
                   </button>
@@ -321,11 +321,11 @@ export function AdminTemplatesPage() {
             )}
 
             <div>
-              <p className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.08em] text-stone-300">
+              <p className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
                 Chèn biến dữ liệu
-                <span className="font-normal normal-case tracking-normal text-stone-400">Bấm để chèn vào ô đang soạn</span>
+                <span className="font-normal normal-case tracking-normal text-luna-muted">Bấm để chèn vào ô đang soạn</span>
               </p>
-              <div className="mt-2 flex flex-wrap gap-1.5 rounded-lg bg-[#03111c] p-2">
+              <div className="mt-2 flex flex-wrap gap-1.5 rounded-lg bg-luna-bg p-2">
                 {template.variables.map((v) => (
                   <button
                     key={v.name}
@@ -333,12 +333,12 @@ export function AdminTemplatesPage() {
                     title={`${v.label} · mẫu: ${v.sample}`}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => insert(`{{${v.name}}}`, '', activeTab === 'SHORT' ? 'short' : focused.current === 'short' ? 'body' : focused.current)}
-                    className={`rounded border px-2 py-1 font-mono text-xs transition hover:border-amber-300/60 hover:text-amber-300 ${
-                      v.required ? 'border-amber-300/30 text-stone-100' : 'border-white/10 text-stone-300'
+                    className={`rounded border px-2 py-1 font-mono text-xs transition hover:border-luna-primary/60 hover:text-luna-primary ${
+                      v.required ? 'border-luna-primary/30 text-luna-text' : 'border-white/10 text-luna-body'
                     }`}
                   >
                     {`{{${v.name}}}`}
-                    {v.required && <span className="text-amber-300">*</span>}
+                    {v.required && <span className="text-luna-primary">*</span>}
                   </button>
                 ))}
               </div>
@@ -347,9 +347,9 @@ export function AdminTemplatesPage() {
             {activeTab === 'EMAIL' && draft.email ? (
               <>
                 <div>
-                  <label htmlFor="tpl-subject" className="flex justify-between text-xs font-semibold uppercase tracking-[0.08em] text-stone-300">
-                    <span>Tiêu đề email <span className="text-red-400">*</span></span>
-                    <span className={`font-mono normal-case ${draft.email.subject.length > SUBJECT_MAX ? 'text-red-300' : 'text-stone-400'}`}>
+                  <label htmlFor="tpl-subject" className="flex justify-between text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
+                    <span>Tiêu đề email <span className="text-luna-danger">*</span></span>
+                    <span className={`font-mono normal-case ${draft.email.subject.length > SUBJECT_MAX ? 'text-luna-danger' : 'text-luna-muted'}`}>
                       {draft.email.subject.length}/{SUBJECT_MAX}
                     </span>
                   </label>
@@ -364,11 +364,11 @@ export function AdminTemplatesPage() {
                   />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.08em] text-stone-300">
-                    Nội dung email <span className="font-normal normal-case tracking-normal text-stone-400">(Markdown rút gọn · <code>!!</code> khối nổi bật · <code>!&gt;</code> cảnh báo)</span>
+                  <p className="text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
+                    Nội dung email <span className="font-normal normal-case tracking-normal text-luna-muted">(Markdown rút gọn · <code>!!</code> khối nổi bật · <code>!&gt;</code> cảnh báo)</span>
                   </p>
-                  <div className="mt-1.5 overflow-hidden rounded-lg border border-stone-700 focus-within:border-amber-300">
-                    <div role="toolbar" aria-label="Định dạng" className="flex flex-wrap gap-0.5 border-b border-white/5 bg-[#061b2a] p-1">
+                  <div className="mt-1.5 overflow-hidden rounded-lg border border-luna-line focus-within:border-luna-primary">
+                    <div role="toolbar" aria-label="Định dạng" className="flex flex-wrap gap-0.5 border-b border-white/5 bg-luna-surface p-1">
                       {(
                         [
                           ['format_bold', 'Đậm', '**', '**'],
@@ -393,13 +393,13 @@ export function AdminTemplatesPage() {
                       value={draft.email.body}
                       onFocus={() => (focused.current = 'body')}
                       onChange={(e) => patchEmail({ body: e.target.value })}
-                      className="block w-full resize-y bg-[#03111c] px-3 py-3 font-mono text-[13px] leading-6 text-stone-100 focus:outline-none"
+                      className="block w-full resize-y bg-luna-bg px-3 py-3 font-mono text-[13px] leading-6 text-luna-text focus:outline-none"
                     />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="tpl-cta" className="text-xs font-semibold uppercase tracking-[0.08em] text-stone-300">
-                    Nút hành động <span className="font-normal normal-case tracking-normal text-stone-400">(để trống nếu không cần)</span>
+                  <label htmlFor="tpl-cta" className="text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
+                    Nút hành động <span className="font-normal normal-case tracking-normal text-luna-muted">(để trống nếu không cần)</span>
                   </label>
                   <input
                     id="tpl-cta"
@@ -414,10 +414,10 @@ export function AdminTemplatesPage() {
               </>
             ) : (
               <div>
-                <label htmlFor="tpl-short" className="flex justify-between text-xs font-semibold uppercase tracking-[0.08em] text-stone-300">
-                  <span>Nội dung SMS / Push <span className="text-red-400">*</span></span>
+                <label htmlFor="tpl-short" className="flex justify-between text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
+                  <span>Nội dung SMS / Push <span className="text-luna-danger">*</span></span>
                   {check?.smsLength !== null && check?.smsLength !== undefined && (
-                    <span className={`font-mono normal-case ${check.smsLength > SMS_MAX ? 'text-orange-300' : 'text-stone-400'}`}>
+                    <span className={`font-mono normal-case ${check.smsLength > SMS_MAX ? 'text-luna-warning' : 'text-luna-muted'}`}>
                       {check.smsLength}/{SMS_MAX} ký tự (với giá trị mẫu)
                     </span>
                   )}
@@ -432,36 +432,36 @@ export function AdminTemplatesPage() {
                   onChange={(e) => patch({ short_text: e.target.value })}
                   className={`${fieldCls} mt-1.5 resize-y py-3 leading-6`}
                 />
-                {template.channels.includes('SMS') && <p className="mt-1 text-xs text-stone-400">SMS nên viết không dấu; quá {SMS_MAX} ký tự sẽ bị tách thành nhiều tin.</p>}
+                {template.channels.includes('SMS') && <p className="mt-1 text-xs text-luna-muted">SMS nên viết không dấu; quá {SMS_MAX} ký tự sẽ bị tách thành nhiều tin.</p>}
               </div>
             )}
 
             {check && (
               <div
                 className={`rounded-xl border p-4 text-sm ${
-                  blocking ? 'border-red-400/40 bg-red-900/30' : check.missingRequired.length ? 'border-orange-400/40 bg-orange-400/[0.06]' : 'border-amber-300/30 bg-amber-300/[0.04]'
+                  blocking ? 'border-luna-danger/40 bg-luna-danger-fill/30' : check.missingRequired.length ? 'border-luna-warning/40 bg-luna-warning/[0.06]' : 'border-luna-primary/30 bg-luna-primary/[0.04]'
                 }`}
               >
-                <p className={`flex items-center gap-2 font-semibold ${blocking ? 'text-red-300' : 'text-amber-300'}`}>
+                <p className={`flex items-center gap-2 font-semibold ${blocking ? 'text-luna-danger' : 'text-luna-primary'}`}>
                   <Icon name={blocking ? 'gpp_bad' : 'verified'} className="text-lg" />
                   Kiểm tra nội dung: {blocking ? 'Không hợp lệ' : 'Hợp lệ'}
                 </p>
-                <ul className="mt-2 space-y-1 text-xs leading-5 text-stone-300">
+                <ul className="mt-2 space-y-1 text-xs leading-5 text-luna-body">
                   <li>
                     {check.brands.length ? (
-                      <span className="text-red-300">Có tên thương hiệu khác: {check.brands.join(', ')}. Xoá trước khi xuất bản.</span>
+                      <span className="text-luna-danger">Có tên thương hiệu khác: {check.brands.join(', ')}. Xoá trước khi xuất bản.</span>
                     ) : (
                       'Không có tên thương hiệu khác (eBay, Sotheby’s, Christie’s, Shopee, Lazada…).'
                     )}
                   </li>
                   <li>
                     {check.unknownVars.length ? (
-                      <span className="text-red-300">Biến không tồn tại: {check.unknownVars.map((v) => `{{${v}}}`).join(', ')}.</span>
+                      <span className="text-luna-danger">Biến không tồn tại: {check.unknownVars.map((v) => `{{${v}}}`).join(', ')}.</span>
                     ) : (
                       'Mọi biến đều hợp lệ.'
                     )}
                   </li>
-                  {check.missingRequired.length > 0 && <li className="text-orange-300">Chưa dùng biến bắt buộc: {check.missingRequired.map((v) => `{{${v}}}`).join(', ')}.</li>}
+                  {check.missingRequired.length > 0 && <li className="text-luna-warning">Chưa dùng biến bắt buộc: {check.missingRequired.map((v) => `{{${v}}}`).join(', ')}.</li>}
                 </ul>
               </div>
             )}
@@ -472,12 +472,12 @@ export function AdminTemplatesPage() {
 
         <section aria-labelledby="preview-title" className={`${adminCard} flex min-w-0 flex-col gap-4 p-5`}>
           <div className="flex items-center justify-between gap-3">
-            <h2 id="preview-title" className="flex items-center gap-2 text-base font-bold text-stone-50">
-              <span aria-hidden className="size-2 rounded-full bg-amber-300" />
+            <h2 id="preview-title" className="flex items-center gap-2 text-base font-bold text-luna-text">
+              <span aria-hidden className="size-2 rounded-full bg-luna-primary" />
               Xem trước trực tiếp
             </h2>
             {activeTab === 'EMAIL' && hasEmail && (
-              <div role="group" aria-label="Khổ màn hình" className="flex gap-1 rounded-lg bg-[#03111c] p-1">
+              <div role="group" aria-label="Khổ màn hình" className="flex gap-1 rounded-lg bg-luna-bg p-1">
                 {(
                   [
                     [false, 'desktop_windows', 'Desktop'],
@@ -489,7 +489,7 @@ export function AdminTemplatesPage() {
                     type="button"
                     aria-pressed={mobile === m}
                     onClick={() => setMobile(m)}
-                    className={`inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-semibold ${mobile === m ? 'bg-[#0a2537] text-amber-300' : 'text-stone-300'}`}
+                    className={`inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-semibold ${mobile === m ? 'bg-luna-card text-luna-primary' : 'text-luna-body'}`}
                   >
                     <Icon name={icon} className="text-sm!" />
                     {label}
@@ -499,25 +499,25 @@ export function AdminTemplatesPage() {
             )}
           </div>
           {template && draft && (activeTab === 'EMAIL' && draft.email ? <EmailPreview template={template} email={draft.email} mobile={mobile} /> : <ShortPreview template={template} text={draft.short_text ?? ''} />)}
-          <p className="text-xs text-stone-400">Xem trước dùng giá trị mẫu của từng biến; biến không tồn tại được tô đỏ.</p>
+          <p className="text-xs text-luna-muted">Xem trước dùng giá trị mẫu của từng biến; biến không tồn tại được tô đỏ.</p>
         </section>
       </div>
 
       {template && (
-        <section aria-labelledby="publish-title" className={`${adminCard} flex flex-col gap-4 border-amber-300/20 p-5 sm:p-6`}>
+        <section aria-labelledby="publish-title" className={`${adminCard} flex flex-col gap-4 border-luna-primary/20 p-5 sm:p-6`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="publish-title" className="flex items-center gap-2 text-lg font-bold text-stone-50">
-              <Icon name="verified_user" className="text-xl text-amber-300" />
+            <h2 id="publish-title" className="flex items-center gap-2 text-lg font-bold text-luna-text">
+              <Icon name="verified_user" className="text-xl text-luna-primary" />
               Xuất bản phiên bản mới & ghi nhật ký audit
             </h2>
-            <p className="text-xs text-stone-400">
+            <p className="text-xs text-luna-muted">
               {isDirty ? `Sẽ xuất bản thành v${(() => { const [a, b] = template.version.split('.').map(Number); return `${a}.${(b || 0) + 1}` })()}` : 'Chưa có thay đổi so với bản đang dùng'}
             </p>
           </div>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
             <div className="flex-1">
-              <label htmlFor="tpl-reason" className="text-sm font-semibold text-stone-100">
-                Lý do cập nhật <span className="text-red-400">*</span> <span className="text-xs font-normal text-stone-400">(lưu vĩnh viễn trong nhật ký audit)</span>
+              <label htmlFor="tpl-reason" className="text-sm font-semibold text-luna-text">
+                Lý do cập nhật <span className="text-luna-danger">*</span> <span className="text-xs font-normal text-luna-muted">(lưu vĩnh viễn trong nhật ký audit)</span>
               </label>
               <input
                 id="tpl-reason"
@@ -530,16 +530,16 @@ export function AdminTemplatesPage() {
                   if (e.target.value.trim().length >= 10) setReasonError(null)
                 }}
                 placeholder="Ví dụ: Cập nhật quy định thanh toán 24h và chuẩn hoá lời chúc mừng theo Điều lệ mới 2026."
-                className={`${fieldCls} mt-1.5 h-11 disabled:opacity-50 ${reasonError ? 'border-red-400' : ''}`}
+                className={`${fieldCls} mt-1.5 h-11 disabled:opacity-50 ${reasonError ? 'border-luna-danger' : ''}`}
               />
-              {reasonError && <p className="mt-1 text-xs text-red-300">{reasonError}</p>}
-              <p className="mt-2 flex items-start gap-2 text-xs text-orange-300">
+              {reasonError && <p className="mt-1 text-xs text-luna-danger">{reasonError}</p>}
+              <p className="mt-2 flex items-start gap-2 text-xs text-luna-warning">
                 <Icon name="warning" className="text-sm!" />
                 Thay đổi áp dụng ngay cho các thông báo gửi đi sau thời điểm xuất bản; nội dung cũ vẫn được lưu trong lịch sử.
               </p>
             </div>
             <div className="flex gap-2 lg:pt-6">
-              <button type="button" disabled={!isDirty || busy !== null} onClick={revert} className="inline-flex min-h-11 items-center rounded-lg border border-white/10 bg-[#0a2537] px-4 text-sm font-semibold text-stone-100 disabled:opacity-40">
+              <button type="button" disabled={!isDirty || busy !== null} onClick={revert} className="inline-flex min-h-11 items-center rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text disabled:opacity-40">
                 Huỷ thay đổi
               </button>
               <button type="button" disabled={!isDirty || blocking || busy !== null} onClick={() => void publish()} className="nx-gold inline-flex min-h-11 items-center gap-2 px-5 disabled:opacity-50">
@@ -549,7 +549,7 @@ export function AdminTemplatesPage() {
             </div>
           </div>
           {actionError && (
-            <p role="alert" className="flex items-center gap-2 text-sm text-red-300">
+            <p role="alert" className="flex items-center gap-2 text-sm text-luna-danger">
               <Icon name="error" className="text-base" />
               {actionError}
             </p>

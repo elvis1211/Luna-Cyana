@@ -28,14 +28,14 @@ export function StaffGroupGuard({ area, children }: { area: StaffArea; children:
   if (check(user)) return children
 
   return (
-    <section role="alert" className="mx-auto mt-10 flex max-w-xl flex-col items-center gap-4 rounded-xl border border-white/10 bg-[#061b2a] p-8 text-center">
-      <Icon name="lock" className="text-4xl! text-amber-300" />
-      <h1 className="bm-ui-title text-2xl text-stone-50">Trang này dành cho nhóm khác</h1>
-      <p className="text-sm leading-6 text-stone-300">
-        Trang thuộc khu vực <b className="text-stone-100">{name}</b>. Tài khoản của bạn chưa được phân vào nhóm này.
+    <section role="alert" className="mx-auto mt-10 flex max-w-xl flex-col items-center gap-4 rounded-xl border border-white/10 bg-luna-surface p-8 text-center">
+      <Icon name="lock" className="text-4xl! text-luna-primary" />
+      <h1 className="bm-ui-title text-2xl text-luna-text">Trang này dành cho nhóm khác</h1>
+      <p className="text-sm leading-6 text-luna-body">
+        Trang thuộc khu vực <b className="text-luna-text">{name}</b>. Tài khoản của bạn chưa được phân vào nhóm này.
         Liên hệ Admin nếu bạn cần quyền truy cập.
       </p>
-      <Link to="/staff/home" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-amber-300 px-4 text-sm font-semibold text-[#061b2a] hover:bg-amber-200">
+      <Link to="/staff/home" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-luna-primary px-4 text-sm font-semibold text-luna-surface hover:bg-luna-primary-hover">
         <Icon name="space_dashboard" className="text-lg!" />Về bảng điều khiển
       </Link>
     </section>

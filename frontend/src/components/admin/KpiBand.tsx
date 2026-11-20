@@ -21,8 +21,8 @@ function KpiPlate({ kpi, lit, onSelect, comparison }: { kpi: Kpi; lit: boolean; 
   if (kpi.value === null) {
     return (
       <div className="nx-plate flex min-w-0 flex-col px-4 py-3.5 text-left">
-        <span className="min-h-9 text-xs font-medium leading-tight text-stone-300">{kpi.label}</span>
-        <span className="mt-1 font-display text-lg leading-tight text-stone-400">Chưa ghi nhận</span>
+        <span className="min-h-9 text-xs font-medium leading-tight text-luna-body">{kpi.label}</span>
+        <span className="mt-1 font-display text-lg leading-tight text-luna-muted">Chưa ghi nhận</span>
       </div>
     )
   }
@@ -35,15 +35,15 @@ function KpiPlate({ kpi, lit, onSelect, comparison }: { kpi: Kpi; lit: boolean; 
       onClick={onSelect}
       className={`nx-plate flex min-w-0 flex-col px-4 py-3.5 text-left transition-transform duration-150 hover:-translate-y-0.5 ${lit ? 'nx-plate-lit' : ''}`}
     >
-      <span className="flex min-h-9 items-start justify-between gap-2 text-xs font-medium leading-tight text-stone-300">
+      <span className="flex min-h-9 items-start justify-between gap-2 text-xs font-medium leading-tight text-luna-body">
         {kpi.label}
-        {lit && <Lantern lit className="nx-lantern-glow h-6 w-4 shrink-0 text-amber-300" />}
+        {lit && <Lantern lit className="nx-lantern-glow h-6 w-4 shrink-0 text-luna-primary" />}
       </span>
-      <span className="mt-1 whitespace-nowrap font-display text-2xl font-semibold leading-tight text-stone-100">
+      <span className="mt-1 whitespace-nowrap font-display text-2xl font-semibold leading-tight text-luna-text">
         {formatKpiValue(kpi.unit, kpi.value)}
       </span>
-      <span className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-stone-400">
-        <span className={`inline-flex items-center font-semibold tabular-nums ${good ? 'text-emerald-400' : 'text-red-300'}`}>
+      <span className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-luna-muted">
+        <span className={`inline-flex items-center font-semibold tabular-nums ${good ? 'text-luna-success' : 'text-luna-danger'}`}>
           <Icon name={rising ? 'arrow_upward' : 'arrow_downward'} className="text-sm" />
           {text}
         </span>
@@ -65,10 +65,10 @@ export function KpiBand({ kpis, comparison }: { kpis: Kpi[]; comparison: string 
           <KpiPlate key={kpi.id} kpi={kpi} lit={kpi.id === selected.id} comparison={comparison} onSelect={() => setSelectedId(kpi.id)} />
         ))}
       </div>
-      <div className="rounded-lg bg-stone-900 p-4 sm:p-5">
+      <div className="rounded-lg bg-luna-card p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
-          <h2 className="nx-title font-display text-lg font-semibold text-stone-100">{selected.label}</h2>
-          <p className="text-xs text-stone-400">{selected.definition}</p>
+          <h2 className="nx-title font-display text-lg font-semibold text-luna-text">{selected.label}</h2>
+          <p className="text-xs text-luna-muted">{selected.definition}</p>
         </div>
         <TrendChart
           title={`${selected.label}, this period compared with the ${comparison}`}

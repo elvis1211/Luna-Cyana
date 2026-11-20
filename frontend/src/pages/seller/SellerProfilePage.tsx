@@ -38,9 +38,9 @@ export function SellerAccountProfilePage() {
 
 function Metric({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="rounded-luna-sm border border-luna-line bg-luna-deep/50 px-4 py-3">
-      <p className="text-[11px] uppercase tracking-wider text-luna-mist">{label}</p>
-      <p className="luna-num mt-0.5 text-xl font-bold text-luna-ink">{value}</p>
+    <div className="rounded-luna-sm border border-luna-line bg-luna-surface/50 px-4 py-3">
+      <p className="text-[11px] uppercase tracking-wider text-luna-body">{label}</p>
+      <p className="luna-num mt-0.5 text-xl font-bold text-luna-text">{value}</p>
     </div>
   )
 }
@@ -144,22 +144,22 @@ function Profile() {
       {loadError && <Banner tone="alert" icon="cloud_off" title="Không tải được hồ sơ">{loadError}</Banner>}
 
       <section className="grid gap-6 lg:grid-cols-12">
-        <div className="relative overflow-hidden rounded-luna border border-luna-line bg-gradient-to-br from-luna-mid/80 via-luna-low to-luna-deep p-6 lg:col-span-8">
-          <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-luna-cyan/10 blur-3xl" aria-hidden="true" />
+        <div className="relative overflow-hidden rounded-luna border border-luna-line bg-gradient-to-br from-luna-elevated/80 via-luna-card to-luna-surface p-6 lg:col-span-8">
+          <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-luna-primary/10 blur-3xl" aria-hidden="true" />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="relative shrink-0">
               {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="size-20 rounded-full object-cover ring-2 ring-luna-cyan/60 ring-offset-4 ring-offset-luna-low" />
+                <img src={profile.avatar_url} alt="" className="size-20 rounded-full object-cover ring-2 ring-luna-primary/60 ring-offset-4 ring-offset-luna-card" />
               ) : (
-                <span className="grid size-20 place-items-center rounded-full bg-luna-high text-2xl font-semibold text-luna-cyan ring-2 ring-luna-cyan/60 ring-offset-4 ring-offset-luna-low" aria-hidden="true">{name === '—' ? '—' : initials(name)}</span>
+                <span className="grid size-20 place-items-center rounded-full bg-luna-elevated text-2xl font-semibold text-luna-primary ring-2 ring-luna-primary/60 ring-offset-4 ring-offset-luna-card" aria-hidden="true">{name === '—' ? '—' : initials(name)}</span>
               )}
-              {profile?.email_verified && <span className="absolute -bottom-1 -right-1 grid size-7 place-items-center rounded-full border-2 border-luna-low bg-luna-cyan text-luna-deep" title="Email đã xác thực"><Icon name="verified" className="text-base" /></span>}
+              {profile?.email_verified && <span className="absolute -bottom-1 -right-1 grid size-7 place-items-center rounded-full border-2 border-luna-card bg-luna-primary text-luna-on-primary" title="Email đã xác thực"><Icon name="verified" className="text-base" /></span>}
             </div>
             <div className="min-w-0">
-              <h2 className="truncate text-2xl font-semibold text-luna-ink">{name}</h2>
-              <span className="mt-1 inline-block rounded-full bg-luna-high px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-luna-cyan">NGƯỜI BÁN</span>
-              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-luna-mist">
-                <span className="flex items-center gap-1"><Icon name="mail" className="text-sm" />{profile?.user_mail ?? '—'}{profile?.email_verified && <span className="text-emerald-300"> ✓ Đã xác thực</span>}</span>
+              <h2 className="truncate text-2xl font-semibold text-luna-text">{name}</h2>
+              <span className="mt-1 inline-block rounded-full bg-luna-elevated px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-luna-primary">NGƯỜI BÁN</span>
+              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-luna-body">
+                <span className="flex items-center gap-1"><Icon name="mail" className="text-sm" />{profile?.user_mail ?? '—'}{profile?.email_verified && <span className="text-luna-success"> ✓ Đã xác thực</span>}</span>
                 <span className="flex items-center gap-1"><Icon name="call" className="text-sm" />{profile?.phone_number || 'Chưa có số điện thoại'}</span>
                 {stats.pub?.member_since && <span className="flex items-center gap-1"><Icon name="calendar_month" className="text-sm" />Người bán từ {relativeDay(stats.pub.member_since)}</span>}
               </p>
@@ -172,47 +172,47 @@ function Profile() {
           </div>
         </div>
 
-        <div className={`flex flex-col gap-3 rounded-luna border p-6 lg:col-span-4 ${percent === 100 ? 'border-luna-line bg-luna-mid/50' : 'border-luna-alert/40 bg-luna-alert-deep/30'}`}>
-          <p className="flex items-center justify-between text-sm font-semibold text-luna-ink">
-            <span className="flex items-center gap-2"><Icon name={percent === 100 ? 'task_alt' : 'notification_important'} className={`text-xl ${percent === 100 ? 'text-luna-cyan' : 'text-luna-alert'}`} />Độ hoàn thiện hồ sơ</span>
-            <span className="luna-num text-xl text-luna-cyan">{percent}%</span>
+        <div className={`flex flex-col gap-3 rounded-luna border p-6 lg:col-span-4 ${percent === 100 ? 'border-luna-line bg-luna-elevated/50' : 'border-luna-danger/40 bg-luna-danger-fill/30'}`}>
+          <p className="flex items-center justify-between text-sm font-semibold text-luna-text">
+            <span className="flex items-center gap-2"><Icon name={percent === 100 ? 'task_alt' : 'notification_important'} className={`text-xl ${percent === 100 ? 'text-luna-primary' : 'text-luna-danger'}`} />Độ hoàn thiện hồ sơ</span>
+            <span className="luna-num text-xl text-luna-primary">{percent}%</span>
           </p>
-          <div className="h-2 overflow-hidden rounded-full bg-luna-high" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Độ hoàn thiện hồ sơ">
-            <div className={`h-full rounded-full ${percent === 100 ? 'bg-luna-cyan' : 'bg-luna-alert'}`} style={{ width: `${percent}%` }} />
+          <div className="h-2 overflow-hidden rounded-full bg-luna-elevated" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Độ hoàn thiện hồ sơ">
+            <div className={`h-full rounded-full ${percent === 100 ? 'bg-luna-primary' : 'bg-luna-danger'}`} style={{ width: `${percent}%` }} />
           </div>
-          <p className="text-sm leading-relaxed text-luna-mist">
-            {!profile ? 'Chưa đọc được hồ sơ.' : percent === 100 ? 'Hồ sơ đầy đủ: người mua và bộ phận thẩm định thấy rõ thông tin gian hàng của bạn.' : <>Còn thiếu: <span className="text-luna-ink">{missing.join(', ')}</span>. Thiếu số điện thoại hoặc địa chỉ lấy hàng sẽ không tạo được vận đơn GHN.</>}
+          <p className="text-sm leading-relaxed text-luna-body">
+            {!profile ? 'Chưa đọc được hồ sơ.' : percent === 100 ? 'Hồ sơ đầy đủ: người mua và bộ phận thẩm định thấy rõ thông tin gian hàng của bạn.' : <>Còn thiếu: <span className="text-luna-text">{missing.join(', ')}</span>. Thiếu số điện thoại hoặc địa chỉ lấy hàng sẽ không tạo được vận đơn GHN.</>}
           </p>
           {sellerId && <Link to={`/nguoi-ban/${encodeURIComponent(sellerId)}`} className={`${btnGhost} mt-auto justify-center`}><Icon name="storefront" className="text-base" />Xem trang cửa hàng công khai</Link>}
         </div>
       </section>
 
       <div className="grid items-start gap-6 lg:grid-cols-12">
-        <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 sm:p-6 lg:col-span-7">
-          <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-luna-ink"><Icon name="store" className="text-xl text-luna-cyan" />Thông tin gian hàng</h2>
-          <p className="mb-5 text-sm text-luna-mist">Tên hiển thị xuất hiện trên trang cửa hàng và các phiên đấu giá của bạn.</p>
+        <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 sm:p-6 lg:col-span-7">
+          <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-luna-text"><Icon name="store" className="text-xl text-luna-primary" />Thông tin gian hàng</h2>
+          <p className="mb-5 text-sm text-luna-body">Tên hiển thị xuất hiện trên trang cửa hàng và các phiên đấu giá của bạn.</p>
           {notice && <div className="mb-4"><Banner tone="ok" icon="check_circle">{notice}</Banner></div>}
           {saveError && <div className="mb-4"><Banner tone="alert" icon="error">{saveError}</Banner></div>}
           <form onSubmit={save} noValidate className="grid gap-4 sm:grid-cols-2">
             <label className="sm:col-span-2">
               <span className={labelCls}>Tên hiển thị *</span>
-              <input value={draft.fullName} maxLength={100} onChange={(e) => setDraft({ ...draft, fullName: e.target.value })} className={`${inputCls} ${!draft.fullName.trim() && profile ? '!border-luna-alert' : ''}`} />
+              <input value={draft.fullName} maxLength={100} onChange={(e) => setDraft({ ...draft, fullName: e.target.value })} className={`${inputCls} ${!draft.fullName.trim() && profile ? '!border-luna-danger' : ''}`} />
             </label>
             <label>
               <span className={labelCls}>Mã người bán</span>
               <span className="flex gap-2">
-                <input value={sellerId} readOnly className={`${inputCls} luna-num cursor-default text-luna-mist`} />
+                <input value={sellerId} readOnly className={`${inputCls} luna-num cursor-default text-luna-body`} />
                 <button type="button" onClick={() => void copyId()} disabled={!sellerId} className={`${btnGhost} shrink-0`}><Icon name={copied ? 'check' : 'content_copy'} className="text-base" />{copied ? 'Đã chép' : 'Chép'}</button>
               </span>
             </label>
             <label>
               <span className={labelCls}>Số điện thoại</span>
-              <input type="tel" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} className={`${inputCls} ${phoneBad ? '!border-luna-alert' : ''}`} autoComplete="tel" />
-              {phoneBad && <span className="mt-1 block text-xs text-luna-alert">Số điện thoại gồm 10 số, bắt đầu bằng 0 hoặc +84.</span>}
+              <input type="tel" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} className={`${inputCls} ${phoneBad ? '!border-luna-danger' : ''}`} autoComplete="tel" />
+              {phoneBad && <span className="mt-1 block text-xs text-luna-danger">Số điện thoại gồm 10 số, bắt đầu bằng 0 hoặc +84.</span>}
             </label>
             <label>
               <span className={labelCls}>Email</span>
-              <input value={profile?.user_mail ?? ''} readOnly className={`${inputCls} cursor-default text-luna-mist`} />
+              <input value={profile?.user_mail ?? ''} readOnly className={`${inputCls} cursor-default text-luna-body`} />
             </label>
             <label>
               <span className={labelCls}>Ngày sinh</span>
@@ -221,7 +221,7 @@ function Profile() {
             {stats.pub?.bio && (
               <div className="sm:col-span-2">
                 <span className={labelCls}>Giới thiệu gian hàng</span>
-                <p className="rounded-luna-sm border border-luna-line bg-luna-deep/50 p-3 text-sm leading-relaxed text-luna-mist">{stats.pub.bio}</p>
+                <p className="rounded-luna-sm border border-luna-line bg-luna-surface/50 p-3 text-sm leading-relaxed text-luna-body">{stats.pub.bio}</p>
               </div>
             )}
             <div className="flex justify-end gap-2 sm:col-span-2">

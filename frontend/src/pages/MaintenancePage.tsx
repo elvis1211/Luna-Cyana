@@ -53,18 +53,18 @@ export function MaintenancePage({ retryAfterSeconds }: { retryAfterSeconds?: num
         title="Hệ thống đang bảo trì"
         actions={[{ label: checking ? 'Đang kiểm tra…' : 'Thử kết nối lại', icon: 'refresh', onClick: () => void check(), primary: true }]}
         extra={
-          <dl className="grid w-full grid-cols-1 gap-3 rounded-xl border border-white/10 bg-[#061b2a] p-5 text-left sm:grid-cols-2">
+          <dl className="grid w-full grid-cols-1 gap-3 rounded-xl border border-white/10 bg-luna-surface p-5 text-left sm:grid-cols-2">
             <div>
-              <dt className="text-xs uppercase tracking-wider text-stone-400">Thời gian dự kiến</dt>
-              <dd className="mt-1 text-xl font-bold text-amber-300">{eta ? `~${eta} phút` : 'Trong ít phút'}</dd>
+              <dt className="text-xs uppercase tracking-wider text-luna-muted">Thời gian dự kiến</dt>
+              <dd className="mt-1 text-xl font-bold text-luna-primary">{eta ? `~${eta} phút` : 'Trong ít phút'}</dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wider text-stone-400">Tự kiểm tra lại sau</dt>
-              <dd className="mt-1 font-mono text-xl font-bold text-stone-50" aria-live="polite">
+              <dt className="text-xs uppercase tracking-wider text-luna-muted">Tự kiểm tra lại sau</dt>
+              <dd className="mt-1 font-mono text-xl font-bold text-luna-text" aria-live="polite">
                 {checking ? '…' : `${remain}s`}
               </dd>
             </div>
-            {lastFailed && <dd className="text-xs text-stone-400 sm:col-span-2">Máy chủ vẫn đang bảo trì. Trang sẽ tự mở lại khi kết nối được.</dd>}
+            {lastFailed && <dd className="text-xs text-luna-muted sm:col-span-2">Máy chủ vẫn đang bảo trì. Trang sẽ tự mở lại khi kết nối được.</dd>}
           </dl>
         }
       >

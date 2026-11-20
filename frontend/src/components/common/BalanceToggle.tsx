@@ -11,7 +11,7 @@ export function BalanceToggle({ className = '' }: { className?: string }) {
       aria-pressed={hidden}
       aria-label={label}
       title={label}
-      className={`grid size-8 shrink-0 place-items-center rounded-full text-stone-400 transition hover:bg-white/5 hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300/60 ${className}`}
+      className={`grid size-8 shrink-0 place-items-center rounded-full text-luna-muted transition hover:bg-white/5 hover:text-luna-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-luna-primary/60 ${className}`}
     >
       <Icon name={hidden ? 'visibility_off' : 'visibility'} className="text-lg" />
     </button>

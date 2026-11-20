@@ -42,29 +42,29 @@ function Returns() {
         <Link to="/huong-dan" className={btnGhost}>Liên hệ hỗ trợ</Link>
       </EmptyBlock>
 
-      <section className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-luna-ink">Quy trình xử lý một yêu cầu</h2>
+      <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 sm:p-6">
+        <h2 className="text-base font-semibold text-luna-text">Quy trình xử lý một yêu cầu</h2>
         <ol className="mt-4 grid gap-3 sm:grid-cols-5">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="flex items-center gap-3 rounded-luna-sm border border-luna-line bg-luna-deep/50 p-3 sm:flex-col sm:text-center">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-luna-cyan/15 text-luna-cyan"><Icon name={s.icon} className="text-xl" /></span>
-              <span className="text-sm text-luna-ink"><span className="luna-num text-luna-mist">{i + 1}. </span>{s.title}</span>
+            <li key={s.title} className="flex items-center gap-3 rounded-luna-sm border border-luna-line bg-luna-surface/50 p-3 sm:flex-col sm:text-center">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-luna-primary/15 text-luna-primary"><Icon name={s.icon} className="text-xl" /></span>
+              <span className="text-sm text-luna-text"><span className="luna-num text-luna-body">{i + 1}. </span>{s.title}</span>
             </li>
           ))}
         </ol>
-        <p className="mt-4 text-xs text-luna-mist">Yêu cầu được nhận trong 7 ngày sau khi giao hàng, cho các lý do: giao sai hàng, sai mô tả đáng kể, hư hỏng khi vận chuyển, thiếu phụ kiện.</p>
+        <p className="mt-4 text-xs text-luna-body">Yêu cầu được nhận trong 7 ngày sau khi giao hàng, cho các lý do: giao sai hàng, sai mô tả đáng kể, hư hỏng khi vận chuyển, thiếu phụ kiện.</p>
       </section>
 
       {paid.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-base font-semibold text-luna-ink">Đơn đã thanh toán</h2>
+          <h2 className="text-base font-semibold text-luna-text">Đơn đã thanh toán</h2>
           <ul className="grid gap-3 md:grid-cols-2">
             {paid.map((o) => (
-              <li key={o.bid.bid_id} className="flex items-center gap-4 rounded-luna border border-luna-line bg-luna-mid/50 p-4">
-                <div className="size-16 shrink-0 overflow-hidden rounded-luna-sm bg-luna-low"><FallbackImg src={o.bid.image_url} categoryName="" alt="" /></div>
+              <li key={o.bid.bid_id} className="flex items-center gap-4 rounded-luna border border-luna-line bg-luna-elevated/50 p-4">
+                <div className="size-16 shrink-0 overflow-hidden rounded-luna-sm bg-luna-card"><FallbackImg src={o.bid.image_url} categoryName="" alt="" /></div>
                 <div className="min-w-0 flex-1">
-                  <p className="line-clamp-1 text-sm font-semibold text-luna-ink">{o.bid.product_name}</p>
-                  <p className="luna-num text-xs text-luna-mist">#{o.bid.auction_id} · {money(o.price)}</p>
+                  <p className="line-clamp-1 text-sm font-semibold text-luna-text">{o.bid.product_name}</p>
+                  <p className="luna-num text-xs text-luna-body">#{o.bid.auction_id} · {money(o.price)}</p>
                 </div>
                 <Link to={`${orderHref(o.bid.auction_id)}/tra-hang`} className={`${btnGhost} !px-3 !py-1.5`}>Trả hàng</Link>
               </li>

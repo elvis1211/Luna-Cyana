@@ -103,14 +103,14 @@ export function StaffFinancePayoutDetailPage() {
   if (error && !payout) {
     return (
       <section className={`${financeCard} flex flex-col items-center gap-4 px-6 py-16 text-center`}>
-        <Icon name="error" className="text-4xl! text-red-400" />
-        <h1 className="text-2xl font-bold text-stone-50">Không tải được khoản giải ngân</h1>
-        <p className="text-base text-stone-400">{error}</p>
+        <Icon name="error" className="text-4xl! text-luna-danger" />
+        <h1 className="text-2xl font-bold text-luna-text">Không tải được khoản giải ngân</h1>
+        <p className="text-base text-luna-muted">{error}</p>
         <div className="flex gap-3">
           <button
             type="button"
             onClick={reload}
-            className="min-h-10 rounded-lg border border-white/10 bg-[#0a2537] px-4 text-sm font-semibold text-stone-100 hover:text-amber-300"
+            className="min-h-10 rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text hover:text-luna-primary"
           >
             Thử lại
           </button>
@@ -142,11 +142,11 @@ export function StaffFinancePayoutDetailPage() {
     <div className="flex flex-col gap-8 pb-32 sm:pb-24">
       <div className="flex flex-col gap-3 border-b border-white/5 pb-5 lg:flex-row lg:items-center lg:justify-between">
         <nav aria-label="Đường dẫn" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-          <Link to={backTo} className="inline-flex items-center gap-2 text-base font-medium text-amber-300 hover:text-amber-200">
+          <Link to={backTo} className="inline-flex items-center gap-2 text-base font-medium text-luna-primary hover:text-luna-primary-soft">
             <Icon name="arrow_back" className="text-xl" /> Giải ngân
           </Link>
-          <span aria-hidden className="text-stone-600">/</span>
-          <span className="max-w-64 truncate text-base text-stone-200">{payout?.seller_name ?? '…'}</span>
+          <span aria-hidden className="text-luna-line">/</span>
+          <span className="max-w-64 truncate text-base text-luna-text">{payout?.seller_name ?? '…'}</span>
           {payout && (
             <>
               <PayoutSourceChip source={payout.source} />
@@ -155,12 +155,12 @@ export function StaffFinancePayoutDetailPage() {
           )}
         </nav>
         {payout && (
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-stone-400">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-luna-muted">
             <span className="inline-flex items-center gap-1.5">
               <Icon name="schedule" className="text-base" /> Kỳ giải ngân: {payout.period_label}
             </span>
             <span aria-hidden>·</span>
-            <span className={`inline-flex items-center gap-1.5 ${payout.over_standard_limit ? 'text-red-400' : ''}`}>
+            <span className={`inline-flex items-center gap-1.5 ${payout.over_standard_limit ? 'text-luna-danger' : ''}`}>
               <Icon name="verified_user" className="text-base" /> {payout.over_standard_limit ? 'Vượt hạn mức chuẩn' : 'Hạn mức chuẩn'}
             </span>
           </p>
@@ -170,19 +170,19 @@ export function StaffFinancePayoutDetailPage() {
       <h1 className="sr-only">Chi tiết khoản giải ngân{payout ? ` của ${payout.seller_name}` : ''}</h1>
 
       {payout?.status === 'ON_HOLD' && payout.hold_reason && (
-        <div role="status" className="flex items-start gap-3 rounded-xl border border-red-400/40 bg-red-900/50 px-5 py-4">
-          <Icon name="pan_tool" className="mt-0.5 text-xl text-red-400" />
+        <div role="status" className="flex items-start gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/50 px-5 py-4">
+          <Icon name="pan_tool" className="mt-0.5 text-xl text-luna-danger" />
           <div>
-            <p className="font-bold text-red-300">Đang giữ do khiếu nại</p>
-            <p className="mt-0.5 text-sm text-stone-200">{payout.hold_reason}</p>
+            <p className="font-bold text-luna-danger">Đang giữ do khiếu nại</p>
+            <p className="mt-0.5 text-sm text-luna-text">{payout.hold_reason}</p>
           </div>
         </div>
       )}
       {payout?.status === 'RELEASED' && payout.released_at && (
-        <div role="status" className="flex items-start gap-3 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-5 py-4">
-          <Icon name="check_circle" className="mt-0.5 text-xl text-emerald-300" />
-          <p className="text-sm text-stone-100">
-            <b className="text-emerald-300">Đã giải ngân</b> lúc {formatVnDateTime(payout.released_at)} tới {payout.payee_account}.
+        <div role="status" className="flex items-start gap-3 rounded-xl border border-luna-success/30 bg-luna-success/10 px-5 py-4">
+          <Icon name="check_circle" className="mt-0.5 text-xl text-luna-success" />
+          <p className="text-sm text-luna-text">
+            <b className="text-luna-success">Đã giải ngân</b> lúc {formatVnDateTime(payout.released_at)} tới {payout.payee_account}.
           </p>
         </div>
       )}
@@ -211,19 +211,19 @@ export function StaffFinancePayoutDetailPage() {
       <FinanceFooter />
 
       {payout && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/5 bg-[#061b2a]/95 backdrop-blur lg:left-64">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/5 bg-luna-surface/95 backdrop-blur lg:left-64">
           <div className="mx-auto flex max-w-[1280px] flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-8">
             <div className="flex items-center gap-6">
               <div>
-                <p className="text-xs text-stone-400">Thực nhận chuyển khoản</p>
-                <p className="font-mono text-lg font-bold text-stone-50">
-                  <Money value={payout.net_amount} unitClassName="text-xs text-stone-400" />
+                <p className="text-xs text-luna-muted">Thực nhận chuyển khoản</p>
+                <p className="font-mono text-lg font-bold text-luna-text">
+                  <Money value={payout.net_amount} unitClassName="text-xs text-luna-muted" />
                 </p>
               </div>
               <span aria-hidden className="h-9 w-px bg-white/10" />
               <div className="min-w-0">
-                <p className="text-xs text-stone-400">Người thụ hưởng</p>
-                <p className="truncate text-base font-medium text-stone-50">{payout.seller_name}</p>
+                <p className="text-xs text-luna-muted">Người thụ hưởng</p>
+                <p className="truncate text-base font-medium text-luna-text">{payout.seller_name}</p>
               </div>
             </div>
             <div className="flex gap-3">
@@ -231,7 +231,7 @@ export function StaffFinancePayoutDetailPage() {
                 <button
                   type="button"
                   onClick={() => setHolding(true)}
-                  className="min-h-11 flex-1 rounded-lg border border-red-400/40 px-5 text-sm font-semibold text-red-400 transition hover:bg-red-900/60 sm:flex-none"
+                  className="min-h-11 flex-1 rounded-lg border border-luna-danger/40 px-5 text-sm font-semibold text-luna-danger transition hover:bg-luna-danger-fill/60 sm:flex-none"
                 >
                   Tạm giữ
                 </button>
@@ -246,19 +246,19 @@ export function StaffFinancePayoutDetailPage() {
                 </button>
               )}
               {blocked && (
-                <span className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 px-5 text-sm font-semibold text-stone-400 sm:flex-none">
+                <span className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 px-5 text-sm font-semibold text-luna-muted sm:flex-none">
                   <Icon name="hourglass_top" className="text-lg" /> {blocked}
                 </span>
               )}
-              {!canApprove && <span className="text-sm text-stone-400">Bạn chỉ có quyền xem khoản giải ngân này.</span>}
+              {!canApprove && <span className="text-sm text-luna-muted">Bạn chỉ có quyền xem khoản giải ngân này.</span>}
             </div>
           </div>
         </div>
       )}
 
       {notice && (
-        <div role="status" className="fixed bottom-28 right-6 z-40 flex max-w-sm items-start gap-2 rounded-xl border border-amber-300/30 bg-[#0a2537] px-4 py-3 text-sm text-stone-100 shadow-[0_16px_40px_rgb(1_10_17/0.6)] sm:bottom-24">
-          <Icon name="check_circle" className="mt-px text-lg text-amber-300" />
+        <div role="status" className="fixed bottom-28 right-6 z-40 flex max-w-sm items-start gap-2 rounded-xl border border-luna-primary/30 bg-luna-card px-4 py-3 text-sm text-luna-text shadow-[0_16px_40px_rgb(1_10_17/0.6)] sm:bottom-24">
+          <Icon name="check_circle" className="mt-px text-lg text-luna-primary" />
           {notice}
         </div>
       )}

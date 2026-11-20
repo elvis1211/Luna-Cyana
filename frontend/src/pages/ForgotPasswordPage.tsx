@@ -82,7 +82,7 @@ export function ForgotPasswordPage({ portal = 'customer' }: { portal?: AuthPorta
   const badge = internal ? { label: step === 'reset' ? 'Tạo mật khẩu' : 'Cổng nội bộ' } : undefined
   const backLink = (
     <div className="text-center text-[13px]">
-      <Link to={loginPath} state={{ email: email.trim() }} className="text-luna-cyan hover:underline">← Quay lại đăng nhập</Link>
+      <Link to={loginPath} state={{ email: email.trim() }} className="text-luna-primary hover:underline">← Quay lại đăng nhập</Link>
     </div>
   )
   // Có lỗi ở bước nào thì cả khung (trăng + dòng bảo mật) chuyển sang đỏ
@@ -161,9 +161,9 @@ export function ForgotPasswordPage({ portal = 'customer' }: { portal?: AuthPorta
       </div>
       <div className="mb-3 text-center text-xs">
         {cooldown > 0 ? (
-          <span className="text-[#8EA2AF]">Gửi lại mã sau <span className="luna-num">{cooldown}s</span></span>
+          <span className="text-luna-muted">Gửi lại mã sau <span className="luna-num">{cooldown}s</span></span>
         ) : (
-          <button type="button" onClick={() => void sendCode()} disabled={busy} className="font-medium text-luna-cyan hover:underline disabled:opacity-60">
+          <button type="button" onClick={() => void sendCode()} disabled={busy} className="font-medium text-luna-primary hover:underline disabled:opacity-60">
             Chưa nhận được mã? Gửi lại
           </button>
         )}

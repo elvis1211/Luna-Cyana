@@ -30,10 +30,10 @@ export function ForbiddenPage({ required }: { required: AppRole }) {
           { label: 'Đăng nhập tài khoản khác', icon: 'switch_account', onClick: () => void switchAccount() },
         ]}
       >
-        Trang này dành cho tài khoản <b className="text-stone-50">{ROLE_NAME[required]}</b>
+        Trang này dành cho tài khoản <b className="text-luna-text">{ROLE_NAME[required]}</b>
         {current && (
           <>
-            , trong khi bạn đang đăng nhập với vai trò <b className="text-stone-50">{ROLE_NAME[current]}</b>
+            , trong khi bạn đang đăng nhập với vai trò <b className="text-luna-text">{ROLE_NAME[current]}</b>
           </>
         )}
         . Mỗi tài khoản chỉ có một vai trò; muốn vừa mua vừa bán, hãy dùng hai email khác nhau.

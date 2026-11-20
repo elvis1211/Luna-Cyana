@@ -139,7 +139,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           return (
             <Fragment key={item.to}>
             {heading && (
-              <p className={`px-4 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-500 ${index > 0 ? 'mt-4' : ''}`}>{heading}</p>
+              <p className={`px-4 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-luna-muted ${index > 0 ? 'mt-4' : ''}`}>{heading}</p>
             )}
             <Link
               to={item.to}
@@ -147,8 +147,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               aria-current={active ? 'page' : undefined}
               className={`relative flex items-center gap-3 rounded-lg px-4 py-3 text-base font-medium transition ${
                 active
-                  ? 'bg-amber-300/10 text-amber-300 before:absolute before:inset-y-1 before:-left-4 before:w-[3px] before:rounded-full before:bg-amber-300 before:shadow-[0_0_10px_rgb(116_220_229/0.6)]'
-                  : 'text-stone-300 hover:bg-white/[0.03] hover:text-stone-50'
+                  ? 'bg-luna-primary/10 text-luna-primary before:absolute before:inset-y-1 before:-left-4 before:w-[3px] before:rounded-full before:bg-luna-primary before:shadow-[0_0_10px_rgb(116_220_229/0.6)]'
+                  : 'text-luna-body hover:bg-white/[0.03] hover:text-luna-text'
               }`}
             >
               <Icon name={item.icon} className="text-xl" />
@@ -159,15 +159,15 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         })}
       </nav>
       <div className="mt-auto border-t border-white/5 p-4">
-        <p className="flex items-center gap-2 px-2 text-sm text-stone-300">
-          <Icon name="verified_user" className="text-lg text-amber-300" />
+        <p className="flex items-center gap-2 px-2 text-sm text-luna-body">
+          <Icon name="verified_user" className="text-lg text-luna-primary" />
           {systemLabel}
         </p>
         {/* Trên mobile thanh trên cùng bị ẩn nên đặt nút đăng xuất ở đây */}
         <button
           type="button"
           onClick={() => void logout()}
-          className="mt-3 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-stone-400 transition hover:text-red-400 lg:hidden"
+          className="mt-3 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-luna-muted transition hover:text-luna-danger lg:hidden"
         >
           <Icon name="logout" className="text-base" />
           Đăng xuất
@@ -196,7 +196,7 @@ function ConsoleSearch({
   }
   return (
     <form role="search" onSubmit={submit} className="relative w-full max-w-sm">
-      <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-stone-500" />
+      <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
       <input
         type="search"
         value={query}
@@ -204,7 +204,7 @@ function ConsoleSearch({
         maxLength={100}
         aria-label={label}
         placeholder={placeholder}
-        className="h-9 w-full rounded-lg border border-white/5 bg-[#061b2a] pl-9 pr-3 text-xs text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none"
+        className="h-9 w-full rounded-lg border border-white/5 bg-luna-surface pl-9 pr-3 text-xs text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none"
       />
     </form>
   )
@@ -217,14 +217,14 @@ function FinanceStatus() {
   const now = useNow()
   return (
     <>
-      <span className="hidden h-9 items-center gap-2 rounded-lg border border-white/5 bg-[#061b2a] px-3 font-mono text-xs xl:inline-flex">
-        <span aria-hidden className="size-2 rounded-full bg-amber-300" />
-        <time className="tabular-nums text-stone-300">{clock.format(now)}</time>
+      <span className="hidden h-9 items-center gap-2 rounded-lg border border-white/5 bg-luna-surface px-3 font-mono text-xs xl:inline-flex">
+        <span aria-hidden className="size-2 rounded-full bg-luna-primary" />
+        <time className="tabular-nums text-luna-body">{clock.format(now)}</time>
         <span aria-hidden className="h-3.5 w-px bg-white/10" />
-        <span className="font-semibold text-stone-100">GMT+7</span>
+        <span className="font-semibold text-luna-text">GMT+7</span>
       </span>
-      <span className="hidden h-9 items-center gap-2 rounded-lg border border-white/5 bg-[#061b2a] px-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-amber-300 xl:inline-flex">
-        <span aria-hidden className="size-1.5 rounded-full bg-amber-300 shadow-[0_0_0_3px_rgb(116_220_229/0.18)]" /> Live secure
+      <span className="hidden h-9 items-center gap-2 rounded-lg border border-white/5 bg-luna-surface px-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-luna-primary xl:inline-flex">
+        <span aria-hidden className="size-1.5 rounded-full bg-luna-primary shadow-[0_0_0_3px_rgb(116_220_229/0.18)]" /> Live secure
       </span>
     </>
   )
@@ -238,7 +238,7 @@ function TopBar() {
   const isSupport = notAdmin && !isStaff && !isFinance && canHandleComplaints(user)
   const name = user?.full_name || user?.user_name
   return (
-    <div className="sticky top-0 z-20 hidden h-20 items-center justify-between gap-6 border-b border-white/5 bg-[#03111c]/90 px-8 backdrop-blur lg:flex">
+    <div className="sticky top-0 z-20 hidden h-20 items-center justify-between gap-6 border-b border-white/5 bg-luna-bg/90 px-8 backdrop-blur lg:flex">
       {isStaff ? (
         <ConsoleSearch />
       ) : isFinance ? (
@@ -253,12 +253,12 @@ function TopBar() {
         <StaffNotificationBell />
         <span aria-hidden className="h-8 w-px bg-white/10" />
         <span className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-lg bg-amber-300 text-amber-950" title={name}>
+          <span className="grid size-10 place-items-center rounded-lg bg-luna-primary text-luna-on-primary" title={name}>
             <Icon name="person" className="text-xl" />
           </span>
           <span className="flex min-w-0 flex-col">
-            <span className="max-w-56 truncate text-base font-bold leading-tight text-stone-50">{name}</span>
-            <span className="text-xs text-stone-400">{roleLabel(user)}</span>
+            <span className="max-w-56 truncate text-base font-bold leading-tight text-luna-text">{name}</span>
+            <span className="text-xs text-luna-muted">{roleLabel(user)}</span>
           </span>
         </span>
         <button
@@ -266,7 +266,7 @@ function TopBar() {
           onClick={() => void logout()}
           aria-label="Đăng xuất"
           title="Đăng xuất"
-          className="grid size-9 place-items-center rounded-full text-stone-300 transition hover:bg-white/5 hover:text-red-400"
+          className="grid size-9 place-items-center rounded-full text-luna-body transition hover:bg-white/5 hover:text-luna-danger"
         >
           <Icon name="logout" className="text-xl" />
         </button>
@@ -283,21 +283,21 @@ export function ConsoleLayout() {
   const width = pathname === ADMIN_PATHS.business ? 'max-w-[1560px]' : pathname.startsWith('/staff/') || pathname.startsWith('/admin/') ? 'max-w-[1280px]' : 'max-w-[1120px]'
   return (
     <div className="min-h-screen lg:pl-64">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-white/5 bg-[#061b2a] lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-white/5 bg-luna-surface lg:flex">
         <div className="flex h-20 items-center border-b border-white/5 px-6">
           <Logo size="sm" />
         </div>
         <SidebarContent />
       </aside>
 
-      <header className="sticky top-0 z-20 border-b border-white/5 bg-[#061b2a] lg:hidden">
+      <header className="sticky top-0 z-20 border-b border-white/5 bg-luna-surface lg:hidden">
         <div className="flex h-16 items-center gap-3 px-4">
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
             aria-label="Mở/đóng menu"
             aria-expanded={menuOpen}
-            className="grid size-10 place-items-center rounded-full text-stone-300 transition hover:bg-white/5"
+            className="grid size-10 place-items-center rounded-full text-luna-body transition hover:bg-white/5"
           >
             <Icon name={menuOpen ? 'close' : 'menu'} className="text-2xl" />
           </button>

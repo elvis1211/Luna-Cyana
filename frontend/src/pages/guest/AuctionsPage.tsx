@@ -43,7 +43,7 @@ const RULES = [
 ]
 
 const selectCls =
-  'w-full cursor-pointer appearance-none rounded-luna-sm border border-luna-line bg-luna-mid py-2.5 pl-4 pr-10 text-sm text-luna-ink focus:border-luna-cyan focus:outline-none'
+  'w-full cursor-pointer appearance-none rounded-luna-sm border border-luna-line bg-luna-elevated py-2.5 pl-4 pr-10 text-sm text-luna-text focus:border-luna-primary focus:outline-none'
 
 export function AuctionsPage() {
   const [params, setParams] = useSearchParams()
@@ -92,18 +92,18 @@ export function AuctionsPage() {
         title="ĐẤU GIÁ"
         desc="Mỗi phiên là một sản phẩm, do đội ngũ Luna Cyana định giá và lên lịch. Đặt cọc một lần, đặt giá thủ công."
       >
-        <ul className="mt-1 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-luna-mist">
+        <ul className="mt-1 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-luna-body">
           {[['verified_user', 'Thẩm định độc bản'], ['lock_clock', 'Ký quỹ bảo chứng Escrow'], ['gavel', 'Gia hạn tự động chống bắn tỉa']].map(([i, t]) => (
-            <li key={t} className="flex items-center gap-1.5"><Icon name={i} className="text-base text-luna-cyan" />{t}</li>
+            <li key={t} className="flex items-center gap-1.5"><Icon name={i} className="text-base text-luna-primary" />{t}</li>
           ))}
         </ul>
       </PageHero>
 
       {/* Thanh lọc */}
-      <section aria-label="Bộ lọc phiên đấu giá" className="sticky top-20 z-30 w-full border-y border-luna-line/60 bg-luna-deep/90 px-6 py-4 backdrop-blur-md lg:px-12">
+      <section aria-label="Bộ lọc phiên đấu giá" className="sticky top-20 z-30 w-full border-y border-luna-line/60 bg-luna-surface/90 px-6 py-4 backdrop-blur-md lg:px-12">
         <div className="mx-auto flex max-w-7xl flex-col gap-3">
           <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-            <div role="tablist" aria-label="Trạng thái phiên" className="flex gap-1 overflow-x-auto rounded-full border border-luna-line bg-luna-low p-1">
+            <div role="tablist" aria-label="Trạng thái phiên" className="flex gap-1 overflow-x-auto rounded-full border border-luna-line bg-luna-card p-1">
               {TABS.map((t) => {
                 const active = t.key === tabDef.key
                 const count = tabs.data?.[t.count]
@@ -114,7 +114,7 @@ export function AuctionsPage() {
                     type="button"
                     aria-selected={active}
                     onClick={() => update({ 'trang-thai': t.key === TABS[0].key ? null : t.key })}
-                    className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${active ? 'bg-luna-cyan text-luna-deep' : 'text-luna-mist hover:text-luna-cyan'}`}
+                    className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${active ? 'bg-luna-primary text-luna-on-primary' : 'text-luna-body hover:text-luna-primary'}`}
                   >
                     {t.label}{count != null && <span className="luna-num"> ({formatCount(count)})</span>}
                   </button>
@@ -123,7 +123,7 @@ export function AuctionsPage() {
             </div>
             <form role="search" onSubmit={onSearch} className="relative w-full md:max-w-xs">
               <label htmlFor="auction-search" className="sr-only">Tìm phiên đấu giá</label>
-              <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-mist" />
+              <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
               <input
                 id="auction-search"
                 type="search"
@@ -133,7 +133,7 @@ export function AuctionsPage() {
                   if (!e.target.value && keyword) update({ q: null })
                 }}
                 placeholder="Tên, thương hiệu hoặc mã lot…"
-                className="w-full rounded-luna-sm border border-luna-line bg-luna-low py-2.5 pl-10 pr-4 text-sm text-luna-ink placeholder:text-luna-mist/60 focus:border-luna-cyan focus:outline-none"
+                className="w-full rounded-luna-sm border border-luna-line bg-luna-card py-2.5 pl-10 pr-4 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary focus:outline-none"
               />
             </form>
           </div>
@@ -145,22 +145,22 @@ export function AuctionsPage() {
                   <option value="">Tất cả danh mục{categories.data ? ` (${categories.data.length} danh mục)` : ''}</option>
                   {(categories.data ?? []).map((c) => <option key={c.categoryId} value={c.categoryId}>{c.categoryName}</option>)}
                 </select>
-                <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-mist" />
+                <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
               </div>
               {TRENDING.slice(0, 3).map((t) => (
                 <button key={t} type="button" onClick={() => { setDraft(t); update({ q: t }) }}
-                  className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${keyword === t ? 'border-luna-cyan text-luna-cyan' : 'border-luna-line text-luna-mist hover:text-luna-cyan'}`}>
+                  className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${keyword === t ? 'border-luna-primary text-luna-primary' : 'border-luna-line text-luna-body hover:text-luna-primary'}`}>
                   #{t.replace(/\s+/g, '')}
                 </button>
               ))}
             </div>
             <div className="flex items-center gap-2">
-              <label htmlFor="auction-sort" className="whitespace-nowrap text-xs text-luna-mist">Sắp xếp:</label>
+              <label htmlFor="auction-sort" className="whitespace-nowrap text-xs text-luna-body">Sắp xếp:</label>
               <div className="relative w-full sm:w-56">
                 <select id="auction-sort" value={sort} onChange={(e) => update({ 'sap-xep': e.target.value === 'ENDING_SOONEST' ? null : e.target.value })} className={selectCls}>
                   {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
-                <Icon name="sort" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-mist" />
+                <Icon name="sort" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
               </div>
             </div>
           </div>
@@ -169,9 +169,9 @@ export function AuctionsPage() {
 
       {/* Lưới phiên */}
       <LunaSection className="pt-10!">
-        <p className="text-xs text-luna-mist" role="status">
+        <p className="text-xs text-luna-body" role="status">
           {list.loading ? 'Đang tải phiên đấu giá…' : `Hiển thị ${items.length} / ${formatCount(total)} phiên ${tabDef.label.toLowerCase()}`}
-          {keyword && <> cho “<span className="text-luna-cyan">{keyword}</span>”</>}
+          {keyword && <> cho “<span className="text-luna-primary">{keyword}</span>”</>}
         </p>
         {list.loading ? (
           <CardSkeletons count={6} grid={grid} />
@@ -185,7 +185,7 @@ export function AuctionsPage() {
           >
             {(keyword || category) && (
               <button type="button" onClick={() => { setDraft(''); update({ q: null, 'danh-muc': null }) }}
-                className="rounded-full border border-luna-cyan/40 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-luna-cyan hover:bg-luna-high">
+                className="rounded-full border border-luna-primary/40 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-luna-primary hover:bg-luna-elevated">
                 Xoá bộ lọc
               </button>
             )}
@@ -202,18 +202,18 @@ export function AuctionsPage() {
       <LunaSection id="quy-dinh" tone="abyss">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <SectionHeading eyebrow="Minh bạch & chuẩn mực" title="QUY ĐỊNH ĐẤU GIÁ" />
-          <p className="max-w-md text-sm text-luna-mist">
+          <p className="max-w-md text-sm text-luna-body">
             Các quy tắc được thực thi tự động bằng hợp đồng Escrow kỹ thuật số, đảm bảo sân chơi công bằng cho toàn thể thành viên.
           </p>
         </div>
         <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {RULES.map((r) => (
-            <li key={r.title} className="flex flex-col gap-3 rounded-luna border border-luna-line bg-luna-low p-6 transition-colors hover:border-luna-cyan/50">
-              <span className="flex size-11 items-center justify-center rounded-luna-sm border border-luna-cyan/40 bg-luna-cyan/10 text-luna-cyan">
+            <li key={r.title} className="flex flex-col gap-3 rounded-luna border border-luna-line bg-luna-card p-6 transition-colors hover:border-luna-primary/50">
+              <span className="flex size-11 items-center justify-center rounded-luna-sm border border-luna-primary/40 bg-luna-primary/10 text-luna-primary">
                 <Icon name={r.icon} className="text-2xl" />
               </span>
-              <h3 className="text-lg font-bold text-luna-ink">{r.title}</h3>
-              <p className="text-sm leading-relaxed text-luna-mist">{r.body}</p>
+              <h3 className="text-lg font-bold text-luna-text">{r.title}</h3>
+              <p className="text-sm leading-relaxed text-luna-body">{r.body}</p>
             </li>
           ))}
         </ul>
@@ -231,16 +231,16 @@ export function AuctionsPage() {
               points: ['Hàng đã lưu kho an toàn tại Luna Cyana Vault với độ bảo mật tuyệt đối.', 'Đội ngũ chuyên gia thẩm định trực tiếp, chụp ảnh macro chuẩn màu & viết giám định.', 'Đóng gói niêm phong chống giả mạo và giao hỏa tốc trực tiếp từ kho lưu trữ.'],
               pointIcon: 'verified', foot: 'Chứng thư thẩm định độc lập • Bảo hiểm 100% giá trị', premium: true },
           ].map((c) => (
-            <article key={c.title} className={`flex flex-col gap-4 rounded-luna border p-6 shadow-xl ${c.premium ? 'border-luna-cyan/40 bg-luna-mid/70' : 'border-luna-line bg-luna-low'}`}>
+            <article key={c.title} className={`flex flex-col gap-4 rounded-luna border p-6 shadow-xl ${c.premium ? 'border-luna-primary/40 bg-luna-elevated/70' : 'border-luna-line bg-luna-card'}`}>
               <div className="flex items-center justify-between">
-                <h3 className={`rounded-luna-sm px-3 py-1 font-sans text-sm font-bold ${c.premium ? 'bg-luna-cyan text-luna-deep' : 'bg-luna-high text-luna-cyan'}`}>{c.title}</h3>
-                <Icon name={c.icon} className="text-2xl text-luna-cyan" />
+                <h3 className={`rounded-luna-sm px-3 py-1 font-sans text-sm font-bold ${c.premium ? 'bg-luna-primary text-luna-on-primary' : 'bg-luna-elevated text-luna-primary'}`}>{c.title}</h3>
+                <Icon name={c.icon} className="text-2xl text-luna-primary" />
               </div>
-              <p className="text-sm text-luna-mist">{c.intro}</p>
-              <ul className="flex flex-col gap-2 text-sm text-luna-ink">
-                {c.points.map((p) => <li key={p} className="flex items-start gap-2"><Icon name={c.pointIcon} className="mt-0.5 text-base text-luna-cyan" />{p}</li>)}
+              <p className="text-sm text-luna-body">{c.intro}</p>
+              <ul className="flex flex-col gap-2 text-sm text-luna-text">
+                {c.points.map((p) => <li key={p} className="flex items-start gap-2"><Icon name={c.pointIcon} className="mt-0.5 text-base text-luna-primary" />{p}</li>)}
               </ul>
-              <p className="mt-auto border-t border-luna-line/60 pt-3 text-xs text-luna-mist">{c.foot}</p>
+              <p className="mt-auto border-t border-luna-line/60 pt-3 text-xs text-luna-body">{c.foot}</p>
             </article>
           ))}
         </div>

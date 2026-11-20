@@ -5,9 +5,9 @@ import { reviewCard, reviewCardTitle, reviewTile } from './reviewStyles'
 function Stat({ label, value, note, accent = false }: { label: string; value: string; note?: string; accent?: boolean }) {
   return (
     <div className={`min-w-0 px-4 py-3 ${reviewTile}`}>
-      <dt className="text-[0.6875rem] text-stone-500">{label}</dt>
-      <dd className={`mt-1 break-words text-sm font-bold ${accent ? 'text-amber-300' : 'text-stone-100'}`}>{value}</dd>
-      {note && <dd className="mt-0.5 text-[0.6875rem] text-stone-500">{note}</dd>}
+      <dt className="text-[0.6875rem] text-luna-muted">{label}</dt>
+      <dd className={`mt-1 break-words text-sm font-bold ${accent ? 'text-luna-primary' : 'text-luna-text'}`}>{value}</dd>
+      {note && <dd className="mt-0.5 text-[0.6875rem] text-luna-muted">{note}</dd>}
     </div>
   )
 }
@@ -23,7 +23,7 @@ export function SellerReviewSection({ seller, compact = false }: { seller: Revie
     return (
       <section aria-label="Người bán" className={reviewCard}>
         <h2 className={reviewCardTitle}>Người bán</h2>
-        <p className="mt-2 text-xs text-stone-500">
+        <p className="mt-2 text-xs text-luna-muted">
           {seller
             ? `${seller.name ?? 'Không rõ'} · Uy tín ${reputation} · ${formatCount(seller.approved_products)} sản phẩm đã duyệt`
             : 'Không có thông tin người bán.'}
@@ -42,7 +42,7 @@ export function SellerReviewSection({ seller, compact = false }: { seller: Revie
           <Stat label="Sản phẩm đã duyệt" value={`${formatCount(seller.approved_products)} sản phẩm`} />
         </dl>
       ) : (
-        <p className="mt-3 text-sm text-stone-400">Không có thông tin người bán cho hồ sơ này.</p>
+        <p className="mt-3 text-sm text-luna-muted">Không có thông tin người bán cho hồ sơ này.</p>
       )}
     </section>
   )

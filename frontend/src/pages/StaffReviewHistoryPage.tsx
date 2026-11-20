@@ -16,7 +16,7 @@ const DAY = 86_400_000
 const VN_OFFSET = 7 * 3_600_000
 
 const fieldCls =
-  'h-10 w-full rounded-lg border border-white/5 bg-[#03111c] px-3 text-sm text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none [color-scheme:dark]'
+  'h-10 w-full rounded-lg border border-white/5 bg-luna-bg px-3 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none [color-scheme:dark]'
 
 /** yyyy-MM-dd (giờ Việt Nam) -> ISO của 00:00 ngày đó; chuỗi sai -> undefined */
 function vnDayStart(day: string): string | undefined {
@@ -58,7 +58,7 @@ function toQuery(f: ReturnType<typeof readFilters>): ReviewHistoryParams {
 function Field({ label, htmlFor, className = '', children }: { label: string; htmlFor: string; className?: string; children: ReactNode }) {
   return (
     <div className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
-      <label htmlFor={htmlFor} className="text-xs font-semibold text-stone-400">
+      <label htmlFor={htmlFor} className="text-xs font-semibold text-luna-muted">
         {label}
       </label>
       {children}
@@ -110,15 +110,15 @@ export function StaffReviewHistoryPage() {
     <>
       <header className="flex flex-col gap-2">
         <Eyebrow>REVIEW · LỊCH SỬ</Eyebrow>
-        <h1 className="bm-ui-title text-3xl text-stone-50">Lịch sử duyệt</h1>
-        <p className="text-sm text-stone-400">Các hồ sơ bạn đã phê duyệt hoặc trả về người bán. Mở "Xem lại biên bản" để xem chi tiết từng lượt.</p>
+        <h1 className="bm-ui-title text-3xl text-luna-text">Lịch sử duyệt</h1>
+        <p className="text-sm text-luna-muted">Các hồ sơ bạn đã phê duyệt hoặc trả về người bán. Mở "Xem lại biên bản" để xem chi tiết từng lượt.</p>
       </header>
 
-      <section aria-label="Bộ lọc" className="rounded-xl border border-white/5 bg-[#061b2a] p-5">
+      <section aria-label="Bộ lọc" className="rounded-xl border border-white/5 bg-luna-surface p-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
           <Field label="Tìm kiếm" htmlFor="hist-q" className="sm:col-span-2 lg:col-span-6">
             <form role="search" onSubmit={submitSearch} className="relative">
-              <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-stone-500" />
+              <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
               <input
                 id="hist-q"
                 type="search"
@@ -181,34 +181,34 @@ export function StaffReviewHistoryPage() {
                 setResult(null)
                 setParams(new URLSearchParams())
               }}
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-white/5 text-sm font-semibold text-amber-300 transition hover:bg-amber-300/10 disabled:cursor-not-allowed disabled:text-stone-600 disabled:hover:bg-transparent"
+              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-white/5 text-sm font-semibold text-luna-primary transition hover:bg-luna-primary/10 disabled:cursor-not-allowed disabled:text-luna-line disabled:hover:bg-transparent"
             >
               <Icon name="filter_alt_off" className="text-lg!" /> Xoá bộ lọc
             </button>
           </div>
         </div>
         {dateInvalid && (
-          <p role="alert" className="mt-3 text-sm text-red-300">
+          <p role="alert" className="mt-3 text-sm text-luna-danger">
             "Từ ngày" phải trước hoặc bằng "Đến ngày".
           </p>
         )}
       </section>
 
       {result && !error && (
-        <p className="text-sm text-stone-400">
-          Tìm thấy <b className="text-stone-100">{result.pagination.total_items}</b> hồ sơ
+        <p className="text-sm text-luna-muted">
+          Tìm thấy <b className="text-luna-text">{result.pagination.total_items}</b> hồ sơ
           {activeCount > 0 && ` · đang áp dụng ${activeCount} bộ lọc`}
         </p>
       )}
 
       {error ? (
-        <div role="alert" className={`text-sm text-red-300 ${reviewCard}`}>Không tải được lịch sử. {error}</div>
+        <div role="alert" className={`text-sm text-luna-danger ${reviewCard}`}>Không tải được lịch sử. {error}</div>
       ) : !result ? (
-        <p className="text-sm text-stone-400">Đang tải…</p>
+        <p className="text-sm text-luna-muted">Đang tải…</p>
       ) : result.data.length === 0 ? (
         <div className={`text-center ${reviewCard}`}>
-          <Icon name="search_off" className="text-4xl! text-stone-600" />
-          <p className="mt-2 text-sm text-stone-400">{activeCount > 0 ? 'Không có hồ sơ nào khớp bộ lọc.' : 'Bạn chưa duyệt hồ sơ nào.'}</p>
+          <Icon name="search_off" className="text-4xl! text-luna-line" />
+          <p className="mt-2 text-sm text-luna-muted">{activeCount > 0 ? 'Không có hồ sơ nào khớp bộ lọc.' : 'Bạn chưa duyệt hồ sơ nào.'}</p>
         </div>
       ) : (
         <ReviewHistoryTable rows={result.data} showDate />

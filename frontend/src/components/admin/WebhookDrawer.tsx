@@ -7,9 +7,9 @@ import { RESULT_META, SOURCE_META, formatClock } from './webhookConfig'
 
 function Field({ label, value, tone }: { label: string; value: string; tone?: 'cyan' | 'coral' }) {
   return (
-    <div className="min-w-0 rounded-lg bg-[#03111c] px-3 py-2.5">
-      <dt className="font-mono text-[10px] uppercase tracking-[0.1em] text-stone-400">{label}</dt>
-      <dd className={`mt-1 break-all font-mono text-xs font-semibold ${tone === 'cyan' ? 'text-amber-300' : tone === 'coral' ? 'text-red-300' : 'text-stone-100'}`}>{value}</dd>
+    <div className="min-w-0 rounded-lg bg-luna-bg px-3 py-2.5">
+      <dt className="font-mono text-[10px] uppercase tracking-[0.1em] text-luna-muted">{label}</dt>
+      <dd className={`mt-1 break-all font-mono text-xs font-semibold ${tone === 'cyan' ? 'text-luna-primary' : tone === 'coral' ? 'text-luna-danger' : 'text-luna-text'}`}>{value}</dd>
     </div>
   )
 }
@@ -76,24 +76,24 @@ export function WebhookDrawer({
         aria-modal="true"
         aria-labelledby="wh-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-[460px] flex-col border-l border-white/10 bg-[#061b2a] shadow-[-24px_0_60px_rgb(1_10_17/0.6)]"
+        className="flex h-full w-full max-w-[460px] flex-col border-l border-white/10 bg-luna-surface shadow-[-24px_0_60px_rgb(1_10_17/0.6)]"
       >
         <header className="flex items-start justify-between gap-3 border-b border-white/5 p-5">
           <div className="min-w-0">
-            <h2 id="wh-title" className="flex flex-wrap items-center gap-2 font-mono text-base font-bold text-stone-50">
+            <h2 id="wh-title" className="flex flex-wrap items-center gap-2 font-mono text-base font-bold text-luna-text">
               {event.event_type}
               <span className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${meta.badge}`}>{meta.short}</span>
             </h2>
-            <p className="mt-1 font-mono text-xs text-stone-400">Nhận lúc: {formatClock(event.received_at, true)} GMT+7</p>
+            <p className="mt-1 font-mono text-xs text-luna-muted">Nhận lúc: {formatClock(event.received_at, true)} GMT+7</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-9 place-items-center rounded-lg text-stone-300 hover:bg-white/5 hover:text-stone-50">
+          <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-9 place-items-center rounded-lg text-luna-body hover:bg-white/5 hover:text-luna-text">
             <Icon name="close" className="text-xl" />
           </button>
         </header>
 
         <div className="flex-1 space-y-5 overflow-y-auto p-5">
           <section>
-            <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-stone-300">
+            <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-luna-body">
               <Icon name="info" className="text-base" /> Thông số vận hành & định danh
             </h3>
             <dl className="mt-3 grid grid-cols-2 gap-2">
@@ -108,27 +108,27 @@ export function WebhookDrawer({
 
           <section>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-stone-300">
+              <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-luna-body">
                 <Icon name="code" className="text-base" /> Payload gốc (JSON)
               </h3>
-              <button type="button" onClick={() => void doCopy('json')} className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300 hover:text-amber-200">
+              <button type="button" onClick={() => void doCopy('json')} className="inline-flex items-center gap-1 text-xs font-semibold text-luna-primary hover:text-luna-primary-soft">
                 <Icon name={copied === 'json' ? 'check' : 'content_copy'} className="text-sm!" />
                 {copied === 'json' ? 'Đã sao chép' : 'Sao chép JSON'}
               </button>
             </div>
-            <pre className="mt-3 max-h-72 overflow-auto rounded-lg bg-[#010a11] p-4 font-mono text-[11px] leading-5 text-amber-200/90">
+            <pre className="mt-3 max-h-72 overflow-auto rounded-lg bg-[#010a11] p-4 font-mono text-[11px] leading-5 text-luna-primary-soft/90">
               {JSON.stringify(event.payload, null, 2)}
             </pre>
           </section>
 
           {event.response_log && (
             <section>
-              <h3 className={`flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] ${failed || event.result === 'REJECTED' ? 'text-red-300' : 'text-stone-300'}`}>
+              <h3 className={`flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] ${failed || event.result === 'REJECTED' ? 'text-luna-danger' : 'text-luna-body'}`}>
                 <Icon name="terminal" className="text-base" /> Phản hồi hệ thống
               </h3>
               <pre
                 className={`mt-3 whitespace-pre-wrap rounded-lg border p-4 font-mono text-xs leading-5 ${
-                  failed || event.result === 'REJECTED' ? 'border-red-400/40 bg-red-900/40 text-red-200' : 'border-white/5 bg-[#03111c] text-stone-200'
+                  failed || event.result === 'REJECTED' ? 'border-luna-danger/40 bg-luna-danger-fill/40 text-luna-danger' : 'border-white/5 bg-luna-bg text-luna-text'
                 }`}
               >
                 {event.response_log}
@@ -136,16 +136,16 @@ export function WebhookDrawer({
             </section>
           )}
 
-          <section className="flex items-start gap-3 rounded-xl border border-white/5 bg-[#03111c] p-4 text-sm leading-6 text-stone-300">
-            <Icon name="verified" className="text-xl text-amber-300" />
+          <section className="flex items-start gap-3 rounded-xl border border-white/5 bg-luna-bg p-4 text-sm leading-6 text-luna-body">
+            <Icon name="verified" className="text-xl text-luna-primary" />
             <p>
-              <b className="text-stone-50">Đảm bảo idempotent:</b> khoá <span className="font-mono text-xs text-amber-300">{event.idempotency_key}</span> chỉ được ghi nhận một
+              <b className="text-luna-text">Đảm bảo idempotent:</b> khoá <span className="font-mono text-xs text-luna-primary">{event.idempotency_key}</span> chỉ được ghi nhận một
               lần. Khi phát lại, hệ thống kiểm tra khoá trước nên tiền không bị cộng hai lần.
               {event.result === 'REJECTED' && ' Sự kiện sai chữ ký hoặc sai số tiền không được phát lại; cần đối soát trực tiếp với đối tác.'}
             </p>
           </section>
           {error && (
-            <p role="alert" className="flex items-start gap-2 text-sm text-red-300">
+            <p role="alert" className="flex items-start gap-2 text-sm text-luna-danger">
               <Icon name="error" className="text-base" />
               {error}
             </p>
@@ -156,7 +156,7 @@ export function WebhookDrawer({
           <button
             type="button"
             onClick={() => void doCopy('curl')}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-[#0a2537] px-3 text-sm font-semibold text-stone-100 hover:border-amber-300/40 hover:text-amber-300"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-luna-card px-3 text-sm font-semibold text-luna-text hover:border-luna-primary/40 hover:text-luna-primary"
           >
             <Icon name={copied === 'curl' ? 'check' : 'terminal'} className="text-base" />
             {copied === 'curl' ? 'Đã sao chép' : copied === 'fail' ? 'Không sao chép được' : 'Sao chép cURL'}

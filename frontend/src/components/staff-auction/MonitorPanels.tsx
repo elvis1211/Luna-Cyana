@@ -14,9 +14,9 @@ const time = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', ho
 const decimal2 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
 const shortMoney = (n: number) => (n >= 1e9 ? `${decimal2.format(n / 1e9)} tỷ` : `${decimal2.format(n / 1e6)} tr`)
 
-const panelTitle = 'flex items-center gap-3 text-xl font-bold text-stone-50'
+const panelTitle = 'flex items-center gap-3 text-xl font-bold text-luna-text'
 const inputBase =
-  'h-11 w-full rounded-lg border border-white/10 bg-[#03111c] px-3 text-sm text-stone-100 placeholder:text-stone-500 focus:border-amber-300/60 focus:outline-none disabled:opacity-50'
+  'h-11 w-full rounded-lg border border-white/10 bg-luna-bg px-3 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none disabled:opacity-50'
 
 
 const SUSPEND_REASONS = ['Đặt giá ảo liên tục', 'Nghi vấn thông đồng nâng giá', 'Không đủ năng lực thanh toán', 'Quấy rối phiên đấu giá']
@@ -29,7 +29,7 @@ type Feedback = { ok: boolean; text: string } | null
 function FeedbackLine({ value }: { value: Feedback }) {
   if (!value) return null
   return (
-    <p role={value.ok ? 'status' : 'alert'} className={`flex items-start gap-1.5 text-xs ${value.ok ? 'text-amber-300' : 'text-red-400'}`}>
+    <p role={value.ok ? 'status' : 'alert'} className={`flex items-start gap-1.5 text-xs ${value.ok ? 'text-luna-primary' : 'text-luna-danger'}`}>
       <Icon name={value.ok ? 'check_circle' : 'error'} className="text-sm" /> {value.text}
     </p>
   )
@@ -92,16 +92,16 @@ export function InterventionPanel({
   return (
     <section aria-labelledby="intervene-title" className={`${auctionCard} p-5`}>
       <h2 id="intervene-title" className={panelTitle}>
-        <Icon name="admin_panel_settings" className="text-2xl text-amber-300" />
+        <Icon name="admin_panel_settings" className="text-2xl text-luna-primary" />
         Can thiệp ngoại lệ chuyên viên
       </h2>
-      <p className="mt-2 text-sm leading-6 text-stone-400">
+      <p className="mt-2 text-sm leading-6 text-luna-muted">
         Mọi thao tác dưới đây được ghi vào nhật ký kiểm toán không thể xóa và tự động thông báo đến Hội đồng giám sát sàn.
       </p>
 
-      <form onSubmit={retract} className="mt-4 flex flex-col gap-3 rounded-xl bg-[#03111c]/70 p-4">
-        <p className="flex items-center gap-2 text-sm font-bold text-stone-100">
-          <Icon name="undo" className="text-lg text-amber-300" /> Rút lại lượt đặt giá do lỗi nhập liệu
+      <form onSubmit={retract} className="mt-4 flex flex-col gap-3 rounded-xl bg-luna-bg/70 p-4">
+        <p className="flex items-center gap-2 text-sm font-bold text-luna-text">
+          <Icon name="undo" className="text-lg text-luna-primary" /> Rút lại lượt đặt giá do lỗi nhập liệu
         </p>
         <div className="flex gap-2">
           <label className="relative min-w-0 flex-1">
@@ -114,21 +114,21 @@ export function InterventionPanel({
                 </option>
               ))}
             </select>
-            <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-stone-400" />
+            <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
           </label>
           <button type="submit" disabled={disabled || !bidId || busy != null} className={`${auctionGhostButton} shrink-0`}>
             {busy === 'retract' ? 'Đang rút…' : 'Hủy bid này'}
           </button>
         </div>
-        <p className="text-xs leading-5 text-stone-500">
+        <p className="text-xs leading-5 text-luna-muted">
           Chỉ áp dụng khi người đặt giá báo nhầm số trong vòng 10 giây và có xác nhận của điều hành viên.
         </p>
         <FeedbackLine value={retractMsg} />
       </form>
 
-      <form onSubmit={suspend} className="mt-3 flex flex-col gap-3 rounded-xl bg-[#03111c]/70 p-4">
-        <p className="flex items-center gap-2 text-sm font-bold text-stone-100">
-          <Icon name="block" className="text-lg text-red-400" /> Khóa tài khoản quấy rối đấu giá
+      <form onSubmit={suspend} className="mt-3 flex flex-col gap-3 rounded-xl bg-luna-bg/70 p-4">
+        <p className="flex items-center gap-2 text-sm font-bold text-luna-text">
+          <Icon name="block" className="text-lg text-luna-danger" /> Khóa tài khoản quấy rối đấu giá
         </p>
         <div className="grid grid-cols-1 gap-2">
           <label className="relative">
@@ -142,7 +142,7 @@ export function InterventionPanel({
                 </option>
               ))}
             </select>
-            <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-stone-400" />
+            <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
           </label>
           <label className="relative">
             <span className="sr-only">Lý do khóa</span>
@@ -151,13 +151,13 @@ export function InterventionPanel({
                 <option key={r}>{r}</option>
               ))}
             </select>
-            <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-stone-400" />
+            <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
           </label>
         </div>
         <button
           type="submit"
           disabled={disabled || !alias || busy != null}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-red-400/40 bg-red-900 px-4 text-sm font-semibold text-red-300 transition hover:border-red-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-luna-danger/40 bg-luna-danger-fill px-4 text-sm font-semibold text-luna-danger transition hover:border-luna-danger disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Icon name="lock_person" className="text-lg" />
           {busy === 'suspend' ? 'Đang khóa…' : 'Khóa quyền đặt giá và giữ tiền cọc'}
@@ -205,19 +205,19 @@ export function CancelPanel({
   }
 
   return (
-    <section aria-labelledby="cancel-title" className="rounded-2xl border border-red-400/20 bg-[linear-gradient(160deg,#2a1520_0%,#061b2a_60%)] p-5">
+    <section aria-labelledby="cancel-title" className="rounded-2xl border border-luna-danger/20 bg-[linear-gradient(160deg,#2a1520_0%,#061b2a_60%)] p-5">
       <div className="flex items-start justify-between gap-3">
-        <h2 id="cancel-title" className="flex items-center gap-3 text-xl font-bold text-red-300">
+        <h2 id="cancel-title" className="flex items-center gap-3 text-xl font-bold text-luna-danger">
           <Icon name="warning" className="text-2xl" /> Giao thức hủy phiên khẩn cấp
         </h2>
-        <span className="shrink-0 rounded-md bg-red-900 px-2 py-1 text-[0.6875rem] font-bold uppercase text-red-300">Cảnh báo cao</span>
+        <span className="shrink-0 rounded-md bg-luna-danger-fill px-2 py-1 text-[0.6875rem] font-bold uppercase text-luna-danger">Cảnh báo cao</span>
       </div>
-      <form onSubmit={submit} noValidate className="mt-4 flex flex-col gap-3 rounded-xl border border-red-400/20 bg-red-950/40 p-4">
-        <p className="flex items-start gap-2 text-sm leading-6 text-red-200">
+      <form onSubmit={submit} noValidate className="mt-4 flex flex-col gap-3 rounded-xl border border-luna-danger/20 bg-luna-danger-fill/40 p-4">
+        <p className="flex items-start gap-2 text-sm leading-6 text-luna-danger">
           <Icon name="gavel" className="mt-0.5 text-lg" />
           Hủy phiên sẽ dừng nhận giá ngay lập tức và tự động hoàn trả 100% tiền ký quỹ cho toàn bộ người tham gia. Thao tác không thể hoàn tác.
         </p>
-        <label htmlFor="cancel-reason" className="text-xs font-bold uppercase tracking-wider text-stone-300">
+        <label htmlFor="cancel-reason" className="text-xs font-bold uppercase tracking-wider text-luna-body">
           Lý do bắt buộc trình Hội đồng
         </label>
         <div className="relative">
@@ -236,9 +236,9 @@ export function CancelPanel({
               </option>
             ))}
           </select>
-          <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-stone-400" />
+          <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
         </div>
-        <label htmlFor="cancel-otp" className="text-xs font-bold uppercase tracking-wider text-stone-300">
+        <label htmlFor="cancel-otp" className="text-xs font-bold uppercase tracking-wider text-luna-body">
           Mã phê duyệt bảo mật (OTP vận hành)
         </label>
         <input
@@ -253,7 +253,7 @@ export function CancelPanel({
           className={`${inputBase} tabular-nums ${otp ? 'tracking-[0.3em]' : ''}`}
         />
         {error && (
-          <p role="alert" className="flex items-start gap-1.5 text-xs text-red-300">
+          <p role="alert" className="flex items-start gap-1.5 text-xs text-luna-danger">
             <Icon name="error" className="text-sm" /> {error}
           </p>
         )}
@@ -261,7 +261,7 @@ export function CancelPanel({
           <button
             type="submit"
             disabled={disabled || busy}
-            className="min-h-12 rounded-lg bg-red-400 px-4 text-sm font-bold uppercase text-[#2a0c0c] shadow-[0_6px_20px_rgb(255_108_108/0.25)] transition hover:bg-red-300 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-12 rounded-lg bg-luna-danger px-4 text-sm font-bold uppercase text-luna-danger-fill shadow-[0_6px_20px_rgb(255_108_108/0.25)] transition hover:bg-luna-danger/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? 'Đang hủy phiên…' : 'Xác nhận hủy phiên & hoàn cọc'}
           </button>
@@ -280,7 +280,7 @@ function PriceSteps({ bids }: { bids: MonitorBid[] }) {
     .filter((b) => b.status !== 'RETRACTED')
     .slice(0, 20)
     .reverse()
-  if (points.length < 2) return <p className="py-8 text-center text-sm text-stone-500">Chưa đủ dữ liệu để vẽ biểu đồ.</p>
+  if (points.length < 2) return <p className="py-8 text-center text-sm text-luna-muted">Chưa đủ dữ liệu để vẽ biểu đồ.</p>
   const min = Math.min(...points.map((p) => p.amount))
   const max = Math.max(...points.map((p) => p.amount))
   const W = 600
@@ -289,11 +289,11 @@ function PriceSteps({ bids }: { bids: MonitorBid[] }) {
   const y = (v: number) => (max === min ? H / 2 : H - 8 - ((v - min) / (max - min)) * (H - 24))
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.amount).toFixed(1)}`).join(' ')
   return (
-    <figure className="rounded-xl bg-[#03111c]/70 p-4">
+    <figure className="rounded-xl bg-luna-bg/70 p-4">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-        <span className="font-bold uppercase tracking-wider text-stone-300">Biểu đồ bước nhảy giá</span>
-        <span className="tabular-nums text-stone-400">
-          Thấp nhất <b className="text-stone-200">{shortMoney(min)}</b> · Cao nhất <b className="text-amber-300">{shortMoney(max)}</b>
+        <span className="font-bold uppercase tracking-wider text-luna-body">Biểu đồ bước nhảy giá</span>
+        <span className="tabular-nums text-luna-muted">
+          Thấp nhất <b className="text-luna-text">{shortMoney(min)}</b> · Cao nhất <b className="text-luna-primary">{shortMoney(max)}</b>
         </span>
       </figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="mt-3 h-28 w-full" role="img" aria-label={`Giá tăng từ ${shortMoney(min)} lên ${shortMoney(max)} qua ${points.length} lượt`}>
@@ -312,9 +312,9 @@ function PriceSteps({ bids }: { bids: MonitorBid[] }) {
 }
 
 const BID_STATUS: Record<MonitorBid['status'], { text: string; className: string }> = {
-  LEADING: { text: 'Dẫn đầu', className: 'bg-amber-300/15 text-amber-300' },
-  OUTBID: { text: 'Bị vượt', className: 'bg-white/5 text-stone-400' },
-  RETRACTED: { text: 'Đã rút', className: 'bg-red-900 text-red-300' },
+  LEADING: { text: 'Dẫn đầu', className: 'bg-luna-primary/15 text-luna-primary' },
+  OUTBID: { text: 'Bị vượt', className: 'bg-white/5 text-luna-muted' },
+  RETRACTED: { text: 'Đã rút', className: 'bg-luna-danger-fill text-luna-danger' },
 }
 
 /** Lịch sử đặt giá + xuất CSV kiểm toán */
@@ -339,10 +339,10 @@ export function BidHistory({ monitor, pollSeconds }: { monitor: AuctionMonitor; 
     <section aria-labelledby="bid-history-title" className={`${auctionCard} p-5 sm:p-6`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="bid-history-title" className={panelTitle}>
-          <Icon name="history" className="text-2xl text-amber-300" /> Lịch sử đặt giá trực tiếp
+          <Icon name="history" className="text-2xl text-luna-primary" /> Lịch sử đặt giá trực tiếp
         </h2>
-        <span className="inline-flex items-center gap-2 text-xs text-stone-400">
-          <span aria-hidden className="size-2 animate-pulse rounded-full bg-amber-300" /> Tự cập nhật mỗi {pollSeconds} giây
+        <span className="inline-flex items-center gap-2 text-xs text-luna-muted">
+          <span aria-hidden className="size-2 animate-pulse rounded-full bg-luna-primary" /> Tự cập nhật mỗi {pollSeconds} giây
         </span>
       </div>
       <div className="mt-4">
@@ -355,13 +355,13 @@ export function BidHistory({ monitor, pollSeconds }: { monitor: AuctionMonitor; 
             <li
               key={b.bid_id}
               className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-4 py-3 sm:grid-cols-[5rem_7rem_minmax(0,1fr)_auto_auto] ${
-                b.status === 'LEADING' ? 'bg-amber-300/[0.06] ring-1 ring-amber-300/25' : 'bg-[#03111c]/70'
+                b.status === 'LEADING' ? 'bg-luna-primary/[0.06] ring-1 ring-luna-primary/25' : 'bg-luna-bg/70'
               }`}
             >
-              <time className="text-xs tabular-nums text-stone-400">{time.format(new Date(b.at))}</time>
-              <span className="truncate text-sm font-bold text-stone-100">{bidderLabel(b.bidder_alias)}</span>
-              <span className="hidden truncate text-xs text-stone-400 sm:block">{b.channel}</span>
-              <span className={`col-span-2 text-right text-base font-bold tabular-nums sm:col-span-1 ${b.status === 'RETRACTED' ? 'text-stone-500 line-through' : b.status === 'LEADING' ? 'text-amber-300' : 'text-stone-100'}`}>
+              <time className="text-xs tabular-nums text-luna-muted">{time.format(new Date(b.at))}</time>
+              <span className="truncate text-sm font-bold text-luna-text">{bidderLabel(b.bidder_alias)}</span>
+              <span className="hidden truncate text-xs text-luna-muted sm:block">{b.channel}</span>
+              <span className={`col-span-2 text-right text-base font-bold tabular-nums sm:col-span-1 ${b.status === 'RETRACTED' ? 'text-luna-muted line-through' : b.status === 'LEADING' ? 'text-luna-primary' : 'text-luna-text'}`}>
                 {formatDong(b.amount)}
               </span>
               <span className={`justify-self-end rounded-md px-2 py-0.5 text-xs font-semibold ${st.className}`}>{st.text}</span>
@@ -369,18 +369,18 @@ export function BidHistory({ monitor, pollSeconds }: { monitor: AuctionMonitor; 
           )
         })}
       </ul>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-luna-muted">
         <span className="inline-flex items-center gap-1.5">
-          <Icon name="verified_user" className="text-sm text-amber-300" />
+          <Icon name="verified_user" className="text-sm text-luna-primary" />
           {monitor.ledger_signed ? 'Nhật ký đặt giá đã ký số SHA-256' : 'Nhật ký chưa được ký số'}
         </span>
         <span className="flex gap-4">
           {monitor.bids.length > 5 && (
-            <button type="button" onClick={() => setShowAll((v) => !v)} className="font-semibold text-stone-300 hover:text-amber-300">
+            <button type="button" onClick={() => setShowAll((v) => !v)} className="font-semibold text-luna-body hover:text-luna-primary">
               {showAll ? 'Thu gọn' : `Xem tất cả ${monitor.bids.length} lượt`}
             </button>
           )}
-          <button type="button" onClick={exportCsv} className="inline-flex items-center gap-1 font-semibold text-amber-300 hover:text-amber-200">
+          <button type="button" onClick={exportCsv} className="inline-flex items-center gap-1 font-semibold text-luna-primary hover:text-luna-primary-soft">
             Xuất file kiểm toán .CSV <Icon name="download" className="text-base" />
           </button>
         </span>
@@ -395,22 +395,22 @@ export function UpcomingLots({ monitor }: { monitor: AuctionMonitor }) {
     <section aria-labelledby="upcoming-title" className={`${auctionCard} p-5`}>
       <div className="flex items-start justify-between gap-3">
         <h2 id="upcoming-title" className={panelTitle}>
-          <Icon name="queue_play_next" className="text-2xl text-amber-300" /> Các lô tiếp theo
+          <Icon name="queue_play_next" className="text-2xl text-luna-primary" /> Các lô tiếp theo
         </h2>
-        <span className="shrink-0 text-xs text-stone-400">Còn lại: {String(monitor.upcoming.length).padStart(2, '0')} lô</span>
+        <span className="shrink-0 text-xs text-luna-muted">Còn lại: {String(monitor.upcoming.length).padStart(2, '0')} lô</span>
       </div>
       <ul className="mt-4 flex flex-col gap-3">
         {monitor.upcoming.map((lot) => (
-          <li key={lot.lot_no} className="flex items-center gap-3 rounded-xl bg-[#03111c]/70 p-3">
+          <li key={lot.lot_no} className="flex items-center gap-3 rounded-xl bg-luna-bg/70 p-3">
             <Photo url={lot.image_url} alt={lot.title} className="size-14 shrink-0 rounded-lg object-cover" />
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 text-xs text-stone-400">
+              <p className="flex items-center gap-2 text-xs text-luna-muted">
                 Lô {String(lot.lot_no).padStart(2, '0')}
-                <span className="rounded bg-white/5 px-1.5 py-0.5 text-[0.625rem] font-semibold text-stone-300">Chờ lên sàn</span>
+                <span className="rounded bg-white/5 px-1.5 py-0.5 text-[0.625rem] font-semibold text-luna-body">Chờ lên sàn</span>
               </p>
-              <p className="truncate font-bold text-stone-50">{lot.title}</p>
-              <p className="text-xs text-stone-400">
-                Khởi điểm: <b className="tabular-nums text-stone-100">{formatDong(lot.opening_bid)}</b>
+              <p className="truncate font-bold text-luna-text">{lot.title}</p>
+              <p className="text-xs text-luna-muted">
+                Khởi điểm: <b className="tabular-nums text-luna-text">{formatDong(lot.opening_bid)}</b>
               </p>
             </div>
             <Link

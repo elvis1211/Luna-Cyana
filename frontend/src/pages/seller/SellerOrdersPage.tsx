@@ -71,7 +71,7 @@ function Orders() {
       />
 
       {res.loading ? (
-        <div className="flex flex-col gap-3">{Array.from({ length: 3 }, (_, i) => <div key={i} className="h-40 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" />)}</div>
+        <div className="flex flex-col gap-3">{Array.from({ length: 3 }, (_, i) => <div key={i} className="h-40 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" />)}</div>
       ) : !res.data ? (
         <EmptyBlock icon="cloud_off" title="Không tải được đơn bán" text={res.error || 'Vui lòng thử lại sau.'}>
           <button type="button" onClick={() => window.location.reload()} className={btnPrimary}>Tải lại</button>
@@ -82,7 +82,7 @@ function Orders() {
             <StatTile label="Chờ người mua thanh toán" icon="pending_actions" tone={count('AWAITING') ? 'alert' : 'cyan'} value={count('AWAITING')} sub={`Hạn ${24} giờ sau khi phiên kết thúc`} />
             <StatTile label="Đã thanh toán" icon="local_shipping" value={count('PAID')} sub="Chuẩn bị bàn giao hàng" />
             <StatTile label="Tịch thu cọc" icon="gavel" value={count('FORFEITED')} sub="Bạn nhận 70% tiền cọc" />
-            <StatTile label="Giá trị đã thanh toán" icon="account_balance_wallet" value={<span className="text-luna-cyan">{money(paidValue)}</span>} sub="Tổng giá gõ búa" />
+            <StatTile label="Giá trị đã thanh toán" icon="account_balance_wallet" value={<span className="text-luna-primary">{money(paidValue)}</span>} sub="Tổng giá gõ búa" />
           </section>
 
           <Banner tone="info" icon="info">
@@ -98,14 +98,14 @@ function Orders() {
                   role="tab"
                   aria-selected={tab === t.key}
                   onClick={() => update({ 'trang-thai': t.key || undefined })}
-                  className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${tab === t.key ? 'border-luna-cyan bg-luna-cyan/10 text-luna-cyan' : 'border-luna-line text-luna-mist hover:text-luna-ink'}`}
+                  className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${tab === t.key ? 'border-luna-primary bg-luna-primary/10 text-luna-primary' : 'border-luna-line text-luna-body hover:text-luna-text'}`}
                 >
-                  {t.label}<span className="luna-num rounded-full bg-luna-high px-1.5 text-[11px]">{count(t.key)}</span>
+                  {t.label}<span className="luna-num rounded-full bg-luna-elevated px-1.5 text-[11px]">{count(t.key)}</span>
                 </button>
               ))}
             </div>
             <form role="search" onSubmit={submit} className="relative lg:w-96">
-              <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-mist" />
+              <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-body" />
               <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Tìm đơn bán" placeholder="Tìm theo mã phiên, tên sản phẩm, người mua…" className={`${inputCls} !pl-10`} />
             </form>
           </div>
@@ -133,41 +133,41 @@ function OrderCard({ s, now }: { s: Sale; now: number }) {
   const st = SALE_STATE[s.state]
   const left = s.state === 'AWAITING' ? hmsLeft(s.payDue, now) : null
   return (
-    <li className={`overflow-hidden rounded-luna border ${s.state === 'AWAITING' ? 'border-amber-300/30' : s.state === 'FORFEITED' ? 'border-luna-alert/30' : 'border-luna-line'} bg-luna-mid/50`}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-luna-line bg-luna-low/60 px-4 py-3 sm:px-5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-luna-mist">
-          <span className="luna-num font-semibold text-luna-ink">#{a.auction_id}</span>
+    <li className={`overflow-hidden rounded-luna border ${s.state === 'AWAITING' ? 'border-luna-primary/30' : s.state === 'FORFEITED' ? 'border-luna-danger/30' : 'border-luna-line'} bg-luna-elevated/50`}>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-luna-line bg-luna-card/60 px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-luna-body">
+          <span className="luna-num font-semibold text-luna-text">#{a.auction_id}</span>
           <span>Kết thúc {relativeDay(a.end_time, true)}</span>
           <Pill tone="mute" icon="gavel">{s.apiOrder ? ORDER_SOURCE_LABEL[s.apiOrder.source_type] : 'Đấu giá'}</Pill>
-          {s.buyer && <span className="flex items-center gap-1"><Icon name="person" className="text-sm" />Người thắng: <span className="text-luna-ink">{s.buyer}</span></span>}
+          {s.buyer && <span className="flex items-center gap-1"><Icon name="person" className="text-sm" />Người thắng: <span className="text-luna-text">{s.buyer}</span></span>}
         </div>
         {s.apiOrder ? <OrderStatusPills order={s.apiOrder} /> : <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>}
       </div>
       <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_280px] md:items-center">
         <div className="flex min-w-0 items-center gap-4">
-          <div className="size-20 shrink-0 overflow-hidden rounded-luna-sm bg-luna-high"><FallbackImg src={a.image_url} categoryName={a.category} alt="" /></div>
+          <div className="size-20 shrink-0 overflow-hidden rounded-luna-sm bg-luna-elevated"><FallbackImg src={a.image_url} categoryName={a.category} alt="" /></div>
           <div className="min-w-0">
-            <p className="text-xs text-luna-mist">{a.category} · Số lượng 01</p>
-            <h3 className="line-clamp-2 font-semibold text-luna-ink">{a.product_name}</h3>
-            <p className="mt-1 text-xs text-luna-mist">Giá gõ búa <span className="luna-num text-base font-bold text-luna-ink">{money(s.price)}</span></p>
+            <p className="text-xs text-luna-body">{a.category} · Số lượng 01</p>
+            <h3 className="line-clamp-2 font-semibold text-luna-text">{a.product_name}</h3>
+            <p className="mt-1 text-xs text-luna-body">Giá gõ búa <span className="luna-num text-base font-bold text-luna-text">{money(s.price)}</span></p>
           </div>
         </div>
         {s.state === 'AWAITING' && left && (
-          <div className="rounded-luna-sm border border-amber-300/40 bg-amber-950/40 p-3">
-            <p className="luna-num flex items-center gap-1.5 text-sm font-semibold text-amber-200"><Icon name="alarm" className="text-base" />Còn {pad2(left.h)}:{pad2(left.m)}:{pad2(left.s)} để người thắng thanh toán</p>
-            <p className="mt-1 text-xs leading-relaxed text-luna-mist">Quá hạn, cọc của người thắng bị tịch thu; bạn nhận 70% (≈ <span className="luna-num">{money(s.forfeitShare)}</span>).</p>
+          <div className="rounded-luna-sm border border-luna-primary/40 bg-luna-primary/10 p-3">
+            <p className="luna-num flex items-center gap-1.5 text-sm font-semibold text-luna-primary-soft"><Icon name="alarm" className="text-base" />Còn {pad2(left.h)}:{pad2(left.m)}:{pad2(left.s)} để người thắng thanh toán</p>
+            <p className="mt-1 text-xs leading-relaxed text-luna-body">Quá hạn, cọc của người thắng bị tịch thu; bạn nhận 70% (≈ <span className="luna-num">{money(s.forfeitShare)}</span>).</p>
           </div>
         )}
         {s.state === 'PAID' && (
-          <div className="rounded-luna-sm border border-luna-cyan/30 bg-luna-cyan/5 p-3">
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-luna-cyan"><Icon name="local_shipping" className="text-base" />Chuẩn bị bàn giao hàng</p>
-            <p className="mt-1 text-xs leading-relaxed text-luna-mist">Bàn giao cho GHN trong 48 giờ (tối đa 72 giờ) kể từ khi người mua thanh toán.</p>
+          <div className="rounded-luna-sm border border-luna-primary/30 bg-luna-primary/5 p-3">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-luna-primary"><Icon name="local_shipping" className="text-base" />Chuẩn bị bàn giao hàng</p>
+            <p className="mt-1 text-xs leading-relaxed text-luna-body">Bàn giao cho GHN trong 48 giờ (tối đa 72 giờ) kể từ khi người mua thanh toán.</p>
           </div>
         )}
         {s.state === 'FORFEITED' && (
-          <div className="rounded-luna-sm border border-luna-alert/40 bg-luna-alert-deep/30 p-3">
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-luna-alert"><Icon name="gavel" className="text-base" />Người thắng không thanh toán</p>
-            <p className="mt-1 text-xs leading-relaxed text-luna-mist">Bạn nhận 70% tiền cọc bị tịch thu: <span className="luna-num font-semibold text-luna-ink">≈ {money(s.forfeitShare)}</span>. Lô không chuyển cho người khác.</p>
+          <div className="rounded-luna-sm border border-luna-danger/40 bg-luna-danger-fill/30 p-3">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-luna-danger"><Icon name="gavel" className="text-base" />Người thắng không thanh toán</p>
+            <p className="mt-1 text-xs leading-relaxed text-luna-body">Bạn nhận 70% tiền cọc bị tịch thu: <span className="luna-num font-semibold text-luna-text">≈ {money(s.forfeitShare)}</span>. Lô không chuyển cho người khác.</p>
           </div>
         )}
       </div>

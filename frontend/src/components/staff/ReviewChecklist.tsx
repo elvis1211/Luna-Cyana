@@ -36,7 +36,7 @@ export function ReviewChecklist({
         <span className={chipCyan}>{required.length} mục cần đánh giá</span>
       </div>
 
-      {disabled && <p className="mt-4 rounded-lg border border-white/5 bg-[#03111c]/70 p-3 text-xs leading-5 text-stone-400">{disabledReason}</p>}
+      {disabled && <p className="mt-4 rounded-lg border border-white/5 bg-luna-bg/70 p-3 text-xs leading-5 text-luna-muted">{disabledReason}</p>}
 
       <ul className="mt-4 flex flex-col gap-3">
         {criteria.map((criterion, index) => {
@@ -49,17 +49,17 @@ export function ReviewChecklist({
                 htmlFor={id}
                 className={`flex gap-3 rounded-lg border p-3.5 transition ${
                   isLocked
-                    ? 'cursor-default border-white/5 bg-[#03111c]/60'
+                    ? 'cursor-default border-white/5 bg-luna-bg/60'
                     : on
-                      ? 'cursor-pointer border-amber-300/60 bg-amber-300/[0.07] shadow-[0_0_14px_rgb(116_220_229/0.12)]'
+                      ? 'cursor-pointer border-luna-primary/60 bg-luna-primary/[0.07] shadow-[0_0_14px_rgb(116_220_229/0.12)]'
                       : disabled
-                        ? 'cursor-not-allowed border-white/5 bg-[#0a2537] opacity-70'
-                        : 'cursor-pointer border-white/5 bg-[#0a2537] hover:border-amber-300/30'
+                        ? 'cursor-not-allowed border-white/5 bg-luna-card opacity-70'
+                        : 'cursor-pointer border-white/5 bg-luna-card hover:border-luna-primary/30'
                 }`}
               >
                 <span className="relative mt-0.5 grid size-5 shrink-0 place-items-center">
                   {isLocked ? (
-                    <Icon name="lock" className="text-base! text-stone-500" />
+                    <Icon name="lock" className="text-base! text-luna-muted" />
                   ) : (
                     <>
                       <input
@@ -68,17 +68,17 @@ export function ReviewChecklist({
                         checked={on}
                         disabled={disabled}
                         onChange={(e) => onToggle(criterion.key, e.target.checked)}
-                        className="peer absolute inset-0 cursor-pointer appearance-none rounded-[5px] border border-stone-600 bg-[#03111c] checked:border-amber-300 checked:bg-amber-300 disabled:cursor-not-allowed"
+                        className="peer absolute inset-0 cursor-pointer appearance-none rounded-[5px] border border-luna-line bg-luna-bg checked:border-luna-primary checked:bg-luna-primary disabled:cursor-not-allowed"
                       />
-                      <Icon name="check" className="pointer-events-none relative text-base! font-bold text-amber-950 opacity-0 peer-checked:opacity-100" />
+                      <Icon name="check" className="pointer-events-none relative text-base! font-bold text-luna-on-primary opacity-0 peer-checked:opacity-100" />
                     </>
                   )}
                 </span>
                 <span className="min-w-0">
-                  <span className={`block text-sm font-bold ${isLocked ? 'text-stone-400' : on ? 'text-amber-300' : 'text-stone-100'}`}>
+                  <span className={`block text-sm font-bold ${isLocked ? 'text-luna-muted' : on ? 'text-luna-primary' : 'text-luna-text'}`}>
                     {index + 1}. {criterion.title}
                   </span>
-                  <span className="mt-0.5 block text-xs leading-5 text-stone-400">
+                  <span className="mt-0.5 block text-xs leading-5 text-luna-muted">
                     {isLocked ? 'Đạt ở bản đang áp dụng và không bị thay đổi — giữ kết quả, không đánh giá lại.' : criterion.description}
                   </span>
                 </span>
@@ -87,7 +87,7 @@ export function ReviewChecklist({
           )
         })}
       </ul>
-      <p className="mt-4 text-xs leading-5 text-stone-500">
+      <p className="mt-4 text-xs leading-5 text-luna-muted">
         Cần đánh dấu đủ {required.length} mục để phê duyệt. Giá bán không thuộc tiêu chí kiểm duyệt.
       </p>
     </section>

@@ -137,8 +137,8 @@ export function CreateStaffForm() {
   return (
     <section aria-labelledby="create-staff-title" className="nx-plate flex max-w-3xl flex-col gap-5 p-5 sm:p-8">
       <div className="flex flex-col gap-1">
-        <h2 id="create-staff-title" className="font-display text-2xl font-normal text-stone-200">Tạo tài khoản nhân viên</h2>
-        <p className="text-sm leading-5 text-stone-300">Tài khoản mới luôn có vai trò Nhân viên. Chọn nhóm nhân viên để quyết định tài khoản được làm gì.</p>
+        <h2 id="create-staff-title" className="font-display text-2xl font-normal text-luna-text">Tạo tài khoản nhân viên</h2>
+        <p className="text-sm leading-5 text-luna-body">Tài khoản mới luôn có vai trò Nhân viên. Chọn nhóm nhân viên để quyết định tài khoản được làm gì.</p>
       </div>
 
       <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
@@ -157,16 +157,16 @@ export function CreateStaffForm() {
         <div className="flex flex-col gap-1">
           <label htmlFor="gender" className={labelCls}>GIỚI TÍNH</label>
           <div className="relative">
-            <Icon name="wc" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base text-stone-400" />
+            <Icon name="wc" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base text-luna-muted" />
             <select id="gender" name="gender" aria-invalid={!!errors.gender} value={form.gender} onChange={set('gender')} className={`${inputCls} appearance-none`}>
               <option value="">Chọn giới tính</option>
               <option value="MALE">Nam</option>
               <option value="FEMALE">Nữ</option>
               <option value="OTHER">Khác</option>
             </select>
-            <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-base text-stone-400" />
+            <Icon name="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-base text-luna-muted" />
           </div>
-          {errors.gender && <p className="text-xs text-red-300">{errors.gender}</p>}
+          {errors.gender && <p className="text-xs text-luna-danger">{errors.gender}</p>}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -183,7 +183,7 @@ export function CreateStaffForm() {
                 <label
                   key={g.code}
                   className={`flex cursor-pointer items-start gap-3 rounded-xs border px-3.5 py-3 transition-colors ${
-                    checked ? 'border-amber-300/70 bg-amber-300/5' : 'border-neutral-700 bg-stone-950/80 hover:border-neutral-500'
+                    checked ? 'border-luna-primary/70 bg-luna-primary/5' : 'border-luna-line bg-luna-surface/80 hover:border-luna-muted'
                   }`}
                 >
                   <input
@@ -193,17 +193,17 @@ export function CreateStaffForm() {
                     checked={checked}
                     onChange={() => toggleGroup(g.code)}
                     aria-invalid={!!errors.staff_groups}
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-amber-400"
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-luna-primary-hover"
                   />
                   <span className="flex flex-col gap-0.5">
-                    <span className="text-sm font-semibold text-stone-100">{g.name}</span>
-                    <span className="text-xs leading-4 text-stone-400">{g.description}</span>
+                    <span className="text-sm font-semibold text-luna-text">{g.name}</span>
+                    <span className="text-xs leading-4 text-luna-muted">{g.description}</span>
                   </span>
                 </label>
               )
             })}
           </div>
-          {errors.staff_groups && <p id="staff-groups-error" className="text-xs text-red-300">{errors.staff_groups}</p>}
+          {errors.staff_groups && <p id="staff-groups-error" className="text-xs text-luna-danger">{errors.staff_groups}</p>}
         </fieldset>
 
         {serverError && <Alert>{serverError}</Alert>}

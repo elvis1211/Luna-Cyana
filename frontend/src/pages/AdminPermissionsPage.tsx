@@ -142,7 +142,7 @@ export function AdminPermissionsPage() {
   const previewGroup = preview && preview !== selected ? preview : POLICY_ORDER.find((g) => g !== selected && g !== 'ADMIN')!
   const segBtn = (active: boolean) =>
     `inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition ${
-      active ? 'bg-amber-300/10 text-amber-300' : 'text-stone-300 hover:bg-white/5 hover:text-stone-50'
+      active ? 'bg-luna-primary/10 text-luna-primary' : 'text-luna-body hover:bg-white/5 hover:text-luna-text'
     }`
 
   return (
@@ -155,8 +155,8 @@ export function AdminPermissionsPage() {
             ['tune', 'Ma trận quyền hạn & phạm vi (Scope)'],
           ].map(([icon, label], i) => (
             <span key={label} className="flex items-center gap-2">
-              {i > 0 && <Icon name="chevron_right" className="text-base text-stone-500" />}
-              <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-semibold ${i === 1 ? 'border-white/10 bg-[#0a2537] text-stone-100' : 'border-white/5 bg-[#061b2a] text-amber-300'}`}>
+              {i > 0 && <Icon name="chevron_right" className="text-base text-luna-muted" />}
+              <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-semibold ${i === 1 ? 'border-white/10 bg-luna-card text-luna-text' : 'border-white/5 bg-luna-surface text-luna-primary'}`}>
                 <Icon name={icon} className="text-sm!" />
                 {label}
               </span>
@@ -178,7 +178,7 @@ export function AdminPermissionsPage() {
                 type="button"
                 disabled={readOnly}
                 onClick={() => setDrafts((d) => ({ ...d, [selected]: defaultPolicy(selected) }))}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-stone-200 transition hover:bg-white/5 disabled:opacity-40"
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-luna-text transition hover:bg-white/5 disabled:opacity-40"
               >
                 <Icon name="restart_alt" className="text-base" />
                 Khôi phục mặc định
@@ -188,7 +188,7 @@ export function AdminPermissionsPage() {
                   type="button"
                   disabled={saving}
                   onClick={() => setDrafts({})}
-                  className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold text-stone-400 transition hover:text-stone-100"
+                  className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold text-luna-muted transition hover:text-luna-text"
                 >
                   Huỷ thay đổi
                 </button>
@@ -204,29 +204,29 @@ export function AdminPermissionsPage() {
 
       <header className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <h1 className="bm-ui-title flex flex-wrap items-center gap-3 text-[2rem] text-stone-50 sm:text-[2.5rem]">
+          <h1 className="bm-ui-title flex flex-wrap items-center gap-3 text-[2rem] text-luna-text sm:text-[2.5rem]">
             Phân quyền truy cập
-            <span className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-amber-300">RBAC + Scope</span>
+            <span className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-luna-primary">RBAC + Scope</span>
           </h1>
-          <p className="mt-1 max-w-2xl text-base text-stone-300">
+          <p className="mt-1 max-w-2xl text-base text-luna-body">
             Thiết lập vai trò, ma trận quyền hạn và phạm vi tác nghiệp (Scope) cho từng nhóm trong sàn đấu giá BLUEMOON.
           </p>
         </div>
         <dl className={`${adminCard} grid shrink-0 grid-cols-3 gap-4 p-4 text-sm sm:gap-6 sm:px-6`}>
           <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-stone-400">Cấu trúc vai trò</dt>
-            <dd className="mt-1 font-bold text-stone-50">
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-luna-muted">Cấu trúc vai trò</dt>
+            <dd className="mt-1 font-bold text-luna-text">
               {String(POLICY_ORDER.length).padStart(2, '0')} nhóm · {totalStaff ?? '…'} nhân sự
             </dd>
           </div>
           <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-stone-400">Chính sách lease</dt>
-            <dd className="mt-1 font-bold text-amber-300">Độc quyền 2h / task</dd>
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-luna-muted">Chính sách lease</dt>
+            <dd className="mt-1 font-bold text-luna-primary">Độc quyền 2h / task</dd>
           </div>
           <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-stone-400">Trạng thái audit</dt>
-            <dd className="mt-1 flex items-center gap-1.5 font-semibold text-amber-300">
-              <span aria-hidden className="size-1.5 rounded-full bg-amber-300" /> Ghi nhận thời gian thực
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-luna-muted">Trạng thái audit</dt>
+            <dd className="mt-1 flex items-center gap-1.5 font-semibold text-luna-primary">
+              <span aria-hidden className="size-1.5 rounded-full bg-luna-primary" /> Ghi nhận thời gian thực
             </dd>
           </div>
         </dl>
@@ -234,7 +234,7 @@ export function AdminPermissionsPage() {
 
       <Notice message={notice} onClose={clearNotice} />
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-400/40 bg-red-900/70 px-4 py-3 text-sm text-red-300">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>{error}</span>
           {!policies && (
             <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold underline underline-offset-4">
@@ -258,8 +258,8 @@ export function AdminPermissionsPage() {
             <GroupHeader group={selected} policy={saved} />
             <DutyCard group={selected} />
             {selected === 'ADMIN' && (
-              <p className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#0a2537] px-4 py-3 text-sm text-stone-300">
-                <Icon name="lock" className="text-base text-amber-300" />
+              <p className="flex items-center gap-2 rounded-xl border border-white/10 bg-luna-card px-4 py-3 text-sm text-luna-body">
+                <Icon name="lock" className="text-base text-luna-primary" />
                 Quyền của Admin cố định theo hệ thống, chỉ xem.
               </p>
             )}

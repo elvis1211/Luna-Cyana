@@ -24,9 +24,9 @@ const NAV = [
 function Avatar({ name, src, size = 'md' }: { name: string; src?: string | null; size?: 'md' | 'lg' }) {
   const cls = size === 'lg' ? 'size-11 text-base' : 'size-8 text-xs'
   return src ? (
-    <img src={src} alt="" className={`${cls} shrink-0 rounded-full object-cover ring-1 ring-luna-cyan/30`} />
+    <img src={src} alt="" className={`${cls} shrink-0 rounded-full object-cover ring-1 ring-luna-primary/30`} />
   ) : (
-    <span className={`${cls} grid shrink-0 place-items-center rounded-full bg-luna-high font-semibold text-luna-cyan ring-1 ring-luna-cyan/30`} aria-hidden="true">
+    <span className={`${cls} grid shrink-0 place-items-center rounded-full bg-luna-elevated font-semibold text-luna-primary ring-1 ring-luna-primary/30`} aria-hidden="true">
       {initials(name)}
     </span>
   )
@@ -51,7 +51,7 @@ function UserMenu({ name, email, profile, onLogout }: { name: string; email: str
     }
   }, [isOpen])
 
-  const item = 'flex items-center gap-3 rounded-luna-sm px-3 py-2 text-sm text-luna-mist transition-colors hover:bg-luna-high hover:text-luna-cyan'
+  const item = 'flex items-center gap-3 rounded-luna-sm px-3 py-2 text-sm text-luna-body transition-colors hover:bg-luna-elevated hover:text-luna-primary'
   return (
     <div ref={ref} className="relative">
       <button
@@ -59,21 +59,21 @@ function UserMenu({ name, email, profile, onLogout }: { name: string; email: str
         onClick={() => { setOpen((v) => !v); setOpenAt(pathname) }}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-luna-high"
+        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-luna-elevated"
       >
         <Avatar name={name} src={profile?.avatar_url} />
-        <span className="hidden max-w-36 truncate text-sm font-medium text-luna-ink md:block">{name}</span>
-        <Icon name="expand_more" className={`hidden text-lg text-luna-mist transition-transform md:block ${isOpen ? 'rotate-180' : ''}`} />
+        <span className="hidden max-w-36 truncate text-sm font-medium text-luna-text md:block">{name}</span>
+        <Icon name="expand_more" className={`hidden text-lg text-luna-body transition-transform md:block ${isOpen ? 'rotate-180' : ''}`} />
       </button>
       {isOpen && (
-        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-luna border border-luna-line bg-luna-low shadow-2xl">
+        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-luna border border-luna-line bg-luna-card shadow-2xl">
           <div className="flex items-center gap-3 border-b border-luna-line px-4 py-3">
             <Avatar name={name} src={profile?.avatar_url} size="lg" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-luna-ink">{name}</p>
-              <p className="truncate text-xs text-luna-mist">{email}</p>
+              <p className="truncate text-sm font-semibold text-luna-text">{name}</p>
+              <p className="truncate text-xs text-luna-body">{email}</p>
               {profile?.rating != null && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-luna-cyan">
+                <p className="mt-1 flex items-center gap-1 text-xs text-luna-primary">
                   <Icon name="star" className="text-sm" />Điểm uy tín <span className="luna-num font-semibold">{profile.rating}</span>
                 </p>
               )}
@@ -84,7 +84,7 @@ function UserMenu({ name, email, profile, onLogout }: { name: string; email: str
             <Link role="menuitem" to="/seller/trust" className={item}><Icon name="hotel_class" className="text-lg" />Điểm uy tín</Link>
             {profile && <Link role="menuitem" to={`/nguoi-ban/${encodeURIComponent(String(profile.user_id))}`} className={item}><Icon name="storefront" className="text-lg" />Xem trang cửa hàng công khai</Link>}
             <Link role="menuitem" to="/huong-dan/nguoi-ban" className={item}><Icon name="menu_book" className="text-lg" />Hướng dẫn người bán</Link>
-            <button role="menuitem" type="button" onClick={onLogout} className={`${item} mt-1 border-t border-luna-line pt-2.5 hover:bg-luna-alert-deep hover:text-luna-alert`}>
+            <button role="menuitem" type="button" onClick={onLogout} className={`${item} mt-1 border-t border-luna-line pt-2.5 hover:bg-luna-danger-fill hover:text-luna-danger`}>
               <Icon name="logout" className="text-lg" />Đăng xuất
             </button>
           </div>
@@ -129,26 +129,26 @@ export function SellerLayout({ title, children }: { title: string; children: Rea
 
   return (
     <div className="luna min-h-screen antialiased" lang="vi">
-      <header className="fixed inset-x-0 top-0 z-40 h-16 border-b border-luna-line/60 bg-luna-deep/90 backdrop-blur-md">
+      <header className="fixed inset-x-0 top-0 z-40 h-16 border-b border-luna-line/60 bg-luna-surface/90 backdrop-blur-md">
         <div className="mx-auto flex h-full max-w-[1440px] items-center gap-3 px-4 lg:px-8">
           <button
             type="button"
             onClick={() => setDrawerAt(drawerOpen ? null : pathname)}
             aria-label={drawerOpen ? 'Đóng menu' : 'Mở menu'}
             aria-expanded={drawerOpen}
-            className="grid size-9 place-items-center rounded-full border border-luna-line text-luna-mist hover:text-luna-cyan xl:hidden"
+            className="grid size-9 place-items-center rounded-full border border-luna-line text-luna-body hover:text-luna-primary xl:hidden"
           >
             <Icon name={drawerOpen ? 'close' : 'menu'} className="text-xl" />
           </button>
           <LunaLogo />
-          <span className="hidden whitespace-nowrap rounded-full border border-luna-cyan/30 bg-luna-cyan/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.2em] text-luna-cyan sm:inline">KÊNH NGƯỜI BÁN</span>
+          <span className="hidden whitespace-nowrap rounded-full border border-luna-primary/30 bg-luna-primary/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.2em] text-luna-primary sm:inline">KÊNH NGƯỜI BÁN</span>
           <nav aria-label="Kênh người bán" className="ml-4 hidden items-center gap-1 xl:flex">
             {NAV.map((n) => (
               <NavLink
                 key={n.to}
                 to={n.to}
                 aria-current={active(n) ? 'page' : undefined}
-                className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${active(n) ? 'bg-luna-cyan/10 text-luna-cyan' : 'text-luna-mist hover:text-luna-ink'}`}
+                className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${active(n) ? 'bg-luna-primary/10 text-luna-primary' : 'text-luna-body hover:text-luna-text'}`}
               >
                 {n.label}
               </NavLink>
@@ -162,14 +162,14 @@ export function SellerLayout({ title, children }: { title: string; children: Rea
 
       {drawerOpen && (
         <div className="fixed inset-0 top-16 z-30 xl:hidden">
-          <button type="button" aria-label="Đóng menu" onClick={() => setDrawerAt(null)} className="absolute inset-0 bg-luna-abyss/70 backdrop-blur-sm" />
-          <nav aria-label="Kênh người bán" className="relative flex h-full w-[280px] max-w-[85vw] flex-col gap-1 border-r border-luna-line bg-luna-low p-4 shadow-2xl">
+          <button type="button" aria-label="Đóng menu" onClick={() => setDrawerAt(null)} className="absolute inset-0 bg-luna-bg/70 backdrop-blur-sm" />
+          <nav aria-label="Kênh người bán" className="relative flex h-full w-[280px] max-w-[85vw] flex-col gap-1 border-r border-luna-line bg-luna-card p-4 shadow-2xl">
             {NAV.map((n) => (
               <NavLink
                 key={n.to}
                 to={n.to}
                 onClick={() => setDrawerAt(null)}
-                className={`flex items-center gap-3 rounded-luna-sm px-3.5 py-2.5 text-sm ${active(n) ? 'bg-luna-cyan/10 font-semibold text-luna-cyan' : 'text-luna-mist hover:bg-luna-high hover:text-luna-ink'}`}
+                className={`flex items-center gap-3 rounded-luna-sm px-3.5 py-2.5 text-sm ${active(n) ? 'bg-luna-primary/10 font-semibold text-luna-primary' : 'text-luna-body hover:bg-luna-elevated hover:text-luna-text'}`}
               >
                 <Icon name={n.icon} className="text-xl" />{n.label}
               </NavLink>

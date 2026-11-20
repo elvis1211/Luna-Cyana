@@ -143,40 +143,40 @@ function Room({ auctionId }: { auctionId: string }) {
   return (
     <div className="flex flex-col gap-6">
       {/* Đường dẫn */}
-      <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1.5 text-xs text-luna-mist">
-        <Link to="/buyer/home" className="hover:text-luna-cyan">Trang chủ</Link>
+      <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1.5 text-xs text-luna-body">
+        <Link to="/buyer/home" className="hover:text-luna-primary">Trang chủ</Link>
         <span>/</span>
-        <Link to="/buyer/auctions" className="hover:text-luna-cyan">Đấu giá</Link>
+        <Link to="/buyer/auctions" className="hover:text-luna-primary">Đấu giá</Link>
         <span>/</span>
-        <Link to={`/buyer/auctions?danh-muc=${encodeURIComponent(product.categoryId)}`} className="hover:text-luna-cyan">{product.categoryName}</Link>
+        <Link to={`/buyer/auctions?danh-muc=${encodeURIComponent(product.categoryId)}`} className="hover:text-luna-primary">{product.categoryName}</Link>
         <span>/</span>
-        <span className="line-clamp-1 max-w-[16rem] text-luna-ink">{product.productName}</span>
-        <span className="luna-num ml-auto rounded-full border border-luna-line px-2.5 py-0.5 text-[11px] text-luna-cyan">Mã lô: {code}</span>
+        <span className="line-clamp-1 max-w-[16rem] text-luna-text">{product.productName}</span>
+        <span className="luna-num ml-auto rounded-full border border-luna-line px-2.5 py-0.5 text-[11px] text-luna-primary">Mã lô: {code}</span>
       </nav>
 
       {/* Tiêu đề phiên */}
-      <header className="relative flex flex-col justify-between gap-5 overflow-hidden rounded-luna border border-luna-line bg-gradient-to-br from-luna-mid/80 via-luna-low to-luna-deep p-5 sm:p-7 lg:flex-row lg:items-center">
-        <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-luna-cyan/10 blur-3xl" aria-hidden="true" />
+      <header className="relative flex flex-col justify-between gap-5 overflow-hidden rounded-luna border border-luna-line bg-gradient-to-br from-luna-elevated/80 via-luna-card to-luna-surface p-5 sm:p-7 lg:flex-row lg:items-center">
+        <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-luna-primary/10 blur-3xl" aria-hidden="true" />
         <div className="relative min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {isActive && !closed ? <Pill tone="alert" dot>Đang diễn ra</Pill> : auction.status === 'SCHEDULED' ? <Pill tone="warn" icon="event">Sắp diễn ra</Pill> : <Pill tone="mute" icon="gavel">{auction.status === 'CANCELLED' ? 'Đã huỷ' : 'Đã kết thúc'}</Pill>}
             {live.bids && <Pill tone="mute" icon="gavel"><span className="luna-num">{live.bids.total_bids}</span> lượt trả giá</Pill>}
             {auction.seller?.verified && <Pill tone="ok" icon="verified">Người bán đã xác minh</Pill>}
           </div>
-          <h1 className="mt-3 text-2xl font-semibold leading-tight text-luna-ink sm:text-3xl">{product.productName}</h1>
-          <p className="mt-1 text-sm text-luna-mist">{[product.categoryName, product.brand, auction.auction_name].filter(Boolean).join(' • ')}</p>
+          <h1 className="mt-3 text-2xl font-semibold leading-tight text-luna-text sm:text-3xl">{product.productName}</h1>
+          <p className="mt-1 text-sm text-luna-body">{[product.categoryName, product.brand, auction.auction_name].filter(Boolean).join(' • ')}</p>
         </div>
-        <div className={`relative shrink-0 rounded-luna-sm border px-5 py-4 ${urgent ? 'border-luna-alert/50 bg-luna-alert-deep/50' : 'border-luna-line bg-luna-deep/70'}`}>
-          <p className={`text-[11px] font-semibold uppercase tracking-wider ${urgent ? 'text-luna-alert' : 'text-luna-mist'}`}>
+        <div className={`relative shrink-0 rounded-luna-sm border px-5 py-4 ${urgent ? 'border-luna-danger/50 bg-luna-danger-fill/50' : 'border-luna-line bg-luna-surface/70'}`}>
+          <p className={`text-[11px] font-semibold uppercase tracking-wider ${urgent ? 'text-luna-danger' : 'text-luna-body'}`}>
             {open ? 'Thời gian còn lại' : auction.status === 'SCHEDULED' ? 'Mở phiên lúc' : 'Kết thúc lúc'}
           </p>
-          <p role={open ? 'timer' : undefined} className={`luna-num mt-1 flex items-center gap-2 text-3xl font-bold ${urgent ? 'text-luna-alert' : 'text-luna-ink'}`}>
+          <p role={open ? 'timer' : undefined} className={`luna-num mt-1 flex items-center gap-2 text-3xl font-bold ${urgent ? 'text-luna-danger' : 'text-luna-text'}`}>
             <Icon name={open ? 'timer' : auction.status === 'SCHEDULED' ? 'event' : 'flag'} className="text-2xl" />
             {open && countdown
               ? `${countdown.h > 0 ? `${pad2(countdown.h)}:` : ''}${pad2(countdown.m)}:${pad2(countdown.s)}`
               : startText(auction.status === 'SCHEDULED' ? auction.start_time : auction.end_time)}
           </p>
-          {open && <p className="mt-1 text-[11px] text-luna-mist">Tự gia hạn khi có lượt đặt giá phút cuối{auction.extended_minutes ? ` · đã gia hạn ${auction.extended_minutes} phút` : ''}</p>}
+          {open && <p className="mt-1 text-[11px] text-luna-body">Tự gia hạn khi có lượt đặt giá phút cuối{auction.extended_minutes ? ` · đã gia hạn ${auction.extended_minutes} phút` : ''}</p>}
         </div>
       </header>
 
@@ -185,24 +185,24 @@ function Room({ auctionId }: { auctionId: string }) {
         <div className="contents lg:col-span-7 lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
           <LotGallery images={product.images ?? []} title={product.productName} />
 
-          <div className="max-lg:order-3 rounded-luna border border-luna-line bg-luna-mid/50 p-5 shadow-[0_12px_32px_-8px_rgb(2_10_16/0.65)] sm:p-6">
-            <div role="tablist" aria-label="Thông tin sản phẩm" className="grid grid-cols-2 gap-1 rounded-luna-sm border border-luna-line bg-luna-deep/70 p-1">
+          <div className="max-lg:order-3 rounded-luna border border-luna-line bg-luna-elevated/50 p-5 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] sm:p-6">
+            <div role="tablist" aria-label="Thông tin sản phẩm" className="grid grid-cols-2 gap-1 rounded-luna-sm border border-luna-line bg-luna-surface/70 p-1">
               {([['desc', 'Mô tả sản phẩm'], ['spec', 'Thông số & tình trạng']] as const).map(([k, label]) => (
-                <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-md px-3 py-2 text-sm font-semibold transition-colors ${tab === k ? 'bg-luna-cyan text-luna-deep' : 'text-luna-mist hover:text-luna-ink'}`}>
+                <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-md px-3 py-2 text-sm font-semibold transition-colors ${tab === k ? 'bg-luna-primary text-luna-on-primary' : 'text-luna-body hover:text-luna-text'}`}>
                   {label}
                 </button>
               ))}
             </div>
             {tab === 'desc' ? (
-              <div className="mt-5 flex max-w-[75ch] flex-col gap-3 whitespace-pre-line text-[15px] leading-7 text-luna-mist">
+              <div className="mt-5 flex max-w-[75ch] flex-col gap-3 whitespace-pre-line text-[15px] leading-7 text-luna-body">
                 {paragraphs.length ? paragraphs.map((p, i) => <p key={i}>{p}</p>) : <p>Người bán chưa cung cấp mô tả.</p>}
               </div>
             ) : (
               <dl className="mt-5 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                 {specs.map((s) => (
                   <div key={s.label} className="border-t border-luna-line/60 py-3">
-                    <dt className="text-[11px] font-semibold uppercase tracking-wider text-luna-mist">{s.label}</dt>
-                    <dd className="mt-1 text-sm text-luna-ink">{s.value}</dd>
+                    <dt className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">{s.label}</dt>
+                    <dd className="mt-1 text-sm text-luna-text">{s.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -230,9 +230,9 @@ function Room({ auctionId }: { auctionId: string }) {
       {/* Lịch sử đặt giá + quy chế */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <BidHistoryTable bids={live.bids?.data ?? []} total={live.bids?.total_bids ?? 0} startPrice={auction.starting_price} startTime={auction.start_time} />
-        <section className="rounded-luna border border-luna-line bg-luna-low/70 p-5 sm:p-6 lg:col-span-5">
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-luna-ink"><Icon name="gavel" className="text-xl text-luna-cyan" />Quy chế phiên đấu giá</h2>
-          <ol className="mt-4 flex flex-col gap-4 text-sm leading-relaxed text-luna-mist">
+        <section className="rounded-luna border border-luna-line bg-luna-card/70 p-5 sm:p-6 lg:col-span-5">
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-luna-text"><Icon name="gavel" className="text-xl text-luna-primary" />Quy chế phiên đấu giá</h2>
+          <ol className="mt-4 flex flex-col gap-4 text-sm leading-relaxed text-luna-body">
             {[
               ['Phương thức đặt giá', 'Đặt giá thủ công theo bước giá; tính năng đặt giá tự động sẽ được mở sau.'],
               ['Khách quan', 'Người bán không được đặt giá trong phiên của chính mình.'],
@@ -240,8 +240,8 @@ function Room({ auctionId }: { auctionId: string }) {
               ['Hoàn cọc', 'Người không thắng, hoặc phiên bị huỷ / không đạt giá sàn, được hoàn lại toàn bộ tiền cọc vào ví khi phiên kết thúc.'],
             ].map(([t, d], i) => (
               <li key={t} className="flex gap-3">
-                <span className="luna-num grid size-6 shrink-0 place-items-center rounded-full bg-luna-cyan/15 text-xs font-bold text-luna-cyan">{i + 1}</span>
-                <p><strong className="text-luna-ink">{t}:</strong> {d}</p>
+                <span className="luna-num grid size-6 shrink-0 place-items-center rounded-full bg-luna-primary/15 text-xs font-bold text-luna-primary">{i + 1}</span>
+                <p><strong className="text-luna-text">{t}:</strong> {d}</p>
               </li>
             ))}
           </ol>
@@ -270,26 +270,26 @@ function Room({ auctionId }: { auctionId: string }) {
 }
 
 const BID_STATUS: Record<AuctionBid['status'], { label: string; cls: string }> = {
-  LEADING: { label: 'Dẫn đầu', cls: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' },
-  OUTBID: { label: 'Bị vượt', cls: 'border-luna-line bg-luna-high text-luna-mist' },
-  CANCELLED: { label: 'Đã huỷ', cls: 'border-luna-line bg-luna-high text-luna-mist line-through' },
+  LEADING: { label: 'Dẫn đầu', cls: 'border-luna-success/40 bg-luna-success/10 text-luna-success' },
+  OUTBID: { label: 'Bị vượt', cls: 'border-luna-line bg-luna-elevated text-luna-body' },
+  CANCELLED: { label: 'Đã huỷ', cls: 'border-luna-line bg-luna-elevated text-luna-body line-through' },
 }
 
 /** Bảng lượt đặt giá công khai (bí danh người đặt), dòng cuối là giá khởi điểm */
 function BidHistoryTable({ bids, total, startPrice, startTime }: { bids: AuctionBid[]; total: number; startPrice: number; startTime: string }) {
   const time = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   return (
-    <section className="overflow-hidden rounded-luna border border-luna-line bg-luna-mid/50 lg:col-span-7">
+    <section className="overflow-hidden rounded-luna border border-luna-line bg-luna-elevated/50 lg:col-span-7">
       <div className="flex flex-wrap items-end justify-between gap-3 p-5 sm:px-6">
         <div>
-          <h2 className="text-lg font-semibold text-luna-ink">Lịch sử đặt giá công khai</h2>
-          <p className="mt-0.5 text-xs text-luna-mist">Người đặt giá được hiển thị bằng bí danh.</p>
+          <h2 className="text-lg font-semibold text-luna-text">Lịch sử đặt giá công khai</h2>
+          <p className="mt-0.5 text-xs text-luna-body">Người đặt giá được hiển thị bằng bí danh.</p>
         </div>
         <Pill tone="cyan"><span className="luna-num">{total}</span> lượt đặt giá</Pill>
       </div>
       <div className="max-h-[420px] overflow-auto">
         <table className="w-full min-w-[480px] text-left text-sm">
-          <thead className="sticky top-0 border-y border-luna-line bg-luna-high text-[11px] uppercase tracking-wider text-luna-mist">
+          <thead className="sticky top-0 border-y border-luna-line bg-luna-elevated text-[11px] uppercase tracking-wider text-luna-body">
             <tr>
               <th className="px-5 py-2.5 font-medium">Thời gian</th>
               <th className="px-5 py-2.5 font-medium">Người đặt</th>
@@ -301,30 +301,30 @@ function BidHistoryTable({ bids, total, startPrice, startTime }: { bids: Auction
             {bids.map((b) => {
               const st = BID_STATUS[b.status]
               return (
-                <tr key={b.bid_id} className={b.is_mine ? 'bg-luna-cyan/5' : ''}>
-                  <td className="luna-num px-5 py-2.5 text-luna-mist">{time(b.bid_time)}</td>
-                  <td className="px-5 py-2.5 text-luna-ink">
+                <tr key={b.bid_id} className={b.is_mine ? 'bg-luna-primary/5' : ''}>
+                  <td className="luna-num px-5 py-2.5 text-luna-body">{time(b.bid_time)}</td>
+                  <td className="px-5 py-2.5 text-luna-text">
                     <span className="flex items-center gap-2">
                       {b.bidder_alias}
-                      {b.is_mine && <span className="rounded-full bg-luna-cyan px-1.5 text-[10px] font-bold text-luna-deep">Bạn</span>}
-                      {b.is_auto_bid && <span className="text-[10px] text-luna-mist">Tự động</span>}
+                      {b.is_mine && <span className="rounded-full bg-luna-primary px-1.5 text-[10px] font-bold text-luna-on-primary">Bạn</span>}
+                      {b.is_auto_bid && <span className="text-[10px] text-luna-body">Tự động</span>}
                     </span>
                   </td>
-                  <td className={`luna-num px-5 py-2.5 text-right font-semibold ${b.status === 'LEADING' ? 'text-luna-cyan' : 'text-luna-ink'}`}>{money(b.bid_amount)}</td>
+                  <td className={`luna-num px-5 py-2.5 text-right font-semibold ${b.status === 'LEADING' ? 'text-luna-primary' : 'text-luna-text'}`}>{money(b.bid_amount)}</td>
                   <td className="px-5 py-2.5 text-right"><span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${st.cls}`}>{st.label}</span></td>
                 </tr>
               )
             })}
-            <tr className="bg-luna-deep/40">
-              <td className="luna-num px-5 py-2.5 text-luna-mist">{time(startTime)}</td>
-              <td className="px-5 py-2.5 text-luna-mist">HỆ THỐNG</td>
-              <td className="luna-num px-5 py-2.5 text-right text-luna-mist">{money(startPrice)}</td>
-              <td className="px-5 py-2.5 text-right"><span className="inline-flex rounded-full border border-luna-line px-2 py-0.5 text-[11px] text-luna-mist">Giá khởi điểm</span></td>
+            <tr className="bg-luna-surface/40">
+              <td className="luna-num px-5 py-2.5 text-luna-body">{time(startTime)}</td>
+              <td className="px-5 py-2.5 text-luna-body">HỆ THỐNG</td>
+              <td className="luna-num px-5 py-2.5 text-right text-luna-body">{money(startPrice)}</td>
+              <td className="px-5 py-2.5 text-right"><span className="inline-flex rounded-full border border-luna-line px-2 py-0.5 text-[11px] text-luna-body">Giá khởi điểm</span></td>
             </tr>
           </tbody>
         </table>
       </div>
-      {total > bids.length && <p className="luna-num border-t border-luna-line/60 px-5 py-2.5 text-xs text-luna-mist">Hiển thị {bids.length} / {total} lượt gần nhất.</p>}
+      {total > bids.length && <p className="luna-num border-t border-luna-line/60 px-5 py-2.5 text-xs text-luna-body">Hiển thị {bids.length} / {total} lượt gần nhất.</p>}
     </section>
   )
 }
@@ -332,10 +332,10 @@ function BidHistoryTable({ bids, total, startPrice, startTime }: { bids: Auction
 function RoomSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-busy="true" aria-label="Đang tải phòng đấu giá">
-      <div className="h-32 rounded-luna bg-luna-mid/50 motion-safe:animate-pulse" />
+      <div className="h-32 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" />
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="h-[420px] rounded-luna bg-luna-mid/50 motion-safe:animate-pulse lg:col-span-7" />
-        <div className="h-[420px] rounded-luna bg-luna-mid/50 motion-safe:animate-pulse lg:col-span-5" />
+        <div className="h-[420px] rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse lg:col-span-7" />
+        <div className="h-[420px] rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse lg:col-span-5" />
       </div>
     </div>
   )

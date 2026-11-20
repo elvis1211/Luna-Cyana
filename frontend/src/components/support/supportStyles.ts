@@ -2,7 +2,7 @@
 import type { ComplaintStatus } from '../../types/support'
 
 /** Card lớn nền bg-mid, bo 16px */
-export const supportCard = 'rounded-2xl border border-white/5 bg-[#061b2a]'
+export const supportCard = 'rounded-2xl border border-white/5 bg-luna-surface'
 
 export const STATUS_LABEL: Record<ComplaintStatus, string> = {
   NEW: 'Chờ tiếp nhận',
