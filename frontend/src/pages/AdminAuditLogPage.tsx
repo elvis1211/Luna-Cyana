@@ -7,43 +7,113 @@ import { TARGET_LABEL, VALUE_LABEL, adminCard, staffName } from '../components/a
 import { getErrorMessage } from '../services/apiError'
 import { adminStaffService, listAllStaff } from '../services/adminStaffService'
 import type { AdminStaff, AuditLog, AuditLogList } from '../types/adminStaff'
-import { formatViDateTime } from '../utils/format'
+import { formatViDateTime, formatVnd } from '../utils/format'
 
 const PAGE_SIZE = 15
 
-/** Các trường nội bộ (mã bản ghi, tiêu đề hiển thị) không đưa vào phần so sánh trước / sau */
-const HIDDEN_KEYS = new Set(['title'])
-const FIELD_LABEL: Record<string, string> = {
-  status: 'Trạng thái',
-  review_status: 'Trạng thái duyệt',
-  assignee: 'Người xử lý',
-  staff_groups: 'Nhóm',
+type FieldKind = 'text' | 'money'
+
+/**
+ * Chỉ hiện các trường người dùng thấy trên web, theo thứ tự này. Mã bản ghi (product_id, assignee_id…),
+ * trường kỹ thuật (lease_expires_at, revision_*…) và trường lạ backend thêm sau đều bị ẩn.
+ */
+const FIELDS: [key: string, label: string, kind?: FieldKind][] = [
+  ['product_name', 'Tên sản phẩm'], // không đổi thì đã hiện làm tiêu đề dòng
+  ['status', 'Trạng thái'],
+  ['review_status', 'Trạng thái duyệt'],
+  ['reject_reason', 'Lý do từ chối'],
+  ['price', 'Giá', 'money'],
+  ['total_quantity', 'Số lượng'],
+  ['category_name', 'Danh mục'],
+  ['product_branch', 'Thương hiệu'],
+  ['product_condition', 'Tình trạng'],
+  ['sales_channel', 'Kênh bán'],
+  ['serial_number', 'Số serial'],
+  ['description', 'Mô tả'],
+  ['queue', 'Hàng đợi'],
+  ['assignee', 'Người xử lý'],
+  ['staff_groups', 'Nhóm'],
+  ['amount', 'Số tiền', 'money'],
+  ['seller_share', 'Phần người bán', 'money'],
+  ['platform_share', 'Phần nền tảng', 'money'],
+  ['deposit_status', 'Trạng thái cọc'],
+  ['settlement_status', 'Trạng thái tất toán'],
+  ['penalty_points', 'Điểm uy tín bị trừ'],
+]
+
+/** Giá trị riêng của nhật ký, bổ sung cho VALUE_LABEL dùng chung */
+const EXTRA_VALUE_LABEL: Record<string, string> = {
+  ACTIVE: 'Hoạt động',
+  INACTIVE: 'Ngừng hoạt động',
+  DIRECT_SALE: 'Bán trực tiếp',
+  CONSIGNMENT: 'Ký gửi đấu giá',
+  HELD: 'Đang giữ',
+  LOCKED: 'Đang khoá',
+  REFUNDED: 'Đã hoàn',
+  FORFEITED: 'Bị tịch thu',
+  NOT_COMPLETED: 'Chưa hoàn tất',
+  COMPLETED: 'Đã hoàn tất',
 }
 
-function show(value: unknown) {
-  if (value === null || value === undefined) return '—'
-  if (Array.isArray(value)) return value.map((v) => VALUE_LABEL[String(v)] ?? String(v)).join(', ')
-  if (typeof value === 'string') return VALUE_LABEL[value] ?? value
-  if (typeof value === 'object') return JSON.stringify(value)
+const label = (v: string) => VALUE_LABEL[v] ?? EXTRA_VALUE_LABEL[v] ?? v
+
+function show(value: unknown, kind: FieldKind = 'text') {
+  if (value === null || value === undefined || value === '') return '—'
+  if (kind === 'money' && Number.isFinite(Number(value))) return formatVnd(Number(value))
+  if (Array.isArray(value)) return value.map((v) => label(String(v))).join(', ')
+  if (typeof value === 'string') return label(value)
+  if (typeof value === 'object') {
+    const named = value as { full_name?: unknown; user_name?: unknown }
+    return String(named.full_name || named.user_name || '—')
+  }
   return String(value)
 }
 
+/** Trường mà nhãn thao tác đã nói lên (vd "Nhận task" = Đang chờ nhận → Đang xử lý), không lặp lại bên dưới */
+const IMPLIED_BY_ACTION: Record<string, string[]> = {
+  TASK_CLAIMED: ['status'],
+  TASK_RELEASED: ['status'],
+  TASK_LEASE_EXPIRED: ['status'],
+  PRODUCT_APPROVED: ['review_status'],
+  PRODUCT_REJECTED: ['review_status'],
+  STAFF_GROUPS_CHANGED: [],
+}
+
+/** Lý do hệ thống ghi bằng tiếng Anh */
+const REASON_LABEL: Record<string, string> = {
+  'Released by assignee': 'Nhân viên tự trả task',
+  'Lease expired': 'Hết thời gian giữ task',
+  PAYMENT_TIMEOUT: 'Người thắng quá hạn thanh toán',
+}
+
+const empty = (v: unknown) => v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0)
+
 function Changes({ log }: { log: AuditLog }) {
-  const keys = [...new Set([...Object.keys(log.before_data ?? {}), ...Object.keys(log.after_data ?? {})])].filter((k) => !HIDDEN_KEYS.has(k))
-  if (keys.length === 0) return null
+  const before = log.before_data ?? null
+  const after = log.after_data ?? {}
+  // Có ở cả trước và sau: chỉ hiện khi giá trị đổi. Chỉ có ở sau: hiện khi có giá trị. Chỉ có ở trước: bỏ qua.
+  const implied = IMPLIED_BY_ACTION[log.action] ?? []
+  const rows = FIELDS.filter(([key]) => {
+    if (!(key in after) || implied.includes(key)) return false
+    // Lý do từ chối đã hiện ở dòng "Lý do" phía trên
+    if (key === 'reject_reason' && log.reason && String(after[key] ?? '').trim() === log.reason.trim()) return false
+    if (!before || !(key in before)) return !empty(after[key])
+    return JSON.stringify(before[key] ?? null) !== JSON.stringify(after[key] ?? null)
+  })
+  if (rows.length === 0) return null
   return (
     <dl className="mt-2 flex flex-col gap-1 text-xs">
-      {keys.map((key) => (
+      {rows.map(([key, name, kind]) => (
         <div key={key} className="flex flex-wrap items-center gap-x-2">
-          <dt className="text-stone-400">{FIELD_LABEL[key] ?? key}:</dt>
+          <dt className="text-stone-400">{name}:</dt>
           <dd className="flex flex-wrap items-center gap-1.5 text-stone-200">
-            {log.before_data && key in log.before_data && (
+            {before && key in before && (
               <>
-                <span className="text-stone-400 line-through decoration-stone-500">{show(log.before_data[key])}</span>
+                <span className="text-stone-400 line-through decoration-stone-500">{show(before[key], kind)}</span>
                 <Icon name="arrow_forward" className="text-xs! text-stone-500" />
               </>
             )}
-            <span>{show(log.after_data?.[key])}</span>
+            <span>{show(after[key], kind)}</span>
           </dd>
         </div>
       ))}
@@ -158,7 +228,8 @@ export function AdminAuditLogPage() {
         {data && data.data.length > 0 && (
           <ol className="flex flex-col border-t border-white/5">
             {data.data.map((log) => {
-              const title = typeof log.after_data?.title === 'string' ? log.after_data.title : null
+              const named = log.after_data?.title ?? log.after_data?.product_name ?? log.before_data?.product_name
+              const title = typeof named === 'string' && named ? named : null
               return (
                 <li key={log.audit_id} className="flex flex-col gap-3 border-b border-white/5 py-4 last:border-b-0 md:flex-row md:gap-6">
                   <time dateTime={log.created_at} className="shrink-0 font-mono text-xs text-stone-400 md:w-36 md:pt-1">
@@ -172,7 +243,7 @@ export function AdminAuditLogPage() {
                     {title && <p className="mt-2 text-base font-medium text-stone-50">{title}</p>}
                     {log.reason && (
                       <p className="mt-1 text-sm text-stone-300">
-                        <span className="text-stone-400">Lý do:</span> {log.reason}
+                        <span className="text-stone-400">Lý do:</span> {REASON_LABEL[log.reason] ?? log.reason}
                       </p>
                     )}
                     <Changes log={log} />
