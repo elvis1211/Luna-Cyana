@@ -113,6 +113,18 @@ public class Auction {
     @Column(name = "extension_count", nullable = false)
     private int extensionCount;
 
+    /** Phiên được chốt bằng Mua ngay (V33, SCRUM-548). */
+    @Column(name = "closed_by_buy_now", nullable = false)
+    private boolean closedByBuyNow;
+
+    /** Idempotency-Key của lần Mua ngay đã chốt phiên, để gửi lại cùng key trả lại kết quả cũ. */
+    @Column(name = "buy_now_idempotency_key", length = 100)
+    private String buyNowIdempotencyKey;
+
+    /** Snapshot at purchase: replay must not recompute this after CLEARED/FORFEITED. */
+    @Column(name = "buy_now_deposit_applied", nullable = false, precision = 18, scale = 2)
+    private BigDecimal buyNowDepositApplied = BigDecimal.ZERO;
+
     /**
      * Anti-sniping uses configured durations, without a flag or extension limit.
      *

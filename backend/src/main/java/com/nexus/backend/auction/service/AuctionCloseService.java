@@ -18,6 +18,7 @@ import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -92,10 +93,32 @@ public class AuctionCloseService {
                 && (top == null || top.getBidAmount().compareTo(auction.getReservePrice()) < 0);
         Long winnerId = top == null || unsold ? null : top.getUser().getUserId();
 
-        auction.setStatus(unsold ? AUCTION_UNSOLD : AUCTION_ENDED);
+        settle(auction, auctionId, unsold ? AUCTION_UNSOLD : AUCTION_ENDED, winnerId,
+                winnerId == null ? null : top.getBidAmount(), now);
+        return true;
+    }
+
+    /**
+     * Chốt phiên bằng Mua ngay (S-27, BID-09): Buyer thắng ở giá Mua ngay, phiên ENDED ngay lúc này
+     * (end_time = now nên cửa sổ thanh toán 24 giờ tính từ lúc mua, như phiên thắng thường), cọc của Buyer HELD,
+     * cọc người khác hoàn lại. Người gọi PHẢI đang giữ khoá dòng auction (AuctionBidLock#acquire) — cùng khoá với
+     * đặt giá — và đã kiểm tra mọi điều kiện, nên Mua ngay và bid cuối không thể cùng thắng.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void closeByBuyNow(Auction lockedAuction, Long buyerId, String idempotencyKey, OffsetDateTime now) {
+        lockedAuction.setEndTime(now);
+        lockedAuction.setClosedByBuyNow(true);
+        lockedAuction.setBuyNowIdempotencyKey(idempotencyKey);
+        settle(lockedAuction, lockedAuction.getAuctionId(), AUCTION_ENDED, buyerId, lockedAuction.getSpotPrice(), now);
+    }
+
+    /** Ghi kết quả phiên, kết thúc auto-bid, xử lý cọc LOCKED (người thắng HELD, người khác hoàn) và báo realtime. */
+    private void settle(Auction auction, Long auctionId, String status, Long winnerId, BigDecimal price,
+                        OffsetDateTime now) {
+        auction.setStatus(status);
         auction.setClosedAt(now);
         auction.setWinnerId(winnerId);
-        auction.setHammerPrice(winnerId == null ? null : top.getBidAmount());
+        auction.setHammerPrice(winnerId == null ? null : price);
 
         autoBidRepository.endAllByAuctionId(auctionId, now);
 
@@ -112,8 +135,8 @@ public class AuctionCloseService {
         }
 
         eventPublisher.publishEvent(new AuctionChangedEvent(auctionId));
-        log.info("Auction {} {}: winner={}, hammer={}, deposits={}", auctionId, auction.getStatus(), winnerId, auction.getHammerPrice(), deposits.size());
-        return true;
+        log.info("Auction {} {}{}: winner={}, hammer={}, deposits={}", auctionId, auction.getStatus(),
+                auction.isClosedByBuyNow() ? " (buy now)" : "", winnerId, auction.getHammerPrice(), deposits.size());
     }
 
     /** Hoàn cọc: held_balance -> balance, ghi lịch sử ví. Lỗi ví/số dư ném exception để rollback cả lần đóng phiên. */
