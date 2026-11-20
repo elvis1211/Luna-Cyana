@@ -79,6 +79,10 @@ public class Auction {
     @Column(name = "closed_at")
     private OffsetDateTime closedAt;
 
+    /** Payment obligation resolution; separate from the auction's ENDED state and immutable winner. */
+    @Column(name = "settlement_status", length = 30)
+    private String settlementStatus;
+
     /** Lý do Staff từ chối — chỉ có khi status = REJECTED. */
     @Column(name = "reject_reason", columnDefinition = "TEXT")
     private String rejectReason;

@@ -109,6 +109,7 @@ export function OtpFlow({
       <AuthShell
         portal="customer"
       closeTo={CUSTOMER_LOGIN}
+        tone={error ? 'blood' : 'silver'}
         onSubmit={onSubmitChange}
         busy={busy}
         footer={
@@ -119,7 +120,7 @@ export function OtpFlow({
                 {first ? backLabel : '← Quay lại xác thực'}
               </button>
             </div>
-            <SecureNote>Thông tin của bạn được mã hóa và bảo mật.</SecureNote>
+            <SecureNote tone={error ? 'blood' : 'silver'}>Thông tin của bạn được mã hóa và bảo mật.</SecureNote>
           </>
         }
       >
@@ -141,7 +142,6 @@ export function OtpFlow({
           name="user_mail"
           type="email"
           autoComplete="email"
-          placeholder={first ? 'minh.anh@gmail.com' : 'email.moi@domain.com'}
           value={newEmail}
           onChange={(e) => setNewEmail(e.target.value)}
           error={!!error}
@@ -151,7 +151,7 @@ export function OtpFlow({
     )
   }
 
-  const tone = invalid ? 'blood' : 'silver'
+  const tone = invalid || !!error ? 'blood' : 'silver'
   return (
     <AuthShell
       portal="customer"

@@ -12,9 +12,10 @@ public class CartRepository {
     private final JdbcTemplate jdbc;
     public CartRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
-    // Serialize cart mutations on the buyer, including creation of the first cart.
+    // Serialize cart/checkout mutations, without blocking the KEY SHARE taken by financial-ledger user FKs.
+    // NO KEY UPDATE still conflicts with other mutations of this buyer; it avoids cross-purchase FK deadlocks.
     public boolean lockBuyer(long userId) {
-        return !jdbc.queryForList("select user_id from identity.users where user_id = ? for update", Long.class, userId).isEmpty();
+        return !jdbc.queryForList("select user_id from identity.users where user_id = ? for no key update", Long.class, userId).isEmpty();
     }
 
     public boolean isBuyer(long userId) {
@@ -187,11 +188,4 @@ public class CartRepository {
                 (rs, n) -> new WalletHold(rs.getLong(1), rs.getBigDecimal(2)), userId).stream().findFirst();
     }
 
-    /** The deposit leaves the buyer's held balance for good (no refund) and the ledger records DEPOSIT_FORFEIT. */
-    public void forfeit(WalletHold wallet, HeldDeposit deposit) {
-        jdbc.update("update commerce.wallet set held_balance=held_balance-? where wallet_id=?", deposit.amount(), wallet.id());
-        jdbc.update("insert into commerce.wallet_transaction(wallet_id,transaction_type,amount,status) values (?,'DEPOSIT_FORFEIT',?,'SUCCESS')",
-                wallet.id(), deposit.amount());
-        jdbc.update("update auction.auction_deposit set status='FORFEITED' where deposit_id=?", deposit.id());
-    }
 }
