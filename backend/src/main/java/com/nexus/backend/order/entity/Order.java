@@ -5,6 +5,7 @@ import com.nexus.backend.user.entity.User;
 import com.nexus.backend.user.entity.UserAddress;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.UUID;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -57,4 +58,43 @@ public class Order {
 
     @Column(name = "total_amount", nullable = false, precision = 18, scale = 2)
     private BigDecimal totalAmount;
+
+    // --- V34: module đơn hàng. order_status và payment_status là hai cột riêng. ---
+
+    /** Seller của đơn (1 đơn = 1 Seller). */
+    @Column(name = "seller_id")
+    private Long sellerId;
+
+    /** UNPAID | PENDING | PAID | HELD (xem PaymentStatus). */
+    @Column(name = "payment_status", nullable = false, length = 20)
+    private String paymentStatus;
+
+    /** AUCTION | BUY_NOW | DIRECT_SALE (xem OrderSource). */
+    @Column(name = "source_type", nullable = false, length = 20)
+    private String sourceType;
+
+    @Column(name = "checkout_id")
+    private UUID checkoutId;
+
+    @Column(name = "payment_method_code", length = 30)
+    private String paymentMethodCode;
+
+    @Column(name = "platform_fee", nullable = false, precision = 18, scale = 2)
+    private BigDecimal platformFee;
+
+    // Để sprint 6 gắn xác nhận 30 phút và huỷ đơn.
+    @Column(name = "confirm_deadline")
+    private OffsetDateTime confirmDeadline;
+
+    @Column(name = "confirmed_at")
+    private OffsetDateTime confirmedAt;
+
+    @Column(name = "cancelled_at")
+    private OffsetDateTime cancelledAt;
+
+    @Column(name = "cancel_reason", columnDefinition = "TEXT")
+    private String cancelReason;
+
+    @Column(name = "cancelled_by", length = 20)
+    private String cancelledBy;
 }

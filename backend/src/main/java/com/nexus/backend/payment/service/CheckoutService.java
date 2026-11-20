@@ -13,6 +13,8 @@ import java.security.MessageDigest;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 @Transactional
 public class CheckoutService {
+    private static final Logger log=LoggerFactory.getLogger(CheckoutService.class);
     private final CheckoutRepository repository;
     private final CartRepository carts;
     private final CartService cartService;
@@ -103,6 +106,12 @@ public class CheckoutService {
         }
         return result;
     }
+    /** 1 đơn = 1 Seller: lấy Seller nhỏ nhất theo id cho ổn định. Giỏ nhiều Seller chưa được tách đơn (đặc tả: [CẦN CHỐT]). */
+    private Long sellerOf(Map<Long,Long> inventory) {
+        List<Long> sellers=inventory.values().stream().map(i -> repository.seller(i).orElse(null)).filter(Objects::nonNull).distinct().sorted().toList();
+        if (sellers.size()>1) log.warn("Checkout spans {} sellers; order is attributed to seller {}",sellers.size(),sellers.get(0));
+        return sellers.isEmpty()?null:sellers.get(0);
+    }
     private static BigDecimal depositTotal(List<Deposit> deposits) {
         return deposits.stream().map(Deposit::amount).reduce(BigDecimal.ZERO,BigDecimal::add);
     }
@@ -177,6 +186,8 @@ public class CheckoutService {
         String reference=UUID.randomUUID().toString().replace("-","");
         String paymentUrl=external?vnpay.paymentUrl(reference,total,session.expiresAt(),ip):null;
         long order=repository.order(user,session,address,delivery,total);
+        repository.stampOrder(order,id,sellerOf(inventory),external?"VNPAY":"NEXUS_WALLET",external?"PENDING":"PAID",
+            repository.orderSource(items.stream().map(CheckoutService::auction).toList()));
         if (external) {
             repository.pendingPayment(user,id,order,total,reference);
             for (var item:items) repository.orderItem(user,order,product(item),auction(item),cartItem(item),inventory.get(product(item)),amount(item),item,false);
