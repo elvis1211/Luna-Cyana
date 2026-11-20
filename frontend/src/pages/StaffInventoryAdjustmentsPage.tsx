@@ -103,7 +103,9 @@ export function StaffInventoryAdjustmentsPage() {
     setCreateError(null)
     try {
       const res = await inventoryAdjustmentService.createAdjustment(input)
-      setNotice({ text: `Đã gửi yêu cầu điều chỉnh "${res.item.name}". ${res.requires_l2 ? 'Cần 2 người duyệt khác bạn.' : 'Chờ một người khác duyệt.'}` })
+      setNotice({ text: res.status === 'APPROVED'
+        ? `Đã điều chỉnh giá trị "${res.item.name}". Thay đổi có hiệu lực ngay và được ghi nhật ký audit.`
+        : `Đã gửi yêu cầu điều chỉnh "${res.item.name}". ${res.requires_l2 ? 'Cần 2 người duyệt khác bạn.' : 'Chờ một người khác duyệt.'}` })
       setTick((t) => t + 1)
       return true
     } catch (c) {
@@ -163,10 +165,18 @@ export function StaffInventoryAdjustmentsPage() {
             Quy tắc kiểm soát rủi ro kho
             <span className="rounded border border-white/10 bg-[#0a2537] px-1.5 py-0.5 text-[11px] font-semibold text-stone-300">Mức đề xuất</span>
           </h2>
-          <p className="mt-1 text-sm leading-6 text-stone-300">
-            Điều chỉnh từ <b className="text-stone-50">{data ? money(data.l2_threshold) : '…'}</b> bắt buộc <b className="text-amber-300">2 người duyệt khác nhau</b>. Người tạo yêu cầu không được
-            duyệt; người đã duyệt L1 không được duyệt L2. Giá trị kho chỉ thay đổi khi duyệt đủ cấp.
-          </p>
+          {data && data.l2_threshold == null ? (
+            // Đặc tả v0.7 bỏ duyệt kép (Sprint 5 mục 3): backend áp dụng điều chỉnh ngay
+            <p className="mt-1 text-sm leading-6 text-stone-300">
+              Điều chỉnh <b className="text-amber-300">có hiệu lực ngay</b> khi gửi, không qua bước duyệt. Bắt buộc lý do và bằng chứng; mọi thay đổi được ghi
+              nhật ký audit kèm người thực hiện.
+            </p>
+          ) : (
+            <p className="mt-1 text-sm leading-6 text-stone-300">
+              Điều chỉnh từ <b className="text-stone-50">{data && data.l2_threshold != null ? money(data.l2_threshold) : '…'}</b> bắt buộc <b className="text-amber-300">2 người duyệt khác nhau</b>. Người tạo yêu cầu không được
+              duyệt; người đã duyệt L1 không được duyệt L2. Giá trị kho chỉ thay đổi khi duyệt đủ cấp.
+            </p>
+          )}
         </div>
       </section>
 

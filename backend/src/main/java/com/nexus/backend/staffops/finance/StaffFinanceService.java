@@ -1,0 +1,559 @@
+package com.nexus.backend.staffops.finance;
+
+import static com.nexus.backend.staffops.common.Ops.map;
+
+import com.nexus.backend.audit.service.AuditService;
+import com.nexus.backend.common.util.PublicId;
+import com.nexus.backend.staffops.common.Ops;
+import com.nexus.backend.staffops.common.OpsTasks;
+import com.nexus.backend.task.TaskTypes;
+import com.nexus.backend.task.entity.StaffTask;
+import com.nexus.backend.task.service.StaffTaskService;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Tài chính của nhóm FINANCE (SCRUM-556): giải ngân cho seller, đối soát COD, hoàn tiền khiếu nại, báo cáo doanh thu,
+ * xác minh sự cố cổng thanh toán. Mọi thao tác tiền có audit cùng transaction và ghi sổ ví (Sprint 5 mục 5, 8).
+ * Đặc tả v0.7 bỏ duyệt kép (Sprint 5 mục 3): một Staff FINANCE đề xuất là giải ngân luôn; không có bước người duyệt thứ hai.
+ */
+@Service
+public class StaffFinanceService {
+
+    private final JdbcTemplate jdbc;
+    private final OpsTasks tasks;
+    private final StaffTaskService taskService;
+    private final AuditService audit;
+    private final long paymentWindowHours;
+
+    public StaffFinanceService(com.nexus.backend.staffops.common.OpsJdbc opsJdbc, OpsTasks tasks, StaffTaskService taskService, AuditService audit,
+                               @Value("${app.cart.payment-window-hours:24}") long paymentWindowHours) {
+        this.jdbc = opsJdbc.template();
+        this.tasks = tasks;
+        this.taskService = taskService;
+        this.audit = audit;
+        this.paymentWindowHours = paymentWindowHours;
+    }
+
+    // ===================================================================== giải ngân
+
+    private List<Map<String, Object>> payoutRows(long viewerId) {
+        return jdbc.query("""
+                select py.*, coalesce(sp.full_name, su.user_name) as seller_name,
+                       coalesce(pp.full_name, pu.user_name) as proposer, coalesce(rp.full_name, ru.user_name) as releaser,
+                       exists(select 1 from commerce.cod_reconciliation r where r.order_id = py.order_id) as cod_reconciled,
+                       exists(select 1 from ops.complaint c where c.order_id = py.order_id and c.status in ('NEW', 'AWAITING_RETURN')) as disputed
+                from commerce.payout py
+                join identity.users su on su.user_id = py.seller_id left join identity.profile sp on sp.user_id = py.seller_id
+                left join identity.users pu on pu.user_id = py.proposed_by left join identity.profile pp on pp.user_id = py.proposed_by
+                left join identity.users ru on ru.user_id = py.released_by left join identity.profile rp on rp.user_id = py.released_by
+                order by py.created_at desc, py.payout_id desc""", (rs, i) -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("payout_id", Ops.id(Ops.PAYOUT, rs.getLong("payout_id")));
+            m.put("seller_name", rs.getString("seller_name"));
+            m.put("product_name", rs.getString("product_name"));
+            m.put("source", rs.getString("source"));
+            m.put("gross_amount", rs.getBigDecimal("gross_amount"));
+            m.put("platform_fee", rs.getBigDecimal("platform_fee"));
+            m.put("net_amount", rs.getBigDecimal("net_amount"));
+            m.put("status", rs.getString("status"));
+            m.put("required_approvals", 1);
+            List<Map<String, Object>> approvals = new ArrayList<>();
+            if (rs.getObject("released_at") != null) {
+                approvals.add(map("name", rs.getString("releaser"), "title", "Giải ngân", "at", rs.getObject("released_at", OffsetDateTime.class)));
+            }
+            m.put("approvals", approvals);
+            long proposedBy = rs.getLong("proposed_by");
+            m.put("proposed_by_me", !rs.wasNull() && proposedBy == viewerId);
+            m.put("created_at", rs.getObject("created_at", OffsetDateTime.class));
+            m.put("eligible_at", rs.getObject("eligible_at", OffsetDateTime.class));
+            m.put("_delivered_at", rs.getObject("delivered_at", OffsetDateTime.class));
+            m.put("_payment_method", rs.getString("payment_method"));
+            m.put("_commission_rate", rs.getBigDecimal("commission_rate"));
+            m.put("_hold_reason", rs.getString("hold_reason"));
+            m.put("_released_at", rs.getObject("released_at", OffsetDateTime.class));
+            m.put("_cod_reconciled", rs.getBoolean("cod_reconciled"));
+            m.put("_disputed", rs.getBoolean("disputed"));
+            m.put("_id", rs.getLong("payout_id"));
+            return m;
+        });
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> dashboard(long viewerId) {
+        List<Map<String, Object>> payouts = payoutRows(viewerId);
+        OffsetDateTime monthStart = Ops.startOfTodayVn().withDayOfMonth(1);
+        List<Map<String, Object>> eligible = payouts.stream().filter(p -> "ELIGIBLE".equals(p.get("status"))).toList();
+        List<Map<String, Object>> held = payouts.stream().filter(p -> "ON_HOLD".equals(p.get("status"))).toList();
+        List<Map<String, Object>> cod = codRows();
+        List<Map<String, Object>> codPending = cod.stream().filter(c -> !"RECONCILED".equals(c.get("status"))).toList();
+        return map(
+                "kpis", map(
+                        "pending_payout_amount", sum(eligible, "net_amount"),
+                        "pending_payout_count", eligible.size(),
+                        "held_amount", sum(held, "net_amount"),
+                        "held_count", held.size(),
+                        "cod_pending_amount", sum(codPending, "cod_amount"),
+                        "cod_pending_orders", codPending.size(),
+                        "released_month_amount", sum(payouts.stream().filter(p -> p.get("_released_at") != null
+                                && !((OffsetDateTime) p.get("_released_at")).isBefore(monthStart)).toList(), "net_amount")),
+                "priority_payouts", eligible.stream().limit(5).map(StaffFinanceService::clean).toList(),
+                "cod_batches", codBatches(cod),
+                "dual_approval_threshold", null);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> payouts(long viewerId, String status, String source, String q, Integer page, Integer size) {
+        String st = Ops.oneOf(status == null ? "ALL" : status, "status", List.of("ALL", "PENDING_APPROVAL", "ELIGIBLE", "ON_HOLD", "RELEASED"));
+        String src = Ops.oneOf(source, "source", List.of("AUCTION", "DIRECT_SALE"));
+        int p = Ops.page(page);
+        int sz = Ops.size(size);
+        String keyword = Ops.blankToNull(q);
+        List<Map<String, Object>> base = payoutRows(viewerId).stream()
+                .filter(x -> !"NOT_ELIGIBLE".equals(x.get("status")))
+                .filter(x -> src == null || src.equals(x.get("source")))
+                .filter(x -> Ops.matches(keyword, (String) x.get("seller_name"), (String) x.get("product_name"), (String) x.get("payout_id")))
+                .toList();
+        Map<String, Object> counts = new LinkedHashMap<>();
+        counts.put("ALL", base.size());
+        for (String s : List.of("PENDING_APPROVAL", "ELIGIBLE", "ON_HOLD", "RELEASED")) {
+            counts.put(s, base.stream().filter(x -> s.equals(x.get("status"))).count());
+        }
+        List<Map<String, Object>> rows = base.stream().filter(x -> "ALL".equals(st) || st.equals(x.get("status")))
+                .map(StaffFinanceService::clean).toList();
+        return map("data", Ops.slice(rows, p, sz), "pagination", Ops.pagination(p, sz, rows.size()), "counts", counts);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> payout(long viewerId, String payoutId) {
+        long id = Ops.parse(Ops.PAYOUT, payoutId);
+        Map<String, Object> m = payoutRows(viewerId).stream().filter(x -> ((Long) x.get("_id")) == id).findFirst().orElseThrow(Ops::notFound);
+        OffsetDateTime delivered = (OffsetDateTime) m.get("_delivered_at");
+        OffsetDateTime eligibleAt = (OffsetDateTime) m.get("eligible_at");
+        boolean cod = "COD".equals(m.get("_payment_method"));
+        List<Map<String, Object>> conditions = new ArrayList<>();
+        conditions.add(map("key", "HOLD_PERIOD", "label", "Hết thời gian giữ tiền sau giao hàng",
+                "detail", "Đủ điều kiện từ " + eligibleAt.atZoneSameInstant(Ops.VN).toLocalDate(), "met", !Ops.now().isBefore(eligibleAt)));
+        conditions.add(map("key", "NO_DISPUTE", "label", "Không có khiếu nại đang mở",
+                "detail", Boolean.TRUE.equals(m.get("_disputed")) ? "Đơn đang có khiếu nại" : "Không có khiếu nại", "met", !Boolean.TRUE.equals(m.get("_disputed"))));
+        if (cod) {
+            conditions.add(map("key", "COD_RECONCILED", "label", "Đã đối soát tiền thu hộ COD",
+                    "detail", Boolean.TRUE.equals(m.get("_cod_reconciled")) ? "Đã đối soát" : "Chờ đối soát", "met", Boolean.TRUE.equals(m.get("_cod_reconciled"))));
+        }
+        Map<String, Object> d = clean(m);
+        d.put("delivered_at", delivered);
+        d.put("payment_method", m.get("_payment_method"));
+        d.put("conditions", conditions);
+        d.put("commission_rate", m.get("_commission_rate"));
+        d.put("commission", m.get("platform_fee"));
+        d.put("infra_fee", BigDecimal.ZERO);
+        d.put("payee_account", "Ví Nexus của người bán");
+        d.put("debit_account", "Tài khoản tạm giữ Nexus");
+        d.put("ledger", map("from", "Tạm giữ tiền bán hàng", "to", "Ví người bán"));
+        d.put("interbank_fee", BigDecimal.ZERO);
+        d.put("period_label", "Tháng " + delivered.atZoneSameInstant(Ops.VN).getMonthValue() + "/" + delivered.atZoneSameInstant(Ops.VN).getYear());
+        d.put("over_standard_limit", false);
+        d.put("hold_reason", m.get("_hold_reason"));
+        d.put("released_at", m.get("_released_at"));
+        return d;
+    }
+
+    /**
+     * Đề xuất = giải ngân luôn (không duyệt kép, Sprint 5 mục 3). Khoản phải ELIGIBLE; task PAYOUT_APPROVAL OPEN thì người gọi
+     * nhận rồi đóng, task do người khác giữ thì 409. Tiền cộng vào ví seller và ghi sổ PAYOUT; gọi lặp không cộng hai lần.
+     */
+    @Transactional
+    public Map<String, Object> release(long staffId, String payoutId) {
+        long id = Ops.parse(Ops.PAYOUT, payoutId);
+        List<Map<String, Object>> rows = jdbc.queryForList("select * from commerce.payout where payout_id = ? for update", id);
+        if (rows.isEmpty()) {
+            throw Ops.notFound();
+        }
+        Map<String, Object> p = rows.get(0);
+        if (!"ELIGIBLE".equals(p.get("status"))) {
+            throw Ops.conflict("Payout is not eligible for release");
+        }
+        Long taskId = tasks.activeTaskId(TaskTypes.PAYOUT_APPROVAL, "PAYOUT", id);
+        if (taskId != null) {
+            String taskStatus = jdbc.queryForObject("select status from ops.staff_task where task_id = ?", String.class, taskId);
+            if (StaffTask.OPEN.equals(taskStatus)) {
+                taskService.claim(taskId, staffId);
+            }
+            tasks.complete(taskId, staffId, "RELEASED");
+        }
+        long seller = ((Number) p.get("seller_id")).longValue();
+        BigDecimal net = (BigDecimal) p.get("net_amount");
+        jdbc.update("insert into commerce.wallet (user_id, balance, held_balance) values (?, 0, 0) on conflict (user_id) do nothing", seller);
+        long wallet = jdbc.queryForObject("select wallet_id from commerce.wallet where user_id = ? for update", Long.class, seller);
+        jdbc.update("update commerce.wallet set balance = balance + ? where wallet_id = ?", net, wallet);
+        jdbc.update("insert into commerce.wallet_transaction (wallet_id, transaction_type, amount, status) values (?, 'PAYOUT', ?, 'SUCCESS')", wallet, net);
+        jdbc.update("""
+                update commerce.payout set status = 'RELEASED', proposed_by = coalesce(proposed_by, ?), proposed_at = coalesce(proposed_at, now()),
+                       released_by = ?, released_at = now(), hold_reason = null where payout_id = ?""", staffId, staffId, id);
+        audit.record(staffId, "PAYOUT_RELEASED", "PAYOUT", Ops.id(Ops.PAYOUT, id), null, null,
+                map("status", "ELIGIBLE"), map("status", "RELEASED", "net_amount", net, "seller_id", PublicId.format(PublicId.USER, seller)));
+        return payout(staffId, Ops.id(Ops.PAYOUT, id));
+    }
+
+    /** Không còn bước người duyệt thứ hai (Đặc tả v0.7) */
+    public Map<String, Object> approve() {
+        throw Ops.conflict("No second approval step: payouts are released directly (spec v0.7)");
+    }
+
+    /** Giữ lại khoản giải ngân (bắt buộc lý do) */
+    @Transactional
+    public Map<String, Object> hold(long staffId, String payoutId, String reason) {
+        long id = Ops.parse(Ops.PAYOUT, payoutId);
+        String why = Ops.required(reason, "reason");
+        List<String> status = jdbc.queryForList("select status from commerce.payout where payout_id = ? for update", String.class, id);
+        if (status.isEmpty()) {
+            throw Ops.notFound();
+        }
+        if (!List.of("NOT_ELIGIBLE", "ELIGIBLE").contains(status.get(0))) {
+            throw Ops.conflict("Payout cannot be held in its current status");
+        }
+        jdbc.update("update commerce.payout set status = 'ON_HOLD', hold_reason = ? where payout_id = ?", why, id);
+        audit.record(staffId, "PAYOUT_HELD", "PAYOUT", Ops.id(Ops.PAYOUT, id), why, null, map("status", status.get(0)), map("status", "ON_HOLD"));
+        return payout(staffId, Ops.id(Ops.PAYOUT, id));
+    }
+
+    // ===================================================================== COD
+
+    private List<Map<String, Object>> codRows() {
+        return jdbc.query("""
+                select o.order_id, o.total_amount, s.tracking_number, s.carrier_name, s.delivered_at, s.cod_amount,
+                       r.received_amount, r.reconciled_at,
+                       (select coalesce(sp.full_name, su.user_name) from trading.order_product op join catalog.inventory i on i.product_id = op.product_id
+                        join identity.users su on su.user_id = i.user_id left join identity.profile sp on sp.user_id = i.user_id
+                        where op.order_id = o.order_id order by op.order_product_id limit 1) as seller_name
+                from commerce.orders o
+                join commerce.payment pm on pm.order_id = o.order_id
+                join commerce.payment_method mt on mt.method_id = pm.method_id and mt.provider_code = 'COD'
+                join logistics.shipment s on s.order_id = o.order_id and s.delivered_at is not null
+                left join commerce.cod_reconciliation r on r.order_id = o.order_id
+                order by s.delivered_at desc, o.order_id desc""", (rs, i) -> {
+            BigDecimal cod = rs.getBigDecimal("cod_amount") == null ? rs.getBigDecimal("total_amount") : rs.getBigDecimal("cod_amount");
+            BigDecimal received = rs.getBigDecimal("received_amount");
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("order_id", Ops.id(Ops.ORDER, rs.getLong("order_id")));
+            m.put("tracking_code", rs.getString("tracking_number"));
+            m.put("carrier", rs.getString("carrier_name"));
+            m.put("seller_name", rs.getString("seller_name"));
+            m.put("delivered_at", rs.getObject("delivered_at", OffsetDateTime.class));
+            m.put("cod_amount", cod);
+            m.put("received_amount", received == null ? cod : received);
+            m.put("status", received != null ? "RECONCILED" : "PENDING");
+            m.put("reconciled_at", rs.getObject("reconciled_at", OffsetDateTime.class));
+            return m;
+        });
+    }
+
+    private List<Map<String, Object>> codBatches(List<Map<String, Object>> cod) {
+        Map<String, List<Map<String, Object>>> groups = new LinkedHashMap<>();
+        for (Map<String, Object> c : cod) {
+            String day = ((OffsetDateTime) c.get("delivered_at")).atZoneSameInstant(Ops.VN).toLocalDate().toString();
+            groups.computeIfAbsent(c.get("carrier") + "|" + day, k -> new ArrayList<>()).add(c);
+        }
+        List<Map<String, Object>> batches = new ArrayList<>();
+        groups.forEach((key, list) -> {
+            boolean done = list.stream().allMatch(c -> "RECONCILED".equals(c.get("status")));
+            batches.add(map("batch_id", key.replace('|', '-'), "carrier", key.split("\\|")[0], "period_label", key.split("\\|")[1],
+                    "order_count", list.size(), "amount", sum(list, "cod_amount"), "status", done ? "RECONCILED" : "MATCHED"));
+        });
+        return batches.stream().limit(6).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> codOrders(String tab, String from, String to, String q, Integer page, Integer size) {
+        String t = Ops.oneOf(tab == null ? "PENDING" : tab, "tab", List.of("PENDING", "RECONCILED"));
+        int p = Ops.page(page);
+        int sz = Ops.size(size);
+        LocalDate f = date(from, "from");
+        LocalDate tt = date(to, "to");
+        String keyword = Ops.blankToNull(q);
+        List<Map<String, Object>> base = codRows().stream()
+                .filter(c -> {
+                    LocalDate day = ((OffsetDateTime) c.get("delivered_at")).atZoneSameInstant(Ops.VN).toLocalDate();
+                    return (f == null || !day.isBefore(f)) && (tt == null || !day.isAfter(tt));
+                })
+                .filter(c -> Ops.matches(keyword, (String) c.get("order_id"), (String) c.get("tracking_code"), (String) c.get("seller_name")))
+                .toList();
+        Map<String, Object> counts = map("PENDING", base.stream().filter(c -> !"RECONCILED".equals(c.get("status"))).count(),
+                "RECONCILED", base.stream().filter(c -> "RECONCILED".equals(c.get("status"))).count());
+        List<Map<String, Object>> rows = base.stream().filter(c -> "RECONCILED".equals(t) == "RECONCILED".equals(c.get("status"))).toList();
+        return map("data", Ops.slice(rows, p, sz), "pagination", Ops.pagination(p, sz, rows.size()), "counts", counts);
+    }
+
+    /** Đối soát COD: ghi nhận tiền đã thu, Payment chuyển SUCCESS (Sprint 5 mục 7). Đơn đã đối soát bỏ qua (idempotent) */
+    @Transactional
+    public Map<String, Object> reconcile(long staffId, List<String> orderIds) {
+        if (orderIds == null || orderIds.isEmpty()) {
+            throw Ops.badRequest("order_ids must not be empty");
+        }
+        int count = 0;
+        BigDecimal total = BigDecimal.ZERO;
+        Map<String, Map<String, Object>> cod = new LinkedHashMap<>();
+        codRows().forEach(c -> cod.put((String) c.get("order_id"), c));
+        for (String raw : orderIds) {
+            long id = Ops.parse(Ops.ORDER, raw);
+            Map<String, Object> c = cod.get(Ops.id(Ops.ORDER, id));
+            if (c == null) {
+                throw Ops.notFound();
+            }
+            BigDecimal amount = (BigDecimal) c.get("cod_amount");
+            int inserted = jdbc.update("""
+                    insert into commerce.cod_reconciliation (order_id, received_amount, reconciled_by) values (?, ?, ?)
+                    on conflict (order_id) do nothing""", id, amount, staffId);
+            if (inserted == 0) {
+                continue;
+            }
+            // Thanh toán thành công ghi 'SUCCESS' như CheckoutRepository
+            jdbc.update("update commerce.payment set status = 'SUCCESS', paid_at = coalesce(paid_at, now()) where order_id = ? and status <> 'SUCCESS'", id);
+            audit.record(staffId, "COD_RECONCILED", "ORDER", Ops.id(Ops.ORDER, id), null, null, null, map("received_amount", amount));
+            count++;
+            total = total.add(amount);
+        }
+        return map("reconciled_count", count, "reconciled_amount", total);
+    }
+
+    // ===================================================================== hoàn tiền khiếu nại
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> refundClaims() {
+        return jdbc.query("""
+                select c.complaint_id, c.decision_note, c.decision_at, p.product_name, coalesce(bp.full_name, bu.user_name) as buyer_name,
+                       o.total_amount, op.unit_price, o.shipping_fee,
+                       (select mt.method_name from commerce.payment pm join commerce.payment_method mt on mt.method_id = pm.method_id
+                        where pm.order_id = c.order_id order by pm.payment_id desc limit 1) as method
+                from ops.complaint c
+                join ops.return_package r on r.complaint_id = c.complaint_id and r.stage = 'COMPLETED' and r.resolution <> 'ESCALATED'
+                join catalog.product p on p.product_id = c.product_id
+                join identity.users bu on bu.user_id = c.buyer_id left join identity.profile bp on bp.user_id = c.buyer_id
+                join commerce.orders o on o.order_id = c.order_id
+                left join trading.order_product op on op.order_id = c.order_id and op.product_id = c.product_id
+                where c.status = 'AWAITING_RETURN'
+                  and not exists (select 1 from commerce.complaint_refund f where f.complaint_id = c.complaint_id)
+                order by r.completed_at, c.complaint_id""", (rs, i) -> {
+            BigDecimal price = rs.getBigDecimal("unit_price") == null ? BigDecimal.ZERO : rs.getBigDecimal("unit_price");
+            BigDecimal ship = rs.getBigDecimal("shipping_fee") == null ? BigDecimal.ZERO : rs.getBigDecimal("shipping_fee");
+            return map("claim_id", Ops.id(Ops.COMPLAINT, rs.getLong("complaint_id")),
+                    "buyer_name", rs.getString("buyer_name"),
+                    "product_name", rs.getString("product_name"),
+                    "payment_method_label", rs.getString("method") == null ? "Ví Nexus" : rs.getString("method"),
+                    "order_value", rs.getBigDecimal("total_amount"),
+                    "proposed_amount", price.add(ship),
+                    "resolution_note", rs.getString("decision_note"),
+                    "accepted_at", rs.getObject("decision_at", OffsetDateTime.class));
+        });
+    }
+
+    /** Hoàn tiền vào ví người mua (một lần cho mỗi khiếu nại), ghi sổ REFUND, khiếu nại chuyển REFUNDED */
+    @Transactional
+    public Map<String, Object> recordRefund(long staffId, String claimId, BigDecimal amount, String note) {
+        long id = Ops.parse(Ops.COMPLAINT, Ops.required(claimId, "claim_id"));
+        jdbc.queryForList("select complaint_id from ops.complaint where complaint_id = ? for update", Long.class, id);
+        Map<String, Object> claim = refundClaims().stream().filter(c -> Ops.id(Ops.COMPLAINT, id).equals(c.get("claim_id")))
+                .findFirst().orElseThrow(() -> Ops.conflict("Claim is not waiting for a refund"));
+        if (amount == null || amount.signum() <= 0) {
+            throw Ops.badRequest("amount must be positive");
+        }
+        if (amount.compareTo((BigDecimal) claim.get("proposed_amount")) > 0) {
+            throw Ops.badRequest("amount exceeds the refundable value");
+        }
+        long buyer = jdbc.queryForObject("select buyer_id from ops.complaint where complaint_id = ?", Long.class, id);
+        long refundId = jdbc.queryForObject("""
+                insert into commerce.complaint_refund (complaint_id, buyer_id, amount, note, recorded_by) values (?, ?, ?, ?, ?)
+                returning refund_id""", Long.class, id, buyer, amount, Ops.blankToNull(note), staffId);
+        jdbc.update("insert into commerce.wallet (user_id, balance, held_balance) values (?, 0, 0) on conflict (user_id) do nothing", buyer);
+        long wallet = jdbc.queryForObject("select wallet_id from commerce.wallet where user_id = ? for update", Long.class, buyer);
+        jdbc.update("update commerce.wallet set balance = balance + ? where wallet_id = ?", amount, wallet);
+        jdbc.update("insert into commerce.wallet_transaction (wallet_id, transaction_type, amount, status) values (?, 'REFUND', ?, 'SUCCESS')", wallet, amount);
+        jdbc.update("update ops.complaint set status = 'REFUNDED', updated_at = now() where complaint_id = ?", id);
+        jdbc.update("""
+                update commerce.payout set hold_reason = 'Đã hoàn tiền cho người mua theo khiếu nại'
+                where order_id = (select order_id from ops.complaint where complaint_id = ?) and status = 'ON_HOLD'""", id);
+        audit.record(staffId, "REFUND_RECORDED", "COMPLAINT", Ops.id(Ops.COMPLAINT, id), Ops.blankToNull(note), null, null,
+                map("refund_id", Ops.id(Ops.REFUND, refundId), "amount", amount));
+        return map("refund_id", Ops.id(Ops.REFUND, refundId), "claim_id", Ops.id(Ops.COMPLAINT, id), "buyer_name", claim.get("buyer_name"),
+                "amount", amount, "status", "REFUNDED", "recorded_at", Ops.now());
+    }
+
+    // ===================================================================== báo cáo doanh thu
+
+    /**
+     * Doanh thu nền tảng theo ngày (giờ Việt Nam) từ dữ liệu thật: hoa hồng giải ngân (bán trực tiếp / đấu giá, ghi nhận khi
+     * giải ngân) và phí dịch vụ ký gửi đã thu. "change" so với kỳ trước cùng độ dài.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> revenue(String from, String to) {
+        LocalDate f = date(Ops.required(from, "from"), "from");
+        LocalDate t = date(Ops.required(to, "to"), "to");
+        if (t.isBefore(f) || ChronoUnit.DAYS.between(f, t) > 366) {
+            throw Ops.badRequest("Invalid range");
+        }
+        Map<LocalDate, BigDecimal[]> days = daily(f, t);
+        long length = ChronoUnit.DAYS.between(f, t) + 1;
+        Map<LocalDate, BigDecimal[]> previous = daily(f.minusDays(length), f.minusDays(1));
+        BigDecimal[] cur = totals(days);
+        BigDecimal[] prev = totals(previous);
+        List<Map<String, Object>> daily = new ArrayList<>();
+        days.forEach((d, v) -> daily.add(map("date", d.toString(), "direct_fee", v[0], "auction_commission", v[1],
+                "consignment_fee", v[2], "total", v[0].add(v[1]).add(v[2]))));
+        return map("from", f.toString(), "to", t.toString(),
+                "total", metric(cur[0].add(cur[1]).add(cur[2]), prev[0].add(prev[1]).add(prev[2])),
+                "direct_fee", metric(cur[0], prev[0]),
+                "auction_commission", metric(cur[1], prev[1]),
+                "consignment_fee", metric(cur[2], prev[2]),
+                "daily", daily);
+    }
+
+    private Map<LocalDate, BigDecimal[]> daily(LocalDate from, LocalDate to) {
+        Map<LocalDate, BigDecimal[]> days = new LinkedHashMap<>();
+        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+            days.put(d, new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO});
+        }
+        OffsetDateTime start = from.atStartOfDay(Ops.VN).toOffsetDateTime();
+        OffsetDateTime end = to.plusDays(1).atStartOfDay(Ops.VN).toOffsetDateTime();
+        jdbc.query("""
+                select (released_at at time zone 'Asia/Ho_Chi_Minh')::date as d, source, sum(platform_fee) as fee
+                from commerce.payout where status = 'RELEASED' and released_at >= ? and released_at < ? group by 1, 2""", rs -> {
+            BigDecimal[] v = days.get(rs.getObject("d", LocalDate.class));
+            if (v != null) {
+                v["AUCTION".equals(rs.getString("source")) ? 1 : 0] = v["AUCTION".equals(rs.getString("source")) ? 1 : 0].add(rs.getBigDecimal("fee"));
+            }
+        }, start, end);
+        // wallet_transaction không có cột thời gian: phí ký gửi tính theo thời điểm trả phí của hồ sơ
+        jdbc.query("""
+                select (c.fee_paid_at at time zone 'Asia/Ho_Chi_Minh')::date as d, sum(p.service_fee) as fee
+                from ops.consignment c
+                join ops.consignment_proposal p on p.consignment_id = c.consignment_id and p.status = 'ACCEPTED'
+                where c.fee_paid_at >= ? and c.fee_paid_at < ? and p.service_fee > 0 group by 1""", rs -> {
+            BigDecimal[] v = days.get(rs.getObject("d", LocalDate.class));
+            if (v != null) {
+                v[2] = v[2].add(rs.getBigDecimal("fee"));
+            }
+        }, start, end);
+        return days;
+    }
+
+    private static BigDecimal[] totals(Map<LocalDate, BigDecimal[]> days) {
+        BigDecimal[] t = {BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO};
+        days.values().forEach(v -> {
+            for (int i = 0; i < 3; i++) {
+                t[i] = t[i].add(v[i]);
+            }
+        });
+        return t;
+    }
+
+    private static Map<String, Object> metric(BigDecimal value, BigDecimal previous) {
+        Double change = previous.signum() == 0 ? null
+                : value.subtract(previous).divide(previous, 4, RoundingMode.HALF_UP).doubleValue();
+        return map("value", value, "change", change);
+    }
+
+    // ===================================================================== sự cố cổng thanh toán
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> incidents() {
+        List<Map<String, Object>> cases = new ArrayList<>();
+        for (Map<String, Object> r : jdbc.queryForList("""
+                select i.*, a.hammer_price, a.end_time, a.closed_at, p.product_name,
+                       (select d.required_amount from auction.auction_deposit d where d.auction_id = a.auction_id and d.user_id = i.winner_id) as deposit,
+                       coalesce(dp.full_name, du.user_name) as decided_name,
+                       (select score from identity.reputation_score s where s.user_id = i.winner_id and s.role = 'BUYER') as reputation
+                from commerce.payment_incident i join auction.auction a on a.auction_id = i.auction_id
+                join catalog.product p on p.product_id = a.product_id
+                left join identity.users du on du.user_id = i.decided_by left join identity.profile dp on dp.user_id = i.decided_by
+                order by (i.status = 'PENDING') desc, i.created_at desc""")) {
+            cases.add(incident(r));
+        }
+        return cases;
+    }
+
+    private Map<String, Object> incident(Map<String, Object> r) {
+        long winner = ((Number) r.get("winner_id")).longValue();
+        OffsetDateTime closed = (OffsetDateTime) (r.get("closed_at") != null ? r.get("closed_at") : r.get("end_time"));
+        List<Map<String, Object>> attempts = new ArrayList<>();
+        jdbc.query("""
+                select v.reference, v.amount, v.state, v.created_at from commerce.vnpay_attempt v
+                where v.user_id = ? and v.created_at >= ? and v.state not in ('PENDING', 'PAID', 'SUCCESS')
+                order by v.created_at""", rs -> {
+            attempts.add(map("attempt_no", attempts.size() + 1, "at", rs.getObject("created_at", OffsetDateTime.class), "gateway", "VNPAY",
+                    "error_code", rs.getString("state"), "amount", rs.getBigDecimal("amount"), "reason", "Giao dịch " + rs.getString("reference") + " không thành công",
+                    "response_code", null, "channel", "Web"));
+        }, winner, closed);
+        return map("case_id", Ops.id(Ops.INCIDENT, ((Number) r.get("incident_id")).longValue()),
+                "product_name", r.get("product_name"),
+                "hammer_price", r.get("hammer_price"),
+                "deposit", r.get("deposit"),
+                "winner_alias", "Người thắng #" + winner % 10000,
+                "deadline_at", closed.plusHours(paymentWindowHours),
+                "status", r.get("status"),
+                "attempts", attempts,
+                "decided_by", r.get("decided_name"),
+                "decided_at", r.get("decided_at"),
+                "decision_note", r.get("decision_note"),
+                "winner_tier", null,
+                "reputation_score", r.get("reputation"));
+    }
+
+    /**
+     * Ghi nhận kết luận lỗi cổng / không phải lỗi cổng (bắt buộc ghi chú). Chưa tự gia hạn hạn thanh toán hay huỷ tịch thu cọc:
+     * hậu quả của từng kết luận còn chờ BA chốt (ghi trong STAFF_BACKEND_GAPS.md).
+     */
+    @Transactional
+    public Map<String, Object> verifyIncident(long staffId, String caseId, String verdict, String note) {
+        long id = Ops.parse(Ops.INCIDENT, caseId);
+        String v = Ops.oneOf(Ops.required(verdict, "verdict"), "verdict", List.of("GATEWAY_ERROR", "NOT_GATEWAY_ERROR"));
+        String why = Ops.required(note, "note");
+        int updated = jdbc.update("""
+                update commerce.payment_incident set status = ?, decided_by = ?, decided_at = now(), decision_note = ?
+                where incident_id = ? and status = 'PENDING'""", v, staffId, why, id);
+        if (updated == 0) {
+            if (jdbc.queryForObject("select count(*) from commerce.payment_incident where incident_id = ?", Integer.class, id) == 0) {
+                throw Ops.notFound();
+            }
+            throw Ops.conflict("Incident already decided");
+        }
+        audit.record(staffId, "PAYMENT_INCIDENT_VERIFIED", "PAYMENT_INCIDENT", Ops.id(Ops.INCIDENT, id), why, null,
+                map("status", "PENDING"), map("status", v));
+        return incidents().stream().filter(c -> Ops.id(Ops.INCIDENT, id).equals(c.get("case_id"))).findFirst().orElseThrow();
+    }
+
+    // ===================================================================== helpers
+
+    private static BigDecimal sum(List<Map<String, Object>> rows, String key) {
+        return rows.stream().map(r -> (BigDecimal) r.get(key)).filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static LocalDate date(String value, String field) {
+        String v = Ops.blankToNull(value);
+        if (v == null) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(v.length() > 10 ? v.substring(0, 10) : v);
+        } catch (DateTimeParseException ex) {
+            throw Ops.badRequest("Invalid " + field);
+        }
+    }
+
+    private static Map<String, Object> clean(Map<String, Object> m) {
+        Map<String, Object> copy = new LinkedHashMap<>(m);
+        copy.keySet().removeIf(k -> k.startsWith("_"));
+        return copy;
+    }
+}

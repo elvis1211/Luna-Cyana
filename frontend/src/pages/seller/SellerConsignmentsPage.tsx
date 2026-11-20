@@ -13,7 +13,7 @@ import { consignmentService } from '../../services/consignmentService'
 import type { ConsignmentServiceType, ConsignmentStatus, ConsignmentSummary } from '../../types/consignment'
 
 const PAGE_SIZE = 10
-const STATUS_ORDER: ConsignmentStatus[] = ['SUBMITTED', 'PROPOSED', 'REVISION_REQUESTED', 'ACCEPTED', 'FEE_PAID', 'INBOUND_CREATED', 'RECEIVED', 'DISCREPANCY', 'SCHEDULED', 'UNSOLD', 'WITHDRAWN']
+const STATUS_ORDER: ConsignmentStatus[] = ['SUBMITTED', 'PROPOSED', 'REVISION_REQUESTED', 'ACCEPTED', 'FEE_PAID', 'INBOUND_CREATED', 'RECEIVED', 'DISCREPANCY', 'SCHEDULED', 'UNSOLD', 'WITHDRAWN', 'REJECTED']
 /** Trạng thái cần người bán ra tay */
 const ACTION: ConsignmentStatus[] = ['PROPOSED', 'ACCEPTED', 'INBOUND_CREATED', 'DISCREPANCY', 'UNSOLD']
 const AT_WAREHOUSE: ConsignmentStatus[] = ['INBOUND_CREATED', 'RECEIVED', 'DISCREPANCY']
@@ -31,6 +31,7 @@ const NEXT: Record<ConsignmentStatus, { hint: string; action: string; sub?: stri
   SCHEDULED: { hint: 'Phiên đã được xếp lịch', action: 'Xem phiên', icon: 'gavel' },
   UNSOLD: { hint: 'Không đạt giá sàn ở phiên trước', action: 'Đấu giá lại', sub: '/relist', icon: 'replay' },
   WITHDRAWN: { hint: 'Bạn đã rút hồ sơ', action: 'Đã đóng' },
+  REJECTED: { hint: 'Bộ phận đấu giá không nhận ký gửi, xem lý do trong chi tiết', action: 'Xem lý do' },
 }
 
 const SORTS = {
@@ -195,7 +196,7 @@ function Row({ r }: { r: ConsignmentSummary }) {
   const st = CONSIGNMENT_STATUS[r.status]
   const next = NEXT[r.status]
   const urgent = ACTION.includes(r.status)
-  const closed = r.status === 'WITHDRAWN'
+  const closed = r.status === 'WITHDRAWN' || r.status === 'REJECTED'
   const href = consignmentHref(r.consignment_id, next.sub)
   return (
     <li className={`grid grid-cols-[56px_minmax(0,1fr)] gap-x-4 gap-y-3 px-4 py-4 sm:px-5 lg:grid-cols-[110px_minmax(0,2.2fr)_120px_minmax(0,1.8fr)_120px_190px] lg:items-center ${urgent ? 'bg-luna-cyan/[0.03]' : ''} ${closed ? 'opacity-60' : ''}`}>

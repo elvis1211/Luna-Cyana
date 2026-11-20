@@ -10,6 +10,9 @@ import { EmptyBlock } from '../../components/guest/LunaUi'
 import { money } from '../../components/guest/lunaFormat'
 import { useAsync } from '../../components/guest/useAsync'
 import { Icon } from '../../components/common/Icon'
+import { getErrorMessage } from '../../services/apiError'
+import { buyerComplaintService } from '../../services/buyerComplaintService'
+import type { ComplaintReason } from '../../types/support'
 
 const REASONS = [
   { value: 'WRONG_ITEM', label: 'Giao sai hàng', text: 'Nhận sai sản phẩm, sai model hoặc giao nhầm món của phiên khác.' },
@@ -24,8 +27,8 @@ const MAX_MB = 50
 type Picked = { file: File; url: string }
 
 /**
- * Tạo yêu cầu trả hàng (Tạo_đơn_trả_hàng_buyer.html). Backend CHƯA có API trả hàng (tạo yêu cầu, tải bằng chứng,
- * thời điểm giao hàng để tính hạn 7 ngày) nên form kiểm tra đầy đủ nhưng nút gửi hiện "Sắp có".
+ * Tạo yêu cầu trả hàng (Tạo_đơn_trả_hàng_buyer.html).
+ * Gửi tới POST /buyer/complaints (multipart, kèm bằng chứng); backend kiểm tra đơn đã giao và hạn 7 ngày.
  */
 export function BuyerReturnCreatePage() {
   const { auctionId = '' } = useParams()
@@ -43,7 +46,31 @@ function ReturnForm({ auctionId }: { auctionId: string }) {
   const [files, setFiles] = useState<Picked[]>([])
   const [fileError, setFileError] = useState('')
   const [commit, setCommit] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [sent, setSent] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+
+  /** POST /buyer/complaints. "Giao sai hàng" chưa có mã lý do riêng ở backend nên gửi là NOT_AS_DESCRIBED kèm ghi chú */
+  async function submit() {
+    setBusy(true)
+    setSubmitError('')
+    try {
+      const wrongItem = reason === 'WRONG_ITEM'
+      const res = await buyerComplaintService.createComplaint({
+        auction_id: auctionId,
+        reason: (wrongItem ? 'NOT_AS_DESCRIBED' : reason) as ComplaintReason,
+        statement: (wrongItem ? '[Giao sai hàng] ' : '') + text.trim(),
+        seal_intact: true,
+        evidence: files.map((f) => f.file),
+      })
+      setSent(res.complaint_id)
+    } catch (e) {
+      setSubmitError(getErrorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   // Giải phóng URL xem trước khi rời trang
   const filesRef = useRef(files)
@@ -90,9 +117,12 @@ function ReturnForm({ auctionId }: { auctionId: string }) {
         <p className="mt-2 max-w-2xl text-sm text-luna-mist">Áp dụng khi sản phẩm nhận được không đúng mô tả, hư hỏng hoặc thiếu phụ kiện, trong thời hạn 7 ngày sau khi nhận hàng.</p>
       </header>
 
-      <Banner tone="warn" icon="construction" title="Chức năng đang hoàn thiện">
-        Hệ thống chưa nhận yêu cầu trả hàng trực tuyến. Bạn có thể chuẩn bị thông tin ở đây; để được hỗ trợ ngay, hãy liên hệ bộ phận hỗ trợ kèm mã đơn <span className="luna-num text-luna-ink">#{auctionId}</span>.
-      </Banner>
+      {sent && (
+        <Banner tone="ok" icon="check_circle" title={`Đã gửi yêu cầu ${sent}`}>
+          Bộ phận chăm sóc khách hàng sẽ xem xét và phản hồi sớm. Theo dõi tiến trình ở mục Yêu cầu trả hàng.
+        </Banner>
+      )}
+      {submitError && <Banner tone="alert" icon="error" title="Chưa gửi được yêu cầu">{submitError}</Banner>}
 
       {/* Tóm tắt đơn */}
       <section className="flex flex-col gap-4 rounded-luna border border-luna-line bg-luna-mid/50 p-5 sm:flex-row sm:items-center">
@@ -110,7 +140,7 @@ function ReturnForm({ auctionId }: { auctionId: string }) {
         </EmptyBlock>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-12">
-          <form className="flex min-w-0 flex-col gap-6 lg:col-span-8" onSubmit={(e) => e.preventDefault()}>
+          <form className="flex min-w-0 flex-col gap-6 lg:col-span-8" onSubmit={(e) => { e.preventDefault(); void submit() }}>
             {/* 1. Lý do */}
             <fieldset className="rounded-luna border border-luna-line bg-luna-mid/50 p-5 sm:p-6">
               <legend className="sr-only">Lý do trả hàng</legend>
@@ -176,11 +206,10 @@ function ReturnForm({ auctionId }: { auctionId: string }) {
 
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <Link to={orderHref(auctionId)} className={btnGhost}>Huỷ bỏ</Link>
-              <button type="submit" disabled title={ready ? 'Chức năng gửi yêu cầu đang hoàn thiện' : undefined} className={`${btnPrimary} !px-8`}>
-                <Icon name="assignment_return" className="text-base" />Gửi yêu cầu trả hàng · Sắp có
+              <button type="submit" disabled={!ready || busy || !!sent} className={`${btnPrimary} !px-8`}>
+                <Icon name="assignment_return" className="text-base" />{busy ? 'Đang gửi…' : sent ? 'Đã gửi yêu cầu' : 'Gửi yêu cầu trả hàng'}
               </button>
             </div>
-            {ready && <p className="text-right text-xs text-amber-200">Thông tin đã đủ. Hệ thống chưa mở nhận yêu cầu trực tuyến, vui lòng liên hệ hỗ trợ.</p>}
           </form>
 
           <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:col-span-4">

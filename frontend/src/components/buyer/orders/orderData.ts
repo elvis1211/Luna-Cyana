@@ -1,8 +1,11 @@
-// "Đơn mua" dựng từ dữ liệu thật đang có: backend CHƯA có API đơn hàng (GET /orders),
-// nên mỗi phiên đấu giá đã thắng (GET /bids/me?status=WON) được coi là một đơn, trạng thái suy từ tiền cọc:
+// "Đơn mua": mỗi phiên đã thắng (GET /bids/me?status=WON) là một dòng, trạng thái suy từ tiền cọc. Phiên đã trả tiền có thêm
+// đơn thật từ GET /orders (apiOrder): trạng thái đơn, trạng thái thanh toán (hai trường riêng), địa chỉ giao hàng, vận đơn.
+// Cách suy từ tiền cọc:
 //   HELD / LOCKED → chờ thanh toán (còn hạn 24h) hoặc quá hạn; CLEARED → đã thanh toán (backend đổi cọc sang CLEARED khi trả tiền);
 //   FORFEITED → quá hạn, mất cọc; REFUNDED → đã huỷ / hoàn cọc.
 import { bidService } from '../../../services/bidService'
+import { orderService } from '../../../services/orderService'
+import type { ApiOrder } from '../../../types/order'
 import type { MyBid } from '../../../types/bid'
 import type { PillTone } from '../BuyerUi'
 
@@ -25,6 +28,8 @@ export interface Order {
   /** Hạn thanh toán = lúc phiên kết thúc + 24 giờ */
   dueAt: string
   price: number
+  /** Đơn thật (GET /orders) khi phiên đã được thanh toán; null nếu chưa có đơn */
+  apiOrder: ApiOrder | null
 }
 
 export const paymentDue = (b: MyBid) => new Date(Date.parse(b.end_time) + PAY_HOURS * 3_600_000).toISOString()
@@ -38,7 +43,24 @@ export function orderState(b: MyBid, now = Date.now()): OrderState {
   }
 }
 
-export const toOrder = (b: MyBid, now = Date.now()): Order => ({ bid: b, state: orderState(b, now), dueAt: paymentDue(b), price: b.hammer_price ?? b.my_bid_amount })
+export const toOrder = (b: MyBid, now = Date.now(), apiOrder: ApiOrder | null = null): Order =>
+  ({ bid: b, state: orderState(b, now), dueAt: paymentDue(b), price: b.hammer_price ?? b.my_bid_amount, apiOrder })
+
+/** Đơn thật từ GET /orders, gom theo mã phiên (đơn đã trả tiền mới có). Lỗi thì bỏ qua: danh sách vẫn dựng từ phiên đã thắng. */
+async function loadApiOrdersByAuction(): Promise<Map<string, ApiOrder>> {
+  const byAuction = new Map<string, ApiOrder>()
+  try {
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const res = await orderService.list({ page, size: PAGE })
+      // Newest first: keep the current order rather than an older failed payment attempt.
+      for (const o of res.items) for (const i of o.items) if (i.auction_id && !byAuction.has(i.auction_id)) byAuction.set(i.auction_id, o)
+      if (page * res.size >= res.total) break
+    }
+  } catch {
+    /* không có đơn thật: giữ cách dựng cũ */
+  }
+  return byAuction
+}
 
 /** Tất cả phiên đã thắng (tải từng trang 50 dòng), mới nhất trước */
 export async function loadOrders(keyword?: string): Promise<Order[]> {
@@ -49,12 +71,20 @@ export async function loadOrders(keyword?: string): Promise<Order[]> {
     if (page >= res.pagination.total_pages) break
   }
   const now = Date.now()
-  return rows.map((b) => toOrder(b, now)).sort((a, b) => Date.parse(b.bid.end_time) - Date.parse(a.bid.end_time))
+  const real = await loadApiOrdersByAuction()
+  return rows.map((b) => toOrder(b, now, real.get(b.auction_id) ?? null)).sort((a, b) => Date.parse(b.bid.end_time) - Date.parse(a.bid.end_time))
 }
 
 /** Một đơn theo mã phiên (keyword của /bids/me chỉ tìm theo tên sản phẩm nên tải hết rồi lọc) */
 export async function loadOrder(auctionId: string): Promise<Order | null> {
-  return (await loadOrders()).find((o) => o.bid.auction_id === auctionId) ?? null
+  const found = (await loadOrders()).find((o) => o.bid.auction_id === auctionId) ?? null
+  if (!found?.apiOrder) return found
+  // Danh sách không kèm địa chỉ giao hàng, vận đơn, lịch sử: lấy chi tiết đơn (GET /orders/{id})
+  try {
+    return { ...found, apiOrder: await orderService.get(found.apiOrder.order_id) }
+  } catch {
+    return found
+  }
 }
 
 export const orderHref = (auctionId: string) => `/buyer/orders/${encodeURIComponent(auctionId)}`

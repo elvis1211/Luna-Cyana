@@ -16,6 +16,8 @@ export type ConsignmentStatus =
   | 'SCHEDULED'
   | 'UNSOLD'
   | 'WITHDRAWN'
+  /** AUCTION Staff từ chối hồ sơ (kèm reject_reason) */
+  | 'REJECTED'
 
 /** Đề xuất của AUCTION Staff; mỗi lần cập nhật là một version mới */
 export interface ConsignmentProposal {
@@ -90,6 +92,8 @@ export interface ConsignmentDetail extends ConsignmentSummary {
   /** Giá Seller mong muốn / đề nghị Reserve (tuỳ chọn) */
   desired_reserve: number | null
   proposals: ConsignmentProposal[]
+  /** Lý do bộ phận đấu giá từ chối hồ sơ (status REJECTED) */
+  reject_reason?: string | null
   /** Lý do Seller yêu cầu xem lại gần nhất */
   revision_reason: string | null
   fee_paid_at: string | null

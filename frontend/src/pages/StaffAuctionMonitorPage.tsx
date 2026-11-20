@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/common/Icon'
 import { Photo } from '../components/staff/ReviewGallery'
-import { RejectReviewDialog } from '../components/staff/RejectReviewDialog'
 import { LiveSessionRow } from '../components/staff-auction/AuctionOpsPanels'
 import { auctionCard, auctionGhostButton } from '../components/staff-auction/auctionOpsStyles'
-import { BidHistory, CancelPanel, InterventionPanel, UpcomingLots } from '../components/staff-auction/MonitorPanels'
+import { BidHistory, UpcomingLots } from '../components/staff-auction/MonitorPanels'
 import { CANCEL_REASONS } from '../components/staff-auction/monitorConfig'
 import { useNow } from '../hooks/useNow'
 import { getErrorMessage } from '../services/apiError'
 import { staffAuctionService } from '../services/staffAuctionService'
-import type { AuctionMonitor, CancelReasonCode, LiveSession } from '../types/staffAuction'
+import type { AuctionMonitor, LiveSession } from '../types/staffAuction'
 import { formatDong, pad2 } from '../utils/format'
 import { STAFF_AUCTION_PATHS } from '../utils/staffPaths'
 
@@ -33,10 +32,6 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
   const [data, setData] = useState<AuctionMonitor | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
-  const [pauseOpen, setPauseOpen] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [pauseError, setPauseError] = useState<string | null>(null)
-  const cancelRef = useRef<HTMLSelectElement>(null)
   const now = useNow()
 
   useEffect(() => {
@@ -62,40 +57,6 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
     return () => window.clearInterval(id)
   }, [finished])
 
-  /** Thao tác can thiệp: cập nhật ngay bằng dữ liệu server trả về; lỗi để panel gọi tự hiển thị */
-  const act = useCallback(async (run: () => Promise<AuctionMonitor>) => {
-    setData(await run())
-  }, [])
-
-  async function pause(reason: string) {
-    setBusy(true)
-    setPauseError(null)
-    try {
-      setData(await staffAuctionService.suspendAuction(auctionId, reason))
-      setPauseOpen(false)
-    } catch (cause) {
-      setPauseError(getErrorMessage(cause))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function resume() {
-    setBusy(true)
-    setPauseError(null)
-    try {
-      setData(await staffAuctionService.resumeAuction(auctionId))
-    } catch (cause) {
-      setPauseError(getErrorMessage(cause))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  function goCancel() {
-    cancelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    cancelRef.current?.focus({ preventScroll: true })
-  }
 
   if (!data) {
     return error ? (
@@ -197,45 +158,12 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
               {locked ? '00:00:00' : data.status === 'PAUSED' ? '––:––:––' : clockText(left)}
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-col lg:flex-row">
-            {data.status === 'PAUSED' ? (
-              <button type="button" onClick={() => void resume()} disabled={busy} className={`${auctionGhostButton} min-h-14 flex-col items-start gap-0 text-left`}>
-                <span className="inline-flex items-center gap-1.5">
-                  <Icon name="play_circle" className="text-lg text-amber-300" /> Tiếp tục phiên
-                </span>
-                <span className="text-[0.6875rem] font-normal text-stone-400">Mở lại nhận giá, bù thời gian</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setPauseOpen(true)}
-                disabled={busy || locked}
-                className={`${auctionGhostButton} min-h-14 flex-col items-start gap-0 text-left`}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Icon name="pause_circle" className="text-lg" /> Tạm dừng phiên
-                </span>
-                <span className="text-[0.6875rem] font-normal text-stone-400">Khóa nhận giá để xử lý sự cố</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={goCancel}
-              disabled={locked}
-              className="inline-flex min-h-14 flex-col items-start justify-center rounded-lg bg-red-500/90 px-4 text-left text-sm font-bold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <span className="inline-flex items-center gap-1.5 uppercase">
-                <Icon name="report" className="text-lg" /> Hủy phiên khẩn cấp
-              </span>
-              <span className="text-[0.6875rem] font-normal text-red-100">Hoàn cọc toàn bộ người tham gia</span>
-            </button>
-          </div>
-        </div>
-        {pauseError && !pauseOpen && (
-          <p role="alert" className="text-sm text-red-400 lg:absolute lg:bottom-2 lg:right-6">
-            {pauseError}
+          {/* Đặc tả v0.7 (BR-STA-05): giám sát chỉ đọc, không tạm dừng / huỷ phiên từ trang này */}
+          <p className="flex max-w-xs items-start gap-2 rounded-lg border border-white/10 bg-[#03111c] px-4 py-3 text-xs leading-relaxed text-stone-400">
+            <Icon name="visibility" className="text-base text-amber-300" />
+            Giám sát chỉ đọc. Sự cố phiên báo cho Admin xử lý theo quy trình huỷ phiên.
           </p>
-        )}
+        </div>
       </section>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -319,39 +247,10 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
         </div>
 
         <aside className="flex flex-col gap-6">
-          <InterventionPanel
-            monitor={data}
-            disabled={locked}
-            onRetract={(bidId, reason) => act(() => staffAuctionService.retractBid(auctionId, bidId, reason))}
-            onSuspendBidder={(alias, reason) => act(() => staffAuctionService.suspendBidder(auctionId, alias, reason))}
-          />
-          <CancelPanel
-            disabled={locked}
-            focusRef={cancelRef}
-            onCancel={(reason: CancelReasonCode, otp: string) => act(() => staffAuctionService.cancelAuction(auctionId, { reason_code: reason, otp }))}
-          />
           <UpcomingLots monitor={data} />
         </aside>
       </div>
 
-      {pauseOpen && (
-        <RejectReviewDialog
-          busy={busy}
-          error={pauseError}
-          onCancel={() => {
-            setPauseOpen(false)
-            setPauseError(null)
-          }}
-          onConfirm={(reason) => void pause(reason)}
-          title="Tạm dừng phiên"
-          description="Phiên ngừng nhận giá ngay, đồng hồ lô được giữ nguyên và bù lại khi mở tiếp. Người tham gia nhận thông báo tạm dừng."
-          label="Lý do tạm dừng"
-          placeholder="Ví dụ: Kiểm tra sự cố kết nối của kênh đặt giá tại sàn…"
-          requiredMessage="Vui lòng nhập lý do tạm dừng."
-          submitLabel="Tạm dừng phiên"
-          tone="primary"
-        />
-      )}
     </div>
   )
 }

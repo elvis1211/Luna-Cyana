@@ -16,6 +16,8 @@ public final class PublicId {
     public static final String CATEGORY = "CAT";
     public static final String USER = "USR";
     public static final String ADDRESS = "ADDR";
+    /** Hồ sơ ký gửi (task ref_type CONSIGNMENT), SCRUM-552 */
+    public static final String CONSIGNMENT = "CSG";
 
     private PublicId() {
     }

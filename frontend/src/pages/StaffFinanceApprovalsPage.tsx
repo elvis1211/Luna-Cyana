@@ -18,7 +18,8 @@ interface QueueData {
   pending: PayoutDetail[]
   approvedToday: number
   approvedTodayAmount: number
-  threshold: number
+  /** null = Đặc tả v0.7 bỏ duyệt kép, giải ngân một bước */
+  threshold: number | null
 }
 
 const vnDay = (iso: string) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })
@@ -193,8 +194,12 @@ export function StaffFinanceApprovalsPage() {
             </p>
             <h1 className="bm-ui-title mt-2 text-[1.75rem] text-stone-50 sm:text-[2.25rem]">Duyệt kép giải ngân</h1>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-stone-300">
-              Mọi khoản giải ngân từ <b className="text-stone-50">{data ? <Money value={data.threshold} /> : '…'}</b> phải qua 2 người Tài chính độc lập: một người đề xuất (cấp 1) và một
-              người khác duyệt (cấp 2) theo <b className="text-amber-300">nguyên tắc bốn mắt</b>. Bạn đang đăng nhập với tư cách <b className="text-stone-50">{me}</b>.
+              {data && data.threshold == null ? (
+                <>Đặc tả v0.7 đã bỏ duyệt kép: khoản đủ điều kiện được <b className="text-amber-300">giải ngân một bước</b> ở màn Giải ngân, có ghi nhật ký audit. Bạn đang đăng nhập với tư cách <b className="text-stone-50">{me}</b>.</>
+              ) : (
+                <>Mọi khoản giải ngân từ <b className="text-stone-50">{data && data.threshold != null ? <Money value={data.threshold} /> : '…'}</b> phải qua 2 người Tài chính độc lập: một người đề xuất (cấp 1) và một
+                người khác duyệt (cấp 2) theo <b className="text-amber-300">nguyên tắc bốn mắt</b>. Bạn đang đăng nhập với tư cách <b className="text-stone-50">{me}</b>.</>
+              )}
             </p>
           </div>
         </div>
@@ -232,7 +237,7 @@ export function StaffFinanceApprovalsPage() {
           <span className="text-base font-bold text-amber-300">{data ? <Money value={data.approvedTodayAmount} /> : '…'}</span>
         </Kpi>
         <Kpi label="Ngưỡng duyệt kép" sub="Thực nhận từ mức này" icon="tune" foot="Quyền thay đổi: Ban Giám đốc">
-          <span className="text-[1.75rem] font-bold leading-none text-stone-50 tabular-nums">{data ? <Money value={data.threshold} /> : '–'}</span>
+          <span className="text-[1.75rem] font-bold leading-none text-stone-50 tabular-nums">{data ? (data.threshold == null ? 'Không áp dụng' : <Money value={data.threshold} />) : '–'}</span>
         </Kpi>
       </section>
 

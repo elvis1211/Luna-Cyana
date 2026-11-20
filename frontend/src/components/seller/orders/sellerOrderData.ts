@@ -1,8 +1,9 @@
-// "Đơn bán" & "Doanh thu" dựng từ dữ liệu thật đang có: backend CHƯA có API đơn bán / giao hàng / giải ngân cho người bán,
-// nên mỗi phiên đấu giá đã kết thúc có người thắng (GET /auction/my_auction_list?tab=ENDED) được coi là một đơn bán.
+// Phiên đã kết thúc cung cấp kết quả đấu giá; API đơn bán cung cấp trạng thái thanh toán đã xác minh.
 // Quy tắc theo docs/business-rules.md: người thắng thanh toán trong 24 giờ; quá hạn thì tịch thu cọc (10% giá khởi điểm),
 // chia 70% cho người bán / 30% cho sàn (DEC-05-14); người bán bàn giao GHN trong 48 giờ, tối đa 72 giờ kể từ khi người mua thanh toán (SHIP-02).
+import { orderService } from '../../../services/orderService'
 import { sellerAuctionService } from '../../../services/sellerAuctionService'
+import type { ApiOrder } from '../../../types/order'
 import type { SellerAuction } from '../../../types/sellerAuction'
 import type { PillTone } from '../../buyer/BuyerUi'
 import { depositFor } from '../../guest/lunaFormat'
@@ -31,6 +32,8 @@ export interface Sale {
   /** Phần người bán nhận khi tịch thu cọc */
   forfeitShare: number
   buyer: string | null
+  /** Đơn thật (GET /seller/orders) khi người thắng đã thanh toán; null nếu chưa có đơn */
+  apiOrder: ApiOrder | null
 }
 
 export function toSale(a: SellerAuction): Sale | null {
@@ -48,6 +51,7 @@ export function toSale(a: SellerAuction): Sale | null {
     deposit,
     forfeitShare: Math.round(deposit * SELLER_DEPOSIT_SHARE),
     buyer: a.bid_history?.[0]?.bidder_label ?? null,
+    apiOrder: null,
   }
 }
 
@@ -62,16 +66,51 @@ export async function loadEnded(): Promise<SellerAuction[]> {
   return rows.sort((a, b) => Date.parse(b.end_time) - Date.parse(a.end_time))
 }
 
+/** Đơn bán thật từ GET /seller/orders, gom theo mã phiên. Lỗi thì bỏ qua: danh sách vẫn dựng từ phiên đã kết thúc. */
+async function loadApiOrdersByAuction(): Promise<Map<string, ApiOrder>> {
+  const byAuction = new Map<string, ApiOrder>()
+  try {
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const res = await orderService.sellerList({ page, size: PAGE })
+      // API sorts newest first; a failed earlier attempt must not replace the latest order.
+      for (const o of res.items) for (const i of o.items) if (i.auction_id && !byAuction.has(i.auction_id)) byAuction.set(i.auction_id, o)
+      if (page * res.size >= res.total) break
+    }
+  } catch {
+    /* không có đơn thật: giữ cách dựng cũ */
+  }
+  return byAuction
+}
+
+/** Gắn đơn thật kèm chi tiết (có địa chỉ giao hàng, chỉ Seller của đơn thấy) vào một đơn bán. */
+export async function withOrderDetail(sale: Sale | null): Promise<Sale | null> {
+  if (!sale) return sale
+  const real = (await loadApiOrdersByAuction()).get(sale.auction.auction_id)
+  if (!real) return sale
+  try {
+    return withApiOrder(sale, await orderService.sellerGet(real.order_id))
+  } catch {
+    return withApiOrder(sale, real)
+  }
+}
+
 export async function loadSales(): Promise<{ sales: Sale[]; unsold: SellerAuction[] }> {
   const ended = await loadEnded()
+  const real = await loadApiOrdersByAuction()
   const sales: Sale[] = []
   const unsold: SellerAuction[] = []
   for (const a of ended) {
     const s = toSale(a)
-    if (s) sales.push(s)
+    if (s) sales.push(withApiOrder(s, real.get(a.auction_id) ?? null))
     else unsold.push(a)
   }
   return { sales, unsold }
+}
+
+function withApiOrder(sale: Sale, apiOrder: ApiOrder | null): Sale {
+  const paid = apiOrder?.payment_status === 'PAID' || apiOrder?.payment_status === 'HELD'
+  // Confirming an order (including COD) is independent of receiving payment.
+  return { ...sale, apiOrder, state: paid ? 'PAID' : sale.state }
 }
 
 export const saleHref = (auctionId: string) => `/seller/orders/${encodeURIComponent(auctionId)}`

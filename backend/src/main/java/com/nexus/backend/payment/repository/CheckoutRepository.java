@@ -78,6 +78,26 @@ public class CheckoutRepository {
         jdbc.update("insert into commerce.order_status_history(order_id,status) values (?,'PAID')", order);
         return order;
     }
+    /**
+     * Module đơn hàng (V34): ghi Seller, trạng thái thanh toán, phương thức, nguồn và checkout cho đơn vừa tạo.
+     * order_status vẫn do {@link #order} và {@link #finishAttempt} ghi như cũ; payment_status là cột riêng.
+     */
+    public void stampOrder(long order, UUID checkout, Long seller, String paymentMethod, String paymentStatus, String source) {
+        jdbc.update("update commerce.orders set checkout_id=?,seller_id=?,payment_method_code=?,payment_status=?,source_type=? where order_id=?",
+            checkout,seller,paymentMethod,paymentStatus,source,order);
+    }
+    /** Chủ kho (Seller) của dòng tồn kho. */
+    public Optional<Long> seller(long inventory) {
+        return jdbc.query("select user_id from catalog.inventory where inventory_id=?",(r,n) -> r.getLong(1),inventory).stream().findFirst();
+    }
+    /** BUY_NOW khi mọi phiên trong đơn đều chốt bằng Mua ngay (S-25); còn lại AUCTION. */
+    public String orderSource(Collection<Long> auctions) {
+        if (auctions.isEmpty()) return "AUCTION";
+        String marks=String.join(",",Collections.nCopies(auctions.size(),"?"));
+        Boolean allBuyNow=jdbc.queryForObject("select coalesce(bool_and(closed_by_buy_now),false) from auction.auction where auction_id in ("+marks+")",
+            Boolean.class,auctions.toArray());
+        return Boolean.TRUE.equals(allBuyNow)?"BUY_NOW":"AUCTION";
+    }
     public void orderItem(long user, long order, long product, long auction, long cartItem, long inventory,
                           BigDecimal price, Map<String,Object> snapshot) {
         orderItem(user,order,product,auction,cartItem,inventory,price,snapshot,true);
@@ -85,9 +105,12 @@ public class CheckoutRepository {
     public void orderItem(long user, long order, long product, long auction, long cartItem, long inventory,
                           BigDecimal price, Map<String,Object> snapshot, boolean removeFromCart) {
         jdbc.update("""
-            insert into trading.order_product(order_id,product_id,quantity,unit_price,product_snapshot,inventory_id)
-            values (?,?,1,?,?::jsonb,?)
-            """, order,product,price,json.writeValueAsString(snapshot),inventory);
+            insert into trading.order_product(order_id,product_id,quantity,unit_price,product_snapshot,inventory_id,auction_id,source_type,seller_id)
+            select ?,?,1,?,?::jsonb,i.inventory_id,a.auction_id,
+                   case when a.closed_by_buy_now then 'BUY_NOW' else 'AUCTION' end,i.user_id
+            from auction.auction a join catalog.inventory i on i.product_id=a.product_id
+            where a.auction_id=? and a.product_id=? and i.inventory_id=?
+            """, order,product,price,json.writeValueAsString(snapshot),auction,product,inventory);
         jdbc.update("insert into commerce.auction_settlement(auction_id,product_id,order_id) values (?,?,?)",auction,product,order);
         jdbc.update("update catalog.inventory set reserved_quantity=reserved_quantity+1 where inventory_id=?",inventory);
         if (removeFromCart) jdbc.update("""
@@ -125,7 +148,7 @@ public class CheckoutRepository {
         String state=success?"SUCCESS":"FAILED";
         jdbc.update("update commerce.vnpay_attempt set state=?,gateway_transaction=? where reference=?",state,success?transaction:null,attempt.reference());
         jdbc.update("update commerce.payment set status=?,paid_at=case when ? then now() else null end where payment_id=?",state,success,attempt.payment());
-        jdbc.update("update commerce.orders set order_status=? where order_id=?",success?"PAID":"FAILED",attempt.order());
+        jdbc.update("update commerce.orders set order_status=?,payment_status=? where order_id=?",success?"PAID":"FAILED",success?"PAID":"UNPAID",attempt.order());
         jdbc.update("insert into commerce.order_status_history(order_id,status) values (?,?)",attempt.order(),success?"PAID":"FAILED");
         jdbc.update("insert into commerce.payment_transaction(payment_id,gateway_txn_ref,txn_type,response_code,response_message) values (?,?,'VNPAY_IPN',?,?)",
             attempt.payment(),transaction,responseCode,state);

@@ -131,7 +131,8 @@ export interface FinanceDashboard {
   priority_payouts: PayoutItem[]
   cod_batches: CodBatch[]
   /** Ngưỡng (đ) từ đó một khoản cần 2 người phê duyệt */
-  dual_approval_threshold: number
+  /** null = Đặc tả v0.7 bỏ duyệt kép */
+  dual_approval_threshold: number | null
 }
 
 /** Trạng thái một đơn COD: chờ đối soát, lệch tiền (đơn vị vận chuyển chuyển thiếu/thừa), đã đối soát */

@@ -9,6 +9,8 @@ import { EmptyBlock } from '../../components/guest/LunaUi'
 import { hmsLeft, money } from '../../components/guest/lunaFormat'
 import { useAsync } from '../../components/guest/useAsync'
 import { Icon } from '../../components/common/Icon'
+import { OrderStatusPills } from '../../components/orders/orderStatus'
+import { ORDER_SOURCE_LABEL } from '../../components/orders/orderLabels'
 import { SALE_STATE, loadSales, saleHref } from '../../components/seller/orders/sellerOrderData'
 import type { Sale, SaleState } from '../../components/seller/orders/sellerOrderData'
 import { useNow } from '../../hooks/useNow'
@@ -136,10 +138,10 @@ function OrderCard({ s, now }: { s: Sale; now: number }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-luna-mist">
           <span className="luna-num font-semibold text-luna-ink">#{a.auction_id}</span>
           <span>Kết thúc {relativeDay(a.end_time, true)}</span>
-          <Pill tone="mute" icon="gavel">Đấu giá</Pill>
+          <Pill tone="mute" icon="gavel">{s.apiOrder ? ORDER_SOURCE_LABEL[s.apiOrder.source_type] : 'Đấu giá'}</Pill>
           {s.buyer && <span className="flex items-center gap-1"><Icon name="person" className="text-sm" />Người thắng: <span className="text-luna-ink">{s.buyer}</span></span>}
         </div>
-        <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>
+        {s.apiOrder ? <OrderStatusPills order={s.apiOrder} /> : <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>}
       </div>
       <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_280px] md:items-center">
         <div className="flex min-w-0 items-center gap-4">
