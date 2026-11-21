@@ -26,6 +26,127 @@ Những vấn đề chưa được chủ dự án xác nhận được ghi nhãn
 
 Lưu ý: Bản v0.5 đính sau phần cập nhật có thể còn thuật ngữ “Nexus” trong tư liệu lịch sử. Tên hệ thống đang sử dụng là Akatsuki; thông tin ghi trong phụ lục được đọc với quy tắc ưu tiên phiên bản ở trên.
 
+**BẢNG QUY TẮC NGHIỆP VỤ HỢP NHẤT (BR REGISTER) V0.8**
+
+> Nguồn: mục 11 của [Đặc tả nghiệp vụ tổng hợp v0.8](Luna_Cyana_V0.8.md) (21/11/2026). Bảng này có hiệu lực cao nhất và thay thế các quy tắc mâu thuẫn trong phần v0.6 và v0.5 bên dưới. Cột "Mục" trỏ về các mục của file `Luna_Cyana_V0.8.md`.
+
+Bảng này gộp toàn bộ mã BR của v0.7 (kể cả nhóm mã bổ sung) và các mã mới của v0.8. **Giữ nguyên mã cũ** để truy vết; cột Trạng thái cho biết mỗi mã so với v0.7: **Giữ** (không đổi), **Đổi** (nội dung đã sửa, theo mục v0.8 ghi bên cạnh), **Đóng** (câu hỏi mở trong v0.7 đã chốt) hoặc **Mới**. Nội dung đầy đủ nằm ở mục được dẫn; khi có mâu thuẫn giữa bảng này và mục dẫn thì mục dẫn đúng.
+
+**11.1 Tài khoản, vai trò, Staff và hàng đợi**
+
+| Mã | Quy tắc | Mục | Trạng thái |
+| --- | --- | --- | --- |
+| BR-AUTH-01 | Đăng ký bắt buộc xác minh email | 2 | Giữ |
+| BR-AUTH-02 | Mỗi mã OTP chỉ dùng một lần | 2 | Giữ |
+| BR-AUTH-03 | Buyer và Seller tự đăng ký và xác minh | 2 | Giữ |
+| BR-STA-01 | 4 vai trò: BUYER, SELLER, STAFF, ADMIN | 2 | Giữ |
+| BR-STA-02 | Staff chia 5 nhóm chuyên môn | 9.1 | Giữ |
+| BR-STA-03 | Vai trò chính và nhóm Staff tách biệt | 9.1 | Giữ |
+| BR-STA-04 | Staff chỉ xem dữ liệu tác nghiệp cần thiết | 9 | Giữ |
+| BR-STA-05 | Quyền hủy phiên: dưới 50 triệu Auction tự quyết, từ 50 triệu lên Admin | 6.8 | Đổi |
+| BR-STA-06 | Quyền OUTBOUND.VIEW và liên quan | 9 | Giữ |
+| BR-STA-07 | Admin chỉ xem ma trận quyền, không sửa qua giao diện/API trong MVP | 9.2 | Mới |
+| BR-TASK-01 | Staff giữ nhiều nhiệm vụ: REVIEW không giới hạn, nhóm khác tối đa 5 | 9.3 | Đổi (v0.7: 1 task primary) |
+| BR-TASK-02 | Lease 2 giờ chỉ cho REVIEW; nhóm khác không lease, 24 giờ không hoạt động cảnh báo Admin | 9.3 | Đổi |
+| BR-TASK-03 | REVIEW được nhận nhiều nhiệm vụ cùng lúc | 9.3 | Đổi |
+| BR-TASK-04 | Thứ tự queue theo SLA gần nhất, bằng nhau thì cũ hơn; 4 bộ lọc | 9.3 | Đóng |
+| BR-TASK-05 | REVIEW duyệt sản phẩm để vào kho; tách task theo loại | 3 | Giữ |
+| BR-TASK-06 | Support claim và xử lý ticket | 9.3 | Giữ |
+| BR-TASK-07 | Staff mất quyền hoặc bị khóa thì thu hồi nhiệm vụ ngay | 9.1 | Giữ |
+| BR-TASK-08 | Admin điều phối và gán lại nhiệm vụ | 9.3 | Giữ |
+| BR-TASK-09 | SLA yêu cầu ký gửi AUCTION | 5.1 | Giữ |
+
+**11.2 Danh mục, kho, sản phẩm và duyệt**
+
+| Mã | Quy tắc | Mục | Trạng thái |
+| --- | --- | --- | --- |
+| BR-CAT-01 | 15 danh mục cố định | 2 | Giữ |
+| BR-INV-01 | Hai kho Seller: bán trực tiếp và ký gửi đấu giá | 3 | Giữ |
+| BR-INV-02 | Serial tùy chọn; nếu khai thì cần ít nhất 1 ảnh thấy rõ | 3 | Đổi |
+| BR-INV-03 | Ảnh JPEG/PNG/WebP (bỏ TIFF), 3 đến 10 ảnh, mỗi ảnh tối đa 2MB; mô tả 25 đến 2000 ký tự | 3 | Đổi |
+| BR-INV-04 | Hàng vào kho ký gửi phải khai tình trạng | 3, 5 | Giữ |
+| BR-INV-05 | Kho vật lý Luna Cyana tách biệt kho ký gửi trên hệ thống | 3 | Giữ (đổi tên) |
+| BR-INV-06 | Luồng Seller thêm vào kho ký gửi trước khi tạo yêu cầu | 3, 5 | Giữ |
+| BR-INV-07 | Brand/Serial tùy chọn; khai thì ảnh phải thấy rõ; không có khu chứng từ riêng | 3 | Đổi |
+| BR-INV-08 | Một form Add Product cho 2 kho | 3 | Giữ |
+| BR-INV-09 | Tồn kho tự trừ/hoàn: VNPAY giữ 15 phút rồi trừ, COD trừ khi đặt; hủy trước lấy hàng hoàn một lần; Return không tự hoàn; không giảm dưới số đang giữ | 4.4 | Mới |
+| BR-MOD-01 | Mọi sản phẩm mới phải qua REVIEW | 3 | Giữ |
+| BR-MOD-02 | REVIEW xử lý thêm mới và chỉnh sửa | 3 | Giữ |
+| BR-MOD-03 | Hồ sơ không đạt có thể sửa và gửi lại | 3 | Giữ |
+| BR-MOD-04 | Sửa giá tự do; sửa nội dung tạo bản chỉnh sửa chờ duyệt, bản cũ vẫn hiển thị; đơn giữ snapshot giá và nội dung; hàng ký gửi bị khóa khi có yêu cầu đang xử lý | 3 | Mới |
+
+**11.3 Mua trên sàn, giỏ hàng, thanh toán**
+
+| Mã | Quy tắc | Mục | Trạng thái |
+| --- | --- | --- | --- |
+| BR-CART-01 | Giỏ nhiều sản phẩm, nhiều Seller; tách đơn theo Seller; VNPAY thanh toán một lần, hoàn theo đơn; COD theo đơn; không voucher trong MVP | 4.1 | Mới |
+| BR-FP-01 | Đơn Mua trên sàn tự xác nhận sau 1 giờ nếu Seller không phản hồi | 4.3 | Đổi (v0.7: 30 phút) |
+| BR-FP-02 | Phí 6% giá hàng + 3.000đ mỗi đơn, Seller trả; trả một phần hoàn 6% phần trả, giữ 3.000đ; hủy hoặc hoàn toàn bộ thì phí 0 | 4.6, 7.5 | Đổi |
+| BR-SEL-01 | Seller từ chối trong 1 giờ đầu không phạt; hủy từ giờ 1 đến 24 không phạt nếu GHN chưa lấy; 24 đến 48 giờ trừ 10 điểm (trừ bất khả kháng); sau 48 giờ hết quyền hủy; cảnh báo 48 giờ, tự hủy 72 giờ trừ 20 điểm; lý do không bắt buộc | 4.3 | Mới |
+| BR-RES-01 | VNPAY giữ hàng 15 phút khi checkout | 4.4 | Giữ |
+| BR-RES-02 | Được thử lại thanh toán trên cùng đơn trong thời gian giữ | 4.4 | Giữ |
+| BR-PAY-01 | Order và Payment lưu trạng thái riêng | 10.5 | Giữ |
+| BR-PAY-02 | Hoàn tiền VNPAY Sandbox ghi nhận demo | 7 | Giữ |
+| BR-COD-01 | COD: GHN thu rồi chuyển nền tảng, Finance đối soát theo vận đơn rồi mới PAID; GHN chậm hơn 7 ngày thì payout chờ; lệch thì sự cố; Buyer từ chối trừ 10 điểm | 7.4 | Mới |
+
+**11.4 Ký gửi Online và Premium**
+
+| Mã | Quy tắc | Mục | Trạng thái |
+| --- | --- | --- | --- |
+| BR-CON-01 | Online và Premium đều chỉ nhận sản phẩm đã được duyệt vào kho ký gửi | 5 | Giữ |
+| BR-APP-01 | AUCTION thẩm định; Premium: Operations nhận hàng, tick checklist 4 mục, Auction kiểm tra trong 1 ngày làm việc, không có bước chụp ảnh chuyên nghiệp riêng | 5.4 | Đổi |
+| BR-FEE-01 | Phí tính theo Giá trị thị trường thẩm định (3 bậc: dưới 5 triệu, 5 đến dưới 20 triệu, từ 20 triệu) | 5.2 | Đổi |
+| BR-FEE-02 | Online và Premium đều có bước Seller thanh toán phí sau khi chấp nhận báo giá | 5.1 | Giữ |
+| BR-FEE-03 | Mức phí cụ thể: Online 99.000/199.000/299.000đ; Premium 299.000/499.000/999.000đ; đã gồm thuế | 5.2 | Đóng |
+| BR-FEE-05 | Phí ký gửi không hoàn khi UNSOLD; hoàn khi Winner bùng hoặc UNSOLD mà Seller từ chối tái đấu giá (một lần) | 5.2, 6.7 | Mới |
+| BR-CON-02 | Rút dịch vụ: chưa thanh toán không phí; Premium đã trả phí: hàng chưa về kho hoàn 100%, đã về kho trước lịch giữ 20%, Seller trả phí gửi trả; sau SCHEDULED không được rút | 5.5 | Đổi |
+| BR-CON-03 | Đấu giá lại: Staff hỏi Seller; miễn phí một lần; từ lần hai tính phí | 6.7 | Đổi |
+| BR-CON-04 | Đơn Premium gửi hàng về kho sau khi Seller chấp nhận và thanh toán | 5.4 | Giữ |
+| BR-CON-05 | Phản hồi báo giá của Seller (chấp nhận, từ chối) | 5.1 | Giữ |
+| BR-CON-06 | Online: định giá rồi Seller xác nhận; Premium thêm bước gửi hàng và kiểm tra | 5.3, 5.4 | Đổi |
+| BR-APP-02 | Sai khác khi nhận hàng: điều chỉnh (hạng thấp hơn hoàn chênh lệch, cao hơn không thu thêm, Seller đồng ý lại), rút (giữ 20%) hoặc từ chối (không hoàn, Seller trả gửi trả, trừ 30 điểm) | 5.6 | Đổi |
+
+**11.5 Đấu giá**
+
+| Mã | Quy tắc | Mục | Trạng thái |
+| --- | --- | --- | --- |
+| BR-AUC-01 | Một phiên một lô; Reserve bắt buộc; Starting tối thiểu 100.000đ | 6.1 | Đổi |
+| BR-DEP-01 | Cọc 10% Starting, làm tròn lên 10.000đ, bỏ sàn 5 triệu; cố định theo phiên, khóa một lần | 6.3 | Đổi |
+| BR-DEP-02 | Làm tròn tiền cọc theo bội 10.000đ | 6.3 | Đóng |
+| BR-BID-01 | Một bước giá cố định mỗi phiên, không thấp hơn 5% Starting | 6.2 | Đổi |
+| BR-BID-02 | Anti-sniping: bid trong 10 phút cuối cộng 3 phút, không giới hạn số lần; Auto-bid cũng tính | 6.2 | Giữ (bổ sung Auto-bid) |
+| BR-BID-03 | Mua ngay hiện suốt phiên, giá > Reserve, đóng phiên ngay, Winner trả trong 24 giờ, hoa hồng 6%, không cộng giờ | 6.5 | Đổi |
+| BR-BID-04 | Auction chọn bước 5%, 10%, 15% hoặc tùy chỉnh | 6.2 | Giữ |
+| BR-BID-05 | Auto-bid: Buyer nhập trần, hệ thống chỉ đặt đúng một bước trên đối thủ; trần đầu vào từ giá hiện tại cộng một bước; trần bí mật; chỉ tăng, không giảm; tắt bất cứ lúc; không vượt giá Mua ngay; chạy song song Manual Bid | 6.4 | Mới |
+| BR-BID-06 | Hai trần bằng nhau thì người đến trước thắng theo giờ máy chủ; xử lý tuần tự; bid, thanh toán, Mua ngay đều idempotent | 6.4, 6.5 | Mới |
+| BR-AUC-02 | Không đạt Reserve là UNSOLD, hoàn 100% cọc | 6.6 | Giữ |
+| BR-AUC-03 | Winner có 24 giờ thanh toán phần còn lại | 6.6 | Giữ |
+| BR-AUC-04 | Winner bùng: tịch thu 100% cọc chia 70% Seller 30% nền tảng, trừ 20 điểm, không mời bidder thứ hai, không kiểm tra thông đồng | 6.7 | Đổi |
+| BR-AUC-05 | Lỗi cổng thanh toán hoặc hệ thống: Staff xác minh trước khi tịch thu cọc hoặc trừ điểm | 6.6 | Đóng |
+| BR-AUC-06 | Hủy phiên có bid: hoàn 100% cọc, không phạt; không tạm dừng, đình chỉ, rút bid | 6.8 | Mới |
+| BR-AUC-07 | Khách thấy chi tiết, giá, thời gian nhưng không thấy danh sách bid; người đã đăng nhập thấy bid ẩn danh; cập nhật trễ tối đa 3 giây | 6.9 | Mới |
+| BR-FEE-04 | Hoa hồng đấu giá 6% giá chốt (hoặc giá Mua ngay); Return thành công hoàn 100% hoa hồng | 7.5 | Đổi |
+
+**11.6 Vận chuyển, Return, tài chính và uy tín**
+
+| Mã | Quy tắc | Mục | Trạng thái |
+| --- | --- | --- | --- |
+| BR-SHIP-01 | SLA giao đơn: Seller tạo vận đơn theo mốc 24, 48, 72 giờ; GHN không lấy sau 4 ngày thì Staff xử lý, Seller không bị phạt | 4.3, 7.1 | Đổi |
+| BR-SHIP-02 | Khai giá bắt buộc bằng giá trị đơn, tự điền; ảnh đóng gói của Seller, video mở hàng của Buyer; GHN chịu trách nhiệm hư do vận chuyển; Seller tạm chịu | 7.3 | Mới |
+| BR-CAN-01 | Buyer hủy được trước khi GHN lấy hàng; sau đó chỉ còn Return | 4.3, 7.1 | Đổi |
+| BR-RET-01 | Return trong 7 ngày kể từ giao thành công; hàng đấu giá cũng 7 ngày, trả nguyên lô | 7.2 | Đổi |
+| BR-RET-02 | Lý do Return hợp lệ: sai hàng, sai mô tả, hàng lỗi, thiếu, hư khi vận chuyển | 7.2 | Giữ |
+| BR-RET-03 | Support thu thập bằng chứng và phân loại; Seller chịu phí gửi trả khi lý do hợp lệ; Buyer có 7 ngày gửi; không hoàn một phần mà giữ hàng | 7.2 | Đổi |
+| BR-FIN-01 | Giữ tiền 7 ngày trước khi payout | 7.6 | Giữ |
+| BR-FIN-02 | Điều kiện payout: giao thành công, hết 7 ngày, không có Return đang xử lý; COD sau đối soát | 7.6 | Đổi (thêm COD) |
+| BR-FIN-03 | Không áp dụng phê duyệt kép cho payout trong MVP; luôn audit | 7.6 | Giữ (ngoài MVP) |
+| BR-FIN-04 | FINANCE đủ quyền có thể giải ngân một lần | 7.6 | Giữ |
+| BR-REP-01 | Buyer và Seller có điểm uy tín độc lập; bắt đầu 100, trần 100, sàn 0; +2 mỗi đơn sau 7 ngày không Return, tối đa 10 điểm mỗi ngày | 8.1 | Đổi |
+| BR-REP-02 | Ngưỡng điểm: 80 đến 100 bình thường, 50 đến 79 cảnh báo, 20 đến 49 hạn chế tự động, dưới 20 khóa và báo Admin | 8.2 | Mới |
+| BR-REP-03 | Admin mở khóa (đặt từ 20 trở lên) và điều chỉnh điểm; khiếu nại trong 7 ngày qua Support, Admin duyệt, đảo bút toán trong sổ cái | 8.4 | Mới |
+
+**Tổng kết:** v0.7 có 69 mã; v0.8 giữ toàn bộ 69 mã (không xóa mã nào) và thêm 14 mã mới: BR-STA-07, BR-INV-09, BR-MOD-04, BR-CART-01, BR-SEL-01, BR-COD-01, BR-FEE-05, BR-BID-05, BR-BID-06, BR-AUC-06, BR-AUC-07, BR-SHIP-02, BR-REP-02, BR-REP-03. Tổng cộng 83 mã.
+
 **PHẦN 0  \|  CẬP NHẬT NGHIỆP VỤ CÓ HIỆU LỰC V0.6**
 
 **0.1. Lịch sử phiên bản**
