@@ -1,0 +1,264 @@
+package com.nexus.backend.order.repository;
+
+import com.nexus.backend.payment.dto.CheckoutModels.Address;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * SQL cho đặt mua giá cố định (đơn DIRECT_SALE). Giữ hàng là MỘT câu UPDATE có điều kiện tồn kho, nên kiểm tồn và
+ * giữ hàng không tách rời: hai Buyer cùng mua món cuối thì chỉ một câu cập nhật được dòng tồn kho.
+ * Thứ tự khoá dùng chung: users (Buyer) -> orders -> inventory.
+ */
+@Repository
+public class DirectOrderRepository {
+
+    public static final String SOURCE = "DIRECT_SALE";
+    public static final String STATUS_PAYMENT_PENDING = "PAYMENT_PENDING";
+    public static final String STATUS_PENDING_CONFIRMATION = "PENDING_CONFIRMATION";
+    public static final String STATUS_EXPIRED = "EXPIRED";
+
+    private final JdbcTemplate jdbc;
+    private final ObjectMapper json;
+
+    public DirectOrderRepository(JdbcTemplate jdbc, ObjectMapper json) {
+        this.jdbc = jdbc;
+        this.json = json;
+    }
+
+    // ------------------------------------------------------------------ Buyer, sản phẩm, tồn kho
+
+    /** Trạng thái tài khoản Buyer, đồng thời khoá dòng user để các request đặt mua của cùng Buyer chạy lần lượt. */
+    public record BuyerState(boolean buyer, boolean verified, boolean locked) {
+    }
+
+    public Optional<BuyerState> lockBuyer(long userId) {
+        return jdbc.query("""
+                select u.is_verified, u.is_locked,
+                       exists(select 1 from identity.role_user ru join identity.role r on r.role_id = ru.role_id
+                              where ru.user_id = u.user_id and upper(r.role_name) = 'BUYER')
+                from identity.users u where u.user_id = ? for no key update""",
+                (r, n) -> new BuyerState(r.getBoolean(3), r.getBoolean(1), r.getBoolean(2)), userId).stream().findFirst();
+    }
+
+    public record Product(long id, String name, BigDecimal price, String status, String reviewStatus, String salesChannel) {
+    }
+
+    public Optional<Product> product(long productId) {
+        return jdbc.query("""
+                select product_id, product_name, price, status, review_status, sales_channel
+                from catalog.product where product_id = ?""",
+                (r, n) -> new Product(r.getLong(1), r.getString(2), r.getBigDecimal(3), r.getString(4), r.getString(5),
+                        r.getString(6)), productId).stream().findFirst();
+    }
+
+    /** Buyer là chủ một dòng tồn kho của sản phẩm (Seller tự mua hàng của mình). */
+    public boolean ownsProduct(long userId, long productId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists(select 1 from catalog.inventory where product_id = ? and user_id = ?)",
+                Boolean.class, productId, userId));
+    }
+
+    /** Số lượng còn bán được (chỉ để báo giá; đặt mua dùng {@link #reserve}). */
+    public long available(long productId) {
+        Long n = jdbc.queryForObject("""
+                select coalesce(sum(greatest(total_quantity - reserved_quantity - unavailable_quantity, 0)), 0)
+                from catalog.inventory where product_id = ?""", Long.class, productId);
+        return n == null ? 0 : n;
+    }
+
+    /** Dòng tồn kho vừa được giữ hàng và Seller (chủ kho) của nó. */
+    public record Reserved(long inventoryId, long sellerId) {
+    }
+
+    /**
+     * Giữ quantity đơn vị trên một dòng tồn kho còn đủ hàng, trong MỘT câu lệnh. Request đến sau chờ khoá dòng,
+     * rồi thấy tồn không còn đủ nên không cập nhật được dòng nào => hết hàng.
+     */
+    public Optional<Reserved> reserve(long productId, int quantity) {
+        return jdbc.query("""
+                update catalog.inventory i set reserved_quantity = i.reserved_quantity + ?
+                where i.inventory_id = (
+                    select inventory_id from catalog.inventory
+                    where product_id = ? and total_quantity - reserved_quantity - unavailable_quantity >= ?
+                    order by inventory_id limit 1
+                    for update)
+                  and i.total_quantity - i.reserved_quantity - i.unavailable_quantity >= ?
+                returning i.inventory_id, i.user_id""",
+                (r, n) -> new Reserved(r.getLong(1), r.getLong(2)), quantity, productId, quantity, quantity)
+                .stream().findFirst();
+    }
+
+    /** Trả hàng đã giữ của đơn về kho. Người gọi đã khoá dòng đơn và kiểm tra trạng thái nên không trả hai lần. */
+    public void release(long orderId) {
+        jdbc.update("""
+                update catalog.inventory i set reserved_quantity = greatest(i.reserved_quantity - op.quantity, 0)
+                from trading.order_product op
+                where op.order_id = ? and op.inventory_id = i.inventory_id""", orderId);
+    }
+
+    // ------------------------------------------------------------------ đơn
+
+    public record NewOrder(long buyerId, long sellerId, long inventoryId, Product product, int quantity, Address address,
+                           BigDecimal shippingFee, BigDecimal platformFee, String paymentMethod, String orderStatus,
+                           String paymentStatus, OffsetDateTime paymentDeadline, UUID idempotencyKey) {
+        BigDecimal subtotal() {
+            return product.price().multiply(BigDecimal.valueOf(quantity));
+        }
+
+        BigDecimal total() {
+            return subtotal().add(shippingFee);
+        }
+    }
+
+    /** Tạo đơn (một dòng hàng), lịch sử trạng thái và địa chỉ giao bất biến của đơn. Trả order_id. */
+    public long createOrder(NewOrder o) {
+        long addressId = jdbc.queryForObject("""
+                insert into identity.user_address(user_id,receiver_name,receiver_phone,province,district,ward,street_detail,address_type,status)
+                values (?,?,?,?,?,?,?,'CHECKOUT_SNAPSHOT','ARCHIVED') returning address_id""", Long.class,
+                o.buyerId(), o.address().name(), o.address().phone(), o.address().city(), o.address().district(),
+                o.address().ward(), o.address().street());
+        long orderId = jdbc.queryForObject("""
+                insert into commerce.orders(user_id,address_id,order_status,payment_deadline,shipping_fee,tax,subtotal_amount,
+                    total_amount,address_snapshot,shipping_service,seller_id,payment_status,source_type,payment_method_code,
+                    platform_fee,idempotency_key)
+                values (?,?,?,?,?,0,?,?,?::jsonb,'ghn',?,?,?,?,?,?) returning order_id""", Long.class,
+                o.buyerId(), addressId, o.orderStatus(), o.paymentDeadline(), o.shippingFee(), o.subtotal(), o.total(),
+                json.writeValueAsString(o.address()), o.sellerId(), o.paymentStatus(), SOURCE, o.paymentMethod(),
+                o.platformFee(), o.idempotencyKey());
+        jdbc.update("""
+                insert into trading.order_product(order_id,product_id,quantity,unit_price,product_snapshot,inventory_id,source_type,seller_id)
+                values (?,?,?,?,?::jsonb,?,?,?)""", orderId, o.product().id(), o.quantity(), o.product().price(),
+                json.writeValueAsString(Map.of("product_id", "PRD-" + o.product().id(), "product_name", o.product().name(),
+                        "unit_price", o.product().price(), "quantity", o.quantity())),
+                o.inventoryId(), SOURCE, o.sellerId());
+        history(orderId, o.orderStatus(), "BUYER", o.buyerId(), null);
+        return orderId;
+    }
+
+    public void history(long orderId, String status, String actorType, Long actorId, String reason) {
+        jdbc.update("insert into commerce.order_status_history(order_id,status,actor_type,actor_id,reason) values (?,?,?,?,?)",
+                orderId, status, actorType, actorId, reason);
+    }
+
+    public Optional<Long> orderByKey(long buyerId, UUID key) {
+        return jdbc.queryForList("select order_id from commerce.orders where user_id = ? and idempotency_key = ?",
+                Long.class, buyerId, key).stream().findFirst();
+    }
+
+    public record OrderRow(long id, long buyerId, String sourceType, String orderStatus, String paymentStatus,
+                           String paymentMethod, BigDecimal total, OffsetDateTime paymentDeadline) {
+    }
+
+    /** Khoá dòng đơn tới hết transaction (IPN, thanh toán lại, job hết hạn dùng chung khoá này). */
+    public Optional<OrderRow> lockOrder(long orderId) {
+        return jdbc.query("""
+                select order_id,user_id,source_type,order_status,payment_status,payment_method_code,total_amount,payment_deadline
+                from commerce.orders where order_id = ? for update""",
+                (r, n) -> new OrderRow(r.getLong(1), r.getLong(2), r.getString(3), r.getString(4), r.getString(5),
+                        r.getString(6), r.getBigDecimal(7), r.getObject(8, OffsetDateTime.class)), orderId)
+                .stream().findFirst();
+    }
+
+    public void setStatus(long orderId, String orderStatus, String paymentStatus) {
+        jdbc.update("update commerce.orders set order_status = ?, payment_status = ? where order_id = ?",
+                orderStatus, paymentStatus, orderId);
+    }
+
+    /** Đơn bán trực tiếp hết hạn giữ hàng mà chưa thanh toán (không khoá; job khoá từng đơn sau). */
+    public List<Long> dueHolds(OffsetDateTime now, int limit) {
+        return jdbc.queryForList("""
+                select order_id from commerce.orders
+                where source_type = 'DIRECT_SALE' and order_status = 'PAYMENT_PENDING' and payment_deadline <= ?
+                order by payment_deadline, order_id limit ?""", Long.class, now, limit);
+    }
+
+    // ------------------------------------------------------------------ thanh toán
+
+    public long payment(long orderId, String providerCode, BigDecimal amount, String status) {
+        Long method = jdbc.queryForObject(
+                "select min(method_id) from commerce.payment_method where provider_code = ? and status = 'ACTIVE'",
+                Long.class, providerCode);
+        if (method == null) {
+            throw new IllegalStateException("Payment method " + providerCode + " is not configured");
+        }
+        return jdbc.queryForObject("""
+                insert into commerce.payment(order_id,method_id,amount,currency,status) values (?,?,?,'VND',?)
+                returning payment_id""", Long.class, orderId, method, amount, status);
+    }
+
+    public long paymentOf(long orderId) {
+        return jdbc.queryForObject("select min(payment_id) from commerce.payment where order_id = ?", Long.class, orderId);
+    }
+
+    public void setPayment(long paymentId, String status, boolean paid) {
+        jdbc.update("update commerce.payment set status = ?, paid_at = case when ? then now() else paid_at end where payment_id = ?",
+                status, paid, paymentId);
+    }
+
+    public void paymentTransaction(long paymentId, String reference, String type, String code, String message) {
+        jdbc.update("""
+                insert into commerce.payment_transaction(payment_id,gateway_txn_ref,txn_type,response_code,response_message)
+                values (?,?,?,?,?)""", paymentId, reference, type, code, message);
+    }
+
+    public record Attempt(String reference, long orderId, long paymentId, long userId, BigDecimal amount, String paymentUrl,
+                          String state) {
+    }
+
+    private static final String ATTEMPT_COLUMNS = "reference,order_id,payment_id,user_id,amount,payment_url,state";
+
+    private static Attempt attempt(java.sql.ResultSet r, int n) throws java.sql.SQLException {
+        return new Attempt(r.getString(1), r.getLong(2), r.getLong(3), r.getLong(4), r.getBigDecimal(5), r.getString(6),
+                r.getString(7));
+    }
+
+    public void createAttempt(String reference, long orderId, long paymentId, long userId, BigDecimal amount, String url) {
+        jdbc.update("""
+                insert into commerce.direct_payment_attempt(reference,order_id,payment_id,user_id,amount,payment_url)
+                values (?,?,?,?,?,?)""", reference, orderId, paymentId, userId, amount, url);
+    }
+
+    public Optional<Attempt> attempt(String reference) {
+        return jdbc.query("select " + ATTEMPT_COLUMNS + " from commerce.direct_payment_attempt where reference = ?",
+                DirectOrderRepository::attempt, reference).stream().findFirst();
+    }
+
+    /** Lần mở VNPAY mới nhất còn chờ của đơn (để gửi lại cùng Idempotency-Key trả đúng link). */
+    public Optional<Attempt> latestOpenAttempt(long orderId) {
+        return jdbc.query("select " + ATTEMPT_COLUMNS + """
+                 from commerce.direct_payment_attempt where order_id = ? and state = 'PENDING'
+                order by created_at desc, reference desc limit 1""", DirectOrderRepository::attempt, orderId)
+                .stream().findFirst();
+    }
+
+    /** Các lần mở VNPAY chưa có kết quả cuối (PENDING hoặc đã bị thay bằng lần thanh toán lại). */
+    public List<Attempt> unresolvedAttempts(long orderId) {
+        return jdbc.query("select " + ATTEMPT_COLUMNS + """
+                 from commerce.direct_payment_attempt where order_id = ? and state in ('PENDING','SUPERSEDED')
+                order by created_at""", DirectOrderRepository::attempt, orderId);
+    }
+
+    public void supersedeOpenAttempts(long orderId) {
+        jdbc.update("update commerce.direct_payment_attempt set state = 'SUPERSEDED' where order_id = ? and state = 'PENDING'",
+                orderId);
+    }
+
+    public void finishAttempt(String reference, String state, String transaction, String code) {
+        jdbc.update("""
+                update commerce.direct_payment_attempt set state = ?, gateway_transaction = ?, response_code = ?, finished_at = now()
+                where reference = ?""", state, transaction, code, reference);
+    }
+
+    public void expireAttempts(long orderId) {
+        jdbc.update("""
+                update commerce.direct_payment_attempt set state = 'EXPIRED', finished_at = now()
+                where order_id = ? and state in ('PENDING','SUPERSEDED')""", orderId);
+    }
+}

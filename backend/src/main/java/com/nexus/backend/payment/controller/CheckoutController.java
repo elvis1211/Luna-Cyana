@@ -15,7 +15,11 @@ import org.springframework.web.bind.annotation.*;
 public class CheckoutController {
     private final CheckoutService service;
     private final com.nexus.backend.wallet.service.WalletTopupService topups;
-    public CheckoutController(CheckoutService service, com.nexus.backend.wallet.service.WalletTopupService topups) { this.service=service; this.topups=topups; }
+    private final com.nexus.backend.order.service.DirectOrderService directOrders;
+    public CheckoutController(CheckoutService service, com.nexus.backend.wallet.service.WalletTopupService topups,
+                              com.nexus.backend.order.service.DirectOrderService directOrders) {
+        this.service=service; this.topups=topups; this.directOrders=directOrders;
+    }
     @GetMapping("/options")
     public Options options(@AuthenticationPrincipal AuthenticatedUser user) { return service.options(user.userId()); }
     @PostMapping("/checkouts")
@@ -52,7 +56,10 @@ public class CheckoutController {
         if (input.values().stream().anyMatch(v -> v.size()!=1)) return java.util.Map.of("RspCode","97","Message","Duplicate parameters");
         try {
             var fields=input.toSingleValueMap();
-            return fields.getOrDefault("vnp_TxnRef","").startsWith("T")?topups.ipn(fields):service.ipn(fields);
+            String ref=fields.getOrDefault("vnp_TxnRef","");
+            // 'T' = nạp ví, 'DS' = đơn bán giá cố định; mã checkout là hex chữ thường nên không trùng tiền tố
+            if (ref.startsWith(com.nexus.backend.order.service.DirectOrderService.REFERENCE_PREFIX)) return directOrders.ipn(fields);
+            return ref.startsWith("T")?topups.ipn(fields):service.ipn(fields);
         }
         catch (Exception e) { return java.util.Map.of("RspCode","99","Message","Unable to confirm. Please retry"); }
     }

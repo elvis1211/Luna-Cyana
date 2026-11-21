@@ -2,9 +2,22 @@ package com.nexus.backend.order.controller;
 
 import com.nexus.backend.common.security.AuthenticatedUser;
 import com.nexus.backend.common.security.BlockSeller;
+import com.nexus.backend.order.dto.request.DirectOrderQuoteRequest;
+import com.nexus.backend.order.dto.request.DirectOrderRequest;
+import com.nexus.backend.order.dto.response.DirectOrderPlacedResponse;
+import com.nexus.backend.order.dto.response.DirectOrderQuoteResponse;
 import com.nexus.backend.order.dto.response.OrderResponse;
 import com.nexus.backend.order.dto.response.OrdersPageResponse;
+import com.nexus.backend.order.service.DirectOrderService;
 import com.nexus.backend.order.service.OrderService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,13 +31,43 @@ import org.springframework.web.bind.annotation.RestController;
 @BlockSeller
 @RestController
 @RequestMapping("/api/v1/orders")
-@Tag(name = "Orders", description = "Đơn mua của Buyer (chỉ đọc)")
+@Tag(name = "Orders", description = "Đơn mua của Buyer và đặt mua sản phẩm giá cố định")
 public class BuyerOrderController {
 
     private final OrderService orders;
+    private final DirectOrderService directOrders;
 
-    public BuyerOrderController(OrderService orders) {
+    public BuyerOrderController(OrderService orders, DirectOrderService directOrders) {
         this.orders = orders;
+        this.directOrders = directOrders;
+    }
+
+    @Operation(summary = "Báo giá đặt mua giá cố định",
+            description = "total_amount = subtotal_amount + shipping_fee (GHN). Dùng total_amount làm expected_total khi đặt mua.")
+    @PostMapping("/quote")
+    public DirectOrderQuoteResponse quote(@AuthenticationPrincipal AuthenticatedUser user,
+                                          @Valid @RequestBody DirectOrderQuoteRequest body) {
+        return directOrders.quote(user.userId(), body);
+    }
+
+    @Operation(summary = "Đặt mua sản phẩm giá cố định (VNPAY hoặc COD)",
+            description = "Header Idempotency-Key (UUID) bắt buộc; gửi lại cùng key trả đúng đơn đã tạo. "
+                    + "VNPAY: giữ hàng 15 phút, trả payment_url và hold_expires_at. COD: đơn chờ Seller xác nhận, payment_status UNPAID. "
+                    + "409 hết hàng / sản phẩm không bán trực tiếp / tổng tiền đã đổi; 403 Seller tự mua.")
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public DirectOrderPlacedResponse place(@AuthenticationPrincipal AuthenticatedUser user,
+                                           @RequestHeader("Idempotency-Key") UUID key,
+                                           @Valid @RequestBody DirectOrderRequest body, HttpServletRequest http) {
+        return directOrders.place(user.userId(), key, body, http.getRemoteAddr());
+    }
+
+    @Operation(summary = "Thanh toán lại VNPAY trong hạn giữ hàng",
+            description = "Mở link VNPAY mới; hạn giữ hàng vẫn là hạn gốc (không gia hạn 15 phút). 410 khi đã hết hạn.")
+    @PostMapping("/{orderId}/vnpay-payment")
+    public DirectOrderPlacedResponse retryPayment(@AuthenticationPrincipal AuthenticatedUser user,
+                                                  @PathVariable String orderId, HttpServletRequest http) {
+        return directOrders.retryPayment(user.userId(), orderId, http.getRemoteAddr());
     }
 
     @Operation(summary = "Danh sách đơn mua của tôi",

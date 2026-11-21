@@ -104,10 +104,29 @@ public class GhnService {
     }
     /** One GHN parcel per vault holding the selected lots; every parcel goes to the buyer's single delivery address. */
     private Map<String,Object> payload(Session session,Address address) {
+        return payload(session.items(),address);
+    }
+    /**
+     * Phí GHN cho một sản phẩm bán giá cố định (đặt mua trực tiếp), cùng cách tính với checkout nhưng không lưu
+     * commerce.shipping_quote (bảng đó gắn với checkout_session). quantity đơn vị được cộng dồn khối lượng như nhiều món.
+     */
+    public BigDecimal quoteFee(long productId,String productName,BigDecimal unitPrice,int quantity,Address address) {
+        var items=new ArrayList<Map<String,Object>>();
+        for (int i=0;i<quantity;i++)
+            items.add(Map.<String,Object>of("product_id","PRD-"+productId,"product_name",productName,"unit_price",unitPrice.toPlainString()));
+        BigDecimal total=BigDecimal.ZERO;
+        for (JsonNode parcel:parcels(json.valueToTree(payload(items,address)))) {
+            JsonNode response=call("POST","/v2/shipping-order/fee",parcel.path("request"));
+            if (!response.path("total").isNumber() || response.path("total").decimalValue().signum()<0) throw unavailable("GHN returned an invalid delivery fee");
+            total=total.add(response.path("total").decimalValue());
+        }
+        return total;
+    }
+    private Map<String,Object> payload(List<Map<String,Object>> selected,Address address) {
         if (!enabled()) throw unavailable("GHN API credentials are not configured");
         if (address.district().isBlank() || address.ward().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST,"Select district and ward for GHN delivery");
         var vaults=new TreeMap<Long,List<Map<String,Object>>>();
-        for (var item:session.items()) {
+        for (var item:selected) {
             long product=com.nexus.backend.cart.service.CartService.parseId("PRD",item.get("product_id").toString());
             var stocks=jdbc.queryForList("""
                 select i.inventory_id,i.warehouse_id,p.shipping_weight_grams,p.shipping_length_cm,p.shipping_width_cm,p.shipping_height_cm,

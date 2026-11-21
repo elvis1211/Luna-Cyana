@@ -74,7 +74,8 @@ public class SecurityConfig {
     private static final String[] STAFF_BLOCKED_ENDPOINTS = {
             "/api/v1/auctions/*/buy-now",                         // SCRUM-548: same buyer restrictions as bidding
             "/api/v1/carts/**",                                  // CART.*
-            "/api/v1/orders", "/api/v1/orders/*",                // đơn mua của Buyer
+            "/api/v1/orders", "/api/v1/orders/*",                // đơn mua của Buyer (gồm POST đặt mua, /orders/quote)
+            "/api/v1/orders/*/vnpay-payment",                    // thanh toán lại VNPAY đơn bán giá cố định
             "/api/v1/payments/options",                          // CHECKOUT.START
             "/api/v1/payments/checkouts",
             "/api/v1/payments/checkouts/*",
