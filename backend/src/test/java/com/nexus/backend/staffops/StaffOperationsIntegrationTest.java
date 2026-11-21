@@ -44,6 +44,7 @@ import org.springframework.web.context.WebApplicationContext;
         "app.task.lease-check-interval-ms=3600000",
         "app.storage.image-dir=${java.io.tmpdir}/nexus-ops-test"})
 @Transactional
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 class StaffOperationsIntegrationTest {
 
     @Autowired JdbcTemplate jdbc;

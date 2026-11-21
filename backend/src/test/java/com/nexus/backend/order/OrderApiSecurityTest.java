@@ -45,6 +45,9 @@ class OrderApiSecurityTest {
     private JwtService jwtService;
     @MockitoBean
     private OrderService orderService;
+    /** BuyerOrderController có thêm API đặt mua giá cố định. */
+    @MockitoBean
+    private com.nexus.backend.order.service.DirectOrderService directOrderService;
     /** WebConfig cần bean này; web slice không tự nạp nên mock. */
     @MockitoBean
     private ProductImageResourceResolver productImageResourceResolver;
@@ -96,6 +99,27 @@ class OrderApiSecurityTest {
         int status = statusOf(path, tokenOf("SELLER"));
         assertTrue(status != 401 && status != 403, "SELLER bị chặn: " + status);
         assertTrue(serviceCalled(), "SELLER phải tới được service");
+    }
+
+    @ParameterizedTest(name = "POST {0}")
+    @ValueSource(strings = {"/api/v1/orders", "/api/v1/orders/quote", "/api/v1/orders/ORD-001/vnpay-payment"})
+    @DisplayName("Đặt mua giá cố định: SELLER và Staff-only 403, chưa đăng nhập 401, không chạm service")
+    void directOrderEndpoints(String path) throws Exception {
+        String body = """
+                {"product_id":"PRD-1","quantity":1,"payment_method":"COD","expected_total":1000,
+                 "address":{"name":"A","phone":"0901234567","street":"1 Le Loi","city":"HCM","district":"Q1","ward":"Ben Nghe"}}""";
+        for (String[] roles : List.of(new String[]{"SELLER"}, new String[]{"STAFF"}, new String[]{"STAFF", "SELLER"})) {
+            int status = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path)
+                    .cookie(tokenOf(roles)).header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(body))
+                    .andReturn().getResponse().getStatus();
+            assertEquals(403, status, String.join(",", roles) + " POST " + path);
+        }
+        int anonymous = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path)
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(body))
+                .andReturn().getResponse().getStatus();
+        assertEquals(401, anonymous);
+        assertTrue(mockingDetails(directOrderService).getInvocations().isEmpty(), "service không được bị gọi khi bị chặn");
     }
 
     @ParameterizedTest(name = "GET {0}")

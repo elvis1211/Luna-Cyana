@@ -12,7 +12,7 @@ Mức độ: 🔴 thiếu API, trang hoặc chức năng không chạy · 🟡 c
 - **Test backend: 596 test, 0 lỗi** (47 bỏ qua do cần cấu hình riêng như trước). Test mới: `StaffOperationsIntegrationTest` (7 ca) và `StaffPayoutConcurrencyTest` (2 thread giải ngân cùng khoản).
 - **Đăng nhập thật** 4 tài khoản `staff.auction|operations|finance|support`: mọi API của nhóm trả 200, tài khoản nhóm khác (REVIEW) nhận 403.
 - **Chrome với backend thật**: 19 trang của 4 nhóm AUCTION, OPERATIONS, FINANCE, SUPPORT mở được, không lỗi JavaScript, không API 4xx/5xx.
-- Migration mới: `V35__staff_operations.sql` (đánh số 35 vì nhánh `order-refunds` đã dùng V34) (quyền mới, ký gửi, phiên nhiều lô, nhập/xuất kho, hàng hoàn, điều chỉnh tồn kho, khiếu nại, giải ngân, COD, hoàn tiền, sự cố thanh toán, thông báo Staff).
+- Migration Staff: `V38__staff_operations.sql` (đổi số để không trùng `V35__order_line_identity.sql`; nội dung SQL giữ nguyên). Database từng chạy Staff ở V35 xem [hướng dẫn nâng cấp](migrations/staff-v35-collision.md). Migration gồm quyền mới, ký gửi, phiên nhiều lô, nhập/xuất kho, hàng hoàn, điều chỉnh tồn kho, khiếu nại, giải ngân, COD, hoàn tiền, sự cố thanh toán, thông báo Staff.
 
 ## Quyết định đã áp dụng (cần BA xem lại)
 
