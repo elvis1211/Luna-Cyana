@@ -27,6 +27,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * Dữ liệu phải commit nên tạo thật rồi dọn ở cleanUp (dòng audit append-only để lại).
  */
 @SpringBootTest(properties = {"app.ops.generator.initial-delay=1h", "app.task.lease-check-interval-ms=3600000"})
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 class StaffPayoutConcurrencyTest {
 
     @Autowired JdbcTemplate jdbc;

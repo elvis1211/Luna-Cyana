@@ -77,21 +77,23 @@ public class DirectOrderRepository {
     public record Reserved(long inventoryId, long sellerId) {
     }
 
-    /**
-     * Giữ quantity đơn vị trên một dòng tồn kho còn đủ hàng, trong MỘT câu lệnh. Request đến sau chờ khoá dòng,
-     * rồi thấy tồn không còn đủ nên không cập nhật được dòng nào => hết hàng.
-     */
-    public Optional<Reserved> reserve(long productId, int quantity) {
+    /** Choose a fulfilment warehouse without holding its row lock during the GHN request. */
+    public Optional<Reserved> fulfilmentInventory(long productId, int quantity) {
+        return jdbc.query("""
+                select inventory_id,user_id from catalog.inventory
+                where product_id=? and total_quantity-reserved_quantity-unavailable_quantity>=?
+                order by inventory_id limit 1
+                """, (r,n) -> new Reserved(r.getLong(1),r.getLong(2)), productId,quantity).stream().findFirst();
+    }
+
+    /** Reserve exactly the inventory used for the quote. A competing purchase returns empty, never another warehouse. */
+    public Optional<Reserved> reserve(long productId, int quantity, long inventoryId) {
         return jdbc.query("""
                 update catalog.inventory i set reserved_quantity = i.reserved_quantity + ?
-                where i.inventory_id = (
-                    select inventory_id from catalog.inventory
-                    where product_id = ? and total_quantity - reserved_quantity - unavailable_quantity >= ?
-                    order by inventory_id limit 1
-                    for update)
+                where i.inventory_id = ? and i.product_id = ?
                   and i.total_quantity - i.reserved_quantity - i.unavailable_quantity >= ?
                 returning i.inventory_id, i.user_id""",
-                (r, n) -> new Reserved(r.getLong(1), r.getLong(2)), quantity, productId, quantity, quantity)
+                (r, n) -> new Reserved(r.getLong(1), r.getLong(2)), quantity, inventoryId, productId, quantity)
                 .stream().findFirst();
     }
 

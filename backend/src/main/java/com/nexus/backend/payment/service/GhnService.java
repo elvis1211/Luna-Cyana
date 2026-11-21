@@ -110,10 +110,9 @@ public class GhnService {
      * Phí GHN cho một sản phẩm bán giá cố định (đặt mua trực tiếp), cùng cách tính với checkout nhưng không lưu
      * commerce.shipping_quote (bảng đó gắn với checkout_session). quantity đơn vị được cộng dồn khối lượng như nhiều món.
      */
-    public BigDecimal quoteFee(long productId,String productName,BigDecimal unitPrice,int quantity,Address address) {
-        var items=new ArrayList<Map<String,Object>>();
-        for (int i=0;i<quantity;i++)
-            items.add(Map.<String,Object>of("product_id","PRD-"+productId,"product_name",productName,"unit_price",unitPrice.toPlainString()));
+    public BigDecimal quoteFee(long productId,String productName,BigDecimal unitPrice,int quantity,Address address,long inventoryId) {
+        var items=List.of(Map.<String,Object>of("product_id","PRD-"+productId,"product_name",productName,
+                "unit_price",unitPrice.toPlainString(),"quantity",quantity,"inventory_id",inventoryId));
         BigDecimal total=BigDecimal.ZERO;
         for (JsonNode parcel:parcels(json.valueToTree(payload(items,address)))) {
             JsonNode response=call("POST","/v2/shipping-order/fee",parcel.path("request"));
@@ -128,17 +127,21 @@ public class GhnService {
         var vaults=new TreeMap<Long,List<Map<String,Object>>>();
         for (var item:selected) {
             long product=com.nexus.backend.cart.service.CartService.parseId("PRD",item.get("product_id").toString());
+            int quantity=item.get("quantity") instanceof Number n?n.intValue():1;
+            Long inventory=item.get("inventory_id") instanceof Number n?n.longValue():null;
             var stocks=jdbc.queryForList("""
                 select i.inventory_id,i.warehouse_id,p.shipping_weight_grams,p.shipping_length_cm,p.shipping_width_cm,p.shipping_height_cm,
                     w.warehouse_name,w.warehouse_address,w.ghn_province,w.ghn_district,w.ghn_ward,w.contact_phone
                 from catalog.inventory i join catalog.product p on p.product_id=i.product_id
                 join catalog.warehouse w on w.warehouse_id=i.warehouse_id
-                where i.product_id=? and i.total_quantity-i.reserved_quantity-i.unavailable_quantity>=1 order by i.inventory_id limit 1
-                """,product);
+                where i.product_id=? and i.total_quantity-i.reserved_quantity-i.unavailable_quantity>=?
+                  and (?::bigint is null or i.inventory_id=?) order by i.inventory_id limit 1
+                """,product,quantity,inventory,inventory);
             if (stocks.isEmpty()) throw unavailable("\""+item.get("product_name")+"\" is not available for shipping");
             var stock=new HashMap<String,Object>(stocks.getFirst());
             stock.put("product",product); stock.put("product_name",item.get("product_name")); stock.put("unit_price",item.get("unit_price"));
-            vaults.computeIfAbsent(((Number)stock.get("warehouse_id")).longValue(),k -> new ArrayList<>()).add(stock);
+            for (int i=0;i<quantity;i++)
+                vaults.computeIfAbsent(((Number)stock.get("warehouse_id")).longValue(),k -> new ArrayList<>()).add(stock);
         }
         if (vaults.isEmpty()) throw unavailable("Checkout has no items to ship");
         Route to=route(address.city(),address.district(),address.ward());

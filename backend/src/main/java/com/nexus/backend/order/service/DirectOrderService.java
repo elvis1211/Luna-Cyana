@@ -102,8 +102,10 @@ public class DirectOrderService {
         if (available < quantity) {
             throw new ApiException(HttpStatus.CONFLICT, MSG_OUT_OF_STOCK);
         }
+        var inventory = repository.fulfilmentInventory(product.id(), quantity)
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, MSG_OUT_OF_STOCK));
         BigDecimal subtotal = product.price().multiply(BigDecimal.valueOf(quantity));
-        BigDecimal shipping = ghn.quoteFee(product.id(), product.name(), product.price(), quantity, request.address().normalized());
+        BigDecimal shipping = ghn.quoteFee(product.id(), product.name(), product.price(), quantity, request.address().normalized(), inventory.inventoryId());
         return new DirectOrderQuoteResponse(PublicId.format(PublicId.PRODUCT, product.id()), quantity, product.price(),
                 subtotal, shipping, subtotal.add(shipping), available);
     }
@@ -136,17 +138,19 @@ public class DirectOrderService {
         }
         Product product = purchasable(buyerId, parseProduct(request.productId()));
         int quantity = request.quantity();
+        var inventory = repository.fulfilmentInventory(product.id(), quantity)
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, MSG_OUT_OF_STOCK));
         Address address = request.address().normalized();
         BigDecimal subtotal = product.price().multiply(BigDecimal.valueOf(quantity));
         // Gọi GHN trước khi giữ hàng để không giữ khoá dòng tồn kho trong lúc chờ mạng
-        BigDecimal shipping = ghn.quoteFee(product.id(), product.name(), product.price(), quantity, address);
+        BigDecimal shipping = ghn.quoteFee(product.id(), product.name(), product.price(), quantity, address, inventory.inventoryId());
         BigDecimal total = subtotal.add(shipping);
         if (total.compareTo(request.expectedTotal()) != 0) {
             throw new ApiException(HttpStatus.CONFLICT, MSG_TOTAL_CHANGED);
         }
 
         // Kiểm tồn và giữ hàng trong cùng một câu lệnh (AC-02)
-        var reserved = repository.reserve(product.id(), quantity)
+        var reserved = repository.reserve(product.id(), quantity, inventory.inventoryId())
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, MSG_OUT_OF_STOCK));
 
         OffsetDateTime now = now();
@@ -240,7 +244,7 @@ public class DirectOrderService {
         } catch (NumberFormatException e) {
             return ack("04", "Invalid amount");
         }
-        if (!List.of("PENDING", "SUPERSEDED").contains(attempt.state())) {
+        if (List.of("SUCCESS", "LATE_SUCCESS").contains(attempt.state())) {
             return ack("02", "Order already confirmed");
         }
         String code = fields.getOrDefault("vnp_ResponseCode", "");
@@ -255,6 +259,9 @@ public class DirectOrderService {
         }
 
         if (!success) {
+            if (!List.of("PENDING", "SUPERSEDED").contains(attempt.state())) {
+                return ack("02", "Order already confirmed");
+            }
             // Thất bại: hàng vẫn giữ tới hạn gốc để Buyer thanh toán lại (RES-03)
             repository.finishAttempt(reference, "FAILED", null, code);
             repository.paymentTransaction(attempt.paymentId(), reference, "VNPAY_IPN", code, "FAILED");
@@ -308,7 +315,10 @@ public class DirectOrderService {
                     unknown = true;
                     continue;
                 }
-                settleVerified(result);
+                Map<String, String> settlement = settleVerified(result);
+                if (!List.of("00", "02").contains(settlement.get("RspCode"))) {
+                    unknown = true;
+                }
                 OrderRow after = repository.lockOrder(orderId).orElseThrow();
                 if (!DirectOrderRepository.STATUS_PAYMENT_PENDING.equals(after.orderStatus())) {
                     return false; // vừa xác nhận đã thanh toán: giữ hàng cho đơn

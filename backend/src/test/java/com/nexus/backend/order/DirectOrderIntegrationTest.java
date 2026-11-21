@@ -58,6 +58,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
         "app.order.direct-sale.expiry-grace-minutes=0",
         "app.order.direct-sale.expiry-interval-ms=3600000",
         "app.auction.close-interval-ms=3600000"})
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 class DirectOrderIntegrationTest {
 
     private static final BigDecimal PRICE = new BigDecimal("100000.00");
@@ -69,6 +70,8 @@ class DirectOrderIntegrationTest {
     private VnpayGateway vnpay;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired private com.nexus.backend.order.repository.DirectOrderRepository repository;
+    @Autowired private com.nexus.backend.order.service.OrderService orderReads;
     @MockitoBean
     private GhnService ghn;
 
@@ -78,7 +81,7 @@ class DirectOrderIntegrationTest {
 
     @BeforeEach
     void ghnQuote() {
-        when(ghn.quoteFee(anyLong(), anyString(), any(), anyInt(), any())).thenReturn(SHIPPING);
+        when(ghn.quoteFee(anyLong(), anyString(), any(), anyInt(), any(), anyLong())).thenReturn(SHIPPING);
     }
 
     @AfterEach
@@ -447,6 +450,72 @@ class DirectOrderIntegrationTest {
         long unverified = user("BUYER", false);
         assertStatus(HttpStatus.FORBIDDEN, assertThrows(ApiException.class, () -> place(unverified, item, 1, "COD")));
         assertStatus(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class, () -> place(b, item, 1, "PAYPAL")));
+        assertEquals(0, reserved(item));
+    }
+
+    @Test
+    void lateSuccessAfterExpiryIsRecordedOnceWithoutTakingStockBack() {
+        Item item = product(1);
+        var placed = place(buyer(), item, 1, "VNPAY");
+        long id = orderId(placed);
+        String ref = reference(placed.paymentUrl());
+        jdbc.update("update commerce.orders set payment_deadline=now()-interval '1 minute' where order_id=?", id);
+        assertTrue(service.expireHold(id));
+        place(buyer(), item, 1, "COD"); // released unit now belongs to another order
+        var paid = ipn(ref, new BigDecimal("130000"), true, "14001901");
+        assertEquals("02", service.ipn(paid).get("RspCode"));
+        assertEquals("02", service.ipn(paid).get("RspCode"));
+        assertEquals("LATE_SUCCESS", jdbc.queryForObject("select state from commerce.direct_payment_attempt where reference=?", String.class, ref));
+        assertEquals("14001901", jdbc.queryForObject("select gateway_transaction from commerce.direct_payment_attempt where reference=?", String.class, ref));
+        assertEquals(1, jdbc.queryForObject("select count(*) from commerce.payment_transaction where gateway_txn_ref='14001901' and txn_type='VNPAY_IPN_LATE'", Integer.class));
+        assertEquals("EXPIRED", order(id).get("order_status"));
+        assertEquals("UNPAID", order(id).get("payment_status"));
+        assertEquals(1, reserved(item));
+    }
+
+    @Test
+    void secondSuccessfulLinkIsRecordedWithoutReplacingTheFirstPayment() {
+        Item item = product(1);
+        long buyer = buyer();
+        var first = place(buyer, item, 1, "VNPAY");
+        var retry = service.retryPayment(buyer, first.order().orderId(), "127.0.0.1");
+        assertEquals("00", service.ipn(ipn(reference(first.paymentUrl()), new BigDecimal("130000"), true, "14001902")).get("RspCode"));
+        var extra = ipn(reference(retry.paymentUrl()), new BigDecimal("130000"), true, "14001903");
+        assertEquals("02", service.ipn(extra).get("RspCode"));
+        assertEquals("02", service.ipn(extra).get("RspCode"));
+        long id = orderId(first);
+        assertEquals("PAID", order(id).get("payment_status"));
+        assertEquals(1, jdbc.queryForObject("select count(*) from commerce.direct_payment_attempt where order_id=? and state='SUCCESS'", Integer.class, id));
+        assertEquals(1, jdbc.queryForObject("select count(*) from commerce.direct_payment_attempt where order_id=? and state='LATE_SUCCESS'", Integer.class, id));
+        assertEquals(2, jdbc.queryForObject("select count(*) from commerce.payment_transaction t join commerce.payment p on p.payment_id=t.payment_id where p.order_id=?", Integer.class, id));
+        assertEquals(1, reserved(item));
+    }
+
+    @Test
+    void unresolvedQueryResultsKeepStockDuringGrace() {
+        Item item = product(1);
+        var placed = place(buyer(), item, 1, "VNPAY");
+        long id = orderId(placed);
+        jdbc.update("update commerce.orders set payment_deadline=now()-interval '1 second' where order_id=?", id);
+        var gateway = org.mockito.Mockito.mock(VnpayGateway.class);
+        when(gateway.enabled()).thenReturn(true);
+        var expiry = new DirectOrderService(repository, orderReads, ghn, gateway, 15, 10,
+                new BigDecimal("0.06"), new BigDecimal("3000"));
+        var tx = new org.springframework.transaction.support.TransactionTemplate(
+                new org.springframework.jdbc.datasource.DataSourceTransactionManager(jdbc.getDataSource()));
+        for (var result : List.of(
+                Map.of("vnp_TxnRef", reference(placed.paymentUrl()), "vnp_Amount", "13000000", "vnp_ResponseCode", "00", "vnp_TransactionStatus", "01"),
+                Map.of("vnp_TxnRef", reference(placed.paymentUrl()), "vnp_Amount", "1", "vnp_ResponseCode", "00", "vnp_TransactionStatus", "00"),
+                Map.of("vnp_TxnRef", reference(placed.paymentUrl()), "vnp_Amount", "13000000", "vnp_ResponseCode", "00", "vnp_TransactionStatus", "00"))) {
+            when(gateway.query(anyString(), anyString())).thenReturn(result);
+            boolean released = tx.execute(status -> expiry.expireHold(id));
+            assertFalse(released, "Do not release stock for an unresolved/rejected QueryDR result during grace");
+            assertEquals(1, reserved(item));
+            assertEquals("PAYMENT_PENDING", order(id).get("order_status"));
+        }
+        jdbc.update("update commerce.orders set payment_deadline=now()-interval '11 minutes' where order_id=?", id);
+        boolean released = tx.execute(status -> expiry.expireHold(id));
+        assertTrue(released);
         assertEquals(0, reserved(item));
     }
 }
