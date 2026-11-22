@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../common/Icon'
 import { Logo } from '../common/Logo'
-import { StaffNotificationBell } from '../staff/StaffNotificationBell'
+import { StaffNotificationBell } from '../staff/common/StaffNotificationBell'
 import { useAuth } from '../../state/authStore'
 import { getPrimaryRole } from '../../utils/roles'
 import { useNow } from '../../hooks/useNow'
@@ -73,7 +73,6 @@ const STAFF_ITEMS: SidebarItem[] = [
   ...(
     [
       ['Giải ngân', STAFF_FINANCE_PATHS.payouts, 'payments'],
-      ['Duyệt kép', STAFF_FINANCE_PATHS.approvals, 'verified_user'],
       ['Đối soát COD', STAFF_FINANCE_PATHS.cod, 'sync_alt'],
       ['Hoàn tiền', STAFF_FINANCE_PATHS.refunds, 'currency_exchange'],
       ['Báo cáo', STAFF_FINANCE_PATHS.reports, 'monitoring'],

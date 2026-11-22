@@ -83,7 +83,7 @@ export function CategoryDetailPage() {
   )
 
   const auctionCount = tabs.data ? tabs.data.live_now + tabs.data.upcoming : null
-  // API Mua ngay chưa sẵn sàng (lỗi) thì hiển thị "—" thay vì khẳng định là 0
+  // API Mua trên sàn chưa sẵn sàng (lỗi) thì hiển thị "—" thay vì khẳng định là 0
   const productCount = products.error ? null : products.data?.total ?? null
   const allCount = auctionCount != null && productCount != null ? auctionCount + productCount : null
   const filtered = !!(keyword || range.key)
@@ -131,7 +131,7 @@ export function CategoryDetailPage() {
             <p className="text-sm leading-relaxed text-luna-body sm:text-base">{category?.description || art.desc}</p>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-luna-sm border border-luna-line bg-luna-surface/70 px-4 py-2 text-xs text-luna-body">
               <Icon name="verified" className="text-base text-luna-primary" />
-              <span><strong className="luna-num text-luna-text">{productCount == null ? '—' : formatCount(productCount)}</strong> sản phẩm Mua ngay</span>
+              <span><strong className="luna-num text-luna-text">{productCount == null ? '—' : formatCount(productCount)}</strong> sản phẩm Mua trên sàn</span>
               <span aria-hidden="true">/</span>
               <span><strong className="luna-num text-luna-text">{auctionCount == null ? '—' : formatCount(auctionCount)}</strong> phiên đấu giá đang mở & sắp mở</span>
               <span aria-hidden="true">/</span>
@@ -146,7 +146,7 @@ export function CategoryDetailPage() {
       <section aria-label="Bộ lọc" className="mx-auto mt-6 flex max-w-7xl flex-col gap-3 px-6 lg:px-12">
         <div className="flex flex-col justify-between gap-3 rounded-luna border border-luna-line bg-luna-card/80 p-3 md:flex-row md:items-center">
           <div role="tablist" aria-label="Loại giao dịch" className="flex gap-1 overflow-x-auto">
-            {([['all', 'Tất cả', allCount], ['buy', 'Mua ngay', productCount], ['auction', 'Đấu giá', auctionCount]] as const).map(([k, l, c]) => (
+            {([['all', 'Tất cả', allCount], ['buy', 'Mua trên sàn', productCount], ['auction', 'Đấu giá', auctionCount]] as const).map(([k, l, c]) => (
               <button key={k} role="tab" type="button" aria-selected={view === k} onClick={() => update({ xem: k === 'all' ? null : k })} className={tabBtn(view === k)}>
                 {l}{c != null && <span className="luna-num"> ({formatCount(c)})</span>}
               </button>
@@ -207,15 +207,15 @@ export function CategoryDetailPage() {
             <EmptyBlock
               icon="schedule"
               title="Chưa có phiên đấu giá trong danh mục này"
-              text={`Hiện tại các phiên đấu giá ${name.toLowerCase()} thuộc bộ lọc này đã kết thúc hoặc đang được Hội đồng Thẩm định tiếp nhận lưu kho. Bạn có thể khám phá các sản phẩm Mua ngay hoặc xem các phiên đã kết thúc.`}
+              text={`Hiện tại các phiên đấu giá ${name.toLowerCase()} thuộc bộ lọc này đã kết thúc hoặc đang được Hội đồng Thẩm định tiếp nhận lưu kho. Bạn có thể khám phá các sản phẩm Mua trên sàn hoặc xem các phiên đã kết thúc.`}
             >
               <Link to={`/dau-gia?danh-muc=${encodeURIComponent(categoryId)}&trang-thai=da-ket-thuc`}
                 className="inline-flex items-center gap-2 rounded-full bg-luna-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-luna-on-primary">
                 <Icon name="history" className="text-base" />Xem phiên đã kết thúc
               </Link>
-              <Link to={`/mua-ngay?danh-muc=${encodeURIComponent(categoryId)}`}
+              <Link to={`/mua-tren-san?danh-muc=${encodeURIComponent(categoryId)}`}
                 className="inline-flex items-center gap-2 rounded-full border border-luna-line px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-luna-text hover:text-luna-primary">
-                <Icon name="explore" className="text-base" />Xem sản phẩm mua ngay
+                <Icon name="explore" className="text-base" />Xem sản phẩm mua trên sàn
               </Link>
             </EmptyBlock>
           ) : (
@@ -224,7 +224,7 @@ export function CategoryDetailPage() {
         </LunaSection>
       )}
 
-      {/* Mua ngay */}
+      {/* Mua trên sàn */}
       {view !== 'auction' && (
         <LunaSection>
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -236,7 +236,7 @@ export function CategoryDetailPage() {
           {products.loading ? (
             <CardSkeletons count={3} cls="h-[26rem]" grid={grid} />
           ) : (products.data?.items.length ?? 0) === 0 ? (
-            <EmptyBlock icon="storefront" title="Chưa có sản phẩm Mua ngay" text="Sản phẩm giá cố định của danh mục này sẽ xuất hiện ngay khi được phê duyệt niêm yết." />
+            <EmptyBlock icon="storefront" title="Chưa có sản phẩm Mua trên sàn" text="Sản phẩm giá cố định của danh mục này sẽ xuất hiện ngay khi được phê duyệt niêm yết." />
           ) : (
             <>
               <div className={grid}>

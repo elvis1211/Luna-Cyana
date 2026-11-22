@@ -216,7 +216,7 @@ export function GuidePage({ audience }: { audience: Audience }) {
             <SectionHeading eyebrowIcon="receipt_long" eyebrow="Biểu phí minh bạch & quyền lợi đặc quyền" title="Phí Dành Cho Người Bán"
               desc="Không phí ẩn. Chỉ phát sinh hoa hồng khi giao dịch thành công hoặc khi phiên vượt qua giá sàn mong muốn." />
             <span className="w-fit rounded-luna-sm border border-luna-line bg-luna-card px-4 py-2 text-xs text-luna-body">
-              Đơn vị thanh toán: <strong className="text-luna-primary">VNĐ (₫) & Escrow Vault</strong>
+              Đơn vị thanh toán: <strong className="text-luna-primary">VNĐ (₫)</strong>
             </span>
           </div>
           <div className="overflow-x-auto rounded-luna border border-luna-line">
@@ -255,7 +255,7 @@ export function GuidePage({ audience }: { audience: Audience }) {
           <div className="flex flex-col items-start justify-between gap-3 rounded-luna border border-luna-primary/30 bg-luna-primary/5 p-5 sm:flex-row sm:items-center">
             <p className="flex items-start gap-3 text-sm text-luna-text">
               <Icon name="verified_user" className="text-2xl text-luna-primary" />
-              Mọi khoản thanh toán của người mua được phong tỏa an toàn trong Escrow Vault của Luna Cyana, bảo đảm quyền lợi dòng tiền thanh khoản 100% cho người bán hợp pháp.
+              Tiền hàng được giữ 7 ngày sau khi giao thành công rồi mới giải ngân cho người bán, khi không có yêu cầu trả hàng đang xử lý.
             </p>
           </div>
         </LunaSection>

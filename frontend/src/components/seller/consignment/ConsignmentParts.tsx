@@ -8,39 +8,52 @@ import { useNow } from '../../../hooks/useNow'
 import { pad2 } from '../../../utils/format'
 import type { ConsignmentDetail } from '../../../types/consignment'
 
-type StepKey = 'request' | 'proposal' | 'fee' | 'ship' | 'receive' | 'schedule' | 'result'
+/** 10 bước Seller theo dõi trước khi thành phiên (Đặc tả v0.8, mục 5.7); Online bỏ 4 bước của Premium */
+type StepKey = 'assess' | 'quote' | 'fee' | 'ship' | 'transit' | 'received' | 'inspect' | 'scheduled' | 'live' | 'result'
 
 const STEP_LABEL: Record<StepKey, { label: string; sub: string }> = {
-  request: { label: 'Gửi yêu cầu', sub: '' },
-  proposal: { label: 'Nhận đề xuất', sub: 'Giá & phí' },
-  fee: { label: 'Trả phí dịch vụ', sub: 'VNPAY' },
-  ship: { label: 'Gửi hàng về kho', sub: 'Đơn vận chuyển' },
-  receive: { label: 'Kho nhận hàng', sub: 'Đối chiếu hiện trạng' },
-  schedule: { label: 'Lên lịch phiên', sub: 'Bộ phận đấu giá' },
-  result: { label: 'Kết quả', sub: 'Gõ búa / đấu giá lại' },
+  assess: { label: 'Chờ thẩm định', sub: 'Bộ phận đấu giá, trong 2 ngày' },
+  quote: { label: 'Đã gửi báo giá', sub: 'Giá & phí ký gửi' },
+  fee: { label: 'Chờ thanh toán phí', sub: 'Phí ký gửi' },
+  ship: { label: 'Chờ gửi hàng', sub: 'Theo mã theo dõi' },
+  transit: { label: 'Đang về kho', sub: 'Đơn gửi hàng' },
+  received: { label: 'Đã nhận kho', sub: 'Kho chụp ảnh, kiểm tra' },
+  inspect: { label: 'Đang kiểm tra', sub: 'Trong 1 ngày làm việc' },
+  scheduled: { label: 'Đã xếp lịch', sub: 'Bộ phận đấu giá' },
+  live: { label: 'Đang đấu giá', sub: '' },
+  result: { label: 'Kết thúc', sub: 'Bán được / không đạt / bùng' },
 }
 
+const PREMIUM_STEPS: StepKey[] = ['assess', 'quote', 'fee', 'ship', 'transit', 'received', 'inspect', 'scheduled', 'live', 'result']
+const ONLINE_STEPS: StepKey[] = ['assess', 'quote', 'fee', 'scheduled', 'live', 'result']
+
 /** Bước hiện tại của hồ sơ; `stopped` = đang dừng do sai lệch / không bán được */
-function position(c: ConsignmentDetail): { key: StepKey | null; stopped: boolean; finished: boolean } {
+function position(c: ConsignmentDetail, now: number): { key: StepKey | null; stopped: boolean; finished: boolean; sub?: string } {
   switch (c.status) {
-    case 'SUBMITTED': return { key: 'proposal', stopped: false, finished: false }
-    case 'PROPOSED':
-    case 'REVISION_REQUESTED': return { key: 'proposal', stopped: false, finished: false }
+    case 'SUBMITTED':
+    case 'REVISION_REQUESTED': return { key: 'assess', stopped: false, finished: false }
+    case 'PROPOSED': return { key: 'quote', stopped: false, finished: false, sub: 'Chờ bạn phản hồi' }
     case 'ACCEPTED': return { key: 'fee', stopped: false, finished: false }
-    case 'FEE_PAID': return { key: c.service_type === 'PREMIUM' ? 'ship' : 'schedule', stopped: false, finished: false }
-    case 'INBOUND_CREATED': return { key: 'ship', stopped: false, finished: false }
-    case 'RECEIVED': return { key: 'schedule', stopped: false, finished: false }
-    case 'DISCREPANCY': return { key: 'receive', stopped: true, finished: false }
-    case 'SCHEDULED': return { key: 'result', stopped: false, finished: false }
-    case 'UNSOLD': return { key: 'result', stopped: true, finished: true }
+    case 'FEE_PAID': return c.service_type === 'PREMIUM'
+      ? { key: 'ship', stopped: false, finished: false }
+      : { key: 'scheduled', stopped: false, finished: false, sub: 'Chờ bộ phận đấu giá xếp lịch' }
+    case 'INBOUND_CREATED': return { key: c.inbound?.status === 'IN_TRANSIT' ? 'transit' : 'ship', stopped: false, finished: false }
+    case 'RECEIVED': return { key: 'inspect', stopped: false, finished: false }
+    case 'DISCREPANCY': return { key: 'inspect', stopped: true, finished: false, sub: 'Hàng khác hồ sơ, chờ bộ phận đấu giá quyết định' }
+    case 'SCHEDULED': {
+      const started = c.auction_start_at != null && new Date(c.auction_start_at).getTime() <= now
+      return { key: started ? 'live' : 'scheduled', stopped: false, finished: false, sub: started ? undefined : c.auction_start_at ? `Mở lúc ${relativeDay(c.auction_start_at, true)}` : undefined }
+    }
+    case 'UNSOLD': return { key: 'result', stopped: true, finished: true, sub: 'Không đạt giá sàn bảo lưu' }
     default: return { key: null, stopped: false, finished: false }
   }
 }
 
-/** Tiến trình ký gửi: Premium 7 bước, Online 5 bước (bỏ gửi hàng / kho nhận) */
+/** Tiến trình ký gửi: Premium 10 bước, Online 6 bước (bỏ gửi hàng, về kho, nhận kho, kiểm tra) */
 export function ConsignmentStepper({ c }: { c: ConsignmentDetail }) {
-  const keys: StepKey[] = c.service_type === 'PREMIUM' ? ['request', 'proposal', 'fee', 'ship', 'receive', 'schedule', 'result'] : ['request', 'proposal', 'fee', 'schedule', 'result']
-  const pos = position(c)
+  const now = useNow(60_000)
+  const keys = c.service_type === 'PREMIUM' ? PREMIUM_STEPS : ONLINE_STEPS
+  const pos = position(c, now)
   const current = pos.key ? keys.indexOf(pos.key) : -1
   return (
     <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 sm:p-6">
@@ -51,20 +64,22 @@ export function ConsignmentStepper({ c }: { c: ConsignmentDetail }) {
         </div>
         <span className="text-xs text-luna-body">{c.service_type === 'PREMIUM' ? 'Gói Premium · gửi hàng về kho Luna Cyana' : 'Gói Online · bạn tự giữ hàng'}</span>
       </div>
-      <ol className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4 lg:flex lg:gap-0">
+      <ol className={`grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4 ${keys.length > 6 ? 'lg:grid-cols-5 xl:flex' : 'lg:flex'} xl:gap-0`}>
         {keys.map((k, i) => {
           const done = i < current || (i === current && pos.finished && !pos.stopped)
-          const now = i === current && !done
-          const stop = now && pos.stopped
-          const sub = k === 'request' ? relativeDay(c.created_at, true) : k === 'proposal' && c.status === 'PROPOSED' ? 'Chờ bạn phản hồi' : STEP_LABEL[k].sub
+          const isCurrent = i === current && !done
+          const stop = isCurrent && pos.stopped
+          const sub = k === 'assess' && current === 0 && c.status === 'SUBMITTED'
+            ? `Gửi ${relativeDay(c.created_at, true)}`
+            : (i === current && pos.sub) || STEP_LABEL[k].sub
           return (
-            <li key={k} className="relative flex flex-1 items-start gap-3 lg:flex-col lg:items-center lg:text-center">
-              {i > 0 && <span aria-hidden className={`absolute right-1/2 top-4 hidden h-0.5 w-full -translate-x-4 lg:block ${i <= current ? 'bg-luna-primary/60' : 'bg-luna-line'}`} />}
-              <span className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ${stop ? 'bg-luna-danger text-luna-on-primary' : done ? 'bg-luna-primary text-luna-on-primary' : now ? 'bg-luna-surface text-luna-primary ring-2 ring-luna-primary' : 'bg-luna-elevated text-luna-body'}`}>
+            <li key={k} className={`relative flex flex-1 items-start gap-3 ${keys.length > 6 ? 'xl:flex-col xl:items-center xl:text-center' : 'lg:flex-col lg:items-center lg:text-center'}`}>
+              {i > 0 && <span aria-hidden className={`absolute right-1/2 top-4 hidden h-0.5 w-full -translate-x-4 ${keys.length > 6 ? 'xl:block' : 'lg:block'} ${i <= current ? 'bg-luna-primary/60' : 'bg-luna-line'}`} />}
+              <span className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ${stop ? 'bg-luna-danger text-luna-on-primary' : done ? 'bg-luna-primary text-luna-on-primary' : isCurrent ? 'bg-luna-surface text-luna-primary ring-2 ring-luna-primary' : 'bg-luna-elevated text-luna-body'}`}>
                 {stop ? <Icon name="priority_high" className="text-base" /> : done ? <Icon name="check" className="text-base" /> : i + 1}
               </span>
               <span className="min-w-0 lg:mt-2 lg:px-1">
-                <span className={`block text-sm font-semibold ${stop ? 'text-luna-danger' : now ? 'text-luna-primary' : done ? 'text-luna-text' : 'text-luna-body'}`}>{STEP_LABEL[k].label}</span>
+                <span className={`block text-sm font-semibold ${stop ? 'text-luna-danger' : isCurrent ? 'text-luna-primary' : done ? 'text-luna-text' : 'text-luna-body'}`}>{STEP_LABEL[k].label}</span>
                 {sub && <span className="block text-[11px] text-luna-body">{sub}</span>}
               </span>
             </li>

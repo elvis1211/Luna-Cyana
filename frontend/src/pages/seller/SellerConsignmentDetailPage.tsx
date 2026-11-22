@@ -189,12 +189,12 @@ function ConsignmentView({ consignmentId }: { consignmentId: string }) {
         ) : (
           <>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <PriceTile icon="query_stats" label="Giá thị trường ước tính" value={shown.assessed_market_value} note="Căn cứ để phân tầng phí dịch vụ." />
-              <PriceTile icon="flag" label="Giá khởi điểm" value={shown.starting_price} note="Mức mở phiên để thu hút người đặt giá." />
-              <PriceTile icon="lock" label="Giá sàn (Reserve)" value={shown.reserve_price} note="Không bán nếu giá gõ búa thấp hơn mức này." accent />
-              <PriceTile icon="shopping_cart_checkout" label="Giá mua ngay" value={shown.buy_now_price} note="Người mua chốt ngay trước khi phiên mở." />
-              <PriceTile icon="receipt_long" label="Phí dịch vụ ký gửi" value={shown.service_fee} note="Trả trước qua VNPAY sau khi bạn đồng ý." />
-              <PriceTile icon="percent" label="Hoa hồng khi bán được" valueText={shown.commission_rate != null ? `${(shown.commission_rate * 100).toLocaleString('vi-VN')}% giá gõ búa` : 'Theo biểu phí'} note="Chỉ thu khi phiên bán thành công." />
+              <PriceTile icon="query_stats" label="Giá thị trường ước tính" value={shown.assessed_market_value} note="Căn cứ tính phí ký gửi: dưới 5 triệu, 5 đến dưới 20 triệu, từ 20 triệu." />
+              <PriceTile icon="flag" label="Giá khởi điểm" value={shown.starting_price} note="Tối thiểu 100.000 đ. Cọc của người mua bằng 10% mức này." />
+              <PriceTile icon="lock" label="Giá sàn bảo lưu" value={shown.reserve_price} note="Bắt buộc, không công khai. Giá cao nhất chưa đạt mức này thì phiên không bán." accent />
+              <PriceTile icon="shopping_cart_checkout" label="Giá Mua ngay" value={shown.buy_now_price} note="Tùy chọn, cao hơn giá sàn bảo lưu. Người mua bấm Mua ngay là phiên kết thúc ngay." />
+              <PriceTile icon="receipt_long" label="Phí dịch vụ ký gửi" value={shown.service_fee} note="Trả toàn bộ sau khi bạn đồng ý; phiên chỉ được xếp lịch sau khi trả phí." />
+              <PriceTile icon="percent" label="Hoa hồng khi bán được" valueText={shown.commission_rate != null ? `${(shown.commission_rate * 100).toLocaleString('vi-VN')}% giá gõ búa` : '6% giá chốt'} note="Chỉ thu khi phiên bán được; hoàn 100% nếu người mua trả hàng thành công." />
             </div>
             {shown.note && <p className="mt-4 rounded-luna-sm border border-luna-line bg-luna-surface/50 p-4 text-sm italic leading-relaxed text-luna-body">“{shown.note}”</p>}
 
@@ -207,12 +207,17 @@ function ConsignmentView({ consignmentId }: { consignmentId: string }) {
                     onClick={() => void run('accept', () => consignmentService.acceptProposal(data.consignment_id, active.proposal_id), 'Đã đồng ý đề xuất. Hãy thanh toán phí dịch vụ để tiếp tục.')}
                     className={`${btnPrimary} flex-1 justify-center !py-3`}
                   >
-                    <Icon name="check_circle" className="text-lg" />{busy === 'accept' ? 'Đang xử lý…' : 'Đồng ý đề xuất này'}
+                    <Icon name="check_circle" className="text-lg" />{busy === 'accept' ? 'Đang xử lý…' : 'Đồng ý'}
                   </button>
                   <button type="button" disabled={busy !== null} aria-expanded={revisionOpen} onClick={() => setRevisionOpen((v) => !v)} className={`${btnGhost} flex-1 justify-center !py-3`}>
-                    <Icon name="tune" className="text-lg" />Yêu cầu xem lại giá sàn
+                    <Icon name="tune" className="text-lg" />Xem xét lại giá sàn bảo lưu
+                  </button>
+                  {/* Lựa chọn thứ ba của Seller khi nhận báo giá (Đặc tả v0.8, mục 5.1); dùng chung hộp xác nhận rút ở cột bên */}
+                  <button type="button" disabled={busy !== null} onClick={() => { setConfirmWithdraw(true); document.getElementById('consignment-withdraw')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }} className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-luna-danger/40 px-5 py-3 text-xs font-bold uppercase tracking-wider text-luna-danger transition-colors hover:bg-luna-danger/10 disabled:opacity-40">
+                    <Icon name="close" className="text-lg" />Rút sản phẩm
                   </button>
                 </div>
+                <p className="text-xs leading-relaxed text-luna-body">Yêu cầu xem xét lại tạo báo giá mới, báo giá này hết hiệu lực. Phiên chỉ được xếp lịch sau khi bạn đồng ý và trả phí ký gửi.</p>
                 {revisionOpen && (
                   <form
                     onSubmit={(e) => {
@@ -354,7 +359,7 @@ function ConsignmentView({ consignmentId }: { consignmentId: string }) {
           </Card>
 
           {canWithdraw && (
-            <section className="rounded-luna border border-luna-danger/30 bg-luna-danger-fill/20 p-5">
+            <section id="consignment-withdraw" className="rounded-luna border border-luna-danger/30 bg-luna-danger-fill/20 p-5">
               {!confirmWithdraw ? (
                 <button type="button" onClick={() => setConfirmWithdraw(true)} disabled={busy !== null} className="flex w-full items-center justify-center gap-2 rounded-luna-sm border border-luna-danger/40 px-4 py-2.5 text-sm font-semibold text-luna-danger transition-colors hover:bg-luna-danger/10 disabled:opacity-50">
                   <Icon name="close" className="text-lg" />Rút sản phẩm ký gửi

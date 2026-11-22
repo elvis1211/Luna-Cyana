@@ -1,4 +1,4 @@
-// Các khối giao diện của trang Phân quyền truy cập (BLUEMOON).
+// Các khối giao diện của trang Phân quyền truy cập (Luna Cyana).
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -125,7 +125,7 @@ export function PolicyNote() {
     <section className={`${adminCard} flex items-start gap-3 p-5`}>
       <Icon name="verified_user" className="text-2xl text-luna-primary" />
       <div>
-        <h2 className="text-sm font-semibold text-luna-text">Chính sách phân quyền BLUEMOON</h2>
+        <h2 className="text-sm font-semibold text-luna-text">Chính sách phân quyền Luna Cyana</h2>
         <p className="mt-1 text-xs leading-5 text-luna-muted">
           Hệ thống kiểm tra theo permission, không theo tên nhóm. Quyền mới có hiệu lực khi nhân viên được cấp lại phiên (tối đa 15 phút).
         </p>

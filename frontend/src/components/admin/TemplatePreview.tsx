@@ -13,7 +13,7 @@ export function EmailPreview({ template, email, mobile }: { template: Notificati
       <dl className="rounded-lg bg-[#010a11] p-3 font-mono text-[11px] leading-5 text-luna-body">
         <div className="flex gap-2">
           <dt className="shrink-0 font-semibold text-luna-text">Người gửi:</dt>
-          <dd className="truncate">BLUEMOON &lt;no-reply@bluemoon.vn&gt;</dd>
+          <dd className="truncate">Luna Cyana &lt;no-reply@bluemoon.vn&gt;</dd>
         </div>
         <div className="flex gap-2">
           <dt className="shrink-0 font-semibold text-luna-text">Người nhận:</dt>
@@ -25,12 +25,12 @@ export function EmailPreview({ template, email, mobile }: { template: Notificati
         </div>
       </dl>
       <div className="rounded-xl bg-[#f4f0e8] px-3 py-6 sm:px-5">
-        <p className="mb-4 text-center text-[10px] font-semibold uppercase tracking-[0.25em] text-[#9a8f78]">Thông báo tự động · BLUEMOON</p>
+        <p className="mb-4 text-center text-[10px] font-semibold uppercase tracking-[0.25em] text-[#9a8f78]">Thông báo tự động · Luna Cyana</p>
         <article
           className={`mx-auto overflow-hidden rounded-2xl border border-[#e7dfcf] bg-white text-[14px] leading-7 text-[#3d3a33] shadow-[0_10px_30px_rgb(60_45_10/0.08)] transition-all ${mobile ? 'max-w-[340px]' : 'max-w-[600px]'}`}
         >
           <header className="px-6 pb-6 pt-8 text-center">
-            <p className="font-serif text-2xl font-semibold tracking-[0.45em] text-[#14130f]">BLUEMOON</p>
+            <p className="font-serif text-2xl font-semibold tracking-[0.45em] text-[#14130f]">LUNA CYANA</p>
             <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-[#b0893a]">Nhà đấu giá nghệ thuật &amp; cổ vật</p>
           </header>
           <div aria-hidden className="h-px bg-gradient-to-r from-transparent via-[#c9a55a] to-transparent" />
@@ -49,11 +49,11 @@ export function EmailPreview({ template, email, mobile }: { template: Notificati
             )}
           </div>
           <footer className="bg-[#f7f4ee] px-6 py-6 text-center text-[12px] leading-6 text-[#6b6455]">
-            <p className="font-serif text-sm font-semibold uppercase tracking-[0.18em] text-[#14130f]">Chăm sóc khách hàng BLUEMOON</p>
+            <p className="font-serif text-sm font-semibold uppercase tracking-[0.18em] text-[#14130f]">Chăm sóc khách hàng Luna Cyana</p>
             <p className="mt-2">
               Hotline 24/7: <b className="text-[#14130f]">+84 1800 8899</b>
             </p>
-            <p className="mt-3 border-t border-[#e7dfcf] pt-3 text-[11px] text-[#9a8f78]">Email tự động, vui lòng không trả lời. Bạn nhận email này vì có giao dịch trên sàn BLUEMOON.</p>
+            <p className="mt-3 border-t border-[#e7dfcf] pt-3 text-[11px] text-[#9a8f78]">Email tự động, vui lòng không trả lời. Bạn nhận email này vì có giao dịch trên sàn Luna Cyana.</p>
           </footer>
         </article>
       </div>
@@ -72,7 +72,7 @@ export function ShortPreview({ template, text }: { template: NotificationTemplat
             <span className="grid size-5 place-items-center rounded bg-luna-primary text-luna-on-primary">
               <Icon name="dark_mode" className="text-xs!" />
             </span>
-            BLUEMOON · bây giờ
+            Luna Cyana · bây giờ
           </p>
           <p className="mt-1.5 text-sm font-semibold text-luna-text">{template.name}</p>
           <p className="mt-0.5 text-sm leading-5 text-luna-text">{filled || '(trống)'}</p>
@@ -80,7 +80,7 @@ export function ShortPreview({ template, text }: { template: NotificationTemplat
       )}
       {template.channels.includes('SMS') && (
         <div className="mt-4">
-          <p className="text-center text-[11px] text-luna-muted">Tin nhắn · BLUEMOON</p>
+          <p className="text-center text-[11px] text-luna-muted">Tin nhắn · Luna Cyana</p>
           <p className="mt-2 max-w-[85%] rounded-2xl rounded-bl-sm bg-luna-card px-3 py-2 text-sm leading-5 text-luna-text">{filled || '(trống)'}</p>
         </div>
       )}

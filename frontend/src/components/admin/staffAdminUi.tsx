@@ -1,4 +1,4 @@
-// Thành phần dùng chung của khu Admin quản lý 5 nhóm Staff (BLUEMOON).
+// Thành phần dùng chung của khu Admin quản lý 5 nhóm Staff (Luna Cyana).
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Icon } from '../common/Icon'

@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 import type { NotificationTemplate, TemplateVariable } from '../types/notificationTemplate'
 
-/** Tên thương hiệu khác không được xuất hiện trong thông báo của BLUEMOON */
+/** Tên thương hiệu khác không được xuất hiện trong thông báo của Luna Cyana */
 export const BLOCKED_BRANDS = ['ebay', "sotheby's", 'sothebys', "christie's", 'christies', 'shopee', 'lazada', 'tiki', 'chợ tốt', 'cho tot', 'heritage auctions']
 
 const VAR_RE = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g

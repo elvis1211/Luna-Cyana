@@ -29,17 +29,17 @@ const SORTS: { value: AuctionSort; label: string }[] = [
 
 const RULES = [
   { icon: 'account_balance_wallet', title: '01. Tiền cọc tham gia',
-    body: 'Bằng 10% giá khởi điểm, làm tròn theo bội số 1.000.000 ₫, tối thiểu 5.000.000 ₫. Cọc phải được khóa ký quỹ trước khi được quyền đặt giá hoặc bấm mua ngay.' },
+    body: 'Bằng 10% giá khởi điểm, làm tròn lên bội số 10.000 ₫ (giá khởi điểm tối thiểu 100.000 ₫). Cọc khóa một lần cho cả phiên, phải có trước khi trả giá, bật đấu giá tự động hoặc bấm Mua ngay.' },
   { icon: 'trending_up', title: '02. Bước giá & Đặt giá',
-    body: 'Bước giá tối thiểu 5% giá khởi điểm (phiên có thể cấu hình 5%, 10%, 15%). Chỉ hỗ trợ đặt giá thủ công nhằm tôn trọng cảm xúc và tính xác thực của người tham gia.' },
+    body: 'Mỗi phiên có một bước giá cố định: 5%, 10%, 15% giá khởi điểm hoặc tùy chỉnh không thấp hơn 5%. Trả giá thủ công hoặc bật đấu giá tự động với mức trần bí mật; hệ thống chỉ trả cao hơn đối thủ đúng một bước.' },
   { icon: 'update', title: '03. Gia hạn chống phút chót',
-    body: 'Bất kỳ lệnh đặt giá hợp lệ nào xuất hiện trong 10 phút cuối → thời gian phiên đấu sẽ tự động kéo dài thêm 3 phút để chống bắn tỉa (sniping).' },
+    body: 'Lượt trả giá hợp lệ trong 10 phút cuối (kể cả do đấu giá tự động) kéo dài phiên thêm 3 phút, không giới hạn số lần.' },
   { icon: 'shopping_cart_checkout', title: '04. Cơ chế Mua ngay (Buy Now)',
-    body: 'Nếu phiên được chủ sở hữu thiết lập giá Buy Now, đấu giá viên có quyền bấm mua ngay ở mức giá này. Phiên sẽ kết thúc tức thì và chuyển sang bước ký gửi thanh toán.' },
+    body: 'Phiên có giá Mua ngay (cao hơn giá sàn bảo lưu) thì nút Mua ngay hiện suốt phiên. Bấm Mua ngay là phiên kết thúc tức thì, bạn thắng đúng giá đó và người khác được hoàn cọc.' },
   { icon: 'lock', title: '05. Giá sàn bảo lưu (Reserve)',
     body: 'Mức giá sàn hoàn toàn được giữ bí mật. Khi kết thúc phiên mà giá cao nhất chưa chạm ngưỡng sàn bảo lưu, phiên không khớp lệnh và Luna Cyana hoàn lại 100% tiền cọc cho các bên.' },
   { icon: 'verified', title: '06. Nghĩa vụ sau chiến thắng',
-    body: 'Người thắng có nghĩa vụ thanh toán phần còn lại trong vòng 24 giờ. Quá hạn vì lý do chủ quan sẽ bị tịch thu 100% cọc và trừ 20 điểm tín nhiệm hội viên.' },
+    body: 'Người thắng thanh toán phần còn lại trong 24 giờ. Quá hạn vì lý do cá nhân sẽ mất 100% cọc (70% cho người bán, 30% cho nền tảng) và bị trừ 20 điểm uy tín; lô không chuyển cho người trả giá thứ hai.' },
 ]
 
 const selectCls =
@@ -93,7 +93,7 @@ export function AuctionsPage() {
         desc="Mỗi phiên là một sản phẩm, do đội ngũ Luna Cyana định giá và lên lịch. Đặt cọc một lần, đặt giá thủ công."
       >
         <ul className="mt-1 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-luna-body">
-          {[['verified_user', 'Thẩm định độc bản'], ['lock_clock', 'Ký quỹ bảo chứng Escrow'], ['gavel', 'Gia hạn tự động chống bắn tỉa']].map(([i, t]) => (
+          {[['verified_user', 'Thẩm định độc bản'], ['lock_clock', 'Cọc 10%, hoàn 100% khi thua'], ['gavel', 'Gia hạn tự động chống bắn tỉa']].map(([i, t]) => (
             <li key={t} className="flex items-center gap-1.5"><Icon name={i} className="text-base text-luna-primary" />{t}</li>
           ))}
         </ul>
@@ -203,7 +203,7 @@ export function AuctionsPage() {
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <SectionHeading eyebrow="Minh bạch & chuẩn mực" title="QUY ĐỊNH ĐẤU GIÁ" />
           <p className="max-w-md text-sm text-luna-body">
-            Các quy tắc được thực thi tự động bằng hợp đồng Escrow kỹ thuật số, đảm bảo sân chơi công bằng cho toàn thể thành viên.
+            Các quy tắc được hệ thống áp dụng tự động cho mọi phiên, bảo đảm sân chơi công bằng cho toàn thể thành viên.
           </p>
         </div>
         <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -225,7 +225,7 @@ export function AuctionsPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {[
             { title: 'Phiên Đấu Giá Online', icon: 'local_shipping', intro: 'Mô hình linh hoạt dành cho các tác phẩm độc lập hoặc nhà sưu tập cá nhân uy tín:',
-              points: ['Người bán tự lưu giữ hiện vật trong suốt thời gian diễn ra phiên đấu giá.', 'Gửi bưu tá GHN Express có bảo hiểm sau khi người thắng thanh toán đủ 100%.', 'Luna Cyana đóng vai trò bảo chứng thanh toán Escrow và hỗ trợ tranh chấp.'],
+              points: ['Người bán tự lưu giữ hiện vật trong suốt thời gian diễn ra phiên đấu giá.', 'Gửi bưu tá GHN Express có bảo hiểm sau khi người thắng thanh toán đủ 100%.', 'Luna Cyana giữ tiền 7 ngày trước khi giải ngân và hỗ trợ xử lý trả hàng.'],
               pointIcon: 'check', foot: 'Phí dịch vụ ưu đãi 3.5% • Tiện lợi & nhanh chóng' },
             { title: 'Phiên Đấu Giá Premium Vault', icon: 'shield', intro: 'Chuẩn mực tối thượng của viện di sản và các báu vật giá trị cao:',
               points: ['Hàng đã lưu kho an toàn tại Luna Cyana Vault với độ bảo mật tuyệt đối.', 'Đội ngũ chuyên gia thẩm định trực tiếp, chụp ảnh macro chuẩn màu & viết giám định.', 'Đóng gói niêm phong chống giả mạo và giao hỏa tốc trực tiếp từ kho lưu trữ.'],

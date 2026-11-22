@@ -26,7 +26,6 @@ export const STAFF_AUCTION_PATHS = {
 /** Khu tài chính (nhóm FINANCE) */
 export const STAFF_FINANCE_PATHS = {
   payouts: '/staff/finance/payouts',
-  approvals: '/staff/finance/approvals',
   cod: '/staff/finance/cod',
   refunds: '/staff/finance/refunds',
   reports: '/staff/finance/reports',

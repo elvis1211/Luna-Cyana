@@ -16,11 +16,11 @@ import { formatCount } from '../../utils/format'
 
 const PAGE_SIZE = 9
 
-type Kind = 'all' | 'dau-gia' | 'mua-ngay'
+type Kind = 'all' | 'dau-gia' | 'mua-tren-san'
 const KINDS: { key: Kind; label: string; icon: string }[] = [
   { key: 'all', label: 'Tất cả', icon: 'apps' },
   { key: 'dau-gia', label: 'Đấu giá', icon: 'gavel' },
-  { key: 'mua-ngay', label: 'Mua ngay', icon: 'shopping_bag' },
+  { key: 'mua-tren-san', label: 'Mua trên sàn', icon: 'shopping_bag' },
 ]
 
 const SORTS: { key: string; label: string; auction: AuctionSort; sortBy: ProductListParams['sortBy']; order: ProductListParams['order'] }[] = [
@@ -40,7 +40,7 @@ const PRICES: { key: string; label: string; min?: number; max?: number }[] = [
 
 const SUGGESTIONS = ['Rolex', 'Patek Philippe', 'Hermès', 'Leica', 'Gốm Chu Đậu', 'Kim cương']
 
-/** Trang kết quả tìm kiếm chung: gộp phiên đấu giá và sản phẩm Mua ngay theo cùng một từ khoá và bộ lọc. */
+/** Trang kết quả tìm kiếm chung: gộp phiên đấu giá và sản phẩm Mua trên sàn theo cùng một từ khoá và bộ lọc. */
 export function SearchPage() {
   const [params, setParams] = useSearchParams()
   const keyword = (params.get('q') ?? '').trim()
@@ -64,7 +64,7 @@ export function SearchPage() {
   }
 
   const categories = useAsync(() => liveAuctionService.categories().then((r) => sortByDesignOrder(r.items)), 'cats')
-  // "Tất cả": chia đôi mỗi trang cho đấu giá và Mua ngay; tab riêng dùng toàn bộ trang
+  // "Tất cả": chia đôi mỗi trang cho đấu giá và Mua trên sàn; tab riêng dùng toàn bộ trang
   const auctionSize = kind === 'all' ? Math.ceil(PAGE_SIZE / 2) + 1 : PAGE_SIZE
   const productSize = kind === 'all' ? PAGE_SIZE - auctionSize + 1 : PAGE_SIZE
   const auctionQuery = {
@@ -87,21 +87,21 @@ export function SearchPage() {
     size: productSize,
   }
   const auctions = useAsync(() => liveAuctionService.list(auctionQuery), JSON.stringify(auctionQuery))
-  // Backend chưa có product_list (To Do): lỗi coi như không có sản phẩm Mua ngay
+  // Backend chưa có product_list (To Do): lỗi coi như không có sản phẩm Mua trên sàn
   const products = useAsync(() => productService.list(productQuery).catch(() => ({ page: 1, size: productSize, total: 0, items: [] })), JSON.stringify(productQuery))
   const trending = useAsync(() => liveAuctionService.trendingLots(3).then((r) => r.items), 'trending-3')
 
   const aTotal = auctions.data?.total ?? 0
   const pTotal = products.data?.total ?? 0
-  const total = kind === 'dau-gia' ? aTotal : kind === 'mua-ngay' ? pTotal : aTotal + pTotal
+  const total = kind === 'dau-gia' ? aTotal : kind === 'mua-tren-san' ? pTotal : aTotal + pTotal
   const loading = auctions.loading || products.loading
-  const showAuctions = kind !== 'mua-ngay'
+  const showAuctions = kind !== 'mua-tren-san'
   const showProducts = kind !== 'dau-gia'
   const aItems = showAuctions ? (auctions.data?.items ?? []) : []
   const pItems = showProducts ? (products.data?.items ?? []) : []
   const totalPages = Math.max(
     1,
-    kind === 'dau-gia' ? Math.ceil(aTotal / auctionSize) : kind === 'mua-ngay' ? Math.ceil(pTotal / productSize) : Math.max(Math.ceil(aTotal / auctionSize), Math.ceil(pTotal / productSize)),
+    kind === 'dau-gia' ? Math.ceil(aTotal / auctionSize) : kind === 'mua-tren-san' ? Math.ceil(pTotal / productSize) : Math.max(Math.ceil(aTotal / auctionSize), Math.ceil(pTotal / productSize)),
   )
   const catName = (id: string) => categories.data?.find((c) => c.categoryId === id)?.categoryName ?? ''
   const activeFilters: { label: string; clear: Record<string, null> }[] = [

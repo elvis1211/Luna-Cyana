@@ -5,7 +5,7 @@ import { Icon } from '../common/Icon'
 import { fromFile, releaseImage } from '../../utils/pickedImage'
 import type { PickedImage } from '../../utils/pickedImage'
 
-/** Chọn 3–10 ảnh JPEG/PNG/WebP/TIFF, tối đa 2MB mỗi ảnh (BR-INV-03). Ảnh đầu tiên là ảnh chính. */
+/** Chọn 3–10 ảnh JPEG/PNG/WebP, tối đa 2MB mỗi ảnh (BR-INV-03). Ảnh đầu tiên là ảnh chính. */
 export function ProductImagePicker({
   images,
   onChange,
@@ -76,7 +76,7 @@ export function ProductImagePicker({
           </button>
         </p>
         <p className="text-xs text-luna-muted">
-          {IMAGE_MIN}–{IMAGE_MAX} ảnh · JPEG, PNG, WebP, TIFF · tối đa {IMAGE_MAX_MB}MB/ảnh · ảnh đầu tiên là ảnh bìa
+          {IMAGE_MIN}–{IMAGE_MAX} ảnh · JPEG, PNG, WebP · tối đa {IMAGE_MAX_MB}MB/ảnh · ảnh đầu tiên là ảnh bìa
         </p>
         <input
           ref={inputRef}

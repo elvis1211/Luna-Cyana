@@ -19,7 +19,8 @@ import type {
 import { getMockSessionUser } from './authMock'
 import { mockDelay } from './mockUtils'
 
-const L2_THRESHOLD = 20_000_000
+/** Đặc tả v0.8 bỏ duyệt kép (BR-FIN-03, Sprint 5 mục 3): điều chỉnh có hiệu lực ngay, giống backend (ngưỡng null) */
+const L2_THRESHOLD = Number.POSITIVE_INFINITY
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString()
 
 const items: VaultItem[] = [
@@ -70,10 +71,10 @@ function seed(item_id: string, type: AdjustmentType, delta: number, reason: stri
 }
 
 const rows: Row[] = [
-  seed('IT-942', 'DECREASE', -45_000_000, 'Phát hiện vết xước nông 2mm trên vành bezel vàng hồng tại đợt kiểm kê định kỳ. Giảm giá trị theo biên bản thẩm định độc lập.', 'PENDING_L2', STAFF.quan, 260, STAFF.mai),
-  seed('IT-885', 'INCREASE', 40_000_000, 'Hoàn tất phục chế lớp men rạn bởi chuyên gia gốm cổ, có chứng nhận giám định sau phục chế.', 'PENDING_L2', STAFF.nam, 420, STAFF.quan),
-  seed('IT-308', 'COUNT_DIFF', -8_500_000, 'Khung tranh lệch so với hồ sơ nhập kho, kiểm kê đối chiếu ảnh niêm phong phát hiện chênh lệch giá trị khung.', 'PENDING_L1', STAFF.mai, 90),
-  seed('IT-102', 'INCREASE', 18_000_000, 'Làm sạch siêu âm theo quy trình chuẩn, hiện vật đạt độ trong cao hơn đánh giá lúc nhập kho.', 'PENDING_L1', 'ME', 40),
+  seed('IT-942', 'DECREASE', -45_000_000, 'Phát hiện vết xước nông 2mm trên vành bezel vàng hồng tại đợt kiểm kê định kỳ. Giảm giá trị theo biên bản thẩm định độc lập.', 'APPROVED', STAFF.quan, 260),
+  seed('IT-885', 'INCREASE', 40_000_000, 'Hoàn tất phục chế lớp men rạn bởi chuyên gia gốm cổ, có chứng nhận giám định sau phục chế.', 'APPROVED', STAFF.nam, 420),
+  seed('IT-308', 'COUNT_DIFF', -8_500_000, 'Khung tranh lệch so với hồ sơ nhập kho, kiểm kê đối chiếu ảnh niêm phong phát hiện chênh lệch giá trị khung.', 'APPROVED', STAFF.mai, 90),
+  seed('IT-102', 'INCREASE', 18_000_000, 'Làm sạch siêu âm theo quy trình chuẩn, hiện vật đạt độ trong cao hơn đánh giá lúc nhập kho.', 'APPROVED', 'ME', 40),
   seed('IT-514', 'DECREASE', -32_000_000, 'Nghi ngờ xước mặt sau phát sinh trong lưu kho; cần đối chiếu ảnh niêm phong lúc nhập.', 'REJECTED', STAFF.trang, 1500, undefined, 'Thiếu ảnh niêm phong lúc nhập kho để đối chiếu, bổ sung chứng từ rồi gửi lại.'),
   seed('IT-777', 'DECREASE', -12_000_000, 'Vệt ố nhẹ ở quai do độ ẩm tủ vượt ngưỡng trong 2 giờ, đã có biên bản sự cố thiết bị.', 'APPROVED', STAFF.nam, 300, STAFF.quan),
   seed('IT-640', 'INCREASE', 6_500_000, 'Bảo dưỡng màn trập và căn chỉnh rangefinder, có phiếu kỹ thuật.', 'APPROVED', STAFF.mai, 200, STAFF.nam),
@@ -127,7 +128,7 @@ export async function listAdjustments(params: AdjustmentParams = {}): Promise<Ad
       approved_today: sum(by('APPROVED').filter((r) => vnDay((r.l2 ?? r.l1 ?? r.created_by).at) === today)),
       rejected: sum(by('REJECTED')),
     },
-    l2_threshold: L2_THRESHOLD,
+    l2_threshold: null,
   }
 }
 
@@ -151,14 +152,15 @@ export async function createAdjustment(input: AdjustmentInput): Promise<Inventor
     delta: negative ? -input.amount : input.amount,
     reason: input.reason.trim(),
     evidence: input.evidence.map((f) => ({ name: f.name, size_bytes: f.size })),
-    status: 'PENDING_L1',
-    requires_l2: input.amount >= L2_THRESHOLD,
+    status: 'APPROVED',
+    requires_l2: false,
     created_by: me(),
     l1: null,
     l2: null,
     reject_reason: null,
   }
   rows.push(row)
+  applyToItem(row)
   return view(row)
 }
 

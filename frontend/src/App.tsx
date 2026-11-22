@@ -3,7 +3,7 @@ import { RouterProvider } from 'react-router-dom'
 import { AuthProvider } from './state/authStore'
 import { router } from './router'
 import { MAINTENANCE_EVENT } from './services/api/httpClient'
-import { MaintenancePage } from './pages/MaintenancePage'
+import { MaintenancePage } from './pages/system/MaintenancePage'
 
 export default function App() {
   // API trả 503 thì thay toàn bộ ứng dụng bằng trang bảo trì; trang tự thử lại và tải lại khi máy chủ hoạt động

@@ -21,11 +21,11 @@ import { CART_CHANGED } from './cart/cartData'
 
 const SITE = 'LUNA CYANA'
 
-/** Menu chính trên header. Bỏ "Danh mục" của thiết kế: trang Đấu giá và Mua ngay đã có lọc danh mục, link cũ dẫn ra trang khách */
+/** Menu chính trên header. Bỏ "Danh mục" của thiết kế: trang Đấu giá và Mua trên sàn đã có lọc danh mục, link cũ dẫn ra trang khách */
 const TOP_LINKS = [
   { label: 'Trang chủ', to: '/buyer/home' },
   { label: 'Đấu giá', to: '/buyer/auctions' },
-  { label: 'Mua ngay', to: '/buyer/mua-ngay' },
+  { label: 'Mua trên sàn', to: '/buyer/mua-tren-san' },
 ]
 
 type SideItem = { label: string; icon: string; to: string; badge?: ReactNode; soon?: boolean }

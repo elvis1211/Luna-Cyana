@@ -4,18 +4,19 @@ import type { ProductInput } from '../types/sellerProduct'
 import { DIRECT_DESCRIPTION_MAX, DIRECT_DESCRIPTION_MIN, IMAGE_MAX, IMAGE_MIN } from './reviewCriteria'
 
 export const IMAGE_MAX_MB = 2
-export const IMAGE_ACCEPT = '.jpg,.jpeg,.png,.webp,.tif,.tiff'
-const IMAGE_EXT = ['jpg', 'jpeg', 'png', 'webp', 'tif', 'tiff']
+/** Đặc tả v0.8 (BR-INV-03) bỏ TIFF vì trình duyệt không hiển thị được */
+export const IMAGE_ACCEPT = '.jpg,.jpeg,.png,.webp'
+const IMAGE_EXT = ['jpg', 'jpeg', 'png', 'webp']
 /** Giới hạn độ dài cột ở backend */
 export const NAME_MAX = 150
 export const CONDITION_MAX = 50
 
 export type ProductFieldErrors = Partial<Record<keyof ProductInput, string>>
 
-/** Lý do một file ảnh bị từ chối, hoặc null nếu hợp lệ (JPEG/PNG/WebP/TIFF, ≤ 2MB). */
+/** Lý do một file ảnh bị từ chối, hoặc null nếu hợp lệ (JPEG/PNG/WebP, ≤ 2MB). */
 export function imageFileProblem(file: File): string | null {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
-  if (!IMAGE_EXT.includes(ext)) return `${file.name}: chỉ nhận JPEG, PNG, WebP hoặc TIFF.`
+  if (!IMAGE_EXT.includes(ext)) return `${file.name}: chỉ nhận JPEG, PNG hoặc WebP.`
   if (file.size > IMAGE_MAX_MB * 1024 * 1024) return `${file.name}: vượt quá ${IMAGE_MAX_MB}MB.`
   return null
 }

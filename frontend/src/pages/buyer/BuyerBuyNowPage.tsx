@@ -29,12 +29,12 @@ const SORTS: { key: string; label: string; sortBy: ProductListParams['sortBy']; 
 ]
 
 /**
- * Mua ngay của buyer (Mục_mua_ngay_buyer.html): GET /product/product_list (từ khoá, danh mục, khoảng giá, sắp xếp).
+ * Mua trên sàn của buyer (Mục_mua_ngay_buyer.html): GET /product/product_list (từ khoá, danh mục, khoảng giá, sắp xếp).
  * Lọc thương hiệu / tình trạng / phương thức giao trong thiết kế: backend chưa hỗ trợ.
  */
 export function BuyerBuyNowPage() {
   return (
-    <BuyerLayout title="Mua ngay">
+    <BuyerLayout title="Mua trên sàn">
       <BuyNow />
     </BuyerLayout>
   )
@@ -104,8 +104,8 @@ function BuyNow() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        trail={['Trang chủ', 'Mua ngay']}
-        title="Mua ngay"
+        trail={['Trang chủ', 'Mua trên sàn']}
+        title="Mua trên sàn"
         text="Sản phẩm giá cố định đã được kiểm duyệt. Giao hàng tận tay qua GHN."
         aside={
           <ul className="flex flex-wrap gap-x-4 gap-y-2 rounded-luna border border-luna-line bg-luna-card/80 px-4 py-3 text-xs text-luna-text">
@@ -173,12 +173,12 @@ function BuyNow() {
           ) : list.error ? (
             <EmptyBlock icon="cloud_off" title="Chưa tải được sản phẩm" text={list.error} />
           ) : items.length === 0 ? (
-            <EmptyBlock icon="storefront" title={chips.length ? 'Không có sản phẩm phù hợp bộ lọc' : 'Chưa có sản phẩm Mua ngay'} text={chips.length ? 'Hãy nới rộng khoảng giá, chọn danh mục khác hoặc xoá từ khoá.' : 'Sản phẩm giá cố định sẽ xuất hiện khi được kiểm duyệt. Trong lúc chờ, hãy khám phá các phiên đấu giá.'}>
+            <EmptyBlock icon="storefront" title={chips.length ? 'Không có sản phẩm phù hợp bộ lọc' : 'Chưa có sản phẩm Mua trên sàn'} text={chips.length ? 'Hãy nới rộng khoảng giá, chọn danh mục khác hoặc xoá từ khoá.' : 'Sản phẩm giá cố định sẽ xuất hiện khi được kiểm duyệt. Trong lúc chờ, hãy khám phá các phiên đấu giá.'}>
               {chips.length ? <button type="button" onClick={resetAll} className={btnGhost}>Xoá bộ lọc</button> : <Link to="/buyer/auctions" className={btnPrimary}><Icon name="gavel" className="text-base" />Khám phá đấu giá</Link>}
             </EmptyBlock>
           ) : (
             <div className={`${grid} transition-opacity ${list.loading ? 'pointer-events-none opacity-50' : ''}`}>
-              {items.map((p) => <ProductCard key={p.productId} product={p} categoryName={catName(p.categoryId)} href={`/buyer/mua-ngay/${encodeURIComponent(p.productId)}`} />)}
+              {items.map((p) => <ProductCard key={p.productId} product={p} categoryName={catName(p.categoryId)} href={`/buyer/mua-tren-san/${encodeURIComponent(p.productId)}`} />)}
             </div>
           )}
 

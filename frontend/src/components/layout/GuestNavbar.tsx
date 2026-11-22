@@ -34,7 +34,7 @@ export function GuestNavbar() {
         </nav>
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           {user ? (
-            // Đã đăng nhập (vd. buyer bấm "Mua ngay"/"Danh mục"): thay Đăng nhập/Đăng ký bằng nút về tài khoản
+            // Đã đăng nhập (vd. buyer bấm "Mua trên sàn"/"Danh mục"): thay Đăng nhập/Đăng ký bằng nút về tài khoản
             <Link
               to={getRoleHome(user.roles)}
               className="inline-flex items-center gap-2 rounded-full bg-luna-primary px-4 py-2 text-xs font-semibold uppercase tracking-wider text-luna-on-primary shadow-[0_0_16px_rgb(116_220_229/0.35)] transition-colors hover:bg-luna-primary-hover"

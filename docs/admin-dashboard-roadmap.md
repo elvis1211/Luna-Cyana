@@ -41,7 +41,7 @@ Frontend đã có sẵn giao diện cho các khu vực này: khi API trả dữ 
 `GET /api/v1/admin/dashboard?period=7D|30D|90D|YTD` (mặc định `30D`), chỉ role `ADMIN`.
 
 - Backend: package `com.nexus.backend.dashboard`.
-- Frontend: `services/api/adminDashboardApi.ts`, `pages/AdminDashboardPage.tsx`, `components/admin/`.
+- Frontend: `services/api/adminDashboardApi.ts`, `pages/admin/AdminDashboardPage.tsx`, `components/admin/`.
 
 | Số liệu | Cách tính |
 | --- | --- |

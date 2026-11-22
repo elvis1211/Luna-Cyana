@@ -31,7 +31,7 @@ const SORTS = [
 ]
 
 /**
- * Đơn mua (Quản_lí_đơn_buyer.html). Mỗi phiên đã thắng (GET /bids/me?status=WON) là một dòng; phiên đã trả tiền kèm đơn thật từ GET /orders. Đơn Mua ngay giá cố định, trạng thái giao hàng, huỷ đơn: chưa có backend.
+ * Đơn mua (Quản_lí_đơn_buyer.html). Mỗi phiên đã thắng (GET /bids/me?status=WON) là một dòng; phiên đã trả tiền kèm đơn thật từ GET /orders. Đơn Mua trên sàn giá cố định, trạng thái giao hàng, huỷ đơn: chưa có backend.
  */
 export function BuyerOrdersPage() {
   return (
@@ -95,7 +95,7 @@ function Orders() {
       </section>
 
       <Banner tone="info" icon="info">
-        Đơn mua hiện gồm các phiên đấu giá bạn đã thắng. Đơn Mua ngay giá cố định, theo dõi giao hàng chi tiết và huỷ đơn sẽ có khi hệ thống hoàn thiện.
+        Đơn mua hiện gồm các phiên đấu giá bạn đã thắng. Đơn Mua trên sàn giá cố định, theo dõi giao hàng chi tiết và huỷ đơn sẽ có khi hệ thống hoàn thiện.
       </Banner>
 
       {/* Bộ lọc */}

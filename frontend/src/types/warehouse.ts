@@ -252,7 +252,7 @@ export interface ReturnItem {
   /** Các trường dưới đây là đề xuất bổ sung cho màn tiếp nhận; backend có thể chưa trả */
   /** Chỉ với kiện AWAITING: đang trung chuyển, hay đã tới bưu cục phát / cửa kho */
   transit?: ReturnTransit
-  /** Hàng Premium do BLUEMOON nhận và lưu kho (ký gửi Premium) */
+  /** Hàng Premium do Luna Cyana nhận và lưu kho (ký gửi Premium) */
   premium?: boolean
   seller_name?: string
   /** Hạng thành viên của người mua, vd. "VIP Diamond" */

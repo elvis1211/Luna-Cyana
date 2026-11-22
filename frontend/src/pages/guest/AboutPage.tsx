@@ -31,15 +31,15 @@ const TEAMS = [
     body: 'Trực tiếp tiếp nhận hàng Premium, kiểm đếm niêm phong chuyên dụng, lưu trữ trong két an toàn kiểm soát vi khí hậu, xuất kho giao người thắng và xử lý hàng hoàn trả.' },
   { icon: 'support_agent', no: '04', tag: 'Đồng hành thành viên', title: 'Concierge Dịch Vụ',
     body: 'Tiếp nhận phản ánh 24/7, hỗ trợ xác minh kỹ thuật tình trạng, điều phối quy trình đổi trả hàng chuẩn 7 ngày và hỗ trợ giải quyết thỏa đáng mọi vướng mắc phát sinh.' },
-  { icon: 'account_balance', no: '05', tag: 'An toàn dòng tiền', title: 'Ký Quỹ Tài Chính (Escrow)',
-    body: 'Quản trị quỹ ký quỹ bảo chứng Escrow độc lập, đối soát thanh toán VNPAY và COD thu hộ với nhà vận chuyển GHN, xử lý hoàn trả tiền cọc đấu giá tự động tức thì, đồng thời chỉ giải ngân thanh toán chuyển tiền cho người bán sau thời hạn 7 ngày bảo đảm.' },
+  { icon: 'account_balance', no: '05', tag: 'An toàn dòng tiền', title: 'Giữ Tiền & Đối Soát',
+    body: 'Đối soát thanh toán VNPAY và tiền COD thu hộ với GHN, hoàn cọc cho người không thắng đấu giá, và chỉ giải ngân cho người bán sau 7 ngày kể từ khi giao thành công, khi không có yêu cầu trả hàng đang xử lý.' },
 ]
 
 const PLEDGES = [
   { icon: 'verified_user', title: 'Không Duyệt, Không Hiển Thị', tag: 'Thẩm tra 100% hồ sơ',
     body: 'Mọi sản phẩm bắt buộc phải vượt qua vòng xét duyệt dữ liệu hoặc thẩm định hiện vật mới được niêm yết công khai trên hệ thống. Tuyệt đối không có ngoại lệ.' },
   { icon: 'hourglass_top', title: 'Giữ Tiền 7 Ngày Bảo Chứng', tag: 'Bảo vệ dòng vốn người mua',
-    body: 'Mọi khoản thanh toán được bảo lưu an toàn trong quỹ Escrow. Khi có bất kỳ khiếu nại nào được mở, hệ thống sẽ lập tức phong tỏa lệnh chuyển tiền cho đến khi vụ việc được giải quyết thỏa đáng.' },
+    body: 'Tiền hàng được giữ 7 ngày trước khi giải ngân cho người bán. Khi có yêu cầu trả hàng đang xử lý, khoản giải ngân của đơn đó được giữ lại cho đến khi có kết luận.' },
   { icon: 'visibility', title: 'Phiên Đấu Giá Minh Bạch', tag: 'Cơ chế gia hạn 3 phút',
     body: 'Toàn bộ lịch sử đặt giá được công khai theo thời gian thực (ẩn danh thẻ bài người đấu để bảo vệ quyền riêng tư). Cơ chế tự động gia hạn 3 phút ngăn chặn mọi hành vi bắn tỉa giá phút chót.' },
   { icon: 'balance', title: 'Uy Tín Hai Chiều', tag: 'Hệ thống điểm uy tín',
@@ -87,7 +87,7 @@ export function AboutPage() {
               </figcaption>
             </figure>
             <dl className="grid grid-cols-2 gap-3">
-              {[['Cơ chế quản lý', 'Escrow Vault 100%'], ['Thẩm tra lai lịch', 'Dữ liệu & Thực nghiệm']].map(([k, v]) => (
+              {[['Cơ chế quản lý', 'Giữ tiền 7 ngày'], ['Thẩm tra lai lịch', 'Dữ liệu & Thực nghiệm']].map(([k, v]) => (
                 <div key={k} className="rounded-luna-sm border border-luna-line bg-luna-card p-4">
                   <dt className="text-[11px] uppercase tracking-wider text-luna-body">{k}</dt>
                   <dd className="mt-1 font-luna-display text-lg text-luna-primary">{v}</dd>
@@ -211,8 +211,8 @@ export function AboutPage() {
               <Link to="/dau-gia" className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-luna-primary to-luna-teal px-7 py-3.5 text-sm font-bold uppercase tracking-widest text-luna-on-primary shadow-[0_0_24px_rgb(116_220_229/0.4)]">
                 <Icon name="gavel" className="text-lg" /> Khám phá đấu giá
               </Link>
-              <Link to="/mua-ngay" className="inline-flex items-center gap-2 rounded-full border border-luna-body/40 bg-luna-elevated/60 px-7 py-3.5 text-sm font-semibold uppercase tracking-widest text-luna-text transition-colors hover:border-luna-primary">
-                <Icon name="shopping_bag" className="text-lg" /> Mua ngay
+              <Link to="/mua-tren-san" className="inline-flex items-center gap-2 rounded-full border border-luna-body/40 bg-luna-elevated/60 px-7 py-3.5 text-sm font-semibold uppercase tracking-widest text-luna-text transition-colors hover:border-luna-primary">
+                <Icon name="shopping_bag" className="text-lg" /> Mua trên sàn
               </Link>
             </div>
           </div>
