@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ErrorScreen, ErrorShell } from '../components/common/ErrorScreen'
-import { API_BASE_URL } from '../services/config'
+import { ErrorScreen, ErrorShell } from '../../components/common/ErrorScreen'
+import { API_BASE_URL } from '../../services/config'
 
 const CHECK_MS = 60_000
 /** Endpoint công khai nhẹ dùng để thử lại kết nối */

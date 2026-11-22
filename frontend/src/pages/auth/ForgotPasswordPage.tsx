@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { EMAIL_RE, OTP_COOLDOWN_SECONDS, PASSWORD_RE } from '../utils/constants'
-import { useCooldown } from '../hooks/useCooldown'
-import { authService } from '../services/authService'
-import { AuthAlert, AuthButton, AuthField, AuthHeading, AuthShell, OtpBoxes, PasswordChecklist, SecureNote } from '../components/auth/AuthShell'
-import { authErrorText, CUSTOMER_LOGIN, INTERNAL_LOGIN, isInvalidOtp, waitSecondsOf } from '../components/auth/authData'
-import type { AuthPortal } from '../components/auth/authData'
+import { EMAIL_RE, OTP_COOLDOWN_SECONDS, PASSWORD_RE } from '../../utils/constants'
+import { useCooldown } from '../../hooks/useCooldown'
+import { authService } from '../../services/authService'
+import { AuthAlert, AuthButton, AuthField, AuthHeading, AuthShell, OtpBoxes, PasswordChecklist, SecureNote } from '../../components/auth/AuthShell'
+import { authErrorText, CUSTOMER_LOGIN, INTERNAL_LOGIN, isInvalidOtp, waitSecondsOf } from '../../components/auth/authData'
+import type { AuthPortal } from '../../components/auth/authData'
 
 /**
  * Quên mật khẩu qua mã OTP gửi email (POST /auth/forgot-password → /auth/reset-password).

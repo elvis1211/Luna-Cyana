@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { EMAIL_RE } from '../utils/constants'
-import { useAuth } from '../state/authStore'
-import { rememberedEmail, setRememberedEmail } from '../utils/authMemory'
-import { AuthAlert, AuthButton, AuthField, AuthHeading, AuthShell, SecureNote } from '../components/auth/AuthShell'
-import { classifyLoginError, INTERNAL_LOGIN } from '../components/auth/authData'
-import type { LoginFailKind } from '../components/auth/authData'
+import { EMAIL_RE } from '../../utils/constants'
+import { useAuth } from '../../state/authStore'
+import { rememberedEmail, setRememberedEmail } from '../../utils/authMemory'
+import { AuthAlert, AuthButton, AuthField, AuthHeading, AuthShell, SecureNote } from '../../components/auth/AuthShell'
+import { classifyLoginError, INTERNAL_LOGIN } from '../../components/auth/authData'
+import type { LoginFailKind } from '../../components/auth/authData'
 
 const FAIL_TITLE: Record<LoginFailKind, string> = {
   credentials: 'Xác thực không thành công',

@@ -1,14 +1,14 @@
-import { LunaLayout } from '../components/guest/LunaLayout'
-import { LunaCategories, LunaHero, LunaSearchBar } from '../components/guest/LunaHeroSections'
+import { LunaLayout } from '../../components/guest/LunaLayout'
+import { LunaCategories, LunaHero, LunaSearchBar } from '../../components/guest/LunaHeroSections'
 import {
   LunaEndingSoon,
   LunaFeaturedAuctions,
   LunaLiveAuctions,
   LunaMarketplace,
   LunaUpcomingAuctions,
-} from '../components/guest/LunaAuctionSections'
-import { LunaFaq, LunaReasons, LunaSteps } from '../components/guest/LunaInfoSections'
-import { useGuestHomeData } from '../components/guest/useGuestHomeData'
+} from '../../components/guest/LunaAuctionSections'
+import { LunaFaq, LunaReasons, LunaSteps } from '../../components/guest/LunaInfoSections'
+import { useGuestHomeData } from '../../components/guest/useGuestHomeData'
 
 /**
  * Trang chủ dành cho khách (chưa đăng nhập) — hiển thị tại "/" thay vì ép sang /login.

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { OtpFlow } from '../components/auth/OtpFlow'
-import { ActivatedPanel } from '../components/auth/ActivatedPanel'
+import { OtpFlow } from '../../components/auth/OtpFlow'
+import { ActivatedPanel } from '../../components/auth/ActivatedPanel'
 
 /**
  * Xác thực email cho tài khoản chưa kích hoạt (thường đến từ màn đăng nhập báo "chưa xác thực").

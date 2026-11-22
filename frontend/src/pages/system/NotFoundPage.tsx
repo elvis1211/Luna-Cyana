@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom'
-import { ErrorScreen, ErrorShell } from '../components/common/ErrorScreen'
-import { useAuth } from '../state/authStore'
-import { getRoleHome } from '../utils/roles'
+import { ErrorScreen, ErrorShell } from '../../components/common/ErrorScreen'
+import { useAuth } from '../../state/authStore'
+import { getRoleHome } from '../../utils/roles'
 
 /** 404: trong console Staff/Admin chỉ hiện khối nội dung (đã có layout), ngoài console là trang đứng riêng. */
 export function NotFoundPage() {

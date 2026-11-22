@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router-dom'
-import { ErrorScreen, ErrorShell } from '../components/common/ErrorScreen'
-import { useAuth } from '../state/authStore'
-import { getPrimaryRole, getRoleHome, isConsoleRole } from '../utils/roles'
-import type { AppRole } from '../utils/roles'
+import { ErrorScreen, ErrorShell } from '../../components/common/ErrorScreen'
+import { useAuth } from '../../state/authStore'
+import { getPrimaryRole, getRoleHome, isConsoleRole } from '../../utils/roles'
+import type { AppRole } from '../../utils/roles'
 
 const ROLE_NAME: Record<AppRole, string> = { ADMIN: 'Quản trị viên', STAFF: 'Nhân viên', SELLER: 'Người bán', BUYER: 'Người mua' }
 
