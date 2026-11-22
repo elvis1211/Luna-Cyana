@@ -18,7 +18,7 @@ const date = (iso: string) => {
 }
 
 /**
- * Chi tiết sản phẩm Mua ngay của buyer (Chi_tiết_mua_ngay_buyer.html): GET /product/{id}, sản phẩm cùng danh mục.
+ * Chi tiết sản phẩm Mua trên sàn của buyer (Chi_tiết_mua_ngay_buyer.html): GET /product/{id}, sản phẩm cùng danh mục.
  * Backend chưa có API đặt mua sản phẩm giá cố định (VNPAY giữ hàng / COD) nên nút đặt mua hiện "Sắp có".
  */
 export function BuyerProductDetailPage() {
@@ -51,7 +51,7 @@ function Detail({ productId }: { productId: string }) {
   if (!p) {
     return (
       <EmptyBlock icon="search_off" title="Sản phẩm không tồn tại hoặc đã ngừng bán" text="Sản phẩm có thể đã được bán, đang chờ kiểm duyệt hoặc đường dẫn không đúng.">
-        <Link to="/buyer/mua-ngay" className={btnPrimary}>Xem sản phẩm khác</Link>
+        <Link to="/buyer/mua-tren-san" className={btnPrimary}>Xem sản phẩm khác</Link>
       </EmptyBlock>
     )
   }
@@ -71,8 +71,8 @@ function Detail({ productId }: { productId: string }) {
     <div className="flex flex-col gap-6">
       <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1.5 text-xs text-luna-body">
         <Link to="/buyer/home" className="hover:text-luna-primary">Trang chủ</Link><span>/</span>
-        <Link to="/buyer/mua-ngay" className="hover:text-luna-primary">Mua ngay</Link><span>/</span>
-        <Link to={`/buyer/mua-ngay?danh-muc=${encodeURIComponent(p.categoryId)}`} className="hover:text-luna-primary">{p.categoryName}</Link><span>/</span>
+        <Link to="/buyer/mua-tren-san" className="hover:text-luna-primary">Mua trên sàn</Link><span>/</span>
+        <Link to={`/buyer/mua-tren-san?danh-muc=${encodeURIComponent(p.categoryId)}`} className="hover:text-luna-primary">{p.categoryName}</Link><span>/</span>
         <span className="line-clamp-1 max-w-[16rem] text-luna-text">{p.productName}</span>
         <span className="luna-num ml-auto rounded-full border border-luna-line px-2.5 py-0.5 text-[11px] text-luna-primary">Mã: {p.productId}</span>
       </nav>
@@ -105,7 +105,7 @@ function Detail({ productId }: { productId: string }) {
 
         <aside className="flex flex-col gap-5 rounded-luna border border-luna-primary/30 bg-luna-elevated/60 p-6 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] lg:sticky lg:top-24 lg:col-span-5">
           <div className="flex flex-wrap gap-2">
-            <Pill tone="cyan">Mua ngay{stock != null ? ` • còn ${stock}` : ''}</Pill>
+            <Pill tone="cyan">Mua trên sàn{stock != null ? ` • còn ${stock}` : ''}</Pill>
             <Pill tone="ok" icon="verified_user">Đã kiểm duyệt</Pill>
           </div>
           <div>
@@ -156,10 +156,10 @@ function Detail({ productId }: { productId: string }) {
         <section className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <h2 className="text-xl font-semibold text-luna-text">Sản phẩm tương tự</h2>
-            <Link to={`/buyer/mua-ngay?danh-muc=${encodeURIComponent(p.categoryId)}`} className="flex items-center gap-1 text-sm font-semibold text-luna-primary hover:underline">Xem tất cả <Icon name="chevron_right" className="text-lg" /></Link>
+            <Link to={`/buyer/mua-tren-san?danh-muc=${encodeURIComponent(p.categoryId)}`} className="flex items-center gap-1 text-sm font-semibold text-luna-primary hover:underline">Xem tất cả <Icon name="chevron_right" className="text-lg" /></Link>
           </div>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 2xl:grid-cols-4">
-            {similar.data!.map((x) => <ProductCard key={x.productId} product={x} categoryName={p.categoryName} href={`/buyer/mua-ngay/${encodeURIComponent(x.productId)}`} />)}
+            {similar.data!.map((x) => <ProductCard key={x.productId} product={x} categoryName={p.categoryName} href={`/buyer/mua-tren-san/${encodeURIComponent(x.productId)}`} />)}
           </div>
         </section>
       )}

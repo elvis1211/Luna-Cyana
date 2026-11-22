@@ -115,8 +115,8 @@ export function AuctionCard({ lot, now, href, watch }: {
   )
 }
 
-/** Thẻ sản phẩm Mua ngay (giá cố định). */
-export function ProductCard({ product, categoryName, href }: { product: Product; categoryName: string; /** Mặc định trang khách; buyer truyền /buyer/mua-ngay/:id */ href?: string }) {
+/** Thẻ sản phẩm Mua trên sàn (giá cố định). */
+export function ProductCard({ product, categoryName, href }: { product: Product; categoryName: string; /** Mặc định trang khách; buyer truyền /buyer/mua-tren-san/:id */ href?: string }) {
   const stock = product.stockQuantity
   return (
     <article className="group flex flex-col overflow-hidden rounded-luna border border-luna-line bg-luna-card shadow-xl transition-colors duration-300 hover:border-luna-primary/50">

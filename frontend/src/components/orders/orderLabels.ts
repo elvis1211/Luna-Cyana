@@ -30,7 +30,7 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, OrderPillMeta> = {
   HELD: { label: 'Tiền đang giữ', tone: 'cyan', icon: 'lock' },
 }
 
-export const ORDER_SOURCE_LABEL = { AUCTION: 'Đấu giá', BUY_NOW: 'Mua ngay', DIRECT_SALE: 'Bán trực tiếp' } as const
+export const ORDER_SOURCE_LABEL = { AUCTION: 'Đấu giá', BUY_NOW: 'Mua ngay', DIRECT_SALE: 'Mua trên sàn' } as const
 
 export const shippingAddressLine = (a: OrderShippingAddress) =>
   [a.street, a.ward, a.district, a.province].filter(Boolean).join(', ')

@@ -28,7 +28,7 @@ const SORTS: { key: string; label: string; sortBy: ProductListParams['sortBy']; 
   { key: 'gia-giam', label: 'Giá cao → thấp', sortBy: 'price', order: 'desc' },
 ]
 
-/** Dải 4 chính sách mua hàng — dùng ở trang Mua ngay và trang chi tiết sản phẩm. */
+/** Dải 4 chính sách mua hàng — dùng ở trang Mua trên sàn và trang chi tiết sản phẩm. */
 export function BuyPolicyBand({ title = true }: { title?: boolean }) {
   return (
     <LunaSection tone="abyss">
@@ -102,11 +102,11 @@ export function BuyNowPage() {
   }
 
   return (
-    <LunaLayout title="Mua ngay">
+    <LunaLayout title="Mua trên sàn">
       <section className="relative w-full overflow-hidden bg-luna-bg px-6 pb-8 pt-8 lg:px-12">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_0%,rgb(116_220_229/0.14),transparent_60%)]" aria-hidden="true" />
         <div className="relative mx-auto flex max-w-7xl flex-col gap-4">
-          <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Mua ngay' }]} />
+          <Breadcrumb items={[{ label: 'Trang chủ', to: '/' }, { label: 'Mua trên sàn' }]} />
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
             <div>
               <span className="text-[11px] font-semibold uppercase tracking-[0.25em] text-luna-primary">● Giá cố định</span>
@@ -197,7 +197,7 @@ export function BuyNowPage() {
           ) : items.length === 0 ? (
             <EmptyBlock
               icon="storefront"
-              title={filtered ? 'Không có sản phẩm phù hợp bộ lọc' : 'Chưa có sản phẩm Mua ngay'}
+              title={filtered ? 'Không có sản phẩm phù hợp bộ lọc' : 'Chưa có sản phẩm Mua trên sàn'}
               text={filtered
                 ? 'Hãy nới rộng khoảng giá, chọn danh mục khác hoặc xoá từ khoá tìm kiếm.'
                 : 'Các sản phẩm giá cố định sẽ xuất hiện tại đây ngay khi được Hội đồng Thẩm định phê duyệt. Trong lúc chờ, bạn có thể khám phá các phiên đấu giá.'}

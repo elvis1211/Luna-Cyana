@@ -45,7 +45,7 @@ export function GuestProductDetailPage() {
       <LunaLayout title="Không tìm thấy sản phẩm">
         <LunaSection>
           <EmptyBlock icon="search_off" title="Sản phẩm không tồn tại hoặc đã ngừng bán" text="Sản phẩm có thể đã được bán, đang chờ kiểm duyệt hoặc đường dẫn không đúng.">
-            <Link to="/mua-ngay" className="rounded-full bg-luna-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-luna-on-primary">Xem sản phẩm khác</Link>
+            <Link to="/mua-tren-san" className="rounded-full bg-luna-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-luna-on-primary">Xem sản phẩm khác</Link>
           </EmptyBlock>
         </LunaSection>
       </LunaLayout>
@@ -55,7 +55,7 @@ export function GuestProductDetailPage() {
   const images = p.images?.length ? p.images : [{ url: '', caption: p.productName }]
   const current = images[Math.min(shot, images.length - 1)]
   const stock = p.stockQuantity
-  const productHref = `/mua-ngay/${encodeURIComponent(p.productId)}`
+  const productHref = `/mua-tren-san/${encodeURIComponent(p.productId)}`
   const attrs: [string, string][] = [
     ['Danh mục', p.categoryName],
     ['Thương hiệu', p.brand || '—'],
@@ -70,7 +70,7 @@ export function GuestProductDetailPage() {
       <div className="mx-auto flex max-w-7xl flex-col justify-between gap-3 px-6 pt-8 md:flex-row md:items-center lg:px-12">
         <Breadcrumb items={[
           { label: 'Trang chủ', to: '/' },
-          { label: 'Mua ngay', to: '/mua-ngay' },
+          { label: 'Mua trên sàn', to: '/mua-tren-san' },
           { label: p.categoryName, to: `/danh-muc/${encodeURIComponent(p.categoryId)}` },
           { label: p.productName },
         ]} />
@@ -83,7 +83,7 @@ export function GuestProductDetailPage() {
             <FallbackImg src={current.url || null} categoryName={p.categoryName} alt={current.caption || p.productName} />
             <div className="absolute left-4 top-4 flex flex-wrap gap-2">
               <span className="rounded-full bg-luna-teal/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-luna-text">
-                Mua ngay{stock != null ? ` • còn ${stock}` : ''}
+                Mua trên sàn{stock != null ? ` • còn ${stock}` : ''}
               </span>
               <span className="flex items-center gap-1 rounded-full border border-luna-primary/50 bg-luna-surface/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-luna-primary">
                 <Icon name="verified_user" className="text-sm" />Đã kiểm định
@@ -207,7 +207,7 @@ export function GuestProductDetailPage() {
         <LunaSection>
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <SectionHeading eyebrow={`Cùng danh mục ${p.categoryName}`} title="SẢN PHẨM TƯƠNG TỰ" />
-            <Link to={`/mua-ngay?danh-muc=${encodeURIComponent(p.categoryId)}`} className="inline-flex items-center gap-1 text-sm font-semibold text-luna-primary">
+            <Link to={`/mua-tren-san?danh-muc=${encodeURIComponent(p.categoryId)}`} className="inline-flex items-center gap-1 text-sm font-semibold text-luna-primary">
               Xem tất cả danh mục <Icon name="arrow_forward" className="text-lg" />
             </Link>
           </div>

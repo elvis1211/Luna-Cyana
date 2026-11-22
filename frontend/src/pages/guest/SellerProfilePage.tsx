@@ -36,7 +36,7 @@ function Stars({ value }: { value: number }) {
 
 const TRUST = [
   { icon: 'fact_check', title: 'Kiểm duyệt trước khi lên sàn', body: 'Mọi hiện vật của người bán đều qua bộ phận kiểm duyệt đối chiếu ảnh, mô tả và giấy tờ trước khi niêm yết.' },
-  { icon: 'warehouse', title: 'Lưu kho với ký gửi Premium', body: 'Hiện vật ký gửi Premium được niêm phong, chụp ảnh và lưu tại kho BLUEMOON đến khi giao cho người thắng.' },
+  { icon: 'warehouse', title: 'Lưu kho với ký gửi Premium', body: 'Hiện vật ký gửi Premium được niêm phong, chụp ảnh và lưu tại kho Luna Cyana đến khi giao cho người thắng.' },
   { icon: 'gpp_good', title: 'Chống tự đẩy giá', body: 'Người bán không được đặt giá trên phiên của chính mình; tài khoản vi phạm bị khoá và trừ điểm uy tín.' },
 ]
 

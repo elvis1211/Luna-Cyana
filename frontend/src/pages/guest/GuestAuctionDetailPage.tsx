@@ -284,7 +284,7 @@ export function GuestAuctionDetailPage() {
                 </>
               )
             )}
-            <p className="text-center text-[11px] text-luna-body">Bảo mật đa tầng Escrow Vault • Hoàn 100% tiền cọc nếu không trúng đấu giá</p>
+            <p className="text-center text-[11px] text-luna-body">Cọc 10% giá khởi điểm • Hoàn 100% tiền cọc nếu không trúng đấu giá</p>
           </div>
 
           <div className="rounded-luna border border-luna-line bg-luna-card p-6">

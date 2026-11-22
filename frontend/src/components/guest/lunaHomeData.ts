@@ -26,7 +26,7 @@ export { heroMoon }
 /** Menu header của trang khách: mỗi mục là một trang riêng (route). */
 export const NAV_LINKS = [
   { label: 'Trang chủ', to: '/' },
-  { label: 'Mua ngay', to: '/mua-ngay' },
+  { label: 'Mua trên sàn', to: '/mua-tren-san' },
   { label: 'Đấu giá', to: '/dau-gia' },
   { label: 'Danh mục', to: '/danh-muc' },
   { label: 'Hướng dẫn', to: '/huong-dan' },
@@ -143,7 +143,7 @@ export const STEPS = [
   },
   {
     no: '02', title: 'Khám phá sản phẩm', chip: '15 Danh mục độc quyền',
-    body: 'Lựa chọn mua ngay với giá niêm yết hoặc tham gia các phiên đấu giá trực tuyến theo dõi thời gian thực.',
+    body: 'Lựa chọn mua trên sàn với giá niêm yết hoặc tham gia các phiên đấu giá trực tuyến theo dõi thời gian thực.',
   },
   {
     no: '03', title: 'Tham gia giao dịch', chip: 'Paddle bảo mật', highlight: true,
@@ -158,7 +158,7 @@ export const STEPS = [
 export const FAQS = [
   {
     q: 'Luna Cyana có những hình thức mua hàng nào?',
-    a: 'Luna Cyana hỗ trợ hai hình thức giao dịch chính: Mua ngay với giá cố định niêm yết (Fixed Price Marketplace) và Tham gia đấu giá trực tuyến (Live / Online Auctions) với hệ thống paddle bảo mật.',
+    a: 'Luna Cyana hỗ trợ hai hình thức giao dịch chính: Mua trên sàn với giá cố định niêm yết (Fixed Price Marketplace) và Tham gia đấu giá trực tuyến (Live / Online Auctions) với hệ thống paddle bảo mật.',
   },
   {
     q: 'Làm thế nào để tham gia đấu giá?',
@@ -174,15 +174,15 @@ export const FAQS = [
   },
   {
     q: 'Điều gì xảy ra khi phiên đấu giá kết thúc?',
-    a: 'Khi đồng hồ về 0 và tiếng búa chốt phiên vang lên, người có mức giá cao nhất hợp lệ sẽ được ghi nhận là người chiến thắng. Một hóa đơn chính thức kèm chứng thư sở hữu độc quyền sẽ được gửi vào hộp thư bảo mật của quý khách.',
+    a: 'Nếu giá cao nhất đạt giá sàn bảo lưu, người dẫn đầu là người thắng và có 24 giờ để thanh toán phần còn lại sau khi trừ cọc; những người khác được hoàn 100% cọc. Nếu chưa đạt giá sàn bảo lưu, phiên không có người thắng và mọi người được hoàn cọc.',
   },
   {
     q: 'Làm thế nào để thanh toán khi thắng đấu giá?',
-    a: 'Quý khách có thể lựa chọn thanh toán qua chuyển khoản ngân hàng quốc tế, thẻ tín dụng bảo mật cao hoặc hệ thống ký quỹ Escrow của Luna Cyana trong vòng 48 giờ.',
+    a: 'Lô thắng tự vào giỏ đồ của bạn. Thanh toán phần còn lại (giá thắng trừ tiền cọc, cộng phí giao hàng) bằng ví Luna Cyana hoặc VNPAY trong vòng 24 giờ. Quá hạn vì lý do cá nhân sẽ mất cọc và bị trừ 20 điểm uy tín.',
   },
   {
     q: 'Tôi có thể yêu cầu đổi trả trong trường hợp nào?',
-    a: 'Sản phẩm được bảo đảm hoàn tiền 100% nếu phát hiện sai lệch so với chứng thư giám định độc lập hoặc gặp sự cố trong quá trình vận chuyển có bảo hiểm.',
+    a: 'Trong 7 ngày kể từ khi nhận hàng, bạn được yêu cầu trả hàng nếu sản phẩm sai mô tả, lỗi, thiếu hoặc hư khi vận chuyển. Yêu cầu được chấp nhận thì bạn gửi hàng về trong 7 ngày và được hoàn tiền; người bán chịu phí gửi trả.',
   },
 ]
 
@@ -200,7 +200,7 @@ export const FOOTER_COLUMNS = [
     title: 'Mua sắm',
     links: [
       { label: 'Phiên đấu giá đang diễn ra', href: '/dau-gia' },
-      { label: 'Sản phẩm mua ngay', href: '/mua-ngay' },
+      { label: 'Sản phẩm mua trên sàn', href: '/mua-tren-san' },
       { label: 'Danh mục sản phẩm', href: '/danh-muc' },
       { label: 'Quy định đấu giá', href: '/quy-che' },
     ],
@@ -217,14 +217,14 @@ export const FOOTER_COLUMNS = [
   },
 ]
 
-/** Chính sách mua hàng — trang Mua ngay và chi tiết sản phẩm */
+/** Chính sách mua hàng — trang Mua trên sàn và chi tiết sản phẩm */
 export const BUY_POLICIES = [
   { icon: 'hourglass_top', title: 'Giữ hàng 15 phút',
     body: 'Khi tiến hành thanh toán qua VNPAY, sản phẩm được tạm khóa giữ riêng cho bạn trong 15 phút. Nếu giao dịch không hoàn tất, hệ thống sẽ mở lại cho người khác và lượt thử lại sẽ không được gia hạn.' },
-  { icon: 'notifications_active', title: 'Người bán xác nhận trong 30 phút',
-    body: 'Người bán phải xác nhận đơn trong vòng 30 phút. Quá hạn hệ thống sẽ tự động xác nhận và yêu cầu đóng gói bàn giao đơn vị vận chuyển GHN trong vòng 48 giờ làm việc.' },
+  { icon: 'notifications_active', title: 'Người bán xác nhận trong 1 giờ',
+    body: 'Người bán có 1 giờ để xác nhận hoặc từ chối đơn. Quá hạn đơn tự được xác nhận; người bán tạo vận đơn GHN trong 48 giờ kể từ lúc bạn đặt. Người bán từ chối thì bạn được hoàn 100%.' },
   { icon: 'replay', title: 'Hủy trước khi GHN nhận hàng',
-    body: 'Người mua được quyền yêu cầu hủy đơn nếu hàng chưa được GHN lấy đi. Khi người bán chấp thuận, tiền sẽ được hoàn trả 100% tức thì vào tài khoản thanh toán ban đầu.' },
+    body: 'Người mua được quyền yêu cầu hủy đơn nếu hàng chưa được GHN lấy đi. Khi người bán chấp thuận, bạn được hoàn 100% số tiền đã trả trước.' },
   { icon: 'verified_user', title: 'Đổi trả trong 7 ngày',
     body: 'Áp dụng hoàn tiền 100% trong vòng 7 ngày khi sản phẩm nhận được sai lệch đáng kể so với mô tả, hư hỏng trong quá trình vận chuyển hoặc thiếu phụ kiện kiểm định. Không áp dụng đổi trả do đổi ý hoặc đặt nhầm.' },
 ]

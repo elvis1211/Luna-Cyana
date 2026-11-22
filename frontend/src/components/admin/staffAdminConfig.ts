@@ -1,4 +1,4 @@
-// Hằng số và hàm tiện ích của khu Admin quản lý 5 nhóm Staff (BLUEMOON).
+// Hằng số và hàm tiện ích của khu Admin quản lý 5 nhóm Staff (Luna Cyana).
 import type { AdminStaff, AdminTask, AdminTaskType, AuditAction } from '../../types/adminStaff'
 import type { StaffGroupCode } from '../../types/user'
 

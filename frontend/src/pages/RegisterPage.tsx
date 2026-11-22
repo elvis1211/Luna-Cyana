@@ -217,7 +217,7 @@ export function RegisterPage() {
       <AuthHeading title="Tạo tài khoản" aside={stepAside(1)}>Chọn loại tài khoản để bắt đầu.</AuthHeading>
       <div className="mb-3 grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-white/5 p-1" role="radiogroup" aria-label="Loại tài khoản">
         {([
-          ['BUYER', 'Người mua — Mua ngay & đấu giá'],
+          ['BUYER', 'Người mua — Mua trên sàn & đấu giá'],
           ['SELLER', 'Người bán — Đăng bán & ký gửi'],
         ] as const).map(([r, label]) => (
           <button

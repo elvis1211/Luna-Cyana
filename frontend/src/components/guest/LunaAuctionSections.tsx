@@ -299,11 +299,11 @@ export function LunaMarketplace() {
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <SectionHeading
           eyebrowIcon="verified"
-          eyebrow="Giá cố định • Mua ngay"
+          eyebrow="Giá cố định • Mua trên sàn"
           title="MUA SẮM ĐỘC QUYỀN"
           desc="Sở hữu những sản phẩm được tuyển chọn với mức giá niêm yết rõ ràng."
         />
-        <Link to="/mua-ngay" className="inline-flex items-center gap-1 text-sm font-semibold text-luna-text transition-colors hover:text-luna-primary">
+        <Link to="/mua-tren-san" className="inline-flex items-center gap-1 text-sm font-semibold text-luna-text transition-colors hover:text-luna-primary">
           Khám phá toàn bộ Marketplace
           <Icon name="chevron_right" className="text-lg" />
         </Link>
@@ -339,7 +339,7 @@ export function LunaMarketplace() {
                 </div>
               </div>
               <Link
-                to="/mua-ngay"
+                to="/mua-tren-san"
                 className="flex w-full items-center justify-center gap-1.5 rounded-luna-sm bg-luna-primary py-2.5 text-xs font-bold uppercase tracking-wider text-luna-on-primary shadow-md transition-colors hover:bg-luna-primary-hover"
               >
                 <Icon name="shopping_bag" className="text-base" />

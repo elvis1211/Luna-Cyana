@@ -13,7 +13,7 @@ import type { Category } from '../../types/liveAuction'
 export interface CategoryCounts {
   /** Phiên đang diễn ra + sắp diễn ra */
   auctions: number
-  /** null = API Mua ngay chưa sẵn sàng */
+  /** null = API Mua trên sàn chưa sẵn sàng */
   products: number | null
 }
 
@@ -22,7 +22,7 @@ const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/
 /**
  * Danh mục + số lượng theo từng danh mục.
  * - Đấu giá: GET /auction/auction_tabs?category_id=… (đếm chính xác, không giới hạn trang).
- * - Mua ngay: GET /product/product_list?size=1 lấy total. Hỏi thử 1 lần trước; API chưa có thì bỏ qua 15 request còn lại.
+ * - Mua trên sàn: GET /product/product_list?size=1 lấy total. Hỏi thử 1 lần trước; API chưa có thì bỏ qua 15 request còn lại.
  */
 async function loadCategoriesWithCounts() {
   const [cats, tabs, probe] = await Promise.all([
@@ -63,7 +63,7 @@ function CategoryTile({ c, index, counts }: { c: Category; index: number; counts
         <span className="luna-num text-[11px] uppercase tracking-wider text-luna-primary">{String(index + 1).padStart(2, '0')} / {art.tag}</span>
         <h2 className="mt-1 text-2xl font-bold text-luna-text transition-colors group-hover:text-luna-primary">{c.categoryName}</h2>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-luna-body">
-          <span><strong className="luna-num text-luna-text">{counts?.products == null ? '—' : formatCount(counts.products)}</strong> Mua ngay</span>
+          <span><strong className="luna-num text-luna-text">{counts?.products == null ? '—' : formatCount(counts.products)}</strong> Mua trên sàn</span>
           <span aria-hidden="true">•</span>
           <span><strong className="luna-num text-luna-text">{counts ? formatCount(counts.auctions) : '—'}</strong> Đấu giá</span>
         </p>
@@ -83,12 +83,12 @@ export function CategoriesPage() {
       <PageHero
         eyebrow={`${data.data?.categories.length ?? 15} ngành hàng`}
         title="DANH MỤC"
-        desc="Luna Cyana áp dụng đúng 15 danh mục cố định. Mỗi danh mục gồm cả sản phẩm mua ngay và phiên đấu giá."
+        desc="Luna Cyana áp dụng đúng 15 danh mục cố định. Mỗi danh mục gồm cả sản phẩm mua trên sàn và phiên đấu giá."
       >
         <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-luna-line bg-luna-card/80 px-5 py-2 text-xs text-luna-body">
           <span className="flex items-center gap-1"><Icon name="verified" className="text-base text-luna-primary" />Tổng cộng {data.data?.categories.length ?? '—'} danh mục tuyển chọn</span>
           <span aria-hidden="true">•</span>
-          <span><strong className="luna-num text-luna-text">{data.data?.productTotal == null ? '—' : formatCount(data.data.productTotal)}</strong> sản phẩm Mua ngay</span>
+          <span><strong className="luna-num text-luna-text">{data.data?.productTotal == null ? '—' : formatCount(data.data.productTotal)}</strong> sản phẩm Mua trên sàn</span>
           <span aria-hidden="true">•</span>
           <span><strong className="luna-num text-luna-text">{data.data?.liveTotal == null ? '—' : formatCount(data.data.liveTotal)}</strong> phiên đấu giá đang diễn ra</span>
         </p>
@@ -142,15 +142,15 @@ export function CategoriesPage() {
               <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-luna-primary">
                 <Icon name="shield_lock" className="text-base" />Bảo chứng độc tôn Luna Cyana
               </span>
-              <h3 className="text-2xl font-bold text-luna-text">Chuẩn mực thẩm định 3 lớp & Giữ tiền ký quỹ Escrow</h3>
+              <h3 className="text-2xl font-bold text-luna-text">Kiểm duyệt trước khi bán & giữ tiền 7 ngày</h3>
               <p className="text-sm text-luna-body">
-                Mọi sản phẩm trong cả 15 danh mục đều trải qua quy trình xác thực vật lý bởi hội đồng chuyên gia độc lập, kèm chứng thư NFC mã hóa và bảo hiểm lưu kho chuyên dụng lên tới 50.000.000.000 ₫.
+                Mọi sản phẩm trong cả 15 danh mục đều được bộ phận kiểm duyệt duyệt nội dung trước khi bán hoặc ký gửi. Hàng ký gửi Premium được nhân viên kho nhận, chụp ảnh và kiểm tra trước khi mở phiên.
               </p>
             </div>
             <ul className="grid gap-3 sm:grid-cols-3">
               {[
                 ['verified_user', 'Luna Vault', 'Bảo quản chuẩn kho báu'],
-                ['account_balance_wallet', 'Escrow Safe', 'Bảo vệ vốn người mua'],
+                ['account_balance_wallet', 'Giữ tiền 7 ngày', 'Giải ngân sau hạn trả hàng'],
                 ['support_agent', 'Concierge 24/7', 'Cố vấn riêng từng phiên'],
               ].map(([icon, t, d]) => (
                 <li key={t} className="flex items-center gap-3 rounded-luna-sm border border-luna-line bg-luna-card/80 p-3">

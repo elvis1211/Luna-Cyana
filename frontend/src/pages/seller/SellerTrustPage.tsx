@@ -11,12 +11,20 @@ import { sellerPublicService } from '../../services/sellerPublicService'
 
 const BASE = 100
 
-/** Quy tắc điểm uy tín người bán đã chốt (docs/business-rules.md, REP-01 → REP-07) */
+/** Ngưỡng điểm (Đặc tả v0.8, mục 8.2, BR-REP-02) */
+const LEVELS = [
+  { range: '80 – 100', label: 'Bình thường', text: 'Không hạn chế.', tone: 'ok' },
+  { range: '50 – 79', label: 'Cảnh báo', text: 'Hiện cảnh báo, chưa hạn chế chức năng.', tone: 'warn' },
+  { range: '20 – 49', label: 'Hạn chế tự động', text: 'Không đăng sản phẩm mới hay ký gửi mới; vẫn cập nhật được số lượng sản phẩm đã đăng.', tone: 'alert' },
+  { range: 'Dưới 20', label: 'Khóa tự động', text: 'Tài khoản bị khóa và Admin được báo. Admin mở khóa phải đặt lại điểm từ 20 trở lên.', tone: 'alert' },
+] as const
+
+/** Quy tắc điểm uy tín người bán (Đặc tả v0.8, mục 8.3) */
 const RULES = [
-  { delta: '+2', id: 'REP-02', title: 'Giao dịch thành công', text: 'Người mua nhận hàng và giao dịch hoàn tất.', tone: 'ok' },
-  { delta: '−10', id: 'REP-03', title: 'Huỷ giao dịch không chính đáng', text: 'Tự ý huỷ sau khi đã có người mua hoặc từ chối bàn giao không có lý do hợp lệ. Huỷ do người mua yêu cầu và bạn chấp thuận thì không trừ điểm.', tone: 'warn' },
-  { delta: '−20', id: 'REP-06', title: 'Không bàn giao hàng', text: 'Quá 72 giờ kể từ khi người mua thanh toán mà GHN chưa nhận hàng: đơn bị huỷ, hoàn tiền người mua.', tone: 'alert' },
-  { delta: '−30', id: 'REP-05', title: 'Vi phạm nghiêm trọng', text: 'Mô tả sai tình trạng, hàng giả, gian lận giá.', tone: 'alert' },
+  { delta: '+2', id: 'REP-02', title: 'Đơn hoàn tất', text: 'Giao thành công và qua 7 ngày không có yêu cầu trả hàng. Tối đa 10 điểm mỗi ngày, không vượt 100 điểm.', tone: 'ok' },
+  { delta: '−10', id: 'REP-03', title: 'Hủy đơn từ giờ 24 đến 48', text: 'Hủy đơn khi GHN chưa lấy hàng trong khoảng 24 đến 48 giờ kể từ lúc người mua đặt. Từ chối trong 1 giờ đầu hoặc hủy trước giờ 24 không bị trừ; bất khả kháng đã được xác minh cũng không bị trừ.', tone: 'warn' },
+  { delta: '−20', id: 'REP-06', title: 'Không tạo vận đơn sau 72 giờ', text: 'Đơn tự hủy và hoàn tiền người mua. Đã tạo vận đơn đúng hạn mà GHN không đến lấy thì không bị trừ.', tone: 'alert' },
+  { delta: '−30', id: 'REP-05', title: 'Hàng Premium bị từ chối', text: 'Hàng tới kho sai khác nghiêm trọng so với hồ sơ hoặc nghi hàng giả.', tone: 'alert' },
 ] as const
 
 /** Điểm uy tín người bán (Điểm_uy_tín_seller.html) */
@@ -102,9 +110,29 @@ function Trust() {
             <p className="mt-4 text-xs leading-relaxed text-luna-body">Mọi thay đổi điểm đều được lưu lý do, sự kiện và thời điểm. Không trừ điểm khi lỗi do hệ thống hoặc bất khả kháng đã được xác minh.</p>
           </section>
 
-          <Banner tone="info" icon="info" title="Ngưỡng điểm đang được hoàn thiện">
-            Các ngưỡng điểm dẫn đến cảnh báo, hạn chế đăng bán hoặc khoá tài khoản chưa được ban hành. Bạn sẽ được thông báo khi có quy định chính thức.
-          </Banner>
+          <section aria-labelledby="levels-h" className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 sm:p-6">
+            <h2 id="levels-h" className="mb-1 flex items-center gap-2 text-lg font-semibold text-luna-text"><Icon name="stairs" className="text-xl text-luna-primary" />Ngưỡng điểm</h2>
+            <p className="mb-4 text-sm text-luna-body">Hạn chế không hủy các phiên hoặc đơn đang chạy; nghĩa vụ đã phát sinh vẫn phải hoàn tất.</p>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {LEVELS.map((l) => {
+                const active = score != null && (l.range === 'Dưới 20' ? score < 20 : score >= Number(l.range.split(' ')[0]) && score <= Number(l.range.split(' ').pop()))
+                const color = l.tone === 'ok' ? 'text-luna-success' : l.tone === 'warn' ? 'text-luna-warning' : 'text-luna-danger'
+                return (
+                  <li key={l.range} className={`flex flex-col gap-1 rounded-luna-sm border p-4 ${active ? 'border-luna-primary bg-luna-primary/10' : 'border-luna-line bg-luna-surface/50'}`}>
+                    <p className={`luna-num text-xl font-bold ${color}`}>{l.range}</p>
+                    <p className="text-sm font-semibold text-luna-text">{l.label}{active && <span className="ml-2 text-xs font-normal text-luna-primary">· mức hiện tại</span>}</p>
+                    <p className="text-xs leading-relaxed text-luna-body">{l.text}</p>
+                  </li>
+                )
+              })}
+            </ul>
+            <div className="mt-4">
+            <Banner tone="info" icon="gavel" title="Khiếu nại điểm trong 7 ngày">
+              Không đồng ý với một lần trừ điểm, bạn gửi yêu cầu qua bộ phận hỗ trợ trong 7 ngày kể từ khi bị trừ. Bộ phận hỗ trợ đề xuất, Admin duyệt; nếu được chấp nhận, điểm được hoàn và ghi một dòng
+              đảo trong lịch sử, không xóa dòng cũ.
+            </Banner>
+            </div>
+          </section>
 
           <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 sm:p-6">
             <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-luna-text"><Icon name="history" className="text-xl text-luna-primary" />Lịch sử biến động điểm</h2>

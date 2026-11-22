@@ -41,7 +41,7 @@ export interface ConsignmentProposal {
   respond_by?: string | null
 }
 
-/** Đơn gửi hàng về kho Akatsuki (chỉ Premium, BR-CON-04) */
+/** Đơn gửi hàng về kho Luna Cyana (chỉ Premium, BR-CON-04) */
 export interface InboundOrder {
   inbound_id: string
   tracking_code: string

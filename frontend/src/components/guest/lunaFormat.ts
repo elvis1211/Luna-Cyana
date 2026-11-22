@@ -25,7 +25,7 @@ export const incrementPercent = (increment: number, start: number) =>
 
 /** Đường dẫn trang chi tiết công khai của khách */
 export const auctionHref = (auctionId: string) => `/dau-gia/${encodeURIComponent(auctionId)}`
-export const productHref = (productId: string) => `/mua-ngay/${encodeURIComponent(productId)}`
+export const productHref = (productId: string) => `/mua-tren-san/${encodeURIComponent(productId)}`
 
 /** Tiền hiển thị trên trang khách (VND, khớp đơn vị backend trả về). */
 export const money = (n: number | null | undefined) => (n == null ? '--' : formatVnd(n))

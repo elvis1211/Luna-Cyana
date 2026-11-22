@@ -2,6 +2,7 @@ import { PaymentPage } from './pages/PaymentPage'
 import { BuyerWalletPage } from './pages/buyer/BuyerWalletPage'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { GuestOnly } from './components/layout/GuestOnly'
+import { LegacyRedirect } from './components/layout/LegacyRedirect'
 import { ComingSoonPage } from './pages/ComingSoonPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { BuyerDashboardPage } from './pages/buyer/BuyerDashboardPage'
@@ -21,48 +22,47 @@ import { SellerProductFormPage } from './pages/seller/SellerProductFormPage'
 import { SellerProductDetailPage } from './pages/seller/SellerProductDetailPage'
 import { BlockConsoleRoles, RoleGuard, RoleHomeRoute } from './components/layout/RoleHomeRoutes'
 import { ConsoleLayout } from './components/layout/ConsoleLayout'
-import { StaffHomePage } from './pages/StaffHomePage'
-import { AdminDashboardPage } from './pages/AdminDashboardPage'
-import { AdminCreateStaffPage } from './pages/AdminCreateStaffPage'
-import { AdminOverviewPage } from './pages/AdminOverviewPage'
-import { AdminStaffPage } from './pages/AdminStaffPage'
-import { AdminTasksPage } from './pages/AdminTasksPage'
-import { AdminAuditLogPage } from './pages/AdminAuditLogPage'
-import { AdminPermissionsPage } from './pages/AdminPermissionsPage'
-import { AdminInterventionsPage } from './pages/AdminInterventionsPage'
-import { AdminWebhooksPage } from './pages/AdminWebhooksPage'
-import { AdminJobsPage } from './pages/AdminJobsPage'
-import { AdminFeeTiersPage } from './pages/AdminFeeTiersPage'
-import { AdminTemplatesPage } from './pages/AdminTemplatesPage'
-import { AdminWinnerPaymentsPage } from './pages/AdminWinnerPaymentsPage'
-import { StaffReviewQueuePage } from './pages/StaffReviewQueuePage'
-import { StaffReviewDetailPage } from './pages/StaffReviewDetailPage'
-import { StaffReviewHistoryPage } from './pages/StaffReviewHistoryPage'
-import { StaffInboundOrdersPage } from './pages/StaffInboundOrdersPage'
-import { StaffOutboundPage } from './pages/StaffOutboundPage'
-import { StaffInboundReceivePage } from './pages/StaffInboundReceivePage'
-import { StaffReturnsPage } from './pages/StaffReturnsPage'
-import { StaffConsignmentQueuePage } from './pages/StaffConsignmentQueuePage'
-import { StaffAppraisalPage } from './pages/StaffAppraisalPage'
-import { StaffAuctionMonitorPage } from './pages/StaffAuctionMonitorPage'
-import { StaffSessionSetupPage } from './pages/StaffSessionSetupPage'
-import { StaffSessionListPage } from './pages/StaffSessionListPage'
-import { StaffFinancePayoutsPage } from './pages/StaffFinancePayoutsPage'
-import { StaffFinanceCodPage } from './pages/StaffFinanceCodPage'
-import { StaffFinanceRefundsPage } from './pages/StaffFinanceRefundsPage'
-import { StaffFinanceReportsPage } from './pages/StaffFinanceReportsPage'
-import { StaffFinanceIncidentsPage } from './pages/StaffFinanceIncidentsPage'
-import { StaffFinanceApprovalsPage } from './pages/StaffFinanceApprovalsPage'
-import { StaffInventoryAdjustmentsPage } from './pages/StaffInventoryAdjustmentsPage'
+import { StaffHomePage } from './pages/staff/StaffHomePage'
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
+import { AdminCreateStaffPage } from './pages/admin/AdminCreateStaffPage'
+import { AdminOverviewPage } from './pages/admin/AdminOverviewPage'
+import { AdminStaffPage } from './pages/admin/AdminStaffPage'
+import { AdminTasksPage } from './pages/admin/AdminTasksPage'
+import { AdminAuditLogPage } from './pages/admin/AdminAuditLogPage'
+import { AdminPermissionsPage } from './pages/admin/AdminPermissionsPage'
+import { AdminInterventionsPage } from './pages/admin/AdminInterventionsPage'
+import { AdminWebhooksPage } from './pages/admin/AdminWebhooksPage'
+import { AdminJobsPage } from './pages/admin/AdminJobsPage'
+import { AdminFeeTiersPage } from './pages/admin/AdminFeeTiersPage'
+import { AdminTemplatesPage } from './pages/admin/AdminTemplatesPage'
+import { AdminWinnerPaymentsPage } from './pages/admin/AdminWinnerPaymentsPage'
+import { StaffReviewQueuePage } from './pages/staff/review/StaffReviewQueuePage'
+import { StaffReviewDetailPage } from './pages/staff/review/StaffReviewDetailPage'
+import { StaffReviewHistoryPage } from './pages/staff/review/StaffReviewHistoryPage'
+import { StaffInboundOrdersPage } from './pages/staff/warehouse/StaffInboundOrdersPage'
+import { StaffOutboundPage } from './pages/staff/warehouse/StaffOutboundPage'
+import { StaffInboundReceivePage } from './pages/staff/warehouse/StaffInboundReceivePage'
+import { StaffReturnsPage } from './pages/staff/warehouse/StaffReturnsPage'
+import { StaffConsignmentQueuePage } from './pages/staff/auction/StaffConsignmentQueuePage'
+import { StaffAppraisalPage } from './pages/staff/auction/StaffAppraisalPage'
+import { StaffAuctionMonitorPage } from './pages/staff/auction/StaffAuctionMonitorPage'
+import { StaffSessionSetupPage } from './pages/staff/auction/StaffSessionSetupPage'
+import { StaffSessionListPage } from './pages/staff/auction/StaffSessionListPage'
+import { StaffFinancePayoutsPage } from './pages/staff/finance/StaffFinancePayoutsPage'
+import { StaffFinanceCodPage } from './pages/staff/finance/StaffFinanceCodPage'
+import { StaffFinanceRefundsPage } from './pages/staff/finance/StaffFinanceRefundsPage'
+import { StaffFinanceReportsPage } from './pages/staff/finance/StaffFinanceReportsPage'
+import { StaffFinanceIncidentsPage } from './pages/staff/finance/StaffFinanceIncidentsPage'
+import { StaffInventoryAdjustmentsPage } from './pages/staff/warehouse/StaffInventoryAdjustmentsPage'
 import { BuyerAddressBookPage } from './pages/buyer/BuyerAddressBookPage'
 import { SellerRelistPage } from './pages/seller/SellerRelistPage'
 import { SellerInboundTrackingPage } from './pages/seller/SellerInboundTrackingPage'
 import { SearchPage } from './pages/guest/SearchPage'
 import { AuctionRulesPage } from './pages/guest/AuctionRulesPage'
 import { SellerProfilePage } from './pages/guest/SellerProfilePage'
-import { StaffFinancePayoutDetailPage } from './pages/StaffFinancePayoutDetailPage'
-import { StaffSupportComplaintsPage } from './pages/StaffSupportComplaintsPage'
-import { StaffSupportComplaintDetailPage } from './pages/StaffSupportComplaintDetailPage'
+import { StaffFinancePayoutDetailPage } from './pages/staff/finance/StaffFinancePayoutDetailPage'
+import { StaffSupportComplaintsPage } from './pages/staff/support/StaffSupportComplaintsPage'
+import { StaffSupportComplaintDetailPage } from './pages/staff/support/StaffSupportComplaintDetailPage'
 import { FEATURES } from './utils/constants'
 import { STAFF_REVIEW_PATH } from './utils/staffPaths'
 import { StaffGroupGuard } from './components/layout/StaffGroupGuard'
@@ -103,8 +103,10 @@ export const router = createBrowserRouter([
   { path: '/danh-muc/:categoryId', element: <CategoryDetailPage /> },
   { path: '/dau-gia', element: <AuctionsPage /> },
   { path: '/dau-gia/:auctionId', element: <GuestAuctionDetailPage /> },
-  { path: '/mua-ngay', element: <BuyNowPage /> },
-  { path: '/mua-ngay/:productId', element: <GuestProductDetailPage /> },
+  { path: '/mua-tren-san', element: <BuyNowPage /> },
+  { path: '/mua-tren-san/:productId', element: <GuestProductDetailPage /> },
+  // Đường dẫn cũ trước khi kênh giá cố định đổi tên thành "Mua trên sàn" (Đặc tả v0.8, mục 4)
+  { path: '/mua-ngay/*', element: <LegacyRedirect from="/mua-ngay" to="/mua-tren-san" /> },
   { path: '/tim-kiem', element: <SearchPage /> },
   { path: '/quy-che', element: <AuctionRulesPage /> },
   { path: '/nguoi-ban/:sellerId', element: <SellerProfilePage /> },
@@ -152,8 +154,9 @@ export const router = createBrowserRouter([
   { path: '/buyer/orders/:auctionId', element: <RoleGuard role="BUYER"><BuyerOrderDetailPage /></RoleGuard> },
   { path: '/buyer/orders/:auctionId/tra-hang', element: <RoleGuard role="BUYER"><BuyerReturnCreatePage /></RoleGuard> },
   { path: '/buyer/returns', element: <RoleGuard role="BUYER"><BuyerReturnsPage /></RoleGuard> },
-  { path: '/buyer/mua-ngay', element: <RoleGuard role="BUYER"><BuyerBuyNowPage /></RoleGuard> },
-  { path: '/buyer/mua-ngay/:productId', element: <RoleGuard role="BUYER"><BuyerProductDetailPage /></RoleGuard> },
+  { path: '/buyer/mua-tren-san', element: <RoleGuard role="BUYER"><BuyerBuyNowPage /></RoleGuard> },
+  { path: '/buyer/mua-tren-san/:productId', element: <RoleGuard role="BUYER"><BuyerProductDetailPage /></RoleGuard> },
+  { path: '/buyer/mua-ngay/*', element: <LegacyRedirect from="/buyer/mua-ngay" to="/buyer/mua-tren-san" /> },
   // Giỏ đồ: lô đã thắng chờ thanh toán, thanh toán nhiều lô một lần
   { path: '/buyer/cart', element: <RoleGuard role="BUYER"><BuyerCartPage /></RoleGuard> },
   { path: '/buyer/cart/thanh-toan', element: <RoleGuard role="BUYER"><BuyerCartCheckoutPage /></RoleGuard> },
@@ -246,7 +249,8 @@ export const router = createBrowserRouter([
       { path: 'finance/refunds', element: <StaffGroupGuard area="finance"><StaffFinanceRefundsPage /></StaffGroupGuard> },
       { path: 'finance/reports', element: <StaffGroupGuard area="finance"><StaffFinanceReportsPage /></StaffGroupGuard> },
       { path: 'finance/incidents', element: <StaffGroupGuard area="finance"><StaffFinanceIncidentsPage /></StaffGroupGuard> },
-      { path: 'finance/approvals', element: <StaffGroupGuard area="finance"><StaffFinanceApprovalsPage /></StaffGroupGuard> },
+      // Đặc tả v0.8 bỏ duyệt kép giải ngân (BR-FIN-03): đường dẫn cũ chuyển về trang Giải ngân
+      { path: 'finance/approvals', element: <Navigate to="/staff/finance/payouts" replace /> },
       // CHĂM SÓC KHÁCH HÀNG (nhóm SUPPORT) — dashboard nằm ở /staff/home
       { path: 'support/complaints', element: <StaffGroupGuard area="support"><StaffSupportComplaintsPage /></StaffGroupGuard> },
       { path: 'support/complaints/:complaintId', element: <StaffGroupGuard area="support"><StaffSupportComplaintDetailPage /></StaffGroupGuard> },

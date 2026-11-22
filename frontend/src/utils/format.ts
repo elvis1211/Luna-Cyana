@@ -55,7 +55,7 @@ export const formatDateTime = (iso: string) => {
 }
 
 const dong = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
-/** "4.250.000đ" — kiểu viết tiền của giao diện BLUEMOON */
+/** "4.250.000đ" — kiểu viết tiền của giao diện Luna Cyana */
 export const formatDong = (n: number) => `${dong.format(n)}đ`
 
 const viDateTime = new Intl.DateTimeFormat('vi-VN', {
