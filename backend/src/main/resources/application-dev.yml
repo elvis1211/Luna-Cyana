@@ -1,4 +1,12 @@
 # ===== Cấu hình môi trường dev =====
+# Devtools mặc định lưu session Tomcat vào thư mục tạm của hệ điều hành. Spring Boot 4 bắt thư mục đó phải thuộc đúng user
+# đang chạy, nên chạy xen kẽ giữa terminal thường và terminal Administrator sẽ lỗi "is not owned by". API dùng JWT cookie,
+# không cần giữ session qua lần restart nên tắt đi.
+server:
+  servlet:
+    session:
+      persistent: false
+
 spring:
   datasource:
     # PostgreSQL 18 cài trực tiếp trên máy; Flyway tự chạy migration khi backend khởi động

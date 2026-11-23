@@ -227,10 +227,24 @@ public class StaffWarehouseService {
                         "reported_at", o.get("issue_reported_at"), "reported_by", o.get("issue_name")));
     }
 
-    /** Nhận kiện: 4 ảnh khui kiện bắt buộc, cân lệch quá sai số phải báo sai lệch thay vì nhận */
+    /** Checklist 4 mục khi nhận hàng Premium (đặc tả v0.8 mục 5.6): chỉ cần một mục là sai khác đáng kể */
+    public static final List<String> CHECKLIST = List.of("wrong_product", "missing_accessories", "undisclosed_damage", "suspected_counterfeit");
+
+    /**
+     * Nhận kiện: 4 ảnh khui kiện bắt buộc, cân lệch quá sai số phải báo sai lệch thay vì nhận. Không còn bước nhập vị trí kho
+     * thủ công (v0.8 mục 5.4; location_id tuỳ chọn). Operations tick checklist 4 mục và ghi chú, không kết luận:
+     * có mục nào được tick thì hồ sơ DISCREPANCY (dừng xếp lịch); dù khớp hay không, hệ thống mở task AUCTION
+     * "Kiểm tra hàng Premium" hạn 1 ngày làm việc (BR-APP-01).
+     */
     @Transactional
     public Map<String, Object> receive(long staffId, String orderId, BigDecimal measuredWeight, Boolean boxIntact, Boolean sealIntact,
                                        String locationId, String note, Map<String, MultipartFile> photos) {
+        return receive(staffId, orderId, measuredWeight, boxIntact, sealIntact, locationId, note, photos, Map.of());
+    }
+
+    @Transactional
+    public Map<String, Object> receive(long staffId, String orderId, BigDecimal measuredWeight, Boolean boxIntact, Boolean sealIntact,
+                                       String locationId, String note, Map<String, MultipartFile> photos, Map<String, Boolean> checklist) {
         long id = Ops.parse(Ops.INBOUND, orderId);
         long taskId = tasks.requireHeld(TaskTypes.INBOUND_RECEIVE, "INBOUND", id, staffId);
         Map<String, Object> o = lockInbound(id);
@@ -247,7 +261,15 @@ public class StaffWarehouseService {
         if (declared != null && measuredWeight.subtract(declared).abs().compareTo(settings.weightTolerance) > 0) {
             throw Ops.badRequest("Weight differs from the declaration beyond tolerance: report WEIGHT_MISMATCH");
         }
-        String location = Ops.required(locationId, "location_id");
+        String location = Ops.blankToNull(locationId);
+        Map<String, Object> ticks = new java.util.LinkedHashMap<>();
+        for (String item : CHECKLIST) {
+            ticks.put(item, checklist != null && Boolean.TRUE.equals(checklist.get(item)));
+        }
+        boolean discrepancy = ticks.containsValue(Boolean.TRUE);
+        if (discrepancy && Ops.blankToNull(note) == null) {
+            throw Ops.badRequest("note is required when a checklist item is ticked");
+        }
         List<MultipartFile> ordered = new ArrayList<>();
         for (String slot : PHOTO_SLOTS) {
             MultipartFile f = photos.get("photo_" + slot);
@@ -262,10 +284,14 @@ public class StaffWarehouseService {
         }
         jdbc.update("""
                 update ops.inbound_order set status = 'RECEIVED', measured_weight_kg = ?, box_intact = true, seal_intact = true,
-                       location_id = ?, receive_note = ?, photos = ?::jsonb, received_at = now(), received_by = ? where inbound_id = ?""",
-                measuredWeight, location, Ops.blankToNull(note), json.writeValueAsString(saved), staffId, id);
-        jdbc.update("update ops.consignment set status = 'RECEIVED', updated_at = now() where consignment_id = ?", o.get("consignment_id"));
-        tasks.complete(taskId, staffId, "RECEIVED");
+                       location_id = ?, receive_note = ?, photos = ?::jsonb, checklist = ?::jsonb, received_at = now(), received_by = ?
+                where inbound_id = ?""",
+                measuredWeight, location, Ops.blankToNull(note), json.writeValueAsString(saved), json.writeValueAsString(ticks), staffId, id);
+        long consignmentId = ((Number) o.get("consignment_id")).longValue();
+        jdbc.update("update ops.consignment set status = ?, updated_at = now() where consignment_id = ?",
+                discrepancy ? "DISCREPANCY" : "RECEIVED", consignmentId);
+        tasks.complete(taskId, staffId, discrepancy ? "RECEIVED_WITH_DISCREPANCY" : "RECEIVED");
+        openPremiumCheck(consignmentId);
         audit.record(staffId, AuditAction.INBOUND_RECEIVED, "INBOUND", Ops.id(Ops.INBOUND, id), null,
                 map("photos", saved), map("status", "IN_TRANSIT"), map("status", "RECEIVED", "location_id", location, "measured_weight_kg", measuredWeight));
         return receiveDetail(Ops.id(Ops.INBOUND, id));
@@ -287,9 +313,58 @@ public class StaffWarehouseService {
                        issue_reported_at = now(), issue_reported_by = ? where inbound_id = ?""", t, why, measuredWeight, staffId, id);
         jdbc.update("update ops.consignment set status = 'DISCREPANCY', updated_at = now() where consignment_id = ?", o.get("consignment_id"));
         tasks.complete(taskId, staffId, "ISSUE");
+        openPremiumCheck(((Number) o.get("consignment_id")).longValue());
         audit.record(staffId, AuditAction.INBOUND_DISCREPANCY, "INBOUND", Ops.id(Ops.INBOUND, id), why, null,
                 map("status", "IN_TRANSIT"), map("status", "ISSUE", "type", t));
         return receiveDetail(Ops.id(Ops.INBOUND, id));
+    }
+
+    /** Task AUCTION "Kiểm tra hàng Premium", hạn 1 ngày làm việc kể từ khi Operations nhận hàng (BR-APP-01) */
+    private void openPremiumCheck(long consignmentId) {
+        tasks.open(TaskTypes.PREMIUM_CHECK, "CONSIGNMENT", consignmentId, Ops.workingDays(settings.premiumCheckWorkingDays));
+    }
+
+    // ------------------------------------------------------------------ trả hàng Premium về Seller
+
+    /** Phiếu trả hàng về Seller (rút sau khi tới kho, bị từ chối, không tái đấu giá); Seller chịu phí ship */
+    @Transactional(readOnly = true)
+    public Map<String, Object> consignmentReturns(String status) {
+        String st = Ops.oneOf(status, "status", List.of("PENDING", "HANDED_OVER"));
+        List<Map<String, Object>> data = jdbc.query("""
+                select r.*, c.service_type, p.product_name, coalesce(pr.full_name, u.user_name) as seller_name
+                from ops.consignment_return r join ops.consignment c on c.consignment_id = r.consignment_id
+                join catalog.product p on p.product_id = c.product_id
+                join identity.users u on u.user_id = c.seller_id left join identity.profile pr on pr.user_id = c.seller_id
+                where (?::text is null or r.status = ?) order by r.created_at, r.return_id""", (rs, i) -> map(
+                "return_id", Ops.id("CRT", rs.getLong("return_id")),
+                "consignment_id", Ops.id(Ops.CONSIGNMENT, rs.getLong("consignment_id")),
+                "product_name", rs.getString("product_name"),
+                "seller_name", rs.getString("seller_name"),
+                "reason", rs.getString("reason"),
+                "shipping_paid_by", rs.getString("shipping_paid_by"),
+                "status", rs.getString("status"),
+                "tracking_code", rs.getString("tracking_code"),
+                "created_at", rs.getObject("created_at", java.time.OffsetDateTime.class),
+                "handed_over_at", rs.getObject("handed_over_at", java.time.OffsetDateTime.class)), st, st);
+        return map("data", data);
+    }
+
+    /** Bàn giao hàng trả về Seller cho GHN (phải giữ task CONSIGNMENT_RETURN) */
+    @Transactional
+    public Map<String, Object> handOverReturn(long staffId, String returnId, String trackingCode, String note) {
+        long id = Ops.parse("CRT", returnId);
+        long taskId = tasks.requireHeld(TaskTypes.CONSIGNMENT_RETURN, "CONSIGNMENT_RETURN", id, staffId);
+        String tracking = Ops.required(trackingCode, "tracking_code");
+        int updated = jdbc.update("""
+                update ops.consignment_return set status = 'HANDED_OVER', tracking_code = ?, note = ?, handed_over_at = now(), handed_over_by = ?
+                where return_id = ? and status = 'PENDING'""", tracking, Ops.blankToNull(note), staffId, id);
+        if (updated == 0) {
+            throw Ops.conflict("Return is not pending");
+        }
+        tasks.complete(taskId, staffId, "HANDED_OVER");
+        audit.record(staffId, "CONSIGNMENT_RETURN_HANDED_OVER", "CONSIGNMENT_RETURN", Ops.id("CRT", id), Ops.blankToNull(note), null,
+                map("status", "PENDING"), map("status", "HANDED_OVER", "tracking_code", tracking));
+        return consignmentReturns(null);
     }
 
     private Map<String, Object> lockInbound(long id) {
@@ -513,6 +588,8 @@ public class StaffWarehouseService {
             throw Ops.conflict("Return is not awaiting arrival");
         }
         jdbc.update("update ops.return_package set stage = 'INSPECTING', arrived_at = now() where complaint_id = ?", id);
+        // Hàng đã về kho thì coi như Buyer đã gửi trả, khiếu nại không bị tự đóng do quá hạn
+        jdbc.update("update ops.complaint set shipped_back_at = coalesce(shipped_back_at, now()) where complaint_id = ?", id);
         audit.record(staffId, "RETURN_ARRIVED", "RETURN", Ops.id(Ops.COMPLAINT, id), null, null, map("stage", "AWAITING"), map("stage", "INSPECTING"));
         return returnItem(id);
     }
@@ -606,7 +683,7 @@ public class StaffWarehouseService {
                 left join catalog.warehouse w on w.warehouse_id = i.warehouse_id
                 left join lateral (select assessed_market_value from ops.consignment_proposal x
                                    where x.consignment_id = c.consignment_id and x.status = 'ACCEPTED' order by version desc limit 1) pp on true
-                where c.status in ('RECEIVED', 'SCHEDULED', 'UNSOLD')
+                where c.status in ('RECEIVED', 'DISCREPANCY', 'VERIFIED', 'SCHEDULED', 'UNSOLD', 'NOT_COMPLETED')
                 order by p.product_name, i.inventory_id""", (rs, i) -> map(
                 "item_id", Ops.id(Ops.ITEM, rs.getLong("inventory_id")),
                 "name", rs.getString("product_name"),

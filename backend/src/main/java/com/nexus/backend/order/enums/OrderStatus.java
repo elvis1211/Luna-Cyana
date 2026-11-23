@@ -9,6 +9,8 @@ import java.util.Locale;
  */
 public enum OrderStatus {
     PENDING_CONFIRMATION, CONFIRMED, PREPARING, SHIPPED, DELIVERED, COMPLETED, CANCELLED,
+    // Đơn Mua trên sàn v0.8 (mục 10.2): giao thất bại / Buyer từ chối COD rồi hàng về Seller
+    RETURNING, RETURNED, RETURN_REQUESTED,
     // Giá trị cũ của luồng checkout hiện tại
     PENDING, PAYMENT_PENDING, PAID, FAILED, EXPIRED, PROCESSING, SHIPPING;
 

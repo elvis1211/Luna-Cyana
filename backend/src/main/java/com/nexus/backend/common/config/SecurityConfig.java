@@ -76,6 +76,7 @@ public class SecurityConfig {
             "/api/v1/carts/**",                                  // CART.*
             "/api/v1/orders", "/api/v1/orders/*",                // đơn mua của Buyer (gồm POST đặt mua, /orders/quote)
             "/api/v1/orders/*/vnpay-payment",                    // thanh toán lại VNPAY đơn bán giá cố định
+            "/api/v1/orders/*/lifecycle", "/api/v1/orders/*/cancel-request", // vòng đời đơn Mua trên sàn của Buyer
             "/api/v1/payments/options",                          // CHECKOUT.START
             "/api/v1/payments/checkouts",
             "/api/v1/payments/checkouts/*",
@@ -112,7 +113,7 @@ public class SecurityConfig {
                         // Inventory của seller: chỉ role SELLER
                         .requestMatchers(HttpMethod.GET, "/api/v1/product/my_products").hasRole("SELLER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/product/create_product").hasRole("SELLER")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/product/*/images").hasRole("SELLER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/product/*/images", "/api/v1/product/*/revision-images").hasRole("SELLER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/product/*/submit-review").hasRole("SELLER")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/product/*").hasRole("SELLER")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/product/*").hasRole("SELLER")

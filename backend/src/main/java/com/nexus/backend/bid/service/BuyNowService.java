@@ -50,6 +50,10 @@ public class BuyNowService {
     private final AuctionCloseService auctionCloseService;
     private final long paymentHours;
 
+    /** BR-REP-02: chặn thao tác mới khi điểm uy tín ở mức Hạn chế/Khoá (null trong unit test dựng tay) */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.reputation.ReputationService reputation;
+
     public BuyNowService(AuctionBidLock auctionBidLock, AuctionRepository auctionRepository,
                          AuctionDepositRepository depositRepository, BidRepository bidRepository,
                          AuctionCloseService auctionCloseService,
@@ -106,6 +110,9 @@ public class BuyNowService {
         AuctionDeposit deposit = deposit(userId, auctionId);
         if (deposit == null || !DEPOSIT_LOCKED.equals(deposit.getStatus())) {
             throw new ApiException(HttpStatus.CONFLICT, MSG_DEPOSIT);
+        }
+        if (reputation != null) {
+            reputation.requireNotRestricted(userId, com.nexus.backend.reputation.ReputationRole.BUYER, "buy now");
         }
         Bid top = bidRepository.findFirstByAuction_AuctionIdAndStatusOrderByBidAmountDescBidIdAsc(auctionId, BID_VALID)
                 .orElse(null);

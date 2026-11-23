@@ -69,4 +69,19 @@ public class StaffConsignmentController {
                                       @RequestBody(required = false) ReasonRequest body) {
         return service.reject(user.userId(), consignmentId, body == null ? null : body.reason());
     }
+
+    /** decision: MATCH | ADJUST | WITHDRAW | REJECT; note bắt buộc trừ MATCH; proposal (như /proposal) bắt buộc khi ADJUST */
+    public record PremiumCheckRequest(String decision, String note, Map<String, Object> proposal) {
+    }
+
+    @Operation(summary = "Kết luận kiểm tra hàng Premium (phải giữ task PREMIUM_CHECK): MATCH, ADJUST, WITHDRAW, REJECT",
+            description = "MATCH: đủ điều kiện xếp lịch. ADJUST: gửi báo giá điều chỉnh (tier thấp hơn hoàn chênh lệch khi Seller đồng ý). "
+                    + "WITHDRAW: giữ 20%, hoàn 80%, trả hàng. REJECT: không hoàn phí, trả hàng, trừ 30 điểm Seller.")
+    @PostMapping("/consignments/{consignmentId}/premium-check")
+    @PreAuthorize("hasAuthority('CONSIGNMENT.PROPOSE')")
+    public Map<String, Object> premiumCheck(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String consignmentId,
+                                            @RequestBody(required = false) PremiumCheckRequest body) {
+        return service.premiumCheck(user.userId(), consignmentId, body == null ? null : body.decision(),
+                body == null ? null : body.note(), body == null ? null : body.proposal());
+    }
 }

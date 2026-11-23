@@ -305,6 +305,8 @@ Online **không có đơn gửi kho**: Seller giữ hàng và chỉ bàn giao GH
 | Hàng đã tới kho (Operations đã nhận), chưa xếp lịch | Giữ 20% làm phí kiểm định, hoàn 80% | Trả hàng cho Seller, Seller chịu ship hoàn |
 | Đã xếp lịch (`SCHEDULED`) | Seller không tự rút | Muốn dừng phải qua luồng hủy phiên (mục 6.8) |
 
+**Online đã trả phí** (bổ sung 22/11/2026): Seller rút được khi phiên chưa xếp lịch; Luna Cyana **giữ 20% phí, hoàn 80%** vào ví Seller (tỷ lệ cấu hình được). Đã xếp lịch thì cũng không tự rút, đi luồng hủy phiên. Rút trước khi trả phí thì không mất phí.
+
 ### 5.6 Hàng tới kho khác hồ sơ
 
 Operations chỉ **ghi dữ kiện**, không kết luận. Checklist bốn mục; chỉ cần một mục là coi như sai khác đáng kể:

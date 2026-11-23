@@ -63,6 +63,15 @@ public class AutoBidEngine {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public int resolve(Auction auction) {
+        return resolve(auction, true);
+    }
+
+    /**
+     * @param extendAllowed false khi bid tay vừa đặt trong cùng lượt đã cộng giờ: cả lượt (bid tay + auto-bid đáp trả)
+     *                      chỉ cộng anti-sniping một lần (BR-BID-02, mục 6.4 luật 9)
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int resolve(Auction auction, boolean extendAllowed) {
         OffsetDateTime now = OffsetDateTime.now();
         if (!isOpen(auction, now)) {
             return 0;
@@ -114,11 +123,11 @@ public class AutoBidEngine {
             price = amount;
             leaderId = challenger.getUser().getUserId();
         }
-        return save(auction, race, now);
+        return save(auction, race, now, extendAllowed);
     }
 
     /** Ghi người thua trước người thắng để bid log (mới nhất trước) luôn có người dẫn đầu ở dòng đầu tiên. */
-    private int save(Auction auction, List<PlannedBid> race, OffsetDateTime bidTime) {
+    private int save(Auction auction, List<PlannedBid> race, OffsetDateTime bidTime, boolean extendAllowed) {
         if (race.isEmpty()) {
             return 0;
         }
@@ -134,15 +143,14 @@ public class AutoBidEngine {
             }
         }
         if (loser != null) {
-            saveBid(auction, loser, bidTime);
+            bidRepository.save(toBid(auction, loser, bidTime));
         }
-        saveBid(auction, winner, bidTime);
+        bidRepository.save(toBid(auction, winner, bidTime));
+        // Hai auto-bid đấu nhau được tính kết quả một lần nên chỉ cộng anti-sniping một lần
+        if (extendAllowed) {
+            antiSniping.extend(auction, winnerId, bidTime);
+        }
         return loser != null ? 2 : 1;
-    }
-
-    private void saveBid(Auction auction, PlannedBid planned, OffsetDateTime bidTime) {
-        bidRepository.save(toBid(auction, planned, bidTime));
-        antiSniping.extend(auction, planned.autoBid().getUser().getUserId(), bidTime);
     }
 
     private static Bid toBid(Auction auction, PlannedBid planned, OffsetDateTime bidTime) {

@@ -93,8 +93,20 @@ public class GhnService {
         JsonNode w=match(catalog("wards",d.path("DistrictID").asInt()),"WardName",ward,"ward");
         return new Route(d.path("DistrictID").asInt(),w.path("WardCode").asText(),p.path("ProvinceName").asText(),d.path("DistrictName").asText(),w.path("WardName").asText());
     }
-    // GHN's declared-value ceiling per parcel; higher-value lots ship insured up to this amount.
-    static final BigDecimal MAX_INSURANCE=new BigDecimal("5000000");
+    /**
+     * Khai giá bắt buộc bằng giá trị hàng (BR-SHIP-02 v0.8). Trần chỉ áp khi cấu hình app.shipping.ghn.insurance-cap > 0
+     * (đặt theo hợp đồng GHN thật); để trống = không giới hạn (quyết định 22/11/2026).
+     */
+    BigDecimal insuranceCap() {
+        String raw=env.getProperty("app.shipping.ghn.insurance-cap","").trim();
+        if (raw.isEmpty()) return null;
+        BigDecimal cap=new BigDecimal(raw);
+        return cap.signum()>0?cap:null;
+    }
+    BigDecimal insured(BigDecimal value) {
+        BigDecimal cap=insuranceCap();
+        return cap==null?value:value.min(cap);
+    }
     // Lots without packed measurements fall back to GHN_DEFAULT_* so a quote is still possible.
     private int measurement(Map<String,Object> row,String key,String fallbackKey,int fallback) {
         if (row.get(key) instanceof Number n && n.intValue()>0) return n.intValue();
@@ -121,7 +133,28 @@ public class GhnService {
         }
         return total;
     }
+    /** Một dòng hàng của đơn Mua trên sàn (nhiều dòng khi đặt từ giỏ, cùng một Seller). */
+    public record Line(long productId,String productName,BigDecimal unitPrice,int quantity,long inventoryId) {
+        Map<String,Object> item() {
+            return Map.of("product_id","PRD-"+productId,"product_name",productName,"unit_price",unitPrice.toPlainString(),
+                    "quantity",quantity,"inventory_id",inventoryId);
+        }
+    }
+
+    /** Phí GHN cho một đơn nhiều dòng hàng (giỏ Mua trên sàn, mục 4.1): các dòng cùng kho gộp một kiện. */
+    public BigDecimal quoteFee(List<Line> lines,Address address) {
+        BigDecimal total=BigDecimal.ZERO;
+        for (JsonNode parcel:parcels(json.valueToTree(payload(lines.stream().map(Line::item).toList(),address)))) {
+            JsonNode response=call("POST","/v2/shipping-order/fee",parcel.path("request"));
+            if (!response.path("total").isNumber() || response.path("total").decimalValue().signum()<0) throw unavailable("GHN returned an invalid delivery fee");
+            total=total.add(response.path("total").decimalValue());
+        }
+        return total;
+    }
     private Map<String,Object> payload(List<Map<String,Object>> selected,Address address) {
+        return payload(selected,address,true);
+    }
+    private Map<String,Object> payload(List<Map<String,Object>> selected,Address address,boolean requireFreeStock) {
         if (!enabled()) throw unavailable("GHN API credentials are not configured");
         if (address.district().isBlank() || address.ward().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST,"Select district and ward for GHN delivery");
         var vaults=new TreeMap<Long,List<Map<String,Object>>>();
@@ -134,9 +167,9 @@ public class GhnService {
                     w.warehouse_name,w.warehouse_address,w.ghn_province,w.ghn_district,w.ghn_ward,w.contact_phone
                 from catalog.inventory i join catalog.product p on p.product_id=i.product_id
                 join catalog.warehouse w on w.warehouse_id=i.warehouse_id
-                where i.product_id=? and i.total_quantity-i.reserved_quantity-i.unavailable_quantity>=?
+                where i.product_id=? and (not ? or i.total_quantity-i.reserved_quantity-i.unavailable_quantity>=?)
                   and (?::bigint is null or i.inventory_id=?) order by i.inventory_id limit 1
-                """,product,quantity,inventory,inventory);
+                """,product,requireFreeStock,quantity,inventory,inventory);
             if (stocks.isEmpty()) throw unavailable("\""+item.get("product_name")+"\" is not available for shipping");
             var stock=new HashMap<String,Object>(stocks.getFirst());
             stock.put("product",product); stock.put("product_name",item.get("product_name")); stock.put("unit_price",item.get("unit_price"));
@@ -181,7 +214,7 @@ public class GhnService {
         order.put("to_district_id",to.district()); order.put("to_ward_code",to.ward());
         order.put("to_province_name",to.provinceName()); order.put("to_district_name",to.districtName()); order.put("to_ward_name",to.wardName());
         order.put("is_new_from_address",false); order.put("is_new_to_address",false);
-        order.put("insurance_value",value.min(MAX_INSURANCE).intValueExact()); order.put("cod_amount",0); order.put("payment_type_id",1);
+        order.put("insurance_value",insured(value).setScale(0,java.math.RoundingMode.HALF_UP).longValueExact()); order.put("cod_amount",0); order.put("payment_type_id",1);
         order.put("required_note","CHOXEMHANGKHONGTHU"); order.put("service_type_id",items.size()>1 || weight>=20000?5:2);
         order.put("weight",weight); order.put("length",length); order.put("width",width); order.put("height",height); order.put("items",items);
         return Map.of("warehouseId",warehouse,"warehouseName",vault,"inventory",inventory,"request",order);
@@ -210,7 +243,7 @@ public class GhnService {
             on conflict(checkout_id) do update set address=excluded.address,fee=excluded.fee,payload=excluded.payload,parcel_fees=excluded.parcel_fees,expires_at=excluded.expires_at
             """,session.id(),json.writeValueAsString(address),total,json.writeValueAsString(payload),json.writeValueAsString(fees),OffsetDateTime.now().plusMinutes(5));
         String days=(parcels.size()>1?parcels.size()+" parcels from different vaults, all delivered to this address. ":"")
-            +(capped?"Each parcel insured up to 5,000,000 VND (GHN limit)":"Shipping and insurance included")+"; quote valid for 5 minutes";
+            +(capped?"Each parcel insured up to "+String.format("%,d",insuranceCap().longValue())+" VND (GHN limit)":"Shipping and insurance included")+"; quote valid for 5 minutes";
         return new Shipping("ghn","GHN",days,total,true,parcels);
     }
     public Shipping validatedQuote(Session session,Address address) {
@@ -245,6 +278,47 @@ public class GhnService {
                 """,order,warehouse,fee,parcel.path("request").path("weight").asInt(),order,warehouse);
         }
     }
+    /** Vận đơn của đơn Mua trên sàn do Seller tạo (đặc tả v0.8 mục 4.2 D06, quyết định 3A). demo = mã sinh khi chưa cấu hình GHN. */
+    public record Waybill(String trackingCode,boolean demo) {}
+
+    /**
+     * Tạo vận đơn GHN cho đơn Mua trên sàn. Khai giá = giá trị hàng của đơn (BR-SHIP-02, trần theo app.shipping.ghn.insurance-cap).
+     * COD: GHN thu tổng tiền đơn (hàng + phí ship do Buyer trả). Mã khách hàng DS-{orderId} để gọi lại không tạo trùng.
+     * Chưa cấu hình GHN (môi trường demo/test) thì sinh mã demo, không gọi ra ngoài.
+     */
+    public Waybill createDirectWaybill(long orderId,Address address,long productId,String productName,BigDecimal unitPrice,
+                                       int quantity,long inventoryId,BigDecimal codAmount) {
+        return createDirectWaybill(orderId,address,List.of(new Line(productId,productName,unitPrice,quantity,inventoryId)),codAmount);
+    }
+
+    /** Vận đơn cho đơn nhiều dòng hàng (đặt từ giỏ); khai giá = tổng giá trị hàng của đơn. */
+    public Waybill createDirectWaybill(long orderId,Address address,List<Line> lines,BigDecimal codAmount) {
+        String clientCode="DS-"+orderId;
+        if (!enabled()) return new Waybill("GHNDEMO-"+orderId+"-"+Long.toString(System.currentTimeMillis()%1_000_000,36).toUpperCase(),true);
+        var items=lines.stream().map(Line::item).toList();
+        JsonNode parcels=parcels(json.valueToTree(payload(items,address,false)));
+        if (parcels.size()!=1) throw unavailable("A direct order ships from exactly one warehouse");
+        var request=(ObjectNode)parcels.get(0).path("request");
+        request.put("client_order_code",clientCode);
+        request.put("cod_amount",codAmount==null?0:codAmount.setScale(0,RoundingMode.HALF_UP).longValueExact());
+        JsonNode response;
+        try {
+            response=call("POST","/v2/shipping-order/create",request);
+        } catch (ApiException e) {
+            // Lần gọi trước có thể đã tạo xong ở GHN: hỏi lại theo mã khách hàng thay vì tạo vận đơn thứ hai
+            response=call("GET","/v2/shipping-order/detail-by-client-code?client_order_code="+VnpayGateway.encode(clientCode),null);
+        }
+        String tracking=response.path("order_code").asText("");
+        if (tracking.isBlank()) throw unavailable("GHN did not return a tracking code; try again later");
+        return new Waybill(tracking,false);
+    }
+
+    /** Huỷ vận đơn GHN chưa lấy hàng (Seller/Buyer huỷ đơn trước khi GHN nhận hàng). Mã demo thì không gọi GHN. */
+    public void cancelWaybill(String trackingCode) {
+        if (trackingCode==null || trackingCode.startsWith("GHNDEMO-") || !enabled()) return;
+        call("POST","/v2/switch-status/cancel",Map.of("order_codes",List.of(trackingCode)));
+    }
+
     public List<Map<String,Object>> status(long order) {
         return jdbc.queryForList("""
             select d.status,d.tracking_number,d.last_error,w.warehouse_name from logistics.ghn_dispatch d

@@ -41,6 +41,7 @@ import com.nexus.backend.task.entity.StaffTask;
 import com.nexus.backend.task.service.StaffTaskService;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import com.nexus.backend.common.util.PublicId;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -163,9 +164,7 @@ class SellerInventorySubmitReviewTest {
     @Test
     @DisplayName("Ký gửi có tình trạng, có số seri và số lượng 1 -> nộp được")
     void submitConsignmentWithSerial() {
-        product.setDescription("Like new");
         product.setSalesChannel(SalesChannel.CONSIGNMENT);
-        product.setDescription(null); // ký gửi không bị ràng buộc độ dài mô tả khi nộp
         product.setSerialNumber("SN-1");
         inventory.setTotalQuantity(1);
         assertEquals("PENDING_REVIEW", service.submitReview(SELLER, "6").reviewStatus());
@@ -190,18 +189,18 @@ class SellerInventorySubmitReviewTest {
     }
 
     @Test
-    @DisplayName("AC-02: bán thẳng, mô tả 24 hoặc 251 ký tự -> 422 lỗi ở description")
+    @DisplayName("BR-INV-03 v0.8: mô tả 24 hoặc 2001 ký tự -> 422 lỗi ở description")
     void directSaleDescriptionOutOfRange() {
-        for (int length : new int[] {0, 24, 251}) {
+        for (int length : new int[] {0, 24, 2001}) {
             product.setDescription("A".repeat(length));
             assertTrue(hasField(issues(), "description"), "length " + length);
         }
     }
 
     @Test
-    @DisplayName("Bán thẳng: mô tả đúng 25 và 250 ký tự -> hợp lệ")
+    @DisplayName("Mô tả đúng 25 và 2000 ký tự -> hợp lệ")
     void directSaleDescriptionBoundaries() {
-        for (int length : new int[] {25, 250}) {
+        for (int length : new int[] {25, 2000}) {
             product.setReviewStatus(ReviewStatus.DRAFT);
             product.setDescription("A".repeat(length));
             assertEquals("PENDING_REVIEW", service.submitReview(SELLER, "6").reviewStatus(), "length " + length);
@@ -322,19 +321,65 @@ class SellerInventorySubmitReviewTest {
     }
 
     @Test
-    @DisplayName("AC-06: sửa sản phẩm APPROVED -> tạo product_revision + task PRODUCT_REVISION_REVIEW, bản đang bán không đổi")
+    @DisplayName("v0.8 BR-MOD-04: sửa APPROVED đổi nội dung -> bản chỉnh sửa chờ duyệt (không chứa giá/số lượng); giá và số lượng áp dụng ngay")
     void approvedEditCreatesRevision() {
         product.setReviewStatus(ReviewStatus.APPROVED);
         CreateProductResponse res = service.updateProduct(SELLER, "6", update(null));
 
+        // Nội dung: bản đang bán không đổi cho tới khi REVIEW duyệt
         assertEquals("Rolex", product.getProductName());
-        assertEquals(BigDecimal.TEN, product.getPrice());
-        assertEquals(3, inventory.getTotalQuantity());
+        // Giá và số lượng: áp dụng ngay
+        assertEquals(0, BigDecimal.valueOf(99).compareTo(product.getPrice()));
+        assertEquals(5, inventory.getTotalQuantity());
         assertEquals(ReviewStatus.APPROVED, product.getReviewStatus());
         assertEquals("31", res.revisionId());
-        verify(productRevisionRepository).insertPending(eq(PRODUCT), anyString());
+        var payload = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(productRevisionRepository).insertPending(eq(PRODUCT), payload.capture());
+        assertTrue(payload.getValue().contains("\"productName\":\"New name\""));
+        assertTrue(!payload.getValue().contains("price") && !payload.getValue().contains("totalQuantity"));
         verify(staffTaskService).open(TaskTypes.PRODUCT_REVISION_REVIEW, "PRODUCT_REVISION", 31L);
         verify(staffTaskService, never()).open(eq(TaskTypes.PRODUCT_REVIEW), anyString(), anyLong());
+    }
+
+    @Test
+    @DisplayName("v0.8: sửa APPROVED chỉ đổi giá và số lượng -> áp dụng ngay, không tạo bản chỉnh sửa")
+    void approvedPriceAndQuantityApplyImmediately() {
+        product.setReviewStatus(ReviewStatus.APPROVED);
+        var request = new UpdateProductRequest(PublicId.format(PublicId.CATEGORY, product.getCategory().getCategoryId()),
+                product.getProductName(), product.getProductCondition(), product.getProductBranch(), product.getDescription(),
+                BigDecimal.valueOf(55), 7, null, product.getSerialNumber());
+        CreateProductResponse res = service.updateProduct(SELLER, "6", request);
+        assertEquals(null, res.revisionId());
+        assertEquals(0, BigDecimal.valueOf(55).compareTo(product.getPrice()));
+        assertEquals(7, inventory.getTotalQuantity());
+        verify(productRevisionRepository, never()).insertPending(anyLong(), anyString());
+        verify(staffTaskService, never()).open(anyString(), anyString(), anyLong());
+    }
+
+    @Test
+    @DisplayName("v0.8: đổi bộ ảnh của sản phẩm APPROVED -> vào bản chỉnh sửa (imageUrls), ảnh đang bán không đổi")
+    void approvedImageChangeGoesToRevision() {
+        product.setReviewStatus(ReviewStatus.APPROVED);
+        List<String> next = List.of("/images/product-6-a.jpg", "/images/product-6-b.jpg", "/images/product-6-c.jpg");
+        when(productImageService.validateRevisionImages(eq(PRODUCT), any())).thenReturn(next);
+        when(productImageService.currentImageUrls(PRODUCT)).thenReturn(List.of("/images/old-1.jpg", "/images/old-2.jpg", "/images/old-3.jpg"));
+        var request = new UpdateProductRequest(PublicId.format(PublicId.CATEGORY, product.getCategory().getCategoryId()),
+                product.getProductName(), product.getProductCondition(), product.getProductBranch(), product.getDescription(),
+                product.getPrice(), inventory.getTotalQuantity(), null, product.getSerialNumber(), next);
+        var payload = org.mockito.ArgumentCaptor.forClass(String.class);
+        assertEquals("31", service.updateProduct(SELLER, "6", request).revisionId());
+        verify(productRevisionRepository).insertPending(eq(PRODUCT), payload.capture());
+        assertTrue(payload.getValue().contains("product-6-a.jpg"));
+    }
+
+    @Test
+    @DisplayName("v0.8 BR-MOD-04: hàng ký gửi đang có yêu cầu dịch vụ -> khoá sửa và xoá (409)")
+    void activeConsignmentLocksEditing() {
+        product.setReviewStatus(ReviewStatus.APPROVED);
+        when(productRepository.hasActiveConsignment(PRODUCT)).thenReturn(true);
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ApiException.class,
+                () -> service.updateProduct(SELLER, "6", update(null))).getStatus());
+        verify(productRevisionRepository, never()).insertPending(anyLong(), anyString());
     }
 
     @Test

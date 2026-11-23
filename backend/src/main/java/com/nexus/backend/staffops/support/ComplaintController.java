@@ -43,8 +43,55 @@ public class ComplaintController {
                                       @RequestParam(required = false) String reason,
                                       @RequestParam(required = false) String statement,
                                       @RequestParam(name = "seal_intact", required = false) Boolean sealIntact,
-                                      @RequestPart(name = "evidence", required = false) List<MultipartFile> evidence) {
-        return service.create(user.userId(), orderId, productId, auctionId, reason, statement, sealIntact, evidence);
+                                      @RequestPart(name = "evidence", required = false) List<MultipartFile> evidence,
+                                      @RequestParam(required = false) Integer quantity) {
+        return service.create(user.userId(), orderId, productId, auctionId, reason, statement, sealIntact, evidence, quantity);
+    }
+
+    public record ShipBackRequest(String tracking_code) {
+    }
+
+    @Operation(summary = "Buyer báo đã gửi hàng trả (trong hạn ship_back_by, mặc định 7 ngày sau khi được chấp nhận); quá hạn khiếu nại tự đóng")
+    @PostMapping("/api/v1/buyer/complaints/{complaintId}/ship-back")
+    @PreAuthorize("hasRole('BUYER')")
+    public Map<String, Object> shipBack(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String complaintId,
+                                        @RequestBody(required = false) ShipBackRequest body) {
+        return service.shipBack(user.userId(), complaintId, body == null ? null : body.tracking_code());
+    }
+
+    // ------------------------------------------------------------------ Seller
+
+    @Operation(summary = "Seller xem khiếu nại / Return của sản phẩm mình bán; lọc status")
+    @GetMapping("/api/v1/seller/complaints")
+    @PreAuthorize("hasRole('SELLER')")
+    public Map<String, Object> sellerList(@AuthenticationPrincipal AuthenticatedUser user, @RequestParam(required = false) String status) {
+        return service.listForSeller(user.userId(), status);
+    }
+
+    @GetMapping("/api/v1/seller/complaints/{complaintId}")
+    @PreAuthorize("hasRole('SELLER')")
+    public Map<String, Object> sellerDetail(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String complaintId) {
+        return service.detailForSeller(user.userId(), complaintId);
+    }
+
+    @Operation(summary = "Seller phản hồi trước khi Support quyết định (multipart: statement, evidence tuỳ chọn, ví dụ ảnh đóng gói)")
+    @PostMapping(value = "/api/v1/seller/complaints/{complaintId}/response", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('SELLER')")
+    public Map<String, Object> sellerRespond(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String complaintId,
+                                             @RequestParam(required = false) String statement,
+                                             @RequestPart(name = "evidence", required = false) List<MultipartFile> evidence) {
+        return service.sellerRespond(user.userId(), complaintId, statement, evidence);
+    }
+
+    public record ReceivedRequest(Boolean condition_ok, String note) {
+    }
+
+    @Operation(summary = "Seller xác nhận đã nhận hàng trả (hàng Mua trên sàn). condition_ok=false (bắt buộc note) thì chờ Support xem lại")
+    @PostMapping("/api/v1/seller/complaints/{complaintId}/received")
+    @PreAuthorize("hasRole('SELLER')")
+    public Map<String, Object> sellerReceived(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String complaintId,
+                                              @RequestBody(required = false) ReceivedRequest body) {
+        return service.sellerReceived(user.userId(), complaintId, body == null ? null : body.condition_ok(), body == null ? null : body.note());
     }
 
     @GetMapping("/api/v1/buyer/complaints")
@@ -73,7 +120,14 @@ public class ComplaintController {
         return service.detail(complaintId);
     }
 
-    public record NoteRequest(String note) {
+    /** damage_cause: TRANSPORT | ORIGINAL (bắt buộc khi lý do DAMAGED) */
+    public record NoteRequest(String note, String damage_cause) {
+    }
+
+    public record DecisionRequest(String decision, String note) {
+    }
+
+    public record GhnClaimRequest(String status, java.math.BigDecimal amount, String note) {
     }
 
     public record ReasonRequest(String reason) {
@@ -83,7 +137,7 @@ public class ComplaintController {
     @PreAuthorize("hasAuthority('COMPLAINT.HANDLE')")
     public Map<String, Object> accept(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String complaintId,
                                       @RequestBody(required = false) NoteRequest body) {
-        return service.accept(user.userId(), complaintId, body == null ? null : body.note());
+        return service.accept(user.userId(), complaintId, body == null ? null : body.note(), body == null ? null : body.damage_cause());
     }
 
     @PostMapping("/api/v1/staff/complaints/{complaintId}/reject")
@@ -91,6 +145,23 @@ public class ComplaintController {
     public Map<String, Object> reject(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String complaintId,
                                       @RequestBody(required = false) ReasonRequest body) {
         return service.reject(user.userId(), complaintId, body == null ? null : body.reason());
+    }
+
+    @Operation(summary = "Support chốt hàng trả về Seller: REFUND (chuyển Finance hoàn tiền) hoặc REJECT (đóng, không hoàn); bắt buộc note")
+    @PostMapping("/api/v1/staff/complaints/{complaintId}/return-review")
+    @PreAuthorize("hasAuthority('COMPLAINT.HANDLE')")
+    public Map<String, Object> resolveReturn(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String complaintId,
+                                             @RequestBody(required = false) DecisionRequest body) {
+        return service.resolveReturn(user.userId(), complaintId, body == null ? null : body.decision(), body == null ? null : body.note());
+    }
+
+    @Operation(summary = "Ghi trạng thái khiếu nại GHN (demo): FILED → IN_REVIEW → APPROVED/REJECTED → PAID; PAID cộng bồi thường vào ví Seller")
+    @PostMapping("/api/v1/staff/complaints/{complaintId}/ghn-claim")
+    @PreAuthorize("hasAuthority('COMPLAINT.HANDLE')")
+    public Map<String, Object> ghnClaim(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String complaintId,
+                                        @RequestBody(required = false) GhnClaimRequest body) {
+        return service.updateGhnClaim(user.userId(), complaintId, body == null ? null : body.status(),
+                body == null ? null : body.amount(), body == null ? null : body.note());
     }
 
     @PostMapping("/api/v1/staff/complaints/{complaintId}/return-shipment/refresh")

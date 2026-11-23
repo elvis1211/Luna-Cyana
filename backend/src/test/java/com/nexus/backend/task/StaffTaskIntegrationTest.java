@@ -359,6 +359,8 @@ class StaffTaskIntegrationTest {
             assertNotNull(claimed.claimedAt(), type);
             assertNull(claimed.leaseExpiresAt(), type);
             assertNull(reload(claimed.taskId()).leaseExpiresAt(), type);
+            // v0.8 BR-TASK-01: nhóm ngoài REVIEW giữ tối đa 5 task (tính chung) nên trả lại sau khi kiểm tra
+            service.release(claimed.taskId(), all);
         }
     }
 

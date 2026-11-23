@@ -60,6 +60,9 @@ public class StaffTaskService {
     public static final String NOT_ASSIGNEE = "Task is not assigned to you";
     public static final String INVALID_QUEUE = "Invalid queue";
     public static final String ACCOUNT_LOCKED = "Account locked";
+    /** Mã lỗi khi Staff đã giữ đủ số task tối đa (BR-TASK-01) */
+    public static final String TASK_LIMIT_REACHED = "TASK_LIMIT_REACHED";
+    static final List<String> SCOPES = List.of("UNCLAIMED", "MINE", "COLLEAGUES", "ALL");
 
     /** Số task tối đa TaskLeaseScheduler trả về OPEN trong một lượt. */
     static final int LEASE_BATCH_SIZE = 100;
@@ -133,7 +136,26 @@ public class StaffTaskService {
         if (!holdsValidLease(task, userId, now())) {
             throw new ApiException(HttpStatus.CONFLICT, LEASE_LOST);
         }
+        // Mọi API nghiệp vụ đều qua đây trước khi quyết định: coi là một lần thao tác của người giữ (BR-TASK-02)
+        repository.touch(taskId);
         return task;
+    }
+
+    /**
+     * BR-TASK-01 v0.8: ở hàng có giới hạn (AUCTION, SUPPORT, FINANCE, OPERATIONS) mỗi Staff giữ tối đa maxHeld task.
+     * Gọi sau khi đã khoá dòng tài khoản (rejectLocked / isUserLocked dùng FOR UPDATE) nên hai lần nhận song song
+     * của cùng một người được xếp hàng, không vượt giới hạn.
+     */
+    private void requireCapacity(Long userId, String queue) {
+        if (!leaseProperties.isLimited(queue)) {
+            return;
+        }
+        int held = repository.countHeldLimited(userId, leaseProperties.getUnlimitedQueues());
+        if (held >= leaseProperties.getMaxHeld()) {
+            throw new com.nexus.backend.common.exception.CodedApiException(HttpStatus.CONFLICT, TASK_LIMIT_REACHED,
+                    "You already hold " + held + " tasks; finish or release one before taking another",
+                    Map.of("held", held, "max_held", leaseProperties.getMaxHeld()));
+        }
     }
 
     /**
@@ -180,6 +202,7 @@ public class StaffTaskService {
         StaffTask task = repository.findById(taskId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, TASK_NOT_FOUND));
         requireQueueMember(userId, task.queue());
+        requireCapacity(userId, task.queue());
         // Task REVIEW hết lease được trả về OPEN ngay để claim được luôn, không chờ scheduler (AC-01)
         reopenExpiredLeases(taskId);
         OffsetDateTime now = now();
@@ -200,6 +223,7 @@ public class StaffTaskService {
         rejectAdmin(userId);
         rejectLocked(userId);
         requireQueueMember(userId, q);
+        requireCapacity(userId, q);
         reopenAllExpiredLeases();
         OffsetDateTime now = now();
         StaffTask claimed = repository.claimOldestOpen(q, userId, now, leaseExpiry(q, now))
@@ -253,14 +277,27 @@ public class StaffTaskService {
      */
     @Transactional
     public StaffTaskPage list(Long viewerId, boolean allScope, String queue, String status, Integer page, Integer size) {
+        return list(viewerId, allScope, queue, status, null, page, size);
+    }
+
+    /**
+     * scope (đặc tả v0.8 mục 3.5): UNCLAIMED "Chưa ai nhận", MINE "Của tôi", COLLEAGUES "Của đồng nghiệp" (chỉ đọc),
+     * ALL "Tất cả" task đang mở của nhóm. Không truyền scope thì giữ hành vi cũ (task OPEN của nhóm + task của mình).
+     */
+    @Transactional
+    public StaffTaskPage list(Long viewerId, boolean allScope, String queue, String status, String scope, Integer page, Integer size) {
         String q = normalizeOptionalQueue(queue);
         String st = normalizeStatus(status);
+        String sc = scope == null || scope.isBlank() ? null : scope.trim().toUpperCase(java.util.Locale.ROOT);
+        if (sc != null && !SCOPES.contains(sc)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid scope");
+        }
         // Lọc theo hàng của nhóm khác => 403 (SCRUM-520), kiểm tra trước khi truy vấn. Phạm vi ALL (Admin) xem mọi hàng.
         if (q != null && !allScope && !repository.queuesWithGroupPermission(viewerId, PERMISSION_VIEW).contains(q)) {
             throw new ApiException(HttpStatus.FORBIDDEN, WRONG_GROUP);
         }
         reopenAllExpiredLeases();
-        return search(viewerId, allScope, q, st, null, page, size);
+        return search(viewerId, allScope, q, st, null, sc, page, size);
     }
 
     /** GET /staff/tasks/mine: task IN_PROGRESS của chính mình, cũ nhất trước (task hết lease không còn ở đây). */
@@ -290,15 +327,20 @@ public class StaffTaskService {
 
     private StaffTaskPage search(Long viewerId, boolean allScope, String queue, String status, Long assigneeId,
                                  Integer page, Integer size) {
+        return search(viewerId, allScope, queue, status, assigneeId, null, page, size);
+    }
+
+    private StaffTaskPage search(Long viewerId, boolean allScope, String queue, String status, Long assigneeId,
+                                 String scope, Integer page, Integer size) {
         int p = page == null ? 1 : page;
         int s = size == null ? DEFAULT_SIZE : size;
         if (p < 1 || s < 1 || s > MAX_SIZE) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid pagination");
         }
         List<String> visible = allScope ? List.of() : repository.queuesWithGroupPermission(viewerId, PERMISSION_VIEW);
-        List<StaffTask> items = repository.search(allScope, viewerId, visible, queue, status, assigneeId, s,
+        List<StaffTask> items = repository.search(allScope, viewerId, visible, queue, status, assigneeId, scope, s,
                 (long) (p - 1) * s);
-        long total = repository.count(allScope, viewerId, visible, queue, status, assigneeId);
+        long total = repository.count(allScope, viewerId, visible, queue, status, assigneeId, scope);
         return new StaffTaskPage(items, p, s, total);
     }
 
@@ -348,6 +390,10 @@ public class StaffTaskService {
                 || assigneeLocked
                 || !repository.memberHasGroupPermission(assigneeId, task.queue(), PERMISSION_CLAIM)) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "Assignee must be a staff member of the task queue");
+        }
+        // Admin giao lại cũng không vượt giới hạn task của người nhận (giao lại cho chính người đang giữ thì bỏ qua)
+        if (!assigneeId.equals(task.assigneeId()) || !StaffTask.IN_PROGRESS.equals(task.status())) {
+            requireCapacity(assigneeId, task.queue());
         }
         OffsetDateTime now = now();
         repository.assign(taskId, assigneeId, now, leaseExpiry(task.queue(), now));

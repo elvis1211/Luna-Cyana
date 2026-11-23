@@ -106,8 +106,9 @@ public class DirectOrderService {
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, MSG_OUT_OF_STOCK));
         BigDecimal subtotal = product.price().multiply(BigDecimal.valueOf(quantity));
         BigDecimal shipping = ghn.quoteFee(product.id(), product.name(), product.price(), quantity, request.address().normalized(), inventory.inventoryId());
+        BigDecimal debt = repository.openDebt(buyerId);
         return new DirectOrderQuoteResponse(PublicId.format(PublicId.PRODUCT, product.id()), quantity, product.price(),
-                subtotal, shipping, subtotal.add(shipping), available);
+                subtotal, shipping, subtotal.add(shipping).add(debt), available, debt);
     }
 
     // ------------------------------------------------------------------ đặt mua
@@ -144,7 +145,8 @@ public class DirectOrderService {
         BigDecimal subtotal = product.price().multiply(BigDecimal.valueOf(quantity));
         // Gọi GHN trước khi giữ hàng để không giữ khoá dòng tồn kho trong lúc chờ mạng
         BigDecimal shipping = ghn.quoteFee(product.id(), product.name(), product.price(), quantity, address, inventory.inventoryId());
-        BigDecimal total = subtotal.add(shipping);
+        BigDecimal debt = repository.openDebt(buyerId);
+        BigDecimal total = subtotal.add(shipping).add(debt);
         if (total.compareTo(request.expectedTotal()) != 0) {
             throw new ApiException(HttpStatus.CONFLICT, MSG_TOTAL_CHANGED);
         }
@@ -159,6 +161,9 @@ public class DirectOrderService {
                 reserved.inventoryId(), product, quantity, address, shipping, platformFee(subtotal), method,
                 vnpayOrder ? DirectOrderRepository.STATUS_PAYMENT_PENDING : DirectOrderRepository.STATUS_PENDING_CONFIRMATION,
                 vnpayOrder ? "PENDING" : "UNPAID", holdUntil, key));
+        if (debt.signum() > 0) {
+            repository.attachDebt(orderId, debt);
+        }
         if (vnpayOrder) {
             long paymentId = repository.payment(orderId, METHOD_VNPAY, total, "PENDING");
             openAttempt(orderId, paymentId, buyerId, total, holdUntil, ip);
@@ -182,6 +187,9 @@ public class DirectOrderService {
         OrderRow order = orderId == null ? null : repository.lockOrder(orderId).orElse(null);
         if (order == null || order.buyerId() != buyerId || !DirectOrderRepository.SOURCE.equals(order.sourceType())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+        if (repository.inCheckoutGroup(order.id())) {
+            throw new ApiException(HttpStatus.CONFLICT, "This order was placed from the cart; retry payment for the whole checkout");
         }
         if (!METHOD_VNPAY.equals(order.paymentMethod())
                 || !DirectOrderRepository.STATUS_PAYMENT_PENDING.equals(order.orderStatus())) {
@@ -281,6 +289,7 @@ public class DirectOrderService {
         repository.expireAttempts(order.id()); // các link khác của đơn không còn dùng được
         // Hàng đã giữ chuyển thành hàng của đơn (RES-05): không trả lại vào tồn; đơn chờ Seller xác nhận
         repository.setStatus(order.id(), DirectOrderRepository.STATUS_PENDING_CONFIRMATION, "PAID");
+        repository.settleDebts(order.id());
         repository.history(order.id(), DirectOrderRepository.STATUS_PENDING_CONFIRMATION, "SYSTEM", null, "VNPay payment confirmed");
         return ack("00", "Confirm success");
     }
@@ -304,7 +313,8 @@ public class DirectOrderService {
         OrderRow order = repository.lockOrder(orderId).orElse(null);
         if (order == null || !DirectOrderRepository.SOURCE.equals(order.sourceType())
                 || !DirectOrderRepository.STATUS_PAYMENT_PENDING.equals(order.orderStatus())
-                || order.paymentDeadline() == null || order.paymentDeadline().isAfter(now)) {
+                || order.paymentDeadline() == null || order.paymentDeadline().isAfter(now)
+                || repository.inCheckoutGroup(orderId)) {
             return false;
         }
         if (vnpay.enabled()) {

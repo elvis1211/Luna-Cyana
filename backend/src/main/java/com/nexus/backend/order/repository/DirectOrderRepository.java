@@ -137,16 +137,95 @@ public class DirectOrderRepository {
         jdbc.update("""
                 insert into trading.order_product(order_id,product_id,quantity,unit_price,product_snapshot,inventory_id,source_type,seller_id)
                 values (?,?,?,?,?::jsonb,?,?,?)""", orderId, o.product().id(), o.quantity(), o.product().price(),
-                json.writeValueAsString(Map.of("product_id", "PRD-" + o.product().id(), "product_name", o.product().name(),
-                        "unit_price", o.product().price(), "quantity", o.quantity())),
-                o.inventoryId(), SOURCE, o.sellerId());
+                json.writeValueAsString(snapshot(o.product(), o.quantity())), o.inventoryId(), SOURCE, o.sellerId());
         history(orderId, o.orderStatus(), "BUYER", o.buyerId(), null);
         return orderId;
+    }
+
+    /** Một dòng hàng đã giữ của đơn đặt từ giỏ */
+    public record NewLine(Product product, int quantity, long inventoryId) {
+        public BigDecimal subtotal() {
+            return product.price().multiply(BigDecimal.valueOf(quantity));
+        }
+    }
+
+    /**
+     * Đơn của một Seller trong một lần thanh toán giỏ (mục 4.1): nhiều dòng hàng, gắn checkout_group. Idempotency-Key nằm ở nhóm,
+     * không ở từng đơn. Trả order_id.
+     */
+    public long createCartOrder(long buyerId, long sellerId, List<NewLine> lines, Address address, BigDecimal shippingFee,
+                                BigDecimal platformFee, String paymentMethod, String orderStatus, String paymentStatus,
+                                OffsetDateTime paymentDeadline, long groupId) {
+        BigDecimal subtotal = lines.stream().map(NewLine::subtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        long addressId = jdbc.queryForObject("""
+                insert into identity.user_address(user_id,receiver_name,receiver_phone,province,district,ward,street_detail,address_type,status)
+                values (?,?,?,?,?,?,?,'CHECKOUT_SNAPSHOT','ARCHIVED') returning address_id""", Long.class,
+                buyerId, address.name(), address.phone(), address.city(), address.district(), address.ward(), address.street());
+        long orderId = jdbc.queryForObject("""
+                insert into commerce.orders(user_id,address_id,order_status,payment_deadline,shipping_fee,tax,subtotal_amount,
+                    total_amount,address_snapshot,shipping_service,seller_id,payment_status,source_type,payment_method_code,
+                    platform_fee,checkout_group_id)
+                values (?,?,?,?,?,0,?,?,?::jsonb,'ghn',?,?,?,?,?,?) returning order_id""", Long.class,
+                buyerId, addressId, orderStatus, paymentDeadline, shippingFee, subtotal, subtotal.add(shippingFee),
+                json.writeValueAsString(address), sellerId, paymentStatus, SOURCE, paymentMethod, platformFee, groupId);
+        for (NewLine line : lines) {
+            jdbc.update("""
+                    insert into trading.order_product(order_id,product_id,quantity,unit_price,product_snapshot,inventory_id,source_type,seller_id)
+                    values (?,?,?,?,?::jsonb,?,?,?)""", orderId, line.product().id(), line.quantity(), line.product().price(),
+                    json.writeValueAsString(snapshot(line.product(), line.quantity())), line.inventoryId(), SOURCE, sellerId);
+        }
+        history(orderId, orderStatus, "BUYER", buyerId, "Checkout group " + groupId);
+        return orderId;
+    }
+
+    /**
+     * Bản sao sản phẩm lúc đặt (v0.8 mục 3.4, BR-MOD-04): giá và nội dung (mô tả, tình trạng, brand, serial, ảnh) để làm
+     * chứng cứ khi khiếu nại, không đổi theo các lần Seller sửa sản phẩm sau đó.
+     */
+    private Map<String, Object> snapshot(Product product, int quantity) {
+        Map<String, Object> s = new java.util.LinkedHashMap<>();
+        s.put("product_id", "PRD-" + product.id());
+        s.put("product_name", product.name());
+        s.put("unit_price", product.price());
+        s.put("quantity", quantity);
+        jdbc.query("""
+                select description, product_condition, product_branch, serial_number from catalog.product where product_id = ?""",
+                rs -> {
+                    s.put("description", rs.getString(1));
+                    s.put("product_condition", rs.getString(2));
+                    s.put("product_branch", rs.getString(3));
+                    s.put("serial_number", rs.getString(4));
+                }, product.id());
+        s.put("image_urls", jdbc.queryForList("""
+                select image_url from catalog.product_image where product_id = ? order by is_primary desc, display_order, image_id""",
+                String.class, product.id()));
+        return s;
     }
 
     public void history(long orderId, String status, String actorType, Long actorId, String reason) {
         jdbc.update("insert into commerce.order_status_history(order_id,status,actor_type,actor_id,reason) values (?,?,?,?,?)",
                 orderId, status, actorType, actorId, reason);
+    }
+
+    /** Tổng nợ đang mở của Buyer (phí ship hoàn khi từ chối nhận COD), cộng vào lần thanh toán sau (BR-COD-01) */
+    public BigDecimal openDebt(long buyerId) {
+        BigDecimal d = jdbc.queryForObject("select coalesce(sum(amount), 0) from commerce.buyer_debt where buyer_id = ? and status = 'OPEN'",
+                BigDecimal.class, buyerId);
+        return d == null ? BigDecimal.ZERO : d;
+    }
+
+    /** Ghi phần nợ cũ đã cộng vào đơn (tổng tiền đơn đã gồm phần này) */
+    public void attachDebt(long orderId, BigDecimal debt) {
+        jdbc.update("update commerce.orders set total_amount = total_amount + ?, debt_collected = ? where order_id = ?", debt, debt, orderId);
+    }
+
+    /** Đơn có cộng nợ đã được thanh toán: các khoản nợ mở trước lúc đặt đơn coi như đã thu */
+    public void settleDebts(long orderId) {
+        jdbc.update("""
+                update commerce.buyer_debt d set status = 'SETTLED', settled_order_id = o.order_id, settled_at = now()
+                from commerce.orders o
+                where o.order_id = ? and o.debt_collected > 0 and d.buyer_id = o.user_id and d.status = 'OPEN'
+                  and d.created_at <= o.order_time""", orderId);
     }
 
     public Optional<Long> orderByKey(long buyerId, UUID key) {
@@ -178,6 +257,7 @@ public class DirectOrderRepository {
         return jdbc.queryForList("""
                 select order_id from commerce.orders
                 where source_type = 'DIRECT_SALE' and order_status = 'PAYMENT_PENDING' and payment_deadline <= ?
+                  and checkout_group_id is null -- đơn đặt từ giỏ hết hạn theo nhóm (DirectCartService)
                 order by payment_deadline, order_id limit ?""", Long.class, now, limit);
     }
 
@@ -193,6 +273,11 @@ public class DirectOrderRepository {
         return jdbc.queryForObject("""
                 insert into commerce.payment(order_id,method_id,amount,currency,status) values (?,?,?,'VND',?)
                 returning payment_id""", Long.class, orderId, method, amount, status);
+    }
+
+    /** Đơn thuộc một nhóm thanh toán giỏ (VNPAY trả theo nhóm, không thanh toán lại từng đơn) */
+    public boolean inCheckoutGroup(long orderId) {
+        return jdbc.queryForObject("select checkout_group_id is not null from commerce.orders where order_id = ?", Boolean.class, orderId);
     }
 
     public long paymentOf(long orderId) {

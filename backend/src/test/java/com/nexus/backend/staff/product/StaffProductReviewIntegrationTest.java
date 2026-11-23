@@ -198,6 +198,47 @@ class StaffProductReviewIntegrationTest {
     }
 
     @Test
+    void contentOnlyRevisionKeepsTheLatestPriceAndReplacesImages() {
+        // v0.8 BR-MOD-04: bản sửa chỉ có nội dung + ảnh; giá Seller đổi sau đó (áp dụng ngay) không bị ghi đè khi duyệt
+        jdbc.update("update catalog.product set review_status = 'APPROVED', status = 'ACTIVE' where product_id = ?", product);
+        for (int i = 1; i <= 3; i++) {
+            jdbc.update("insert into catalog.product_image(product_id, image_url, is_primary, display_order) values (?, ?, ?, ?)",
+                    product, "/images/old-" + i + ".jpg", i == 1, i);
+        }
+        long revision = jdbc.queryForObject("""
+                insert into catalog.product_revision(product_id, payload)
+                values (?, '{"productName":"Updated","imageUrls":["/images/n1.jpg","/images/n2.jpg","/images/n3.jpg"]}'::jsonb)
+                returning revision_id""", Long.class, product);
+        jdbc.update("update catalog.product set price = 250 where product_id = ?", product);
+        claim("PRODUCT_REVISION_REVIEW", "PRODUCT_REVISION", revision, "1 hour");
+        assertEquals("APPROVED", service.approve(reviewer, productId).get("revision_status"));
+        assertEquals("Updated", name());
+        assertEquals(0, new java.math.BigDecimal("250").compareTo(jdbc.queryForObject(
+                "select price from catalog.product where product_id = ?", java.math.BigDecimal.class, product)));
+        assertEquals(List.of("/images/n1.jpg", "/images/n2.jpg", "/images/n3.jpg"), jdbc.queryForList(
+                "select image_url from catalog.product_image where product_id = ? order by display_order", String.class, product));
+        assertEquals("/images/n1.jpg", jdbc.queryForObject(
+                "select image_url from catalog.product_image where product_id = ? and is_primary", String.class, product));
+    }
+
+    @Autowired com.nexus.backend.product.repository.ProductRepository products;
+
+    @Test
+    void activeConsignmentLocksTheProduct() {
+        jdbc.update("update catalog.product set review_status = 'APPROVED', status = 'ACTIVE', sales_channel = 'CONSIGNMENT' where product_id = ?", product);
+        assertEquals(false, products.hasActiveConsignment(product));
+        long consignment = jdbc.queryForObject("""
+                insert into ops.consignment(product_id, seller_id, service_type, status) values (?, ?, 'ONLINE', 'SUBMITTED')
+                returning consignment_id""", Long.class, product, seller);
+        assertEquals(true, products.hasActiveConsignment(product));
+        jdbc.update("update ops.consignment set status = 'WITHDRAWN' where consignment_id = ?", consignment);
+        assertEquals(false, products.hasActiveConsignment(product));
+        // UNSOLD đang chờ tái đấu giá vẫn khoá
+        jdbc.update("update ops.consignment set status = 'UNSOLD', relist_request = '{}'::jsonb where consignment_id = ?", consignment);
+        assertEquals(true, products.hasActiveConsignment(product));
+    }
+
+    @Test
     void financeCannotApproveEvenWithAClaimedTask() throws Exception {
         long task = claim("PRODUCT_REVIEW", "PRODUCT", product, "1 hour");
         String token = jwt.createAccessToken(reviewer, List.of("STAFF"), List.of("FINANCE"), List.of("TASK.VIEW"));

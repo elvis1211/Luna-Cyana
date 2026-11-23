@@ -9,6 +9,7 @@ import com.nexus.backend.staffops.common.OpsSettings;
 import com.nexus.backend.staffops.common.OpsTasks;
 import com.nexus.backend.task.TaskTypes;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -26,7 +27,8 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Ký gửi đấu giá phía Seller (frontend services/api/consignmentApi.ts) và các hàm đọc dùng chung với Staff AUCTION.
  * Vòng đời: SUBMITTED → PROPOSED (AUCTION đề xuất) → ACCEPTED → FEE_PAID → [Premium: INBOUND_CREATED → RECEIVED / DISCREPANCY]
- * → SCHEDULED (AUCTION xếp phiên) → UNSOLD (không bán được, có thể đăng lại). Seller rút được trước khi trả phí.
+ * → SCHEDULED (AUCTION xếp phiên) → UNSOLD (không bán được, có thể đăng lại). Seller rút được trước khi trả phí;
+ * Online đã trả phí mà chưa xếp lịch thì rút được và được hoàn 80% phí.
  */
 @Service
 public class ConsignmentService {
@@ -40,6 +42,10 @@ public class ConsignmentService {
     private final OpsSettings settings;
     private final ObjectMapper json = new ObjectMapper();
 
+    /** BR-REP-02: chặn thao tác mới khi điểm uy tín ở mức Hạn chế/Khoá (null trong unit test dựng tay) */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.reputation.ReputationService reputation;
+
     public ConsignmentService(com.nexus.backend.staffops.common.OpsJdbc opsJdbc, OpsTasks tasks, OpsSettings settings) {
         this.jdbc = opsJdbc.template();
         this.tasks = tasks;
@@ -51,6 +57,9 @@ public class ConsignmentService {
     /** POST /seller/consignments: chỉ sản phẩm APPROVED trong Kho Ký Gửi của chính seller (BR-INV-06), không duyệt lại */
     @Transactional
     public Map<String, Object> create(long sellerId, String productId, String serviceType, BigDecimal desiredReserve) {
+        if (reputation != null) {
+            reputation.requireNotRestricted(sellerId, com.nexus.backend.reputation.ReputationRole.SELLER, "submit new consignments");
+        }
         long pid = Ops.parse(PublicId.PRODUCT, Ops.required(productId, "product_id"));
         String type = Ops.oneOf(Ops.required(serviceType, "service_type"), "service_type", List.of("ONLINE", "PREMIUM"));
         if (desiredReserve != null && desiredReserve.signum() <= 0) {
@@ -107,16 +116,34 @@ public class ConsignmentService {
         return detail(id);
     }
 
+    /**
+     * Seller đồng ý báo giá. Báo giá điều chỉnh sau khi kiểm tra hàng Premium (phí đã trả, mục 5.6 hướng 1): không trả phí lại,
+     * hồ sơ về VERIFIED để xếp lịch; tier thấp hơn thì hoàn phần chênh lệch vào ví, tier cao hơn không thu thêm.
+     */
     @Transactional
     public Map<String, Object> accept(long sellerId, String consignmentId, String proposalId) {
         long id = lockOwned(sellerId, consignmentId);
         long pid = Ops.parse(Ops.PROPOSAL, proposalId);
         requireStatus(id, Set.of("PROPOSED"));
-        int updated = jdbc.update("update ops.consignment_proposal set status = 'ACCEPTED' where proposal_id = ? and consignment_id = ? and status = 'ACTIVE'", pid, id);
-        if (updated == 0) {
+        Boolean feePaid = jdbc.query("select fee_already_paid from ops.consignment_proposal where proposal_id = ? and consignment_id = ? and status = 'ACTIVE'",
+                (rs, i) -> rs.getBoolean(1), pid, id).stream().findFirst().orElse(null);
+        if (feePaid == null) {
             throw Ops.conflict("Proposal is no longer active");
         }
-        setStatus(id, "ACCEPTED");
+        jdbc.update("update ops.consignment_proposal set status = 'SUPERSEDED' where consignment_id = ? and status = 'ACCEPTED'", id);
+        jdbc.update("update ops.consignment_proposal set status = 'ACCEPTED' where proposal_id = ?", pid);
+        if (!feePaid) {
+            setStatus(id, "ACCEPTED");
+            return detail(id);
+        }
+        BigDecimal paid = feePaidAmount(id);
+        BigDecimal newFee = jdbc.queryForObject("select service_fee from ops.consignment_proposal where proposal_id = ?", BigDecimal.class, pid);
+        BigDecimal diff = paid.subtract(newFee);
+        if (diff.signum() > 0) {
+            creditWallet(sellerId, diff, "CONSIGNMENT_FEE_REFUND");
+            jdbc.update("update ops.consignment set fee_paid_amount = ? where consignment_id = ?", newFee, id);
+        }
+        setStatus(id, "VERIFIED");
         return detail(id);
     }
 
@@ -136,15 +163,78 @@ public class ConsignmentService {
         return detail(id);
     }
 
-    /** Rút yêu cầu trước khi trả phí; sau khi trả phí cần BA chốt BR-CON-02 nên chặn */
+    /**
+     * Rút yêu cầu (đặc tả v0.8 mục 5.5, BR-CON-02 và quyết định 22/11/2026):
+     * <ul>
+     *   <li>Chưa trả phí: không mất phí.</li>
+     *   <li>Online đã trả phí, chưa xếp lịch: giữ 20%, hoàn 80%.</li>
+     *   <li>Premium đã trả phí, hàng chưa tới kho: hoàn 100%, huỷ đơn gửi kho.</li>
+     *   <li>Premium hàng đã tới kho, chưa xếp lịch: giữ 20% phí kiểm định, hoàn 80%, trả hàng cho Seller (Seller chịu ship).</li>
+     *   <li>Đã xếp lịch: không tự rút, đi luồng huỷ phiên (mục 6.8).</li>
+     * </ul>
+     */
     @Transactional
     public Map<String, Object> withdraw(long sellerId, String consignmentId) {
         long id = lockOwned(sellerId, consignmentId);
-        requireStatus(id, WITHDRAWABLE);
+        Map<String, Object> r = row(id);
+        WithdrawCase w = withdrawCase(r);
+        if (w == null) {
+            requireStatus(id, WITHDRAWABLE);
+        }
         jdbc.update("update ops.consignment_proposal set status = 'SUPERSEDED' where consignment_id = ? and status = 'ACTIVE'", id);
+        if (w != null) {
+            refundFee(sellerId, id, w.retainRate());
+            if (w.returnGoods()) {
+                openReturn(id, "WITHDRAWN");
+            }
+            if (w.cancelInbound()) {
+                jdbc.update("update ops.inbound_order set status = 'CANCELLED' where consignment_id = ? and status = 'IN_TRANSIT'", id);
+            }
+        }
         setStatus(id, "WITHDRAWN");
         tasks.cancelActive(REF_TYPE, id, "WITHDRAWN");
+        jdbc.update("""
+                update ops.staff_task set status = 'CANCELLED', closed_at = now(), result = 'WITHDRAWN', assignee_id = null, lease_expires_at = null
+                where ref_type = 'INBOUND' and status in ('OPEN', 'IN_PROGRESS')
+                  and ref_id in (select inbound_id from ops.inbound_order where consignment_id = ?)""", id);
         return detail(id);
+    }
+
+    /** AUCTION chọn hướng "Rút" sau kiểm tra hàng (mục 5.6 hướng 2): như dòng 2 bảng 5.5, giữ 20%, hoàn 80%, trả hàng */
+    void withdrawAfterCheck(long id) {
+        long seller = ((Number) row(id).get("seller_id")).longValue();
+        jdbc.update("update ops.consignment_proposal set status = 'SUPERSEDED' where consignment_id = ? and status = 'ACTIVE'", id);
+        refundFee(seller, id, settings.premiumInspectionRetainRate);
+        openReturn(id, "WITHDRAWN");
+        setStatus(id, "WITHDRAWN");
+        tasks.cancelActive(REF_TYPE, id, "WITHDRAWN");
+    }
+
+    /** AUCTION chọn hướng "Từ chối" (mục 5.6 hướng 3): không hoàn phí, trả hàng (Seller chịu ship); trừ điểm do người gọi làm */
+    void rejectAfterCheck(long id, String reason) {
+        jdbc.update("update ops.consignment_proposal set status = 'SUPERSEDED' where consignment_id = ? and status = 'ACTIVE'", id);
+        jdbc.update("update ops.consignment set status = 'REJECTED', reject_reason = ?, updated_at = now() where consignment_id = ?", reason, id);
+        openReturn(id, "REJECTED");
+        tasks.cancelActive(REF_TYPE, id, "REJECTED");
+    }
+
+    /** Cách xử lý phí khi rút sau khi đã trả phí; null = chưa trả phí (hoặc trạng thái không cho rút) */
+    record WithdrawCase(BigDecimal retainRate, boolean returnGoods, boolean cancelInbound) {
+    }
+
+    WithdrawCase withdrawCase(Map<String, Object> r) {
+        String status = (String) r.get("status");
+        boolean premium = "PREMIUM".equals(r.get("service_type"));
+        if (!premium && "FEE_PAID".equals(status)) {
+            return new WithdrawCase(settings.onlineWithdrawRetainRate, false, false);
+        }
+        if (premium && Set.of("FEE_PAID", "INBOUND_CREATED").contains(status)) {
+            return new WithdrawCase(BigDecimal.ZERO, false, true);
+        }
+        if (premium && Set.of("RECEIVED", "DISCREPANCY", "VERIFIED").contains(status)) {
+            return new WithdrawCase(settings.premiumInspectionRetainRate, true, false);
+        }
+        return null;
     }
 
     /**
@@ -176,7 +266,8 @@ public class ConsignmentService {
             jdbc.update("insert into commerce.wallet_transaction (wallet_id, transaction_type, amount, status) values (?, 'CONSIGNMENT_FEE', ?, 'SUCCESS')",
                     wallet, fee);
         }
-        jdbc.update("update ops.consignment set status = 'FEE_PAID', fee_paid_at = now(), updated_at = now() where consignment_id = ?", id);
+        jdbc.update("update ops.consignment set status = 'FEE_PAID', fee_paid_at = now(), fee_paid_amount = ?, updated_at = now() where consignment_id = ?",
+                fee == null ? BigDecimal.ZERO : fee, id);
         if ("PREMIUM".equals(row(id).get("service_type"))) {
             Long warehouse = jdbc.queryForObject("""
                     select coalesce((select i.warehouse_id from catalog.inventory i join ops.consignment c on c.product_id = i.product_id
@@ -192,25 +283,181 @@ public class ConsignmentService {
         return map("payment_url", null, "consignment", detail(id));
     }
 
-    /** Đấu giá lại sau UNSOLD (BR-CON-03): không thu thêm phí, hồ sơ quay lại hàng đợi AUCTION để xếp phiên */
+    /**
+     * Seller có rút được không và rút thì mất bao nhiêu phí, để giao diện hiện đúng quy định mà không ghi cứng tỷ lệ.
+     * retain_rate/retained_amount/refund_amount chỉ có khi rút sau khi đã trả phí.
+     */
+    private Map<String, Object> withdrawPolicy(long id, Map<String, Object> r) {
+        WithdrawCase w = withdrawCase(r);
+        if (w == null) {
+            return map("allowed", WITHDRAWABLE.contains((String) r.get("status")), "after_fee_paid", false,
+                    "retain_rate", settings.onlineWithdrawRetainRate, "retained_amount", null, "refund_amount", null, "return_goods", false);
+        }
+        BigDecimal fee = feePaidAmount(id);
+        BigDecimal retained = retainedPart(fee, w.retainRate());
+        return map("allowed", true, "after_fee_paid", true, "retain_rate", w.retainRate(),
+                "retained_amount", retained, "refund_amount", fee.subtract(retained), "return_goods", w.returnGoods());
+    }
+
+    /** Quyền lợi sau UNSOLD / Winner bùng (BR-CON-03, BR-FEE-05): lần đầu tái đấu giá miễn phí hoặc hoàn phí; sau đó tính phí */
+    private Map<String, Object> relistPolicy(long id, Map<String, Object> r) {
+        if (!Set.of("UNSOLD", "NOT_COMPLETED").contains(r.get("status"))) {
+            return null;
+        }
+        boolean used = Boolean.TRUE.equals(r.get("relist_benefit_used"));
+        boolean premium = "PREMIUM".equals(r.get("service_type"));
+        BigDecimal fee = feePaidAmount(id);
+        BigDecimal refund = used ? BigDecimal.ZERO
+                : fee.subtract(premium ? retainedPart(fee, settings.premiumInspectionRetainRate) : BigDecimal.ZERO);
+        return map("free_relist", !used, "relist_fee", used ? acceptedFee(id) : BigDecimal.ZERO,
+                "decline_refund", refund, "decline_returns_goods", premium, "awaiting_decision", r.get("relist_request") == null);
+    }
+
+    private BigDecimal acceptedFee(long id) {
+        return jdbc.query("""
+                select service_fee from ops.consignment_proposal where consignment_id = ? and status = 'ACCEPTED'
+                order by version desc limit 1""", (rs, i) -> rs.getBigDecimal(1), id).stream().findFirst().orElse(BigDecimal.ZERO);
+    }
+
+    /** Phí thực đã trả (hồ sơ cũ chưa có cột này thì lấy phí của báo giá đã đồng ý) */
+    private BigDecimal feePaidAmount(long id) {
+        BigDecimal paid = jdbc.queryForObject("select fee_paid_amount from ops.consignment where consignment_id = ?", BigDecimal.class, id);
+        return paid != null ? paid : acceptedFee(id);
+    }
+
+    private static BigDecimal retainedPart(BigDecimal fee, BigDecimal rate) {
+        return fee.multiply(rate).setScale(0, RoundingMode.HALF_UP).min(fee);
+    }
+
+    /** Hoàn phí: giữ retainRate, phần còn lại cộng vào ví Seller và ghi sổ */
+    private void refundFee(long sellerId, long id, BigDecimal retainRate) {
+        BigDecimal fee = feePaidAmount(id);
+        BigDecimal retained = retainedPart(fee, retainRate);
+        BigDecimal refund = fee.subtract(retained);
+        creditWallet(sellerId, refund, "CONSIGNMENT_FEE_REFUND");
+        jdbc.update("""
+                update ops.consignment set fee_refund_amount = ?, fee_retained_amount = ?, fee_refunded_at = now(), updated_at = now()
+                where consignment_id = ?""", refund, retained, id);
+    }
+
+    private void creditWallet(long userId, BigDecimal amount, String type) {
+        if (amount == null || amount.signum() <= 0) {
+            return;
+        }
+        Long wallet = jdbc.query("select wallet_id from commerce.wallet where user_id = ? for update",
+                (rs, i) -> rs.getLong(1), userId).stream().findFirst().orElse(null);
+        if (wallet == null) {
+            wallet = jdbc.queryForObject("insert into commerce.wallet (user_id, balance) values (?, 0) returning wallet_id", Long.class, userId);
+        }
+        jdbc.update("update commerce.wallet set balance = balance + ? where wallet_id = ?", amount, wallet);
+        jdbc.update("insert into commerce.wallet_transaction (wallet_id, transaction_type, amount, status) values (?, ?, ?, 'SUCCESS')",
+                wallet, type, amount);
+    }
+
+    private void debitWallet(long userId, BigDecimal amount, String type) {
+        if (amount == null || amount.signum() <= 0) {
+            return;
+        }
+        Long wallet = jdbc.query("select wallet_id from commerce.wallet where user_id = ? for update",
+                (rs, i) -> rs.getLong(1), userId).stream().findFirst().orElse(null);
+        int debited = wallet == null ? 0
+                : jdbc.update("update commerce.wallet set balance = balance - ? where wallet_id = ? and balance >= ?", amount, wallet, amount);
+        if (debited == 0) {
+            throw new ApiException(HttpStatus.PAYMENT_REQUIRED, "Insufficient wallet balance for the service fee");
+        }
+        jdbc.update("insert into commerce.wallet_transaction (wallet_id, transaction_type, amount, status) values (?, ?, ?, 'SUCCESS')",
+                wallet, type, amount);
+    }
+
+    /** Mở phiếu trả hàng Premium về Seller (Seller chịu ship) và task OPERATIONS; gọi lặp không tạo trùng */
+    void openReturn(long id, String reason) {
+        Long returnId = jdbc.query("""
+                insert into ops.consignment_return (consignment_id, reason) values (?, ?)
+                on conflict (consignment_id) do nothing returning return_id""", (rs, i) -> rs.getLong(1), id, reason)
+                .stream().findFirst().orElse(null);
+        if (returnId != null) {
+            tasks.open(TaskTypes.CONSIGNMENT_RETURN, "CONSIGNMENT_RETURN", returnId, settings.slaOutbound);
+        }
+    }
+
+    /**
+     * Tái đấu giá sau UNSOLD hoặc Winner bùng (BR-CON-03): lần đầu miễn phí ký gửi (dùng quyền lợi một lần); từ lần sau
+     * phí tính như bình thường (trừ ví). Hồ sơ quay lại hàng đợi AUCTION để xếp phiên; Auction lập lịch, không tự động.
+     */
     @Transactional
     public Map<String, Object> relist(long sellerId, String consignmentId, Map<String, Object> input) {
         long id = lockOwned(sellerId, consignmentId);
-        requireStatus(id, Set.of("UNSOLD"));
+        requireStatus(id, Set.of("UNSOLD", "NOT_COMPLETED"));
+        Map<String, Object> r = row(id);
+        if (r.get("relist_request") != null) {
+            throw Ops.conflict("A relist request is already waiting to be scheduled");
+        }
+        String reserveOption = Ops.oneOf(str(input, "reserve_option", "KEEP"), "reserve_option", List.of("KEEP", "RECOMMENDED", "CUSTOM"));
+        Object customReserve = input == null ? null : input.get("reserve_price");
+        if ("CUSTOM".equals(reserveOption) && customReserve != null) {
+            BigDecimal reserve = new BigDecimal(customReserve.toString());
+            BigDecimal buyNow = jdbc.query("""
+                    select buy_now_price from ops.consignment_proposal where consignment_id = ? and status = 'ACCEPTED'
+                    order by version desc limit 1""", (rs, i) -> rs.getBigDecimal(1), id).stream().findFirst().orElse(null);
+            if (buyNow != null && reserve.compareTo(buyNow) >= 0) {
+                throw Ops.badRequest("reserve_price must stay below the buy now price");
+            }
+        }
+        boolean free = !Boolean.TRUE.equals(r.get("relist_benefit_used"));
+        BigDecimal fee = free ? BigDecimal.ZERO : acceptedFee(id);
+        debitWallet(sellerId, fee, "CONSIGNMENT_FEE");
         Map<String, Object> request = map(
-                "reserve_option", Ops.oneOf(str(input, "reserve_option", "KEEP"), "reserve_option", List.of("KEEP", "RECOMMENDED", "CUSTOM")),
-                "reserve_price", input == null ? null : input.get("reserve_price"),
+                "reserve_option", reserveOption,
+                "reserve_price", customReserve,
                 "schedule_preference", Ops.oneOf(str(input, "schedule_preference", "NEXT_FIT"), "schedule_preference",
                         List.of("NEXT_FIT", "WEEKEND_EVENING", "THEMED")),
                 "note", input == null ? null : input.get("note"),
+                "free_relist", free,
+                "relist_fee", fee,
                 "submitted_at", Ops.now());
-        jdbc.update("update ops.consignment set relist_request = ?::jsonb, updated_at = now() where consignment_id = ?",
-                json.writeValueAsString(request), id);
+        jdbc.update("""
+                update ops.consignment set relist_request = ?::jsonb, relist_benefit_used = true, relist_count = relist_count + 1,
+                       updated_at = now() where consignment_id = ?""", json.writeValueAsString(request), id);
+        closeInquiry(id, "RELIST");
         tasks.open(TaskTypes.CONSIGNMENT_REQUEST, REF_TYPE, id, settings.slaConsignment);
         return detail(id);
     }
 
-    /** Seller phản hồi biên bản sai lệch nhập kho: ACCEPT = chấp nhận hiện trạng (hồ sơ được xếp phiên), DISPUTE = khiếu nại */
+    /**
+     * Seller không tái đấu giá sau UNSOLD / Winner bùng (BR-FEE-05): đóng hồ sơ; nếu chưa dùng quyền lợi một lần thì hoàn phí
+     * (Online 100%; Premium giữ 20% phí kiểm định vì hàng đã được Operations nhận). Premium trả hàng về Seller, Seller chịu ship.
+     */
+    @Transactional
+    public Map<String, Object> declineRelist(long sellerId, String consignmentId) {
+        long id = lockOwned(sellerId, consignmentId);
+        requireStatus(id, Set.of("UNSOLD", "NOT_COMPLETED"));
+        Map<String, Object> r = row(id);
+        if (r.get("relist_request") != null) {
+            throw Ops.conflict("A relist request is already waiting to be scheduled");
+        }
+        boolean premium = "PREMIUM".equals(r.get("service_type"));
+        if (!Boolean.TRUE.equals(r.get("relist_benefit_used"))) {
+            refundFee(sellerId, id, premium ? settings.premiumInspectionRetainRate : BigDecimal.ZERO);
+            jdbc.update("update ops.consignment set relist_benefit_used = true where consignment_id = ?", id);
+        }
+        if (premium) {
+            openReturn(id, "CLOSED");
+        }
+        setStatus(id, "CLOSED");
+        closeInquiry(id, "CLOSED");
+        return detail(id);
+    }
+
+    private void closeInquiry(long id, String result) {
+        jdbc.update("""
+                update ops.staff_task set status = 'DONE', closed_at = now(), result = ?, lease_expires_at = null
+                where task_type = 'RELIST_INQUIRY' and ref_id = ? and status in ('OPEN', 'IN_PROGRESS')""", result, id);
+    }
+
+    /**
+     * Seller ghi ý kiến về biên bản sai khác nhập kho. v0.8 mục 5.6: Operations chỉ ghi dữ kiện, AUCTION quyết định hướng xử lý,
+     * nên ý kiến của Seller chỉ được lưu để Auction tham khảo, không đổi trạng thái hồ sơ.
+     */
     @Transactional
     public Map<String, Object> respondDiscrepancy(long sellerId, String consignmentId, String decision, String note) {
         long id = lockOwned(sellerId, consignmentId);
@@ -218,17 +465,21 @@ public class ConsignmentService {
         requireStatus(id, Set.of("DISCREPANCY"));
         int updated = jdbc.update("""
                 update ops.inbound_order set seller_response = ?, response_note = ?, responded_at = now()
-                where consignment_id = ? and status = 'ISSUE' and seller_response is null""", d, Ops.blankToNull(note), id);
+                where consignment_id = ? and seller_response is null""", d, Ops.blankToNull(note), id);
         if (updated == 0) {
             throw Ops.conflict("Discrepancy already answered");
-        }
-        if ("ACCEPT".equals(d)) {
-            setStatus(id, "RECEIVED");
         }
         return detail(id);
     }
 
     // ------------------------------------------------------------------ đọc dùng chung
+
+    private Map<String, Object> returnShipment(long id) {
+        return jdbc.queryForList("select * from ops.consignment_return where consignment_id = ?", id).stream().findFirst()
+                .map(x -> map("reason", x.get("reason"), "status", x.get("status"), "shipping_paid_by", x.get("shipping_paid_by"),
+                        "tracking_code", x.get("tracking_code"), "handed_over_at", x.get("handed_over_at")))
+                .orElse(null);
+    }
 
     public Map<String, Object> row(long id) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
@@ -268,6 +519,15 @@ public class ConsignmentService {
         d.put("revision_reason", r.get("revision_reason"));
         d.put("reject_reason", r.get("reject_reason"));
         d.put("fee_paid_at", r.get("fee_paid_at"));
+        d.put("fee_refund_amount", r.get("fee_refund_amount"));
+        d.put("fee_retained_amount", r.get("fee_retained_amount"));
+        d.put("fee_refunded_at", r.get("fee_refunded_at"));
+        d.put("withdraw_policy", withdrawPolicy(id, r));
+        d.put("relist_policy", relistPolicy(id, r));
+        d.put("relist_count", r.get("relist_count"));
+        d.put("premium_check", r.get("premium_checked_at") == null ? null : map("decision", r.get("premium_check_decision"),
+                "note", r.get("premium_check_note"), "at", r.get("premium_checked_at")));
+        d.put("return_shipment", returnShipment(id));
         d.put("inbound", inbound(id));
         Long auctionId = r.get("auction_id") == null ? null : ((Number) r.get("auction_id")).longValue();
         d.put("auction_id", auctionId == null ? null : PublicId.format(PublicId.AUCTION, auctionId));
@@ -338,7 +598,11 @@ public class ConsignmentService {
                 "warehouse", o.get("warehouse_name") == null ? null
                         : map("name", o.get("warehouse_name"), "address", o.get("warehouse_address")),
                 "events", events,
-                "discrepancy", discrepancy);
+                "discrepancy", discrepancy,
+                // v0.8 mục 5.4, 5.6: ảnh xác nhận và checklist 4 mục của Operations (Auction đối chiếu khi kiểm tra hàng)
+                "photos", photoUrls(o.get("photos")),
+                "checklist", o.get("checklist") == null ? null : json.readValue(o.get("checklist").toString(), Map.class),
+                "receive_note", o.get("receive_note"));
     }
 
     @SuppressWarnings("unchecked")

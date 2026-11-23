@@ -59,6 +59,24 @@ public final class Ops {
         return OffsetDateTime.now(ZoneOffset.UTC);
     }
 
+    /**
+     * Khoảng thời gian từ bây giờ tới cùng giờ sau {@code days} ngày làm việc (bỏ Thứ Bảy, Chủ Nhật; giờ Việt Nam).
+     * MVP chưa có lịch nghỉ lễ nên chỉ bỏ cuối tuần.
+     */
+    public static java.time.Duration workingDays(int days) {
+        java.time.ZonedDateTime start = java.time.ZonedDateTime.now(VN);
+        java.time.ZonedDateTime due = start;
+        int added = 0;
+        while (added < days) {
+            due = due.plusDays(1);
+            java.time.DayOfWeek d = due.getDayOfWeek();
+            if (d != java.time.DayOfWeek.SATURDAY && d != java.time.DayOfWeek.SUNDAY) {
+                added++;
+            }
+        }
+        return java.time.Duration.between(start, due);
+    }
+
     /** Đầu ngày hôm nay theo giờ Việt Nam */
     public static OffsetDateTime startOfTodayVn() {
         return OffsetDateTime.now(VN).toLocalDate().atStartOfDay(VN).toOffsetDateTime();

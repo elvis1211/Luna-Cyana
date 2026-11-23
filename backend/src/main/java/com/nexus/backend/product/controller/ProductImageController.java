@@ -35,7 +35,7 @@ public class ProductImageController {
     }
 
     @Operation(summary = "Upload ảnh cho sản phẩm của tôi (multipart/form-data, field `files`)",
-            description = "Tối đa 10 ảnh/sản phẩm, mỗi ảnh tối đa 2 MB, định dạng jpg/png/webp/tiff. "
+            description = "Tối đa 10 ảnh/sản phẩm, mỗi ảnh tối đa 2 MB, định dạng jpg/png/webp. "
                     + "Nếu sản phẩm chưa có ảnh chính thì ảnh đầu tiên tự động là ảnh chính. "
                     + "Tất cả-hoặc-không: một file không hợp lệ thì không ảnh nào được lưu.")
     @PostMapping(value = "/{productId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -45,6 +45,18 @@ public class ProductImageController {
             @RequestPart(value = "files", required = false) List<MultipartFile> files) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(productImageService.uploadImages(principal.userId(), productId, files));
+    }
+
+    @Operation(summary = "Tải ảnh cho bản chỉnh sửa của sản phẩm đã duyệt (multipart, field `files`)",
+            description = "Chỉ lưu file và trả URL, không đổi bộ ảnh đang bán. Gửi các URL trong image_urls của PUT /product/{id}; "
+                    + "bộ ảnh mới áp dụng khi REVIEW duyệt bản chỉnh sửa (v0.8 BR-MOD-04).")
+    @PostMapping(value = "/{productId}/revision-images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<java.util.Map<String, Object>> stageRevisionImages(
+            @AuthenticationPrincipal AuthenticatedUser principal,
+            @PathVariable Long productId,
+            @RequestPart(value = "files", required = false) List<MultipartFile> files) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(java.util.Map.of("image_urls", productImageService.stageRevisionImages(principal.userId(), productId, files)));
     }
 
     @Operation(summary = "Danh sách ảnh của sản phẩm (ảnh chính đứng đầu, sắp theo display_order)")

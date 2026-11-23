@@ -47,11 +47,28 @@ public record UpdateProductRequest(
         /** Số seri; bỏ trống = xoá số seri (PUT thay toàn bộ như các trường khác). Nhận cả "serial_number". */
         @JsonAlias("serial_number")
         @Size(max = 100, message = "serialNumber must be at most 100 characters")
-        String serialNumber) {
+        String serialNumber,
+
+        /**
+         * Tuỳ chọn, chỉ cho sản phẩm đã duyệt (v0.8 BR-MOD-04): bộ ảnh mới theo thứ tự, ảnh đầu là ảnh bìa. Mỗi URL là ảnh
+         * hiện có của sản phẩm hoặc ảnh vừa tải qua POST /product/{id}/revision-images. Null = giữ nguyên ảnh.
+         * Đổi ảnh là đổi nội dung nên đi vào bản chỉnh sửa chờ REVIEW duyệt. Nhận cả "image_urls".
+         */
+        @JsonAlias("image_urls")
+        @Size(max = 10, message = "at most 10 images")
+        java.util.List<String> imageUrls) {
 
     /** Constructor cũ (7 tham số) — giữ để code và test đang dùng bản cũ vẫn compile. */
     public UpdateProductRequest(String categoryId, String productName, String productCondition, String productBranch,
                                 String description, BigDecimal price, Integer totalQuantity) {
-        this(categoryId, productName, productCondition, productBranch, description, price, totalQuantity, null, null);
+        this(categoryId, productName, productCondition, productBranch, description, price, totalQuantity, null, null, null);
+    }
+
+    /** Constructor 9 tham số trước khi có imageUrls */
+    public UpdateProductRequest(String categoryId, String productName, String productCondition, String productBranch,
+                                String description, BigDecimal price, Integer totalQuantity, SalesChannel salesChannel,
+                                String serialNumber) {
+        this(categoryId, productName, productCondition, productBranch, description, price, totalQuantity, salesChannel,
+                serialNumber, null);
     }
 }

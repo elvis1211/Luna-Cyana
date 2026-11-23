@@ -60,7 +60,8 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     private static final String SORT_QUANTITY = "quantity";
     private static final String INITIAL_STATUS = "ACTIVE";
     private static final int DESCRIPTION_MIN = 25;
-    private static final int DESCRIPTION_MAX = 250;
+    /** BR-INV-03 v0.8: mô tả 25 đến 2.000 ký tự, áp dụng cho cả Kho bán trực tiếp và Kho ký gửi */
+    private static final int DESCRIPTION_MAX = 2000;
     private static final String PRODUCT_REF_TYPE = "PRODUCT";
     private static final String REVISION_REF_TYPE = "PRODUCT_REVISION";
 
@@ -71,6 +72,10 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
     private final ProductRevisionRepository productRevisionRepository;
+
+    /** BR-REP-02: chặn thao tác mới khi điểm uy tín ở mức Hạn chế/Khoá (null trong unit test dựng tay) */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.reputation.ReputationService reputation;
     private final ProductImageService productImageService;
     private final StaffTaskService staffTaskService;
     private final ObjectMapper json;
@@ -178,6 +183,9 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     @Override
     @Transactional
     public CreateProductResponse addProduct(Long userId, CreateProductRequest request) {
+        if (reputation != null) {
+            reputation.requireNotRestricted(userId, com.nexus.backend.reputation.ReputationRole.SELLER, "list new products");
+        }
         String description = requiredDescription(request.description());
         Long categoryId = PublicId.parse(PublicId.CATEGORY, request.categoryId());
         if (categoryId == null || categoryId < 1) {
@@ -269,6 +277,10 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         if (!productRepository.findProductIdsWithAuctionStatus(List.of(id), LIVE_AUCTION_STATUSES).isEmpty()) {
             throw new ApiException(HttpStatus.CONFLICT, "Product is in an active auction and cannot be edited");
         }
+        // v0.8 BR-MOD-04: hàng ký gửi có yêu cầu dịch vụ đang chạy thì khoá mọi chỉnh sửa; muốn sửa phải rút yêu cầu trước
+        if (productRepository.hasActiveConsignment(id)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Product has a consignment request in progress; withdraw it before editing");
+        }
         // AC-09 / BR-INV-01: không chuyển sản phẩm giữa Kho Bày Bán và Kho Ký Gửi.
         SalesChannel requestedChannel = request.salesChannel();
         if (requestedChannel != null && product.getSalesChannel() != null && requestedChannel != product.getSalesChannel()) {
@@ -297,11 +309,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         }
 
         if (review == ReviewStatus.APPROVED) {
-            if (product.getSalesChannel() == SalesChannel.DIRECT_SALE && invalidDirectSaleDescription(description)) {
-                throw new FieldValidationException("Product is not ready to be submitted for review",
-                        List.of(directSaleDescriptionIssue()));
-            }
-            return createRevision(product, category, mine, request, description);
+            return updateApproved(product, category, mine, first, firstQuantity, request, description);
         }
 
         // DRAFT hoặc REJECTED: sửa trực tiếp. REJECTED giữ nguyên trạng thái cho tới khi nộp lại.
@@ -338,21 +346,78 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     }
 
     /**
-     * Sửa sản phẩm đã APPROVED (BR-MOD-02, AC-06): lưu bản sửa vào product_revision và mở task PRODUCT_REVISION_REVIEW
-     * trong cùng transaction. Dòng product và tồn kho KHÔNG đổi cho tới khi bản sửa được duyệt (ticket S-05).
+     * Sửa sản phẩm đã APPROVED theo v0.8 (mục 3.4, BR-MOD-04):
+     * <ul>
+     *   <li>Giá và số lượng: áp dụng ngay, không cần duyệt. Đơn đã đặt giữ giá lúc đặt (order_product.unit_price).
+     *       Số lượng không thấp hơn phần đang giữ cho đơn (đã kiểm ở trên). Có Serial thì số lượng phải bằng 1.</li>
+     *   <li>Nội dung (tên, mô tả, danh mục, tình trạng, brand, serial, ảnh): tạo bản chỉnh sửa chờ REVIEW, bản cũ vẫn
+     *       hiển thị cho tới khi bản mới được duyệt.</li>
+     * </ul>
+     */
+    private CreateProductResponse updateApproved(Product product, Category category, List<Inventory> mine, Inventory first,
+                                                 int firstQuantity, UpdateProductRequest request, String description) {
+        Long id = product.getProductId();
+        List<String> images = request.imageUrls() == null ? null : productImageService.validateRevisionImages(id, request.imageUrls());
+        boolean imagesChanged = images != null && !images.equals(productImageService.currentImageUrls(id));
+        boolean contentChanged = !category.getCategoryId().equals(product.getCategory().getCategoryId())
+                || !java.util.Objects.equals(request.productName().trim(), product.getProductName())
+                || !java.util.Objects.equals(blankToNull(request.productCondition()), product.getProductCondition())
+                || !java.util.Objects.equals(blankToNull(request.productBranch()), product.getProductBranch())
+                || !java.util.Objects.equals(description, product.getDescription())
+                || !java.util.Objects.equals(blankToNull(request.serialNumber()), product.getSerialNumber())
+                || imagesChanged;
+        if (contentChanged && invalidDescription(description)) {
+            throw new FieldValidationException("Product is not ready to be submitted for review", List.of(descriptionIssue()));
+        }
+        String serial = contentChanged ? blankToNull(request.serialNumber()) : product.getSerialNumber();
+        if (serial != null && request.totalQuantity() != 1) {
+            throw new FieldValidationException("Product is not ready to be submitted for review",
+                    List.of(new FieldIssue("totalQuantity", "totalQuantity must be 1 when serialNumber is set")));
+        }
+        // Giá và số lượng: áp dụng ngay
+        product.setPrice(request.price());
+        first.setTotalQuantity(firstQuantity);
+        if (contentChanged) {
+            return createRevision(product, category, mine, request, description, imagesChanged ? images : null);
+        }
+        int liveQuantity = mine.stream().mapToInt(i -> i.getTotalQuantity() == null ? 0 : i.getTotalQuantity()).sum();
+        return new CreateProductResponse(
+                String.valueOf(product.getProductId()),
+                PublicId.format(PublicId.CATEGORY, product.getCategory().getCategoryId()),
+                product.getProductName(),
+                product.getDescription(),
+                product.getPrice(),
+                product.getStatus(),
+                product.getCreatedAt(),
+                String.valueOf(first.getInventoryId()),
+                first.getWarehouse().getWarehouseId(),
+                first.getSku(),
+                liveQuantity,
+                null,
+                enumName(product.getSalesChannel()),
+                enumName(product.getReviewStatus()),
+                product.getRejectReason(),
+                product.getSerialNumber(),
+                null);
+    }
+
+    /**
+     * Lưu bản sửa nội dung vào product_revision và mở task PRODUCT_REVISION_REVIEW trong cùng transaction.
+     * Bản sửa KHÔNG chứa giá và số lượng (đã áp dụng ngay) để khi được duyệt không ghi đè thay đổi mới hơn của Seller.
      * Task tham chiếu theo revision_id (ref_type PRODUCT_REVISION) vì một sản phẩm có thể có nhiều bản sửa theo thời gian.
      */
     private CreateProductResponse createRevision(Product product, Category category, List<Inventory> mine,
-                                                 UpdateProductRequest request, String description) {
+                                                 UpdateProductRequest request, String description, List<String> imageUrls) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("categoryId", category.getCategoryId());
         payload.put("productName", request.productName().trim());
         payload.put("productCondition", blankToNull(request.productCondition()));
         payload.put("productBranch", blankToNull(request.productBranch()));
         payload.put("description", description);
-        payload.put("price", request.price());
-        payload.put("totalQuantity", request.totalQuantity());
         payload.put("serialNumber", blankToNull(request.serialNumber()));
+        if (imageUrls != null) {
+            payload.put("imageUrls", imageUrls);
+        }
 
         Long revisionId = productRevisionRepository.insertPending(product.getProductId(), json.writeValueAsString(payload))
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Product already has a revision pending review"));
@@ -385,6 +450,9 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     @Override
     @Transactional
     public SubmitReviewResponse submitReview(Long userId, String productId) {
+        if (reputation != null) {
+            reputation.requireNotRestricted(userId, com.nexus.backend.reputation.ReputationRole.SELLER, "list new products");
+        }
         Long id = PublicId.parse(PublicId.PRODUCT, productId);
         if (id == null || id < 1) {
             throw badRequest("Invalid productId");
@@ -431,11 +499,9 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         for (String message : productImageService.checkImagesForSubmit(product.getProductId())) {
             issues.add(new FieldIssue("images", message));
         }
-        if (channel == SalesChannel.DIRECT_SALE) {
-            String description = product.getDescription() == null ? "" : product.getDescription().trim();
-            if (invalidDirectSaleDescription(description)) {
-                issues.add(directSaleDescriptionIssue());
-            }
+        String description = product.getDescription() == null ? "" : product.getDescription().trim();
+        if (invalidDescription(description)) {
+            issues.add(descriptionIssue());
         }
         if (channel == SalesChannel.CONSIGNMENT && !isPresent(product.getProductCondition())) {
             issues.add(new FieldIssue("productCondition", "productCondition is required for consignment"));
@@ -470,6 +536,9 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         if (productRepository.countAuctions(productId) > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "Product is used in an auction");
         }
+        if (productRepository.hasActiveConsignment(productId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Product has a consignment request in progress; withdraw it before deleting");
+        }
         if (productRepository.countOrderLines(productId) > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "Product is in an order");
         }
@@ -499,13 +568,13 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         return trimmed;
     }
 
-    private static boolean invalidDirectSaleDescription(String description) {
+    private static boolean invalidDescription(String description) {
         return description.length() < DESCRIPTION_MIN || description.length() > DESCRIPTION_MAX;
     }
 
-    private static FieldIssue directSaleDescriptionIssue() {
+    private static FieldIssue descriptionIssue() {
         return new FieldIssue("description",
-                "description must be " + DESCRIPTION_MIN + " to " + DESCRIPTION_MAX + " characters for direct sale");
+                "description must be " + DESCRIPTION_MIN + " to " + DESCRIPTION_MAX + " characters");
     }
 
     private Warehouse resolveWarehouse(Long warehouseId) {
