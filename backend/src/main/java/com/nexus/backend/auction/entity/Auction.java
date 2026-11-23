@@ -39,7 +39,7 @@ public class Auction {
     private BigDecimal bidIncrement;
 
     /** Null for legacy auctions; percentage points (5 means 5%). */
-    @Column(name = "bid_increment_percent", precision = 10, scale = 4)
+    @Column(name = "bid_increment_percent", precision = 16, scale = 10)
     private BigDecimal bidIncrementPercent;
 
     @Column(name = "start_price", nullable = false, precision = 18, scale = 2)

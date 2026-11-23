@@ -225,7 +225,8 @@ class DirectOrderIntegrationTest {
         Item item = product(2);
         long b = buyer();
         UUID key = UUID.randomUUID();
-        OffsetDateTime before = OffsetDateTime.now();
+        // Cắt về micro giây như cột timestamptz của Postgres, tránh hụt vài trăm nano giây khi so với hạn đọc lại từ DB
+        OffsetDateTime before = OffsetDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
 
         DirectOrderPlacedResponse placed = service.place(b, key, request(item, 1, "VNPAY"), "127.0.0.1");
 

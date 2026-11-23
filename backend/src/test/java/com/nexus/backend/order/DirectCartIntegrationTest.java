@@ -183,9 +183,11 @@ class DirectCartIntegrationTest {
 
         // Gửi lại cùng key: đúng nhóm cũ
         assertEquals(checkout, cart.checkout(buyer, key, List.of(), ADDRESS, "VNPAY", TOTAL, "127.0.0.1").get("checkout_id"));
-        // Không thanh toán lại lẻ từng đơn của nhóm
+        // Thanh toán lại từ một đơn của nhóm mở lại link VNPAY cho cả nhóm (cùng số tiền của nhóm)
         String firstOrder = PublicId.format("ORD", ((Number) orders.get(0).get("order_id")).longValue());
-        assertThrows(ApiException.class, () -> directOrders.retryPayment(buyer, firstOrder, "127.0.0.1"));
+        String retryUrl = directOrders.retryPayment(buyer, firstOrder, "127.0.0.1").paymentUrl();
+        assertTrue(reference(retryUrl).startsWith(DirectCartService.GROUP_PREFIX));
+        url = retryUrl;
 
         assertEquals("04", cart.ipn(ipn(reference(url), new BigDecimal("1000"), true)).get("RspCode"));
         assertEquals("00", cart.ipn(ipn(reference(url), TOTAL, true)).get("RspCode"));

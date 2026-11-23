@@ -98,7 +98,7 @@ public class StaffWarehouseService {
         return map(
                 "shift", map("warehouse_name", warehouse, "shift_name", "Ca hiện tại", "synced_at", Ops.now()),
                 "kpis", map(
-                        "inbound_waiting", inbound.stream().filter(o -> "IN_TRANSIT".equals(o.get("status"))).count(),
+                        "inbound_waiting", inbound.stream().filter(o -> WAITING.contains((String) o.get("status"))).count(),
                         "inbound_vip", 0,
                         "inbound_returns", returnsAwaiting,
                         "stored_items", vault.size(),
@@ -120,7 +120,7 @@ public class StaffWarehouseService {
 
     private List<Map<String, Object>> inboundRows() {
         return jdbc.query("""
-                select o.inbound_id, o.created_at, o.status, o.method, o.tracking_code, c.consignment_id, p.product_name,
+                select o.inbound_id, o.created_at, o.status, o.method, o.tracking_code, o.arrived_at, c.consignment_id, p.product_name,
                        p.product_condition, cat.category_name, coalesce(sp.full_name, su.user_name) as sender_name,
                        coalesce(sp.phone_number, su.phone_number) as sender_phone,
                        coalesce(pp.assessed_market_value, p.price) as estimated_value,
@@ -154,6 +154,7 @@ public class StaffWarehouseService {
             m.put("status_note", switch (status) {
                 case "RECEIVED" -> "Đã nhập kho";
                 case "ISSUE" -> "Đã báo sai lệch";
+                case "ARRIVED" -> "GHN đã giao tới kho, chờ nhận";
                 default -> "Đang vận chuyển về kho";
             });
             return m;
@@ -186,7 +187,7 @@ public class StaffWarehouseService {
             counts.put(s, base.stream().filter(o -> s.equals(o.get("status"))).count());
         }
         List<Map<String, Object>> rows = base.stream().filter(o -> st == null || st.equals(o.get("status"))).toList();
-        List<Map<String, Object>> waiting = base.stream().filter(o -> "IN_TRANSIT".equals(o.get("status"))).toList();
+        List<Map<String, Object>> waiting = base.stream().filter(o -> WAITING.contains((String) o.get("status"))).toList();
         return map("data", Ops.slice(rows, p, sz), "pagination", Ops.pagination(p, sz, rows.size()), "counts", counts,
                 "summary", map("pending_items", waiting.size(),
                         "pending_value", waiting.stream().map(o -> (BigDecimal) o.get("estimated_value")).reduce(BigDecimal.ZERO, BigDecimal::add),
@@ -227,6 +228,34 @@ public class StaffWarehouseService {
                         "reported_at", o.get("issue_reported_at"), "reported_by", o.get("issue_name")));
     }
 
+    /** Kiện chờ Operations nhận: đang vận chuyển, hoặc GHN đã giao tới kho */
+    static final List<String> WAITING = List.of("IN_TRANSIT", "ARRIVED");
+
+    /**
+     * GHN demo (chưa cấu hình GHN, đặc tả v0.8 mục 7.1): Operations ghi nhận GHN đã lấy hàng và giao kiện tới kho.
+     * Không cần giữ task; chỉ chuyển IN_TRANSIT sang ARRIVED. Khi GHN thật đã bật thì từ chối.
+     */
+    @Transactional
+    public Map<String, Object> ghnDemoArrived(long staffId, String orderId) {
+        if (ghn != null && ghn.enabled()) {
+            throw Ops.conflict("GHN is configured: arrival comes from GHN, not from a demo event");
+        }
+        long id = Ops.parse(Ops.INBOUND, orderId);
+        Map<String, Object> o = lockInbound(id);
+        if (!"IN_TRANSIT".equals(o.get("status"))) {
+            throw Ops.conflict("Inbound order is not in transit");
+        }
+        jdbc.update("""
+                update ops.inbound_order set status = 'ARRIVED', picked_up_at = coalesce(picked_up_at, now()), arrived_at = now()
+                where inbound_id = ?""", id);
+        audit.record(staffId, "INBOUND_GHN_DEMO_ARRIVED", "INBOUND", Ops.id(Ops.INBOUND, id), null, null,
+                map("status", "IN_TRANSIT"), map("status", "ARRIVED"));
+        return receiveDetail(Ops.id(Ops.INBOUND, id));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.payment.service.GhnService ghn;
+
     /** Checklist 4 mục khi nhận hàng Premium (đặc tả v0.8 mục 5.6): chỉ cần một mục là sai khác đáng kể */
     public static final List<String> CHECKLIST = List.of("wrong_product", "missing_accessories", "undisclosed_damage", "suspected_counterfeit");
 
@@ -248,7 +277,7 @@ public class StaffWarehouseService {
         long id = Ops.parse(Ops.INBOUND, orderId);
         long taskId = tasks.requireHeld(TaskTypes.INBOUND_RECEIVE, "INBOUND", id, staffId);
         Map<String, Object> o = lockInbound(id);
-        if (!"IN_TRANSIT".equals(o.get("status"))) {
+        if (!WAITING.contains((String) o.get("status"))) {
             throw Ops.conflict("Inbound order is not waiting to be received");
         }
         if (measuredWeight == null || measuredWeight.signum() <= 0) {
@@ -293,7 +322,7 @@ public class StaffWarehouseService {
         tasks.complete(taskId, staffId, discrepancy ? "RECEIVED_WITH_DISCREPANCY" : "RECEIVED");
         openPremiumCheck(consignmentId);
         audit.record(staffId, AuditAction.INBOUND_RECEIVED, "INBOUND", Ops.id(Ops.INBOUND, id), null,
-                map("photos", saved), map("status", "IN_TRANSIT"), map("status", "RECEIVED", "location_id", location, "measured_weight_kg", measuredWeight));
+                map("photos", saved), map("status", o.get("status")), map("status", "RECEIVED", "location_id", location, "measured_weight_kg", measuredWeight));
         return receiveDetail(Ops.id(Ops.INBOUND, id));
     }
 
@@ -303,7 +332,7 @@ public class StaffWarehouseService {
         long id = Ops.parse(Ops.INBOUND, orderId);
         long taskId = tasks.requireHeld(TaskTypes.INBOUND_RECEIVE, "INBOUND", id, staffId);
         Map<String, Object> o = lockInbound(id);
-        if (!"IN_TRANSIT".equals(o.get("status"))) {
+        if (!WAITING.contains((String) o.get("status"))) {
             throw Ops.conflict("Inbound order is not waiting to be received");
         }
         String t = Ops.oneOf(Ops.required(type, "type"), "type", List.of("DAMAGED", "SEAL_BROKEN", "WEIGHT_MISMATCH", "OTHER"));
@@ -315,7 +344,7 @@ public class StaffWarehouseService {
         tasks.complete(taskId, staffId, "ISSUE");
         openPremiumCheck(((Number) o.get("consignment_id")).longValue());
         audit.record(staffId, AuditAction.INBOUND_DISCREPANCY, "INBOUND", Ops.id(Ops.INBOUND, id), why, null,
-                map("status", "IN_TRANSIT"), map("status", "ISSUE", "type", t));
+                map("status", o.get("status")), map("status", "ISSUE", "type", t));
         return receiveDetail(Ops.id(Ops.INBOUND, id));
     }
 

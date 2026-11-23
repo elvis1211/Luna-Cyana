@@ -175,6 +175,36 @@ class ConsignmentPremiumV08IntegrationTest {
     }
 
     @Test
+    void ghnDemoAutoArriveOnFeePaymentLetsOperationsReceiveRightAway() {
+        org.springframework.test.util.ReflectionTestUtils.setField(consignments, "ghnDemoAutoArrive", true);
+        try {
+            String c = paidPremium();
+            Map<String, Object> o = jdbc.queryForMap("select status, tracking_code, picked_up_at, arrived_at from ops.inbound_order where consignment_id = ?", id(c));
+            assertEquals("ARRIVED", o.get("status"));
+            assertTrue(((String) o.get("tracking_code")).startsWith("GHNDEMO-IN-"));
+            assertTrue(o.get("picked_up_at") != null && o.get("arrived_at") != null);
+            receive(c, Map.of(), null);
+            assertEquals("RECEIVED", jdbc.queryForObject("select status from ops.inbound_order where consignment_id = ?", String.class, id(c)));
+            assertEquals("RECEIVED", status(c));
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(consignments, "ghnDemoAutoArrive", false);
+        }
+    }
+
+    @Test
+    void ghnDemoArrivalEventMovesInTransitToArrivedAndWithdrawThenKeepsTwentyPercent() {
+        String c = paidPremium();
+        assertEquals("IN_TRANSIT", jdbc.queryForObject("select status from ops.inbound_order where consignment_id = ?", String.class, id(c)));
+        warehouse.ghnDemoArrived(ops, inbound(c));
+        assertEquals("ARRIVED", jdbc.queryForObject("select status from ops.inbound_order where consignment_id = ?", String.class, id(c)));
+        assertThrows(ApiException.class, () -> warehouse.ghnDemoArrived(ops, inbound(c)));
+        consignments.withdraw(seller, c); // hàng đã tới kho (GHN giao xong): giữ 20%, trả hàng
+        assertEquals(0, new BigDecimal("900200").compareTo(wallet()));
+        assertEquals("CANCELLED", jdbc.queryForObject("select status from ops.inbound_order where consignment_id = ?", String.class, id(c)));
+        assertEquals("SELLER", jdbc.queryForObject("select shipping_paid_by from ops.consignment_return where consignment_id = ?", String.class, id(c)));
+    }
+
+    @Test
     void scheduledCannotBeWithdrawn() {
         String c = paidPremium();
         jdbc.update("update ops.consignment set status = 'SCHEDULED' where consignment_id = ?", id(c));

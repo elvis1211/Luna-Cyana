@@ -430,6 +430,59 @@ public class DirectOrderLifecycleService {
     // ================================================================== Trạng thái và hành động khả dụng
 
     /** Trạng thái vòng đời, các mốc thời gian và thao tác khả dụng cho từng bên (giao diện dùng để hiện nút và đồng hồ) */
+    /**
+     * Danh sách cho OPERATIONS ghi sự kiện GHN (demo): đơn Mua trên sàn đã có vận đơn, chưa kết thúc giao/hoàn.
+     * status: CONFIRMED (chờ GHN lấy), SHIPPING, RETURNING; delayed = chỉ đơn bị gắn cờ GHN không lấy hàng sau 4 ngày.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> staffList(String status, boolean delayed) {
+        List<String> allowed = List.of(CONFIRMED, SHIPPING, "RETURNING");
+        String st = status == null || status.isBlank() ? null : status.trim().toUpperCase(java.util.Locale.ROOT);
+        if (st != null && !allowed.contains(st)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "status must be one of " + allowed);
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select o.order_id, o.order_status, o.payment_method_code, o.order_time, o.waybill_code, o.waybill_created_at,
+                       o.picked_up_at, o.pickup_delay_flagged_at, o.total_amount,
+                       (select coalesce(op.product_snapshot->>'product_name', p.product_name) from trading.order_product op
+                        join catalog.product p on p.product_id = op.product_id where op.order_id = o.order_id order by op.order_product_id limit 1) as product_name,
+                       (select count(*) from trading.order_product op where op.order_id = o.order_id) as line_count,
+                       coalesce(sp.full_name, su.user_name) as seller_name, coalesce(bp.full_name, bu.user_name) as buyer_name
+                from commerce.orders o
+                left join identity.users su on su.user_id = o.seller_id left join identity.profile sp on sp.user_id = o.seller_id
+                join identity.users bu on bu.user_id = o.user_id left join identity.profile bp on bp.user_id = o.user_id
+                where o.source_type = 'DIRECT_SALE' and o.waybill_code is not null
+                  and o.order_status in ('CONFIRMED', 'SHIPPING', 'RETURNING')
+                  and (cast(? as varchar) is null or o.order_status = ?)
+                  and (not ? or o.pickup_delay_flagged_at is not null)
+                order by (o.pickup_delay_flagged_at is not null) desc, o.waybill_created_at, o.order_id
+                limit 200""", st, st, delayed);
+        List<Map<String, Object>> data = new ArrayList<>();
+        for (Map<String, Object> r : rows) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("order_id", publicId(((Number) r.get("order_id")).longValue()));
+            m.put("order_status", r.get("order_status"));
+            m.put("payment_method", r.get("payment_method_code"));
+            m.put("order_time", ts(r.get("order_time")));
+            m.put("waybill_code", r.get("waybill_code"));
+            m.put("waybill_created_at", ts(r.get("waybill_created_at")));
+            m.put("picked_up_at", ts(r.get("picked_up_at")));
+            m.put("pickup_delayed", r.get("pickup_delay_flagged_at") != null);
+            m.put("total_amount", r.get("total_amount"));
+            m.put("product_name", r.get("product_name"));
+            m.put("line_count", r.get("line_count"));
+            m.put("seller_name", r.get("seller_name"));
+            m.put("buyer_name", r.get("buyer_name"));
+            data.add(m);
+        }
+        return Map.of("data", data);
+    }
+
+    /** JdbcTemplate trả timestamptz dạng java.sql.Timestamp: đổi sang OffsetDateTime để JSON ra chuỗi ISO như các API khác */
+    private static Object ts(Object v) {
+        return v instanceof java.sql.Timestamp t ? t.toInstant().atOffset(java.time.ZoneOffset.UTC) : v;
+    }
+
     @Transactional(readOnly = true)
     public Map<String, Object> actionsForBuyer(long buyerId, String orderId) {
         Order o = find(orderId);

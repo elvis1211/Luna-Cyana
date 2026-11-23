@@ -46,6 +46,13 @@ public class ConsignmentService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.nexus.backend.reputation.ReputationService reputation;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.payment.service.GhnService ghn;
+
+    /** Chỉ có tác dụng khi GHN chưa cấu hình: đơn gửi kho Premium được GHN demo lấy và giao tới kho ngay khi Seller trả phí */
+    @org.springframework.beans.factory.annotation.Value("${app.shipping.ghn.demo-inbound-auto-arrive:true}")
+    private boolean ghnDemoAutoArrive;
+
     public ConsignmentService(com.nexus.backend.staffops.common.OpsJdbc opsJdbc, OpsTasks tasks, OpsSettings settings) {
         this.jdbc = opsJdbc.template();
         this.tasks = tasks;
@@ -188,7 +195,7 @@ public class ConsignmentService {
                 openReturn(id, "WITHDRAWN");
             }
             if (w.cancelInbound()) {
-                jdbc.update("update ops.inbound_order set status = 'CANCELLED' where consignment_id = ? and status = 'IN_TRANSIT'", id);
+                jdbc.update("update ops.inbound_order set status = 'CANCELLED' where consignment_id = ? and status in ('IN_TRANSIT', 'ARRIVED')", id);
             }
         }
         setStatus(id, "WITHDRAWN");
@@ -222,11 +229,21 @@ public class ConsignmentService {
     record WithdrawCase(BigDecimal retainRate, boolean returnGoods, boolean cancelInbound) {
     }
 
+    /** GHN đã giao kiện tới kho (chưa nhận) — theo bảng 5.5 tính là "hàng đã tới kho" */
+    private boolean inboundArrived(Map<String, Object> r) {
+        Object cid = r.get("consignment_id");
+        return cid != null && jdbc.queryForObject(
+                "select count(*) from ops.inbound_order where consignment_id = ? and status = 'ARRIVED'", Integer.class, ((Number) cid).longValue()) > 0;
+    }
+
     WithdrawCase withdrawCase(Map<String, Object> r) {
         String status = (String) r.get("status");
         boolean premium = "PREMIUM".equals(r.get("service_type"));
         if (!premium && "FEE_PAID".equals(status)) {
             return new WithdrawCase(settings.onlineWithdrawRetainRate, false, false);
+        }
+        if (premium && "INBOUND_CREATED".equals(status) && inboundArrived(r)) {
+            return new WithdrawCase(settings.premiumInspectionRetainRate, true, true);
         }
         if (premium && Set.of("FEE_PAID", "INBOUND_CREATED").contains(status)) {
             return new WithdrawCase(BigDecimal.ZERO, false, true);
@@ -273,10 +290,13 @@ public class ConsignmentService {
                     select coalesce((select i.warehouse_id from catalog.inventory i join ops.consignment c on c.product_id = i.product_id
                                      where c.consignment_id = ? order by i.inventory_id limit 1),
                                     (select min(warehouse_id) from catalog.warehouse))""", Long.class, id);
+            // GHN chưa cấu hình (MVP chạy GHN demo): ghi nhận luôn GHN đã lấy hàng và giao tới kho để Operations nhận được ngay
+            boolean demoArrive = ghnDemoAutoArrive && (ghn == null || !ghn.enabled());
             long inbound = jdbc.queryForObject("""
-                    insert into ops.inbound_order (consignment_id, warehouse_id, status, seal_code, tracking_code)
-                    values (?, ?, 'IN_TRANSIT', ?, ?) returning inbound_id""", Long.class,
-                    id, warehouse, "SL-" + token(4), "NX" + token(5));
+                    insert into ops.inbound_order (consignment_id, warehouse_id, status, seal_code, tracking_code, picked_up_at, arrived_at)
+                    values (?, ?, ?, ?, ?, ?, ?) returning inbound_id""", Long.class,
+                    id, warehouse, demoArrive ? "ARRIVED" : "IN_TRANSIT", "SL-" + token(4),
+                    (demoArrive ? "GHNDEMO-IN-" : "NX") + token(5), demoArrive ? Ops.now() : null, demoArrive ? Ops.now() : null);
             setStatus(id, "INBOUND_CREATED");
             tasks.open(TaskTypes.INBOUND_RECEIVE, "INBOUND", inbound, settings.slaInbound);
         }
@@ -573,6 +593,13 @@ public class ConsignmentService {
         if (o.get("issue_reported_at") != null) {
             events.add(map("at", o.get("issue_reported_at"), "title", "Kho báo sai lệch khi mở niêm phong",
                     "detail", o.get("issue_reason"), "tone", "bad"));
+        }
+        if (o.get("arrived_at") != null && o.get("received_at") == null) {
+            events.add(map("at", o.get("arrived_at"), "title", "GHN đã giao kiện tới kho",
+                    "detail", "Chờ kho mở kiện, chụp ảnh và kiểm tra", "tone", "ok"));
+        }
+        if (o.get("picked_up_at") != null) {
+            events.add(map("at", o.get("picked_up_at"), "title", "GHN đã lấy hàng", "detail", "Mã vận đơn " + o.get("tracking_code"), "tone", "info"));
         }
         if (o.get("received_at") != null) {
             events.add(map("at", o.get("received_at"), "title", "Kho đã nhận và nhập kiện",

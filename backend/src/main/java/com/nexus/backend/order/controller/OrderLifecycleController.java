@@ -123,6 +123,14 @@ public final class OrderLifecycleController {
             this.service = service;
         }
 
+        @Operation(summary = "Đơn Mua trên sàn đã có vận đơn GHN cần theo dõi (chờ lấy, đang giao, đang hoàn); delayed=true chỉ đơn GHN chưa lấy sau 4 ngày")
+        @org.springframework.web.bind.annotation.GetMapping("/api/v1/staff/orders/direct")
+        @PreAuthorize("hasAuthority('OUTBOUND.VIEW')")
+        public Map<String, Object> list(@org.springframework.web.bind.annotation.RequestParam(required = false) String status,
+                                        @org.springframework.web.bind.annotation.RequestParam(required = false) Boolean delayed) {
+            return service.staffList(status, Boolean.TRUE.equals(delayed));
+        }
+
         @Operation(summary = "Ghi nhận sự kiện GHN (demo): PICKED_UP, DELIVERED, DELIVERY_FAILED, BUYER_REFUSED, RETURNED_TO_SELLER")
         @PostMapping("/api/v1/staff/orders/{orderId}/ghn-events")
         @PreAuthorize("hasAuthority('OUTBOUND.DISPATCH')")

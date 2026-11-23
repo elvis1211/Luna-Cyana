@@ -53,12 +53,6 @@ public class StaffConsignmentController {
     public record NoteRequest(String note) {
     }
 
-    @PostMapping("/consignments/{consignmentId}/inspection")
-    @PreAuthorize("hasAuthority('CONSIGNMENT.PROPOSE')")
-    public Map<String, Object> inspection(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String consignmentId,
-                                          @RequestBody(required = false) NoteRequest body) {
-        return service.inspection(user.userId(), consignmentId, body == null ? null : body.note());
-    }
 
     public record ReasonRequest(String reason) {
     }

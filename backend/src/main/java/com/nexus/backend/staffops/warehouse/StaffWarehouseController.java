@@ -86,6 +86,13 @@ public class StaffWarehouseController {
         return service.receive(user.userId(), orderId, measuredWeight, boxIntact, sealIntact, locationId, note, photos, checklist);
     }
 
+    @Operation(summary = "GHN demo: ghi nhận GHN đã lấy hàng và giao kiện tới kho (chỉ khi chưa cấu hình GHN)")
+    @PostMapping("/inbound-orders/{orderId}/ghn-demo/arrived")
+    @PreAuthorize("hasAuthority('INBOUND.RECEIVE')")
+    public Map<String, Object> ghnDemoArrived(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String orderId) {
+        return service.ghnDemoArrived(user.userId(), orderId);
+    }
+
     public record IssueRequest(String type, String reason, BigDecimal measured_weight_kg) {
     }
 
