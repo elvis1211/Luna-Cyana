@@ -29,6 +29,8 @@ export function validateProduct(input: Omit<ProductInput, 'image_urls'>, imageCo
   const description = input.description.trim()
 
   if (!input.category_id) errors.category_id = 'Chọn một danh mục.'
+  // Thương hiệu bắt buộc chọn: một lựa chọn của danh mục, hoặc "Khác" nếu không có trong danh sách
+  if (!input.brand?.trim()) errors.brand = 'Chọn thương hiệu, hoặc chọn "Khác" nếu không có trong danh sách.'
   if (!name) errors.name = 'Nhập tên sản phẩm.'
   else if (name.length > NAME_MAX) errors.name = `Tên tối đa ${NAME_MAX} ký tự.`
 

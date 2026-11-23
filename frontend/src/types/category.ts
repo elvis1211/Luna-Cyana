@@ -7,6 +7,13 @@ export interface Category {
   status: CategoryStatus
 }
 
+/** Lựa chọn thương hiệu / xuất xứ của một danh mục (GET /category/{id}/brands): chọn trong danh sách hoặc "Khác" */
+export interface CategoryBrands {
+  categoryId: string
+  brands: string[]
+  otherLabel: string
+}
+
 export interface CategoryListParams {
   keyword?: string
   status?: CategoryStatus

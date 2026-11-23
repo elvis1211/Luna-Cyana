@@ -11,7 +11,7 @@ import { ProductImagePicker } from '../../components/seller-product/ProductImage
 import { getErrorMessage } from '../../services/apiError'
 import { categoryService } from '../../services/categoryService'
 import { sellerProductService } from '../../services/sellerProductService'
-import type { Category } from '../../types/category'
+import type { Category, CategoryBrands } from '../../types/category'
 import type { InventoryType, ProductSnapshot } from '../../types/reviewTask'
 import type { ProductInput, SaveOutcome, SellerProductDetail } from '../../types/sellerProduct'
 import { fromUrl, releaseImage } from '../../utils/pickedImage'
@@ -114,6 +114,8 @@ function ProductForm({ productId }: { productId: string | null }) {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loading, setLoading] = useState(editing)
   const [categories, setCategories] = useState<Category[]>([])
+  // Lựa chọn thương hiệu của danh mục đang chọn; key = category_id để biết dữ liệu thuộc danh mục nào
+  const [brandOptions, setBrandOptions] = useState<CategoryBrands | null>(null)
   const [form, setForm] = useState<FormState>(() => ({ ...EMPTY, inventory_type: params.get('kho') === 'CONSIGNMENT' ? 'CONSIGNMENT' : 'DIRECT_SALE' }))
   const [images, setImages] = useState<PickedImage[]>([])
   const [errors, setErrors] = useState<ProductFieldErrors>({})
@@ -129,6 +131,13 @@ function ProductForm({ productId }: { productId: string | null }) {
     categoryService.list({ status: 'ACTIVE', size: 50 }).then((res) => alive && setCategories(res.items), () => alive && setCategories([]))
     return () => { alive = false }
   }, [])
+
+  useEffect(() => {
+    if (!form.category_id) return
+    let alive = true
+    categoryService.brands(form.category_id).then((res) => alive && setBrandOptions(res), () => alive && setBrandOptions(null))
+    return () => { alive = false }
+  }, [form.category_id])
 
   useEffect(() => {
     if (!productId) return
@@ -316,13 +325,19 @@ function ProductForm({ productId }: { productId: string | null }) {
                   </Field>
                 </div>
                 <Field label="Danh mục" htmlFor="f-category_id" required error={errors.category_id}>
-                  <select id="f-category_id" value={form.category_id} onChange={(e) => set('category_id', e.target.value)} aria-invalid={errors.category_id ? true : undefined} className={`${fieldCls(errors.category_id)} cursor-pointer`}>
+                  <select id="f-category_id" value={form.category_id} onChange={(e) => { set('category_id', e.target.value); if (form.brand && form.brand !== brandOptions?.otherLabel) set('brand', '') }} aria-invalid={errors.category_id ? true : undefined} className={`${fieldCls(errors.category_id)} cursor-pointer`}>
                     <option value="">Chọn danh mục</option>
                     {categories.map((c) => <option key={c.categoryId} value={c.categoryId}>{c.categoryName}</option>)}
                   </select>
                 </Field>
-                <Field label="Thương hiệu / Xuất xứ" htmlFor="f-brand">
-                  <input id="f-brand" value={form.brand} maxLength={100} onChange={(e) => set('brand', e.target.value)} className={fieldCls()} />
+                <Field
+                  label="Thương hiệu / Xuất xứ"
+                  htmlFor="f-brand"
+                  required
+                  error={errors.brand}
+                  hint='Không có trong danh sách thì chọn "Khác". Bộ ảnh cần ít nhất 1 ảnh thấy rõ nhãn hiệu.'
+                >
+                  <BrandSelect value={form.brand} options={form.category_id && brandOptions?.categoryId === form.category_id ? brandOptions : null} hasCategory={!!form.category_id} onChange={(v) => set('brand', v)} invalid={!!errors.brand} />
                 </Field>
                 <Field label="Số serial / Mã định danh" htmlFor="f-serial" hint="Có serial thì số lượng luôn là 1.">
                   <div className="relative">
@@ -397,5 +412,34 @@ function ProductForm({ productId }: { productId: string | null }) {
         </form>
       )}
     </div>
+  )
+}
+
+/**
+ * Thương hiệu / xuất xứ: chỉ chọn 1 trong các lựa chọn của danh mục hoặc "Khác", không nhập tự do.
+ * Sản phẩm cũ đã nhập tự do trước đây vẫn hiện giá trị cũ để giữ nguyên hoặc chọn lại.
+ */
+function BrandSelect({ value, options, hasCategory, onChange, invalid }: {
+  value: string
+  options: CategoryBrands | null
+  hasCategory: boolean
+  onChange: (value: string) => void
+  invalid: boolean
+}) {
+  const legacy = value && options && value !== options.otherLabel && !options.brands.includes(value) ? value : null
+  return (
+    <select
+      id="f-brand"
+      value={value}
+      disabled={!hasCategory || !options}
+      onChange={(e) => onChange(e.target.value)}
+      aria-invalid={invalid || undefined}
+      className={`${fieldCls(invalid ? 'x' : undefined)} cursor-pointer disabled:cursor-not-allowed disabled:opacity-60`}
+    >
+      <option value="" disabled>{!hasCategory ? 'Chọn danh mục trước' : !options ? 'Đang tải…' : 'Chọn thương hiệu'}</option>
+      {options?.brands.map((b) => <option key={b} value={b}>{b}</option>)}
+      {options && <option value={options.otherLabel}>{options.otherLabel}</option>}
+      {legacy && <option value={legacy}>{legacy} (đã khai trước đây)</option>}
+    </select>
   )
 }

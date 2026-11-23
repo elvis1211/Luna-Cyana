@@ -14,6 +14,7 @@ Bản v0.8 (21/11/2026) hợp nhất v0.6 (07/11) và v0.7 (11/11) cùng các qu
 | v0.6 | 07/11/2026 | 5 nhóm Staff, phân quyền 3 lớp, hàng đợi task, kho Premium |
 | v0.7 | 11/11/2026 | Hợp nhất; 15 danh mục; bỏ Dual Approval; REVIEW nhận nhiều task; 54 mã BR cộng 15 mã bổ sung |
 | **v0.8** | **21/11/2026** | **Chốt các điểm còn mở của v0.7, thêm giỏ hàng, Auto-bid, hủy phiên theo ngưỡng, luồng Premium do Operations xác nhận hàng, sổ điểm uy tín và đổi tên hệ thống** |
+| v0.8.1 | 23/11/2026 | Brand bắt buộc: Seller chọn 1 trong 5 lựa chọn của danh mục hoặc "Khác", không nhập tự do (mục 3.2, BR-INV-07) |
 
 | Thuộc tính | Giá trị |
 | --- | --- |
@@ -142,10 +143,30 @@ Chuyển kênh kinh doanh phải tạo hồ sơ ở kho đích và được REVI
 ### 3.2 Form thêm sản phẩm (dùng chung hai kho)
 
 1. **Bước 1, Hình ảnh:** tải nhiều ảnh, có ảnh bìa. Định dạng JPEG, PNG, WebP; 3 đến 10 ảnh; tối đa 2 MB mỗi ảnh (bỏ TIFF vì trình duyệt không hiển thị được). Hover vào ảnh mới hiện "Xóa" và "Đặt làm ảnh bìa". Không có slot góc chụp, không có khu tải chứng thư riêng.
-2. **Bước 2, Thông tin:** tên, danh mục (15), Brand tùy chọn, Serial tùy chọn, Mô tả bắt buộc, textarea "Tình trạng sản phẩm" ngay dưới Mô tả (bắt buộc với ký gửi).
+2. **Bước 2, Thông tin:** tên, danh mục (15), Brand bắt buộc (chọn trong danh sách của danh mục hoặc "Khác"), Serial tùy chọn, Mô tả bắt buộc, textarea "Tình trạng sản phẩm" ngay dưới Mô tả (bắt buộc với ký gửi).
 3. **Bước 3, Giá và Số lượng:** giá bán (với bán trên sàn), số lượng nguyên. Có Serial thì tự khóa số lượng bằng 1 và thông báo một lần. Ký gửi không cần khai Starting hay Reserve ở bước này.
 
-**Brand và Serial:** nếu Seller khai Brand hoặc Serial thì bắt buộc có ít nhất một ảnh chụp rõ nhãn hiệu hoặc số serial trong bộ ảnh sản phẩm; REVIEW đối chiếu ảnh đó với thông tin đã khai. Không tạo khu vực hồ sơ chứng thư hay trạng thái duyệt chứng thư riêng.
+**Brand (Thương hiệu / Xuất xứ):** bắt buộc, chọn từ danh sách, không nhập tự do (cập nhật v0.8.1). Mỗi danh mục có 5 lựa chọn phổ biến do hệ thống quản lý; hàng không có hãng hoặc hãng ngoài danh sách thì chọn **"Khác"**. Đổi danh mục thì phải chọn lại Brand. Sản phẩm tạo trước khi có danh sách mà đã khai Brand tự do thì giữ nguyên được khi sửa các trường khác; sản phẩm chưa có Brand phải chọn khi sửa. Với danh mục không có "hãng" theo nghĩa thông thường, danh sách là dòng sản phẩm (LEGO), dòng gốm sứ (Đồ cổ) hoặc chất liệu (Tranh nghệ thuật).
+
+| Danh mục | 5 lựa chọn (ngoài ra chọn "Khác") |
+| --- | --- |
+| Đồng hồ | Rolex, Patek Philippe, Audemars Piguet, Omega, Seiko |
+| Túi xách hàng hiệu | Hermès, Chanel, Louis Vuitton, Dior, Gucci |
+| Trang sức & đá quý | Cartier, Tiffany & Co., Van Cleef & Arpels, Bvlgari, PNJ |
+| Sneakers | Nike, Jordan, Adidas, New Balance, Converse |
+| Trading Card | Pokémon, Yu-Gi-Oh!, Magic: The Gathering, One Piece Card Game, Panini |
+| Figure & mô hình | Bandai, Good Smile Company, Hot Toys, Kotobukiya, Pop Mart |
+| LEGO sưu tầm | LEGO Star Wars, LEGO Technic, LEGO Icons, LEGO Ideas, LEGO Harry Potter |
+| Đồ cổ | Gốm Chu Đậu, Gốm Bát Tràng, Gốm Biên Hòa, Sứ Cảnh Đức Trấn, Sứ Imari (Nhật Bản) |
+| Tranh nghệ thuật | Sơn mài, Sơn dầu, Tranh lụa, Acrylic, Màu nước |
+| Máy ảnh & ống kính | Canon, Sony, Nikon, Fujifilm, Leica |
+| Nhạc cụ | Yamaha, Fender, Gibson, Roland, Taylor |
+| Điện thoại | Apple, Samsung, Xiaomi, OPPO, Google |
+| Laptop | Apple, Dell, Lenovo, ASUS, HP |
+| Nước hoa cao cấp | Chanel, Dior, Tom Ford, Creed, Jo Malone London |
+| Xe sưu tầm | Ferrari, Porsche, Lamborghini, Mercedes-Benz, Rolls-Royce |
+
+**Ảnh đối chiếu Brand và Serial:** "Khác" được xử lý như mọi lựa chọn trong danh sách. Vì Brand luôn bắt buộc, bộ ảnh sản phẩm luôn phải có ít nhất một ảnh chụp rõ nhãn hiệu (kể cả khi chọn "Khác"); khai Serial thì cần thêm ảnh thấy rõ số serial; REVIEW đối chiếu ảnh đó với thông tin đã khai. Không tạo khu vực hồ sơ chứng thư hay trạng thái duyệt chứng thư riêng.
 
 ### 3.3 Luồng REVIEW
 
