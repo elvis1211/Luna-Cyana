@@ -16,9 +16,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class CategoryController {
 
     private final CategoryService categoryService;
+    private final com.nexus.backend.category.service.CategoryBrandService categoryBrands;
 
-    public CategoryController(CategoryService categoryService) {
+    public CategoryController(CategoryService categoryService, com.nexus.backend.category.service.CategoryBrandService categoryBrands) {
         this.categoryService = categoryService;
+        this.categoryBrands = categoryBrands;
+    }
+
+    @Operation(summary = "Lựa chọn thương hiệu / xuất xứ của danh mục cho form đăng sản phẩm (không cần đăng nhập)",
+            description = "brands: các lựa chọn theo thứ tự hiển thị; otherLabel: lựa chọn cho hàng ngoài danh sách. Seller không nhập tự do.")
+    @GetMapping("/{categoryId}/brands")
+    public java.util.Map<String, Object> brands(@org.springframework.web.bind.annotation.PathVariable String categoryId) {
+        Long id = com.nexus.backend.common.util.PublicId.parse(com.nexus.backend.common.util.PublicId.CATEGORY, categoryId);
+        if (id == null || id < 1) {
+            throw new com.nexus.backend.common.exception.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid categoryId");
+        }
+        return java.util.Map.of("categoryId", categoryId, "brands", categoryBrands.brands(id), "otherLabel", categoryBrands.otherLabel());
     }
 
     @Operation(summary = "Danh sách danh mục: tìm/lọc/sắp xếp/phân trang (không cần đăng nhập)",

@@ -120,7 +120,7 @@ class StaffProductReviewIntegrationTest {
         entityManager.clear(); // Mỗi request thực tế dùng persistence context riêng.
         mvc.perform(put("/api/v1/product/{id}", productId).cookie(sellerCookie).contentType("application/json")
                 .content("""
-                        {"categoryId":"%d","productName":"Edited after rejection",
+                        {"categoryId":"%d","productName":"Edited after rejection","productBranch":"Khác",
                          "description":"Updated description for direct sale","price":100,"totalQuantity":1}
                         """.formatted(category)))
                 .andExpect(status().isOk());
