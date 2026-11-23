@@ -122,10 +122,6 @@ export function GuestProductDetailPage() {
                 <div className="flex flex-col gap-4">
                   <p className="flex items-center gap-2 text-sm font-bold text-luna-text"><Icon name="verified" className="text-lg text-luna-primary" />Báo cáo thẩm định vật lý thực tế</p>
                   <p className="text-sm leading-relaxed text-luna-body">{p.conditionNote || 'Sản phẩm đã qua vòng kiểm duyệt của Luna Cyana. Báo cáo tình trạng chi tiết được gửi kèm đơn hàng.'}</p>
-                  <div className="flex items-start gap-3 rounded-luna-sm border border-luna-primary/30 bg-luna-primary/5 p-4">
-                    <Icon name="nfc" className="text-2xl text-luna-primary" />
-                    <p className="text-xs text-luna-body"><strong className="text-luna-text">Thẻ bảo chứng vật lý Luna Cyana</strong> — kèm tem hologram chống hàng giả độc bản và chip NFC định danh.</p>
-                  </div>
                 </div>
               )}
               {tab === 'spec' && (

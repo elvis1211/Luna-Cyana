@@ -172,7 +172,7 @@ function OrderCard({ s, now }: { s: Sale; now: number }) {
         )}
       </div>
       <div className="flex flex-wrap justify-end gap-2 border-t border-luna-line px-4 py-3 sm:px-5">
-        {s.state === 'PAID' && <button type="button" disabled title="Sắp có" className={`${btnGhost} opacity-50`}><Icon name="local_shipping" className="text-base" />Tạo vận đơn GHN · Sắp có</button>}
+        {s.state === 'PAID' && <span className="inline-flex items-center gap-1.5 self-center text-xs text-luna-body"><Icon name="local_shipping" className="text-base text-luna-primary" />Vận đơn GHN được tạo tự động</span>}
         <Link to={saleHref(a.auction_id)} className={btnPrimary}>Xem chi tiết<Icon name="chevron_right" className="text-base" /></Link>
       </div>
     </li>

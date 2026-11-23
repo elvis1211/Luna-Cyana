@@ -7,7 +7,9 @@ import { useNow } from '../../../hooks/useNow'
 import { getErrorMessage } from '../../../services/apiError'
 import { supportService } from '../../../services/supportService'
 import { useAuth } from '../../../state/authStore'
-import type { ComplaintDetail, ComplaintStatus } from '../../../types/support'
+import type { ComplaintDetail, ComplaintStatus, DamageCause } from '../../../types/support'
+import { returnService } from '../../../services/returnService'
+import { ReturnV08Panel } from '../../../components/staff/support/ReturnV08Panel'
 import { formatViDateTime } from '../../../utils/format'
 import { hasPermission } from '../../../utils/permissions'
 import { STAFF_SUPPORT_PATHS } from '../../../utils/staffPaths'
@@ -20,6 +22,7 @@ const STATUS_PILL: Record<ComplaintStatus, string> = {
   AWAITING_RETURN: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary-soft',
   REJECTED: 'border-luna-danger/40 bg-luna-danger-fill/60 text-luna-danger',
   REFUNDED: 'border-luna-success/40 bg-luna-success/10 text-luna-success',
+  CLOSED: 'border-luna-line bg-luna-elevated text-luna-body',
 }
 
 type StepState = 'done' | 'current' | 'todo' | 'stopped'
@@ -61,6 +64,7 @@ export function StaffSupportComplaintDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const [note, setNote] = useState('')
+  const [cause, setCause] = useState<DamageCause | ''>('')
   const [noteError, setNoteError] = useState<string | null>(null)
   const [busy, setBusy] = useState<'accept' | 'reject' | 'refresh' | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -108,8 +112,11 @@ export function StaffSupportComplaintDetailPage() {
 
   function accept() {
     if (note.trim().length < MIN_NOTE) return setNoteError(`Ghi căn cứ giải quyết, tối thiểu ${MIN_NOTE} ký tự.`)
+    // v0.8 mục 7.3: lý do "hư hỏng" bắt buộc phân loại hư do vận chuyển / lỗi từ đầu (quyết định ai chịu phí gửi trả)
+    if (d?.reason === 'DAMAGED' && !cause) return setNoteError('Chọn phân loại hư hỏng: do vận chuyển hay lỗi từ đầu.')
     setNoteError(null)
-    void run('accept', () => supportService.acceptComplaint(complaintId, note.trim()), 'Đã chấp thuận trả hàng và tạo vận đơn GHN gửi hàng về kho.')
+    void run('accept', () => returnService.accept(complaintId, note.trim(), cause || null),
+      d?.return_to === 'SELLER' ? 'Đã chấp thuận. Người mua có 7 ngày gửi hàng trả về người bán.' : 'Đã chấp thuận trả hàng và tạo vận đơn GHN gửi hàng về kho.')
   }
 
   async function copyCode(code: string) {
@@ -318,6 +325,14 @@ export function StaffSupportComplaintDetailPage() {
               <p className="mt-4 text-sm text-luna-muted">Bạn chỉ có quyền xem khiếu nại này.</p>
             ) : (
               <div className="mt-4 flex flex-col gap-3">
+                <fieldset className="flex flex-col gap-1.5">
+                  <legend className="mb-1 text-sm font-semibold text-luna-text">Phân loại hư hỏng{d.reason === 'DAMAGED' && <span className="text-luna-danger"> *</span>}</legend>
+                  {([['TRANSPORT', 'Hư do vận chuyển: GHN chịu, người bán không chịu phí gửi trả, mở hồ sơ khiếu nại GHN'], ['ORIGINAL', 'Hàng lỗi từ đầu / lý do khác: người bán chịu phí gửi trả']] as const).map(([k, t]) => (
+                    <label key={k} className="flex items-start gap-2 text-sm text-luna-body">
+                      <input type="radio" name="damage-cause" checked={cause === k} onChange={() => setCause(k)} className="mt-1 accent-luna-primary" />{t}
+                    </label>
+                  ))}
+                </fieldset>
                 <label htmlFor="resolve-note" className="text-sm font-semibold text-luna-text">
                   Căn cứ giải quyết <span className="text-luna-danger">*</span>
                 </label>
@@ -341,6 +356,8 @@ export function StaffSupportComplaintDetailPage() {
               </div>
             )}
           </section>
+
+          <ReturnV08Panel d={d} canResolve={canResolve} onUpdated={(next, message) => { setD(next); setNotice(message) }} />
 
           {d.shipment && (
             <section aria-labelledby="ship-title" className={`${supportCard} border-luna-primary/20 p-5 sm:p-6`}>
@@ -404,7 +421,7 @@ export function StaffSupportComplaintDetailPage() {
               >
                 <Icon name="cancel" className="text-lg" /> Từ chối yêu cầu
               </button>
-              <p className="text-xs leading-5 text-luna-muted">Chấp thuận sẽ tạo vận đơn GHN để người mua gửi hàng về kho. Từ chối bắt buộc nêu lý do gửi cho người mua.</p>
+              <p className="text-xs leading-5 text-luna-muted">Chấp thuận: người mua có 7 ngày gửi trả (hàng Mua trên sàn về người bán, hàng đấu giá về kho). Từ chối bắt buộc nêu lý do gửi cho người mua.</p>
               {actionError && !rejecting && (
                 <p role="alert" className="text-sm text-luna-danger">
                   {actionError}

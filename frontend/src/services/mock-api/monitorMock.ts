@@ -1,14 +1,13 @@
 // =============================================================================
 // MOCK API — Giám sát trực tiếp phiên đấu giá (Staff nhóm AUCTION)
 //   Mỗi lần tải dữ liệu, nếu đã ~20 giây chưa có giá mới thì giả lập một lượt đặt giá
-//   (kèm luật gia hạn 3 phút khi có giá ở 30 giây cuối). OTP vận hành mock: 123456.
+//   (kèm luật gia hạn 3 phút khi có giá ở 30 giây cuối).
 // =============================================================================
-import type { AuctionMonitor, CancelReasonCode, MonitorBid, MonitorBidder, UpcomingLot } from '../../types/staffAuction'
+import type { AuctionMonitor, MonitorBid, MonitorBidder, UpcomingLot } from '../../types/staffAuction'
 import { ApiError } from '../apiError'
 import { mockDelay } from './mockUtils'
 import { findMockLiveSession } from './staffAuctionMock'
 
-const MOCK_OPS_OTP = '123456'
 const AUTO_BID_EVERY_MS = 20_000
 const ANTI_SNIPE_WINDOW_MS = 30_000
 const ANTI_SNIPE_EXTEND_MS = 3 * 60_000
@@ -160,10 +159,6 @@ function snapshot(state: MonitorState): AuctionMonitor {
   }
 }
 
-function requireOpen(state: MonitorState) {
-  if (state.data.status === 'CANCELLED' || state.data.status === 'ENDED') throw new ApiError(409, 'Phiên đã kết thúc, không thể can thiệp')
-}
-
 export async function getAuctionMonitor(auctionId: string): Promise<AuctionMonitor> {
   await mockDelay()
   const state = getState(auctionId)
@@ -171,66 +166,3 @@ export async function getAuctionMonitor(auctionId: string): Promise<AuctionMonit
   return snapshot(state)
 }
 
-export async function suspendAuction(auctionId: string, reason: string): Promise<AuctionMonitor> {
-  await mockDelay()
-  const state = getState(auctionId)
-  requireOpen(state)
-  if (state.data.status === 'PAUSED') throw new ApiError(409, 'Phiên đang tạm dừng')
-  if (!reason.trim()) throw new ApiError(400, 'Vui lòng nhập lý do tạm dừng')
-  state.data.status = 'PAUSED'
-  state.data.status_reason = reason.trim()
-  state.pausedLeftMs = Math.max(0, Date.parse(state.data.lot.ends_at) - Date.now())
-  return snapshot(state)
-}
-
-export async function resumeAuction(auctionId: string): Promise<AuctionMonitor> {
-  await mockDelay()
-  const state = getState(auctionId)
-  if (state.data.status !== 'PAUSED') throw new ApiError(409, 'Phiên không ở trạng thái tạm dừng')
-  state.data.status = 'LIVE'
-  state.data.status_reason = null
-  // Thời gian tạm dừng không bị trừ vào thời lượng lot
-  state.data.lot.ends_at = new Date(Date.now() + (state.pausedLeftMs ?? 0)).toISOString()
-  state.pausedLeftMs = null
-  state.lastBidAt = Date.now()
-  recompute(state)
-  return snapshot(state)
-}
-
-export async function retractBid(auctionId: string, bidId: string, reason: string): Promise<AuctionMonitor> {
-  await mockDelay()
-  const state = getState(auctionId)
-  requireOpen(state)
-  const bid = state.data.bids.find((b) => b.bid_id === bidId)
-  if (!bid) throw new ApiError(404, 'Không tìm thấy lượt đặt giá')
-  if (bid.status === 'RETRACTED') throw new ApiError(409, 'Lượt đặt giá đã được rút')
-  if (!reason.trim()) throw new ApiError(400, 'Vui lòng nhập lý do rút')
-  bid.status = 'RETRACTED'
-  recompute(state)
-  return snapshot(state)
-}
-
-export async function suspendBidder(auctionId: string, alias: string, reason: string): Promise<AuctionMonitor> {
-  await mockDelay()
-  const state = getState(auctionId)
-  requireOpen(state)
-  const bidder = state.data.bidders.find((b) => b.alias === alias)
-  if (!bidder) throw new ApiError(404, 'Không tìm thấy người tham gia trong phiên')
-  if (bidder.suspended) throw new ApiError(409, 'Tài khoản đã bị khóa quyền đặt giá')
-  if (!reason.trim()) throw new ApiError(400, 'Vui lòng chọn lý do')
-  bidder.suspended = true
-  // Các lượt giá của tài khoản bị khóa không còn hiệu lực
-  for (const b of state.data.bids) if (b.bidder_alias === alias) b.status = 'RETRACTED'
-  recompute(state)
-  return snapshot(state)
-}
-
-export async function cancelAuction(auctionId: string, payload: { reason_code: CancelReasonCode; otp: string }): Promise<AuctionMonitor> {
-  await mockDelay()
-  const state = getState(auctionId)
-  requireOpen(state)
-  if (payload.otp !== MOCK_OPS_OTP) throw new ApiError(403, 'Mã OTP vận hành không đúng')
-  state.data.status = 'CANCELLED'
-  state.data.status_reason = payload.reason_code
-  return snapshot(state)
-}

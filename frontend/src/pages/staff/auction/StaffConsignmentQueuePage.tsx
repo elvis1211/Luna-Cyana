@@ -19,6 +19,7 @@ import type {
 } from '../../../types/staffAuction'
 import { formatDong, formatRate, pad2 } from '../../../utils/format'
 import { MISSING_CONSIGNMENT_MESSAGE, pricingPathAfterClaim, staffAuctionPricingPath } from '../../../utils/staffPaths'
+import { sameUser } from '../../../utils/sameUser'
 
 const PAGE_SIZE = 5
 /** Tự đồng bộ hàng đợi mỗi 15 giây để thấy hồ sơ người khác vừa nhận */
@@ -150,7 +151,7 @@ export function StaffConsignmentQueuePage() {
   const to = pageInfo ? Math.min(pageInfo.page * pageInfo.size, pageInfo.total_items) : 0
   const totalTasks = summary ? summary.open + summary.in_progress + summary.done_today : 0
   const ratio = (n: number) => (totalTasks ? n / totalTasks : 0)
-  const isMine = (item: ConsignmentQueueItem) => !!user && String(item.assignee?.user_id) === String(user.user_id)
+  const isMine = (item: ConsignmentQueueItem) => !!user && sameUser(item.assignee?.user_id, user.user_id)
   const held = data?.mine[0]
 
   return (

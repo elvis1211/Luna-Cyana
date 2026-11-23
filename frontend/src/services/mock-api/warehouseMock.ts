@@ -314,7 +314,7 @@ export async function listInboundOrders(params: InboundListParams): Promise<Inbo
     (o) =>
       (!params.method || o.method === params.method) &&
       now - Date.parse(o.created_at) <= RANGE_MS[params.range ?? 'ALL'] &&
-      (!q || [o.order_id, o.item_name, o.sender_name, o.sender_phone, o.tracking_code ?? ''].some((v) => v.toLowerCase().includes(q))),
+      (!q || [o.order_id, o.item_name, o.sender_name, o.sender_phone ?? '', o.tracking_code ?? ''].some((v) => v.toLowerCase().includes(q))),
   )
   const counts = { ALL: base.length, IN_TRANSIT: 0, ARRIVED: 0, RECEIVED: 0, ISSUE: 0 }
   base.forEach((o) => counts[o.status]++)
@@ -380,6 +380,15 @@ function findInbound(orderId: string) {
 export async function getInboundReceiveDetail(orderId: string): Promise<InboundReceiveDetail> {
   await mockDelay()
   return receiveDetail(findInbound(orderId))
+}
+
+export async function ghnDemoArrived(orderId: string): Promise<InboundReceiveDetail> {
+  await mockDelay()
+  const order = findInbound(orderId)
+  if (order.status !== 'IN_TRANSIT') throw new ApiError(409, 'Kiện không còn ở trạng thái đang vận chuyển.')
+  order.status = 'ARRIVED'
+  order.status_note = 'GHN đã giao tới kho, chờ nhận'
+  return receiveDetail(order)
 }
 
 export async function receiveInboundOrder(orderId: string, payload: InboundReceivePayload): Promise<InboundReceiveDetail> {

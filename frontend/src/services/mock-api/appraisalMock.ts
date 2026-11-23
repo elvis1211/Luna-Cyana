@@ -149,14 +149,6 @@ export async function submitPricingProposal(consignmentId: string, payload: Pric
   return finish(item, 'PROPOSED', payload, null)
 }
 
-export async function requestWarehouseInspection(consignmentId: string, note: string): Promise<ConsignmentAppraisal> {
-  await mockDelay()
-  const item = load(consignmentId)
-  requireHeld(item)
-  if (!note.trim()) throw new ApiError(400, 'Vui lòng ghi rõ hạng mục cần kiểm định')
-  return finish(item, 'INSPECTION_REQUESTED', null, note.trim())
-}
-
 export async function rejectConsignment(consignmentId: string, reason: string): Promise<ConsignmentAppraisal> {
   await mockDelay()
   const item = load(consignmentId)

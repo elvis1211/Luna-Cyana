@@ -4,7 +4,6 @@
 //   Thời gian kết thúc phiên tính từ lúc tải trang để đồng hồ đếm ngược chạy thật.
 // =============================================================================
 import type { AuctionOpsDashboard, AuctionOpsRange, BidAnomaly, LiveSession, UrgentAppraisal } from '../../types/staffAuction'
-import { ApiError } from '../apiError'
 import { MOCK_PRODUCT_IMAGE } from './mockAssets'
 import { mockDelay } from './mockUtils'
 
@@ -151,7 +150,7 @@ const appraisals: UrgentAppraisal[] = [
   },
 ]
 
-let anomaly: BidAnomaly | null = {
+const anomaly: BidAnomaly | null = {
   auction_id: 'lot-915',
   title: 'Bộ trà Tử Sa thế kỷ 18',
   spike_ratio: 4.2,
@@ -196,29 +195,8 @@ export async function getAuctionOpsDashboard({ range }: { range: AuctionOpsRange
   }
 }
 
-function requireAnomaly(auctionId: string): BidAnomaly {
-  if (!anomaly || anomaly.auction_id !== auctionId) throw new ApiError(404, 'Không tìm thấy cảnh báo của phiên này')
-  return anomaly
-}
-
-export async function pauseAuction(auctionId: string, reason: string): Promise<BidAnomaly> {
-  await mockDelay()
-  if (!reason.trim()) throw new ApiError(400, 'Vui lòng nhập lý do tạm dừng')
-  const current = requireAnomaly(auctionId)
-  anomaly = { ...current, status: 'PAUSED' }
-  return { ...anomaly }
-}
-
-export async function requestBidderOtp(auctionId: string): Promise<BidAnomaly> {
-  await mockDelay()
-  const current = requireAnomaly(auctionId)
-  if (current.status === 'PAUSED') throw new ApiError(409, 'Phiên đã tạm dừng, không cần xác thực thêm')
-  anomaly = { ...current, status: 'OTP_REQUESTED' }
-  return { ...anomaly }
-}
-
 export { claimConsignment, claimNextConsignment, listConsignmentQueue, releaseConsignment } from './consignmentQueueMock'
-export { getConsignmentAppraisal, rejectConsignment, requestWarehouseInspection, submitPricingProposal } from './appraisalMock'
-export { cancelAuction, getAuctionMonitor, resumeAuction, retractBid, suspendAuction, suspendBidder } from './monitorMock'
+export { getConsignmentAppraisal, rejectConsignment, submitPricingProposal } from './appraisalMock'
+export { getAuctionMonitor } from './monitorMock'
 export { getSessionSetup, publishSession, saveSessionDraft } from './sessionSetupMock'
 export { listSessions } from './sessionListMock'

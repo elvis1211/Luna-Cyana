@@ -17,8 +17,8 @@ const CHANNELS = [
   },
   {
     icon: 'lock', eyebrow: 'Cấp độ thượng hạng', title: 'Đấu giá Premium (Premium Vault)', badge: 'Kho ký gửi an ninh',
-    body: 'Sản phẩm được vận chuyển lưu trữ bảo mật tại trung tâm Luna Cyana Vault. Hội đồng chuyên gia trực tiếp kiểm tra thực địa đa góc độ, chụp ảnh macro chuẩn bảo tàng và phát hành bản đánh giá tình trạng độc lập (Condition Report). Hiện vật sẵn sàng giao chuyển phát kèm bảo hiểm giá trị cao sau phiên gõ búa.',
-    points: ['Lưu trữ Vault', 'Condition Report', 'Bảo hiểm vận chuyển tuyệt đối'], pointIcon: 'verified',
+    body: 'Người bán gửi hàng về kho Luna Cyana sau khi trả phí ký gửi. Nhóm kho nhận hàng, chụp ảnh xác nhận và kiểm tra theo checklist 4 mục; bộ phận đấu giá đối chiếu với hồ sơ trong 1 ngày làm việc rồi xếp lịch. Sau phiên, kho đóng gói và giao GHN cho người thắng thay người bán.',
+    points: ['Lưu kho Luna Cyana', 'Ảnh xác nhận & checklist', 'Kho giao hàng thay người bán'], pointIcon: 'verified',
   },
 ]
 

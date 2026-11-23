@@ -9,6 +9,7 @@ export const STATUS_LABEL: Record<ComplaintStatus, string> = {
   AWAITING_RETURN: 'Chờ hàng về',
   REJECTED: 'Đã từ chối',
   REFUNDED: 'Đã hoàn tiền',
+  CLOSED: 'Tự đóng (quá hạn gửi trả)',
 }
 
 /** 10 phút trước · 2 giờ trước · 3 ngày trước */

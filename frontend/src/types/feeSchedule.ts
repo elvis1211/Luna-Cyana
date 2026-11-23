@@ -1,25 +1,24 @@
-// Biểu phí dịch vụ ký gửi theo tier giá trị thẩm định (BR-FEE-01; mức phí còn chờ chốt BR-FEE-03).
-// Tách biệt với phí bán trực tiếp và hoa hồng gõ búa. API dưới đây là đề xuất, chưa có trong API_LIST v0.6.
+// Biểu phí ký gửi v0.8 (mục 5.2, 7.5; BR-FEE-01/03): phí cố định Online / Premium theo bậc Giá trị thị trường thẩm định.
+// Admin soạn bản nháp rồi áp dụng; báo giá lưu phiên bản biểu phí lúc gửi nên đổi biểu phí không ảnh hưởng hồ sơ cũ.
 
-export type FeeScheduleStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED'
+export type FeeScheduleStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED'
 
 export interface FeeTier {
-  tier_id: string
+  /** null với bậc lấy từ cấu hình (chưa áp dụng biểu phí nào) */
+  tier_id: string | null
+  /** TIER_1, TIER_2... theo thứ tự giá trị */
+  code: string | null
   name: string
   /** Giá trị thẩm định từ (VND, bao gồm) */
   min_value: number
-  /** Đến (VND, bao gồm); null = trở lên */
+  /** Đến (VND, không bao gồm); null = trở lên */
   max_value: number | null
-  /** Phần trăm, vd. 5 = 5% */
-  online_rate: number
-  premium_rate: number
-  vat_rate: number
-  /** yyyy-mm-dd */
-  effective_from: string
+  online_fee: number
+  premium_fee: number
   note: string | null
 }
 
-export type FeeTierInput = Omit<FeeTier, 'tier_id'>
+export type FeeTierInput = Omit<FeeTier, 'tier_id' | 'code'>
 
 export interface FeeSchedule {
   version: string
@@ -27,18 +26,17 @@ export interface FeeSchedule {
   tiers: FeeTier[]
   created_by: string
   updated_at: string
-  /** Ghi chú khi gửi duyệt */
+  /** Ghi chú khi áp dụng */
   note: string | null
-  decided_by: string | null
-  decision_note: string | null
-  decided_at: string | null
+  published_by: string | null
+  published_at: string | null
+  archived_at: string | null
 }
 
 export interface FeeScheduleOverview {
-  /** Bản đang soạn / chờ duyệt; null khi chưa có */
   draft: FeeSchedule | null
-  /** Bản đã duyệt đang áp dụng; null = chưa chốt mức phí */
   active: FeeSchedule | null
-  /** Các phiên bản trước, mới nhất trước */
   history: FeeSchedule[]
+  /** Mức trong cấu hình, đang dùng khi chưa áp dụng biểu phí nào */
+  config_default: { tiers: FeeTier[] } | null
 }

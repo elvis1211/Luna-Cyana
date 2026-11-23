@@ -8,6 +8,7 @@ import { useAsync } from '../../components/guest/useAsync'
 import { Icon } from '../../components/common/Icon'
 import { getMyProfile } from '../../services/api/profileApi'
 import { sellerPublicService } from '../../services/sellerPublicService'
+import { ReputationLedger } from '../../components/reputation/ReputationLedger'
 
 const BASE = 100
 
@@ -128,20 +129,13 @@ function Trust() {
             </ul>
             <div className="mt-4">
             <Banner tone="info" icon="gavel" title="Khiếu nại điểm trong 7 ngày">
-              Không đồng ý với một lần trừ điểm, bạn gửi yêu cầu qua bộ phận hỗ trợ trong 7 ngày kể từ khi bị trừ. Bộ phận hỗ trợ đề xuất, Admin duyệt; nếu được chấp nhận, điểm được hoàn và ghi một dòng
+              Không đồng ý với một lần trừ điểm, bấm "Khiếu nại" ở dòng đó trong sổ điểm bên dưới, trong 7 ngày kể từ khi bị trừ. Bộ phận hỗ trợ đề xuất, Admin duyệt; nếu được chấp nhận, điểm được hoàn và ghi một dòng
               đảo trong lịch sử, không xóa dòng cũ.
             </Banner>
             </div>
           </section>
 
-          <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 sm:p-6">
-            <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-luna-text"><Icon name="history" className="text-xl text-luna-primary" />Lịch sử biến động điểm</h2>
-            <p className="mb-4 text-sm text-luna-body">Từng lần cộng / trừ điểm kèm đơn hoặc phiên liên quan.</p>
-            <div className="flex flex-col items-center gap-2 rounded-luna-sm border border-dashed border-luna-line p-8 text-center">
-              <Icon name="pending" className="text-3xl text-luna-body" />
-              <p className="text-sm text-luna-body">Lịch sử điểm sẽ hiển thị ở đây khi hệ thống có dữ liệu uy tín người bán.</p>
-            </div>
-          </section>
+          <ReputationLedger role="SELLER" />
         </>
       )}
     </div>

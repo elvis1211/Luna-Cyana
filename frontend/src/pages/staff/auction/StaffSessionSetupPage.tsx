@@ -27,7 +27,6 @@ function publishIssues(d: SessionDraft): string[] {
     if (end <= start) issues.push('Thời gian đóng phiên phải sau thời gian mở.')
   }
   if (!d.lot_ids.length) issues.push('Phiên cần ít nhất một lô.')
-  if (d.increment_tiers.some((t) => t.increment <= 0)) issues.push('Bước giá của mỗi bậc phải lớn hơn 0.')
   return issues
 }
 
@@ -204,7 +203,7 @@ export function StaffSessionSetupPage() {
           <GeneralSection draft={draft} onChange={patch} categories={setup.categories} host={user?.full_name || user?.user_name || 'Chuyên viên'} />
           <ScheduleSection draft={draft} onChange={patch} />
         </div>
-        <FinanceSection draft={draft} onChange={patch} lots={lots} depositOptions={setup.deposit_rate_options} />
+        <FinanceSection lots={lots} />
       </div>
 
       <LotsSection

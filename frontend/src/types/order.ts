@@ -5,8 +5,9 @@
 export type OrderStatus =
   | 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'PREPARING' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED' | 'CANCELLED'
   | 'PENDING' | 'PAYMENT_PENDING' | 'PAID' | 'FAILED' | 'EXPIRED' | 'PROCESSING' | 'SHIPPING'
+  | 'RETURN_REQUESTED' | 'RETURNING' | 'RETURNED'
 
-export type PaymentStatus = 'UNPAID' | 'PENDING' | 'PAID' | 'HELD'
+export type PaymentStatus = 'UNPAID' | 'PENDING' | 'PAID' | 'HELD' | 'REFUNDED'
 
 /** AUCTION: phiên chốt theo giờ · BUY_NOW: phiên chốt bằng Mua ngay · DIRECT_SALE: bán thẳng (chưa có luồng tạo đơn) */
 export type OrderSource = 'AUCTION' | 'BUY_NOW' | 'DIRECT_SALE'

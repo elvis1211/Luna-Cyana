@@ -21,7 +21,7 @@ const snapshot = (now: number): BackgroundJob[] =>
   DEFS.map(({ offset_ms, ...d }) => ({
     ...d,
     // Lần chạy gần nhất luôn trong chu kỳ hiện tại để "x giây trước" hợp lý
-    last_run_at: new Date(now - (offset_ms % d.interval_ms) - (d.status === 'FAILED' ? 5 * 60_000 : 0)).toISOString(),
+    last_run_at: new Date(now - (offset_ms % (d.interval_ms ?? 60_000)) - (d.status === 'FAILED' ? 5 * 60_000 : 0)).toISOString(),
   }))
 
 export async function listBackgroundJobs(): Promise<BackgroundJobList> {
@@ -34,18 +34,21 @@ export async function listJobRuns(name: string): Promise<JobRunList> {
   await mockDelay()
   const job = snapshot(Date.now()).find((j) => j.name === name)
   if (!job) throw new ApiError(404, 'Không tìm thấy tác vụ')
+  const interval = job.interval_ms ?? 60_000
+  const jobDuration = job.duration_ms ?? 0
+  const lastRun = job.last_run_at ?? new Date().toISOString()
   const runs: JobRun[] = Array.from({ length: 12 }, (_, i) => {
-    const started = Date.parse(job.last_run_at) - i * job.interval_ms
+    const started = Date.parse(lastRun) - i * interval
     let status: JobStatus = 'OK'
     let message = `Thành công · ${job.processed_note}`
-    let duration = Math.max(1, Math.round(job.duration_ms * (job.status === 'OK' ? 0.8 + (i % 4) * 0.1 : 0.3)))
+    let duration = Math.max(1, Math.round(jobDuration * (job.status === 'OK' ? 0.8 + (i % 4) * 0.1 : 0.3)))
     if (job.status === 'FAILED' && i < 3) {
       status = 'FAILED'
-      duration = job.duration_ms
+      duration = jobDuration
       message = `Lần thử ${3 - i}/3: GHN /shiip/public-api/v2/shipping-order/create không phản hồi sau 15s (SocketTimeoutException). Đơn giữ nguyên trong hàng chờ, không tạo trùng vận đơn.`
     } else if (job.status === 'LAGGING' && i < 4) {
       status = 'LAGGING'
-      duration = job.duration_ms - i * 3_100
+      duration = jobDuration - i * 3_100
       message = `Chạy ${(duration / 1000).toFixed(1)}s, vượt ngưỡng ${job.sla_ms / 1000}s. ${job.processed_note}.`
     }
     return { started_at: new Date(started).toISOString(), duration_ms: duration, status, message }

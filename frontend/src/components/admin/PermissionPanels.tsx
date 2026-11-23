@@ -388,7 +388,7 @@ export function LeaseCard({ group }: { group: PolicyGroup }) {
               hàng đợi cho nhân viên khác.
             </>
           ) : (
-            'Hàng đợi của nhóm này không có lease: task giữ đến khi nhân viên trả lại, hoàn tất hoặc Admin thu hồi.'
+            'Hàng đợi của nhóm này không có lease: task giữ đến khi nhân viên trả lại, hoàn tất hoặc Admin thu hồi; 24 giờ không thao tác thì hệ thống báo Admin.'
           )}
         </p>
         {hours && (

@@ -12,7 +12,9 @@ import { consignmentHref } from '../../components/seller/dashboard/dashboardData
 import { SERVICE_LABEL } from '../../components/seller-product/consignmentLabels'
 import { getErrorMessage } from '../../services/apiError'
 import { consignmentService } from '../../services/consignmentService'
-import type { ConsignmentDetail, RelistReserveOption, RelistSchedule } from '../../types/consignment'
+import type { ConsignmentDetail, RelistPolicy, RelistReserveOption, RelistSchedule } from '../../types/consignment'
+import { accountV08Service } from '../../services/accountV08Service'
+import { notifyWalletChanged } from '../../components/buyer/buyerShell'
 
 const SCHEDULES: { value: RelistSchedule; label: string }[] = [
   { value: 'NEXT_FIT', label: 'Phiên gần nhất phù hợp (bộ phận đấu giá đề xuất)' },
@@ -20,7 +22,7 @@ const SCHEDULES: { value: RelistSchedule; label: string }[] = [
   { value: 'THEMED', label: 'Ưu tiên phiên chuyên đề cùng danh mục' },
 ]
 
-/** Yêu cầu đấu giá lại lô chưa bán được (UNSOLD): không thu lại phí ký gửi; bộ phận đấu giá xem xét và xếp lịch (BR-CON-03). */
+/** Sau UNSOLD hoặc Winner bùng (v0.8 mục 6.7): tái đấu giá (lần đầu miễn phí, sau đó tính phí) hoặc không tái đấu giá (đóng, hoàn phí một lần). */
 export function SellerRelistPage() {
   const { consignmentId = '' } = useParams()
   return (
@@ -81,7 +83,9 @@ function Relist({ consignmentId }: { consignmentId: string }) {
     agree: !agree ? 'Vui lòng xác nhận trước khi gửi.' : null,
   }
   const show = (k: keyof typeof errors) => (touched ? errors[k] : null)
-  const unsold = data.status === 'UNSOLD'
+  // v0.8 mục 6.7: sau UNSOLD hoặc Winner bùng (NOT_COMPLETED), Seller chọn tái đấu giá hoặc không
+  const unsold = (data.status === 'UNSOLD' || data.status === 'NOT_COMPLETED') && !data.relist_request
+  const policy = data.relist_policy ?? null
   const gap = last?.highest_bid != null && last.reserve_price ? (last.highest_bid - last.reserve_price) / last.reserve_price : null
 
   async function submit(e: FormEvent) {
@@ -92,6 +96,7 @@ function Relist({ consignmentId }: { consignmentId: string }) {
     setError(null)
     try {
       await consignmentService.requestRelist(consignmentId, { reserve_option: option, reserve_price: reserve, schedule_preference: schedule, note: note.trim() || null })
+      if (policy && !policy.free_relist && policy.relist_fee > 0) notifyWalletChanged()
       navigate(back, { state: { notice: 'Đã gửi yêu cầu đấu giá lại. Bộ phận đấu giá sẽ thẩm định và phản hồi lịch phiên trong 24 giờ làm việc.' } })
     } catch (c) {
       setError(getErrorMessage(c))
@@ -121,9 +126,10 @@ function Relist({ consignmentId }: { consignmentId: string }) {
       <PageHeader
         trail={['Kênh người bán', 'Ký gửi đấu giá', 'Đấu giá lại']}
         title="Yêu cầu đấu giá lại"
-        text="Phiên trước chưa đạt giá sàn. Chọn chiến lược giá cho phiên kế tiếp; không thu lại phí ký gửi."
-        aside={<Pill tone={unsold ? 'alert' : 'mute'} dot>{unsold ? 'Chưa bán được' : 'Không khả dụng'}</Pill>}
+        text={data.status === 'NOT_COMPLETED' ? 'Người thắng không thanh toán. Chọn tái đấu giá hoặc đóng hồ sơ.' : 'Phiên trước chưa đạt giá sàn. Chọn tái đấu giá hoặc đóng hồ sơ.'}
+        aside={<Pill tone={unsold ? 'alert' : 'mute'} dot>{unsold ? (data.status === 'NOT_COMPLETED' ? 'Người thắng bùng' : 'Chưa bán được') : 'Không khả dụng'}</Pill>}
       />
+      {unsold && policy && <DeclineCard consignmentId={consignmentId} policy={policy} onDone={() => navigate(back, { state: { notice: 'Đã đóng hồ sơ ký gửi.' } })} />}
 
       {!unsold && (
         <Banner tone="info" icon="info">
@@ -248,5 +254,51 @@ function Relist({ consignmentId }: { consignmentId: string }) {
         </div>
       </div>
     </div>
+  )
+}
+
+/** Chính sách và nút "Không tái đấu giá" (v0.8 mục 5.2, 6.7): quyền lợi một lần là tái đấu giá miễn phí hoặc hoàn phí */
+function DeclineCard({ consignmentId, policy, onDone }: { consignmentId: string; policy: RelistPolicy; onDone: () => void }) {
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const decline = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await accountV08Service.declineRelist(consignmentId)
+      notifyWalletChanged()
+      onDone()
+    } catch (c) {
+      setError(getErrorMessage(c))
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="grid gap-4 rounded-luna border border-luna-line bg-luna-elevated/50 p-5 md:grid-cols-2">
+      <div>
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-luna-text"><Icon name="replay" className="text-lg text-luna-primary" />Tái đấu giá</h2>
+        <p className="mt-1 text-sm text-luna-body">
+          {policy.free_relist ? 'Lần này miễn phí ký gửi (quyền lợi một lần).' : <>Phí ký gửi lần này: <span className="luna-num font-semibold text-luna-text">{money(policy.relist_fee)}</span>, trừ vào ví khi gửi yêu cầu.</>}
+          {' '}Bán được vẫn chịu hoa hồng 6%.
+        </p>
+      </div>
+      <div className="flex flex-col gap-2">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-luna-text"><Icon name="block" className="text-lg text-luna-body" />Không tái đấu giá</h2>
+        <p className="text-sm text-luna-body">
+          Đóng hồ sơ{policy.decline_refund > 0 ? <>, hoàn <span className="luna-num font-semibold text-luna-text">{money(policy.decline_refund)}</span> vào ví</> : ' (đã dùng quyền lợi nên không hoàn phí)'}
+          {policy.decline_returns_goods ? '. Hàng ở kho được trả về bạn (bạn chịu phí ship).' : '.'}
+        </p>
+        {confirm ? (
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setConfirm(false)} disabled={busy} className={btnGhost}>Huỷ</button>
+            <button type="button" onClick={() => void decline()} disabled={busy} className={btnPrimary}>Xác nhận đóng hồ sơ</button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setConfirm(true)} className={`${btnGhost} self-start`}>Không tái đấu giá</button>
+        )}
+        {error && <p role="alert" className="text-xs text-luna-danger">{error}</p>}
+      </div>
+    </section>
   )
 }

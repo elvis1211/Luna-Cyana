@@ -5,8 +5,6 @@ import type { CheckoutSession, DeliveryAddress, PaymentInput, PaymentOptions, Sh
 const SESSION_KEY = 'nexus.checkout.id'
 const REQUEST_KEY = 'nexus.checkout.request'
 export const getPaymentOptions = () => request<PaymentOptions>('GET', '/payments/options')
-export const applyPaymentVoucher = (id: string, code: string) => request<CheckoutSession>('PUT', `/payments/checkouts/${encodeURIComponent(id)}/voucher`, { code })
-export const removePaymentVoucher = (id: string) => request<CheckoutSession>('DELETE', `/payments/checkouts/${encodeURIComponent(id)}/voucher`)
 
 // Only opaque IDs are stored locally. Prices, receipts and ownership always come from the backend.
 export async function getSession(): Promise<CheckoutSession | null> {

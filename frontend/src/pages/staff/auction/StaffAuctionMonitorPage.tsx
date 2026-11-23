@@ -158,11 +158,11 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
               {locked ? '00:00:00' : data.status === 'PAUSED' ? '––:––:––' : clockText(left)}
             </p>
           </div>
-          {/* Đặc tả v0.7 (BR-STA-05): giám sát chỉ đọc, không tạm dừng / huỷ phiên từ trang này */}
-          <p className="flex max-w-xs items-start gap-2 rounded-lg border border-white/10 bg-luna-bg px-4 py-3 text-xs leading-relaxed text-luna-muted">
-            <Icon name="visibility" className="text-base text-luna-primary" />
-            Giám sát chỉ đọc. Sự cố phiên báo cho Admin xử lý theo quy trình huỷ phiên.
-          </p>
+          {/* v0.8 mục 6.8: giám sát chỉ đọc; huỷ phiên là thao tác riêng theo ngưỡng Reserve */}
+          <div className="flex max-w-xs flex-col gap-2 rounded-lg border border-white/10 bg-luna-bg px-4 py-3 text-xs leading-relaxed text-luna-muted">
+            <p className="flex items-start gap-2"><Icon name="visibility" className="text-base text-luna-primary" />Giám sát chỉ đọc: không tạm dừng, không rút bid.</p>
+            <Link to={`${STAFF_AUCTION_PATHS.cancellations}?auction=${encodeURIComponent(data.auction_id)}`} className="font-semibold text-luna-danger underline">Huỷ phiên này (dưới 50 triệu tự quyết, từ 50 triệu trình Admin)</Link>
+          </div>
         </div>
       </section>
 
@@ -218,7 +218,7 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
                     </div>
                   </div>
                   <div>
-                    <dt className="text-xs font-bold uppercase tracking-wider text-luna-muted">Ký quỹ bảo chứng</dt>
+                    <dt className="text-xs font-bold uppercase tracking-wider text-luna-muted">Cọc của người dẫn đầu</dt>
                     <dd className="mt-1 text-sm font-bold tabular-nums text-luna-primary">{lot.leader_deposit ? formatDong(lot.leader_deposit) : '—'}</dd>
                   </div>
                 </dl>
@@ -230,7 +230,7 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
                 {data.status === 'ENDED' && leader
                   ? `Đã gõ búa chốt ${formatDong(lot.current_price)} cho #${leader.bidder_alias}.`
                   : data.status === 'CANCELLED'
-                    ? 'Phiên đã hủy. Tiền ký quỹ đang được hoàn trả cho toàn bộ người tham gia.'
+                    ? 'Phiên đã hủy. Tiền cọc được hoàn 100% cho toàn bộ người tham gia.'
                     : data.status === 'PAUSED'
                       ? 'Phiên đang tạm dừng, không nhận lượt đặt giá mới.'
                       : hammer > 0 && leader
@@ -294,7 +294,7 @@ function SessionPicker() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Giám sát & Hủy phiên</h1>
+        <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Giám sát phiên</h1>
         <p className="mt-1 max-w-2xl text-base text-luna-body">Chọn một phiên đang diễn ra để theo dõi luồng đặt giá và can thiệp khi cần.</p>
       </header>
       {error && <p className="text-sm text-luna-danger">{error}</p>}

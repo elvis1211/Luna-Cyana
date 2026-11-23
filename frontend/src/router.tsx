@@ -1,4 +1,3 @@
-import { PaymentPage } from './pages/buyer/PaymentPage'
 import { BuyerWalletPage } from './pages/buyer/BuyerWalletPage'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { GuestOnly } from './components/layout/GuestOnly'
@@ -63,7 +62,6 @@ import { SellerProfilePage } from './pages/guest/SellerProfilePage'
 import { StaffFinancePayoutDetailPage } from './pages/staff/finance/StaffFinancePayoutDetailPage'
 import { StaffSupportComplaintsPage } from './pages/staff/support/StaffSupportComplaintsPage'
 import { StaffSupportComplaintDetailPage } from './pages/staff/support/StaffSupportComplaintDetailPage'
-import { FEATURES } from './utils/constants'
 import { STAFF_REVIEW_PATH } from './utils/staffPaths'
 import { StaffGroupGuard } from './components/layout/StaffGroupGuard'
 import { BuyerBidHistoryPage } from './pages/buyer/BuyerBidHistoryPage'
@@ -78,6 +76,21 @@ import { BuyerAuctionPaymentPage } from './pages/buyer/BuyerAuctionPaymentPage'
 import { BuyerCartPage } from './pages/buyer/BuyerCartPage'
 import { BuyerCartCheckoutPage } from './pages/buyer/BuyerCartCheckoutPage'
 import { BuyerCheckoutStatusPage } from './pages/buyer/BuyerCheckoutStatusPage'
+import { BuyerDirectCartPage } from './pages/buyer/BuyerDirectCartPage'
+import { BuyerDirectOrdersPage } from './pages/buyer/BuyerDirectOrdersPage'
+import { SellerDirectOrdersPage } from './pages/seller/SellerDirectOrdersPage'
+import { VnpayReturnSwitch } from './components/layout/VnpayReturnSwitch'
+import { StaffTasksPage } from './pages/staff/StaffTasksPage'
+import { AdminReputationPage } from './pages/admin/AdminReputationPage'
+import { BuyerReputationPage } from './pages/buyer/BuyerReputationPage'
+import { StaffPremiumCheckPage } from './pages/staff/auction/StaffPremiumCheckPage'
+import { StaffAuctionCancelPage } from './pages/staff/auction/StaffAuctionCancelPage'
+import { StaffConsignmentReturnsPage } from './pages/staff/warehouse/StaffConsignmentReturnsPage'
+import { StaffDirectOrdersPage } from './pages/staff/warehouse/StaffDirectOrdersPage'
+import { StaffReputationAppealsPage } from './pages/staff/support/StaffReputationAppealsPage'
+import { StaffOrderCancellationsPage } from './pages/staff/support/StaffOrderCancellationsPage'
+import { BuyerDirectReturnCreatePage } from './pages/buyer/BuyerDirectReturnCreatePage'
+import { SellerReturnsPage } from './pages/seller/SellerReturnsPage'
 import { BuyerBuyNowPage } from './pages/buyer/BuyerBuyNowPage'
 import { BuyerProductDetailPage } from './pages/buyer/BuyerProductDetailPage'
 import { BuyerOrdersPage } from './pages/buyer/BuyerOrdersPage'
@@ -149,11 +162,17 @@ export const router = createBrowserRouter([
   { path: '/cart', element: <Navigate to="/buyer/cart" replace /> },
   { path: '/buyer/products', element: <BlockConsoleRoles><ComingSoonPage /></BlockConsoleRoles> },
   // Trạng thái checkout (chờ VNPAY / đã thanh toán). Đặt VNPAY_RETURN_URL của backend trỏ về đây
-  { path: '/buyer/payment', element: <RoleGuard role="BUYER">{FEATURES.cart ? <PaymentPage /> : <BuyerCheckoutStatusPage />}</RoleGuard> },
+  { path: '/buyer/payment', element: <RoleGuard role="BUYER"><VnpayReturnSwitch><BuyerCheckoutStatusPage /></VnpayReturnSwitch></RoleGuard> },
+  // Mua trên sàn: giỏ nhiều người bán và đơn (v0.8 mục 4)
+  { path: '/buyer/uy-tin', element: <RoleGuard role="BUYER"><BuyerReputationPage /></RoleGuard> },
+  { path: '/buyer/gio-hang', element: <RoleGuard role="BUYER"><BuyerDirectCartPage /></RoleGuard> },
+  { path: '/buyer/don-mua-tren-san', element: <RoleGuard role="BUYER"><BuyerDirectOrdersPage /></RoleGuard> },
+  { path: '/buyer/don-mua-tren-san/:orderId', element: <RoleGuard role="BUYER"><BuyerDirectOrdersPage /></RoleGuard> },
   { path: '/buyer/orders', element: <RoleGuard role="BUYER"><BuyerOrdersPage /></RoleGuard> },
   { path: '/buyer/orders/:auctionId', element: <RoleGuard role="BUYER"><BuyerOrderDetailPage /></RoleGuard> },
   { path: '/buyer/orders/:auctionId/tra-hang', element: <RoleGuard role="BUYER"><BuyerReturnCreatePage /></RoleGuard> },
   { path: '/buyer/returns', element: <RoleGuard role="BUYER"><BuyerReturnsPage /></RoleGuard> },
+  { path: '/buyer/tra-hang/moi', element: <RoleGuard role="BUYER"><BuyerDirectReturnCreatePage /></RoleGuard> },
   { path: '/buyer/mua-tren-san', element: <RoleGuard role="BUYER"><BuyerBuyNowPage /></RoleGuard> },
   { path: '/buyer/mua-tren-san/:productId', element: <RoleGuard role="BUYER"><BuyerProductDetailPage /></RoleGuard> },
   { path: '/buyer/mua-ngay/*', element: <LegacyRedirect from="/buyer/mua-ngay" to="/buyer/mua-tren-san" /> },
@@ -222,6 +241,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/staff/home" replace /> },
       { path: 'home', element: <StaffHomePage /> },
+      { path: 'tasks', element: <StaffTasksPage /> },
       // REVIEW: hàng đợi chung và chi tiết yêu cầu kiểm duyệt sản phẩm
       { path: 'review', element: <StaffGroupGuard area="review"><StaffReviewQueuePage /></StaffGroupGuard> },
       { path: 'review/history', element: <StaffGroupGuard area="review"><StaffReviewHistoryPage /></StaffGroupGuard> },
@@ -234,10 +254,14 @@ export const router = createBrowserRouter([
       { path: 'warehouse/outbound', element: <StaffGroupGuard area="warehouse"><StaffOutboundPage /></StaffGroupGuard> },
       { path: 'warehouse/returns', element: <StaffGroupGuard area="warehouse"><StaffReturnsPage /></StaffGroupGuard> },
       { path: 'warehouse/adjustments', element: <StaffGroupGuard area="warehouse"><StaffInventoryAdjustmentsPage /></StaffGroupGuard> },
+      { path: 'warehouse/consignment-returns', element: <StaffGroupGuard area="warehouse"><StaffConsignmentReturnsPage /></StaffGroupGuard> },
+      { path: 'warehouse/direct-orders', element: <StaffGroupGuard area="warehouse"><StaffDirectOrdersPage /></StaffGroupGuard> },
       // ĐẤU GIÁ (nhóm AUCTION)
       { path: 'auction/consignments', element: <StaffGroupGuard area="auction"><StaffConsignmentQueuePage /></StaffGroupGuard> },
       { path: 'auction/pricing', element: <StaffGroupGuard area="auction"><StaffAppraisalPage /></StaffGroupGuard> },
       { path: 'auction/monitor', element: <StaffGroupGuard area="auction"><StaffAuctionMonitorPage /></StaffGroupGuard> },
+      { path: 'auction/premium-check', element: <StaffGroupGuard area="auction"><StaffPremiumCheckPage /></StaffGroupGuard> },
+      { path: 'auction/cancellations', element: <StaffGroupGuard area="auction"><StaffAuctionCancelPage /></StaffGroupGuard> },
       // Lên lịch phiên = cấu hình & xuất bản phiên mới; đường dẫn cũ chuyển về đây
       { path: 'auction/schedule', element: <StaffGroupGuard area="auction"><StaffSessionSetupPage /></StaffGroupGuard> },
       { path: 'auction/sessions/new', element: <Navigate to="/staff/auction/schedule" replace /> },
@@ -254,6 +278,8 @@ export const router = createBrowserRouter([
       // CHĂM SÓC KHÁCH HÀNG (nhóm SUPPORT) — dashboard nằm ở /staff/home
       { path: 'support/complaints', element: <StaffGroupGuard area="support"><StaffSupportComplaintsPage /></StaffGroupGuard> },
       { path: 'support/complaints/:complaintId', element: <StaffGroupGuard area="support"><StaffSupportComplaintDetailPage /></StaffGroupGuard> },
+      { path: 'support/reputation-appeals', element: <StaffGroupGuard area="support"><StaffReputationAppealsPage /></StaffGroupGuard> },
+      { path: 'support/order-cancellations', element: <StaffGroupGuard area="support"><StaffOrderCancellationsPage /></StaffGroupGuard> },
       // Đường dẫn cũ (kiểm duyệt phiên đấu giá đã bỏ theo đặc tả v0.7) chuyển về hàng đợi REVIEW
       { path: 'auctions/*', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },
       { path: 'auctions', element: <Navigate to={STAFF_REVIEW_PATH} replace /> },
@@ -279,12 +305,16 @@ export const router = createBrowserRouter([
       { path: 'fee-tiers', element: <AdminFeeTiersPage /> },
       { path: 'notification-templates', element: <AdminTemplatesPage /> },
       { path: 'winner-payments', element: <AdminWinnerPaymentsPage /> },
+      { path: 'reputation', element: <AdminReputationPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
   // Đường dẫn lạ trong khu Buyer/Seller: Staff/Admin về console, còn lại vẫn là 404
   { path: '/buyer/*', element: <BlockConsoleRoles><NotFoundPage /></BlockConsoleRoles> },
   { path: '/seller/orders', element: <RoleGuard role="SELLER"><SellerOrdersPage /></RoleGuard> },
+  { path: '/seller/tra-hang', element: <RoleGuard role="SELLER"><SellerReturnsPage /></RoleGuard> },
+  { path: '/seller/don-mua-tren-san', element: <RoleGuard role="SELLER"><SellerDirectOrdersPage /></RoleGuard> },
+  { path: '/seller/don-mua-tren-san/:orderId', element: <RoleGuard role="SELLER"><SellerDirectOrdersPage /></RoleGuard> },
   { path: '/seller/orders/:auctionId', element: <RoleGuard role="SELLER"><SellerOrderDetailPage /></RoleGuard> },
   { path: '/seller/revenue', element: <RoleGuard role="SELLER"><SellerRevenuePage /></RoleGuard> },
   { path: '/seller/profile', element: <RoleGuard role="SELLER"><SellerAccountProfilePage /></RoleGuard> },

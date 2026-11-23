@@ -191,6 +191,9 @@ export interface RefundClaim {
   /** Kết luận khi chấp nhận khiếu nại (gợi ý cho ghi chú) */
   resolution_note: string
   accepted_at: string
+  /** v0.8: số lượng trả (đơn Mua trên sàn trả một phần) và nơi nhận hàng trả */
+  quantity?: number
+  return_to?: 'SELLER' | 'WAREHOUSE'
 }
 
 export interface RecordRefundPayload {
@@ -206,6 +209,8 @@ export interface RefundRecord {
   amount: number
   status: 'REFUNDED'
   recorded_at: string
+  /** v0.8: phí nền tảng hoàn cho người bán (6% phần trả, hoặc 100% hoa hồng đấu giá) */
+  fee_refund?: number
 }
 
 /** Doanh thu sàn trong một ngày, chia theo nguồn */

@@ -48,7 +48,7 @@ function csvCell(v: unknown) {
 function downloadCsv(rows: WebhookEvent[], day: string) {
   const header = ['Thời điểm', 'Nguồn', 'Sự kiện', 'Mô tả', 'Mã tham chiếu', 'Chữ ký hợp lệ', 'Kết quả', 'HTTP', 'Số lần thử', 'Khoá idempotency']
   const lines = rows.map((e) =>
-    [formatClock(e.received_at, true), SOURCE_META[e.source].label, e.event_type, e.description, e.reference, e.signature_valid ? 'Có' : 'Không', RESULT_META[e.result].label, e.http_status, `${e.attempts}/${e.max_attempts}`, e.idempotency_key]
+    [formatClock(e.received_at, true), SOURCE_META[e.source].label, e.event_type, e.description, e.reference, e.signature_valid ? 'Có' : 'Không', RESULT_META[e.result].label, e.response_code ?? e.http_status ?? '', e.max_attempts ? `${e.attempts}/${e.max_attempts}` : String(e.attempts), e.idempotency_key]
       .map(csvCell)
       .join(','),
   )
@@ -404,9 +404,9 @@ export function AdminWebhooksPage() {
                         ) : (
                           <>
                             <p className={failed ? 'font-bold text-luna-danger' : 'text-luna-body'}>
-                              {e.attempts}/{e.max_attempts}
+                              {e.attempts}{e.max_attempts ? `/${e.max_attempts}` : ' lần'}
                             </p>
-                            {failed && e.attempts >= e.max_attempts && <p className="text-[10px] text-luna-muted">Hết lượt tự động</p>}
+                            {failed && !!e.max_attempts && e.attempts >= e.max_attempts && <p className="text-[10px] text-luna-muted">Hết lượt tự động</p>}
                           </>
                         )}
                       </td>

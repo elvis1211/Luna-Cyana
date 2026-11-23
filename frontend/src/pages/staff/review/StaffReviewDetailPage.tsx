@@ -28,6 +28,7 @@ import {
   criteriaFor,
 } from '../../../utils/reviewCriteria'
 import { STAFF_REVIEW_PATH } from '../../../utils/staffPaths'
+import { sameUser } from '../../../utils/sameUser'
 
 const STATUS_LABEL: Record<ReviewRequestDetail['status'], string> = {
   PENDING_REVIEW: 'Chờ nhận',
@@ -280,7 +281,7 @@ function ReviewView({
   const [checked, setChecked] = useState<Partial<Record<CriterionKey, boolean>>>({})
 
   const decided = request.status === 'APPROVED' || request.status === 'REJECTED' || task.status === 'DONE'
-  const holder = task.status === 'IN_PROGRESS' && userId != null && String(task.assignee_id) === String(userId)
+  const holder = task.status === 'IN_PROGRESS' && userId != null && sameUser(task.assignee_id, userId)
   const otherHolder = task.status === 'IN_PROGRESS' && !holder
   const lease = useCountdown(holder ? (task.lease_expires_at ?? undefined) : undefined)
   const leaseExpired = holder && (lease?.done ?? false)

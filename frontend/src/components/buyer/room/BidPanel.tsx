@@ -11,6 +11,7 @@ import { HIGH_BID_CONFIRM_STATUS, needsHighBidConfirm } from '../../../utils/hig
 import { formatOpenDate } from '../../../utils/auctionTime'
 import { formatViDateTime } from '../../../utils/format'
 import { BuyNowDialog, BuyNowSuggestDialog, HighAmountDialog } from './RoomDialogs'
+import { AutoBidBox } from './AutoBidBox'
 import { groupDigits, newKey, parseAmount, URGENT_MINUTES } from './roomUtils'
 import type { AuctionDetail } from '../../../types/auction'
 import type { AuctionBidsResponse, BuyNowResponse, NextMinimumBid } from '../../../types/bid'
@@ -50,7 +51,7 @@ function Row({ label, value, tone }: { label: ReactNode; value: ReactNode; tone?
 
 /**
  * Bảng đặt giá (Trang_đấu_giá_buyer.html, 4 biến thể): chưa đặt cọc / đã khoá cọc / đang dẫn đầu / người bán.
- * Đặt giá: POST /bids/place-bid. Mua ngay: POST /auctions/{id}/buy-now. Chỉ đặt giá thủ công (đặt giá tự động: sắp có).
+ * Đặt giá: POST /bids/place-bid. Mua ngay: POST /auctions/{id}/buy-now. Đặt giá tự động: PUT/DELETE /auto-bids/{id} (AutoBidBox).
  */
 export function BidPanel({
   auction,
@@ -208,6 +209,7 @@ export function BidPanel({
         <p className="rounded-luna-sm bg-luna-success/5 p-3 text-xs leading-relaxed text-luna-success">
           Nếu không ai đặt giá cao hơn trước khi hết giờ, bạn sẽ thắng phiên này.
         </p>
+        <AutoBidBox auctionId={auction.auction_id} next={live.next} buyNowPrice={buyNowPrice} onChanged={onChanged} />
         {buyNowBox}
         {dialogs}
         {deposit && <DepositLine amount={deposit.required_amount} />}
@@ -227,10 +229,7 @@ export function BidPanel({
       {bought && <BoughtNote bought={bought} payHref={payHref} />}
       <BidForm auctionId={auction.auction_id} next={live.next} buyNowPrice={canBuyNow ? buyNowPrice : null} onBuyNow={() => setBuyNowOpen(true)} onChanged={onChanged} />
       {buyNowBox}
-      <div className="flex items-center justify-between gap-3 rounded-luna-sm border border-dashed border-luna-line px-4 py-3 text-sm text-luna-body opacity-70" aria-disabled="true">
-        <span className="flex items-center gap-2"><Icon name="smart_toy" className="text-lg" />Đặt giá tự động (Auto-bid)</span>
-        <span className="rounded-full bg-luna-elevated px-2 py-0.5 text-[10px] font-bold tracking-wider">SẮP CÓ</span>
-      </div>
+      <AutoBidBox auctionId={auction.auction_id} next={live.next} buyNowPrice={buyNowPrice} onChanged={onChanged} />
       {dialogs}
     </>,
   )

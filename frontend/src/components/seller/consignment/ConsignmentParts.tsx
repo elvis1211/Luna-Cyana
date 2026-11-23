@@ -37,7 +37,9 @@ function position(c: ConsignmentDetail, now: number): { key: StepKey | null; sto
     case 'FEE_PAID': return c.service_type === 'PREMIUM'
       ? { key: 'ship', stopped: false, finished: false }
       : { key: 'scheduled', stopped: false, finished: false, sub: 'Chờ bộ phận đấu giá xếp lịch' }
-    case 'INBOUND_CREATED': return { key: c.inbound?.status === 'IN_TRANSIT' ? 'transit' : 'ship', stopped: false, finished: false }
+    case 'INBOUND_CREATED':
+      if (c.inbound?.status === 'ARRIVED') return { key: 'received', stopped: false, finished: false, sub: 'GHN đã giao tới kho, chờ kho kiểm tra' }
+      return { key: c.inbound?.status === 'IN_TRANSIT' ? 'transit' : 'ship', stopped: false, finished: false }
     case 'RECEIVED': return { key: 'inspect', stopped: false, finished: false }
     case 'DISCREPANCY': return { key: 'inspect', stopped: true, finished: false, sub: 'Hàng khác hồ sơ, chờ bộ phận đấu giá quyết định' }
     case 'SCHEDULED': {

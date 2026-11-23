@@ -26,8 +26,19 @@ export function defaultMessage(status: number): string {
   return DEFAULT_MESSAGES[status] ?? 'Đã có lỗi xảy ra. Vui lòng thử lại.'
 }
 
+/** Mã lỗi nghiệp vụ v0.8 hiện câu tiếng Việt thay cho câu tiếng Anh của backend */
+export const CODE_MESSAGES: Record<string, string> = {
+  REPUTATION_RESTRICTED: 'Điểm uy tín của bạn đang ở mức hạn chế (dưới 50) nên chưa dùng được chức năng này. Xem chi tiết ở trang Điểm uy tín.',
+  TASK_LIMIT_REACHED: 'Bạn đang giữ đủ 5 task. Hoàn thành hoặc trả bớt một task trước khi nhận thêm.',
+}
+
+/** Câu tiếng Anh cố định của backend (không có mã lỗi riêng) đổi sang tiếng Việt */
+const TEXT_MESSAGES: Record<string, string> = {
+  'Queue is empty': 'Hàng đợi đang trống, chưa có việc mới để nhận.',
+}
+
 /** Lấy câu thông báo hiển thị cho người dùng từ một lỗi bất kỳ. */
 export function getErrorMessage(err: unknown): string {
-  if (err instanceof ApiError) return err.message
+  if (err instanceof ApiError) return (err.code && CODE_MESSAGES[err.code]) || TEXT_MESSAGES[err.message] || err.message
   return 'Đã có lỗi xảy ra. Vui lòng thử lại.'
 }

@@ -311,19 +311,19 @@ export function StaffSessionListPage() {
         <LiveFocus session={focus} now={now} />
         <div className="flex flex-col rounded-2xl border border-luna-danger/15 bg-[linear-gradient(160deg,#2a1520_0%,#061b2a_60%)] p-5">
           <p className="text-xs font-bold uppercase tracking-wider text-luna-muted">Hỗ trợ phiên đấu giá</p>
-          <p className="mt-2 text-lg font-bold text-luna-text">Cần can thiệp khẩn cấp phiên đấu giá?</p>
+          <p className="mt-2 text-lg font-bold text-luna-text">Phiên gặp sự cố?</p>
           <p className="mt-2 flex-1 text-sm leading-6 text-luna-body">
-            Chuyên viên điều hành có thể tạm dừng nhận giá, rút lượt đặt giá lỗi hoặc khóa tài khoản vi phạm ngay trong màn giám sát.
+            Theo dõi phiên là chỉ đọc: không tạm dừng, không rút bid, không khoá bidder. Khi có sự cố thật, huỷ phiên: Reserve dưới 50 triệu bạn tự quyết, từ 50 triệu gửi Admin duyệt; cọc được hoàn 100%.
           </p>
           <div className="mt-4 flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:whitespace-nowrap">
             <Link to={focus?.live_lot ? staffAuctionMonitorPath(focus.live_lot.auction_id) : STAFF_AUCTION_PATHS.monitor} className={`${auctionGhostButton} min-h-11`}>
-              <Icon name="pause_circle" className="text-lg" /> Tạm dừng phiên
+              <Icon name="visibility" className="text-lg" /> Theo dõi phiên
             </Link>
             <Link
-              to={STAFF_AUCTION_PATHS.monitor}
+              to={focus?.live_lot ? `${STAFF_AUCTION_PATHS.cancellations}?auction=${encodeURIComponent(focus.live_lot.auction_id)}` : STAFF_AUCTION_PATHS.cancellations}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-luna-danger/90 px-3 text-sm font-bold text-luna-on-primary transition hover:bg-luna-danger"
             >
-              <Icon name="emergency" className="text-lg" /> Xử lý sự cố
+              <Icon name="cancel" className="text-lg" /> Huỷ phiên
             </Link>
           </div>
         </div>

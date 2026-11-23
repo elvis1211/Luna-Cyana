@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../../../components/common/Icon'
 import { Pagination } from '../../../components/common/Pagination'
 import { Photo } from '../../../components/staff/review/ReviewGallery'
@@ -137,7 +137,7 @@ export function StaffInboundOrdersPage({ variant = 'all' }: { variant?: keyof ty
           o.item_name,
           o.item_detail,
           o.sender_name,
-          o.sender_phone,
+          o.sender_phone ?? '',
           METHOD_STYLE[o.method].label,
           o.tracking_code ?? '',
           o.estimated_value,
@@ -420,10 +420,53 @@ function StatusCell({ order }: { order: InboundOrder }) {
         >
           <Icon name="move_to_inbox" className="text-base!" /> Tiếp nhận
         </Link>
+      ) : order.status === 'IN_TRANSIT' ? (
+        <GhnDemoArrive orderId={order.order_id} from={`${location.pathname}${location.search}`} />
       ) : (
         <span className="text-xs text-luna-muted">{order.status_note}</span>
       )}
     </div>
+  )
+}
+
+/** GHN demo (chưa có token GHN): ghi nhận GHN đã giao kiện tới kho rồi mở trang tiếp nhận */
+function GhnDemoArrive({ orderId, from }: { orderId: string; from: string }) {
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function arrive() {
+    setBusy(true)
+    setError(null)
+    try {
+      await warehouseService.ghnDemoArrived(orderId)
+      navigate(staffInboundReceivePath(orderId), { state: { from } })
+    } catch (cause) {
+      setError(getErrorMessage(cause))
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void arrive()}
+        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-luna-primary/40 px-3 text-sm font-semibold text-luna-primary transition hover:bg-luna-primary/10 disabled:opacity-50"
+      >
+        <Icon name="local_shipping" className="text-base!" /> {busy ? 'Đang ghi nhận…' : 'GHN giao tới kho (demo)'}
+      </button>
+      {error && <span role="alert" className="text-xs text-luna-danger">{error}</span>}
+    </>
+  )
+}
+
+/** Số điện thoại người gửi; Seller chưa khai số thì hiện chữ thay vì làm vỡ trang */
+function SenderPhone({ phone, className }: { phone: string | null | undefined; className: string }) {
+  if (!phone) return <span className="text-sm text-luna-muted">Chưa có số điện thoại</span>
+  return (
+    <a href={`tel:${phone.replace(/\s/g, '')}`} className={className}>
+      {phone}
+    </a>
   )
 }
 
@@ -435,9 +478,7 @@ function OrderRow({ order }: { order: InboundOrder }) {
       </td>
       <td className="px-4 py-4">
         <p className="font-medium text-luna-text">{order.sender_name}</p>
-        <a href={`tel:${order.sender_phone.replace(/\s/g, '')}`} className="text-sm tabular-nums text-luna-body hover:text-luna-primary">
-          {order.sender_phone}
-        </a>
+        <SenderPhone phone={order.sender_phone} className="text-sm tabular-nums text-luna-body hover:text-luna-primary" />
         <p className="text-xs text-luna-muted">{order.sender_note}</p>
       </td>
       <td className="px-4 py-4">
@@ -463,9 +504,7 @@ function OrderCard({ order }: { order: InboundOrder }) {
           <dt className="text-xs text-luna-muted">Người gửi</dt>
           <dd className="truncate font-medium text-luna-text">{order.sender_name}</dd>
           <dd>
-            <a href={`tel:${order.sender_phone.replace(/\s/g, '')}`} className="tabular-nums text-luna-body">
-              {order.sender_phone}
-            </a>
+            <SenderPhone phone={order.sender_phone} className="tabular-nums text-luna-body" />
           </dd>
         </div>
         <div className="min-w-0">

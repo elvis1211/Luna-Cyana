@@ -17,7 +17,9 @@ const NAV = [
   { label: 'Kho', to: '/seller/inventory', icon: 'inventory_2' },
   { label: 'Ký gửi đấu giá', to: '/seller/consignments', icon: 'move_to_inbox' },
   { label: 'Phiên đấu giá', to: '/seller/auctions', icon: 'gavel', also: '/seller/auction/' },
-  { label: 'Đơn bán', to: '/seller/orders', icon: 'receipt_long' },
+  { label: 'Đơn đấu giá', to: '/seller/orders', icon: 'receipt_long' },
+  { label: 'Đơn Mua trên sàn', to: '/seller/don-mua-tren-san', icon: 'shopping_bag' },
+  { label: 'Trả hàng', to: '/seller/tra-hang', icon: 'assignment_return' },
   { label: 'Doanh thu', to: '/seller/revenue', icon: 'payments' },
 ]
 

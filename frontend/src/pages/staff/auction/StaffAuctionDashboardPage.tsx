@@ -7,7 +7,7 @@ import { auctionCard } from '../../../components/staff/auction/auctionOpsStyles'
 import { useNow } from '../../../hooks/useNow'
 import { getErrorMessage } from '../../../services/apiError'
 import { staffAuctionService } from '../../../services/staffAuctionService'
-import type { AuctionOpsDashboard, AuctionOpsRange, BidAnomaly } from '../../../types/staffAuction'
+import type { AuctionOpsDashboard, AuctionOpsRange } from '../../../types/staffAuction'
 import { formatCount, formatDong, formatRate, pad2 } from '../../../utils/format'
 import { STAFF_AUCTION_PATHS } from '../../../utils/staffPaths'
 
@@ -83,7 +83,6 @@ export function StaffAuctionDashboardPage() {
     else void liveRef.current?.requestFullscreen?.().catch(() => setMonitor((m) => !m))
   }
 
-  const updateAnomaly = (next: BidAnomaly) => setData((d) => (d ? { ...d, anomaly: next } : d))
 
   const loading = doneKey !== `${range}:${tick}`
   const kpis = data?.kpis
@@ -313,7 +312,7 @@ export function StaffAuctionDashboardPage() {
           ) : <AppraisalPanel items={data?.urgent_appraisals} total={data?.appraisal_total ?? 0} now={now} />}
           {data?.unavailable_fields?.includes('anomaly') ? (
             <p className={`${auctionCard} p-5 text-sm text-luna-muted`}>Chưa có dữ liệu giám sát bước giá bất thường.</p>
-          ) : <AnomalyPanel anomaly={data?.anomaly ?? null} engine={data?.guard_engine} onChange={updateAnomaly} />}
+          ) : <AnomalyPanel anomaly={data?.anomaly ?? null} engine={data?.guard_engine} />}
         </aside>
       </div>
     </div>

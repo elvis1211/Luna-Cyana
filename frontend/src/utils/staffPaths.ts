@@ -22,6 +22,8 @@ export const STAFF_AUCTION_PATHS = {
   sessions: '/staff/auction/sessions',
   schedule: '/staff/auction/schedule',
   monitor: '/staff/auction/monitor',
+  /** Huỷ phiên (v0.8 mục 6.8): Reserve dưới ngưỡng tự quyết, từ ngưỡng trình Admin */
+  cancellations: '/staff/auction/cancellations',
 } as const
 /** Khu tài chính (nhóm FINANCE) */
 export const STAFF_FINANCE_PATHS = {
