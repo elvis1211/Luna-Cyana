@@ -85,7 +85,7 @@ class QaBuyerAndSellerFlowIntegrationTest {
         long seller = user("SELLER");
         long category = jdbc.queryForObject("select min(category_id) from catalog.category where status='ACTIVE'", Long.class);
         long warehouse = jdbc.queryForObject("insert into catalog.warehouse(warehouse_name,warehouse_address) values ('QA Seller','Test') returning warehouse_id", Long.class);
-        var created = inventory.addProduct(seller, new CreateProductRequest(String.valueOf(category), "QA submitted product", "GOOD", "Nexus",
+        var created = inventory.addProduct(seller, new CreateProductRequest(String.valueOf(category), "QA submitted product", "GOOD", "Khác",
                 "A complete product description for QA verification.", new BigDecimal("150000"), warehouse, null, 1, null,
                 com.nexus.backend.product.enums.SalesChannel.DIRECT_SALE, null));
         byte[] png = java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6xkAAAAASUVORK5CYII=");

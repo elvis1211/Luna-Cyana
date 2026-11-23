@@ -65,6 +65,14 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     private static final String PRODUCT_REF_TYPE = "PRODUCT";
     private static final String REVISION_REF_TYPE = "PRODUCT_REVISION";
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.nexus.backend.category.service.CategoryBrandService categoryBrands;
+
+    /** Thương hiệu chỉ được chọn trong danh sách của danh mục hoặc "Khác" (V50); unit test dựng tay không có bean thì giữ như cũ */
+    private String brandFor(Category category, String requested, String current) {
+        return categoryBrands == null ? blankToNull(requested) : categoryBrands.normalize(category.getCategoryId(), requested, current);
+    }
+
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
     private final InventoryRepository inventoryRepository;
@@ -202,7 +210,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         product.setCategory(category);
         product.setProductName(request.productName().trim());
         product.setProductCondition(blankToNull(request.productCondition()));
-        product.setProductBranch(blankToNull(request.productBranch()));
+        product.setProductBranch(brandFor(category, request.productBranch(), null));
         product.setDescription(description);
         product.setPrice(request.price());
         product.setStatus(INITIAL_STATUS);
@@ -308,15 +316,16 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
             throw new ApiException(HttpStatus.CONFLICT, "Quantity cannot be lower than reserved inventory");
         }
 
+        String brand = brandFor(category, request.productBranch(), product.getProductBranch());
         if (review == ReviewStatus.APPROVED) {
-            return updateApproved(product, category, mine, first, firstQuantity, request, description);
+            return updateApproved(product, category, mine, first, firstQuantity, request, description, brand);
         }
 
         // DRAFT hoặc REJECTED: sửa trực tiếp. REJECTED giữ nguyên trạng thái cho tới khi nộp lại.
         product.setCategory(category);
         product.setProductName(request.productName().trim());
         product.setProductCondition(blankToNull(request.productCondition()));
-        product.setProductBranch(blankToNull(request.productBranch()));
+        product.setProductBranch(brand);
         product.setDescription(description);
         product.setPrice(request.price());
         product.setSerialNumber(blankToNull(request.serialNumber()));
@@ -355,14 +364,14 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
      * </ul>
      */
     private CreateProductResponse updateApproved(Product product, Category category, List<Inventory> mine, Inventory first,
-                                                 int firstQuantity, UpdateProductRequest request, String description) {
+                                                 int firstQuantity, UpdateProductRequest request, String description, String brand) {
         Long id = product.getProductId();
         List<String> images = request.imageUrls() == null ? null : productImageService.validateRevisionImages(id, request.imageUrls());
         boolean imagesChanged = images != null && !images.equals(productImageService.currentImageUrls(id));
         boolean contentChanged = !category.getCategoryId().equals(product.getCategory().getCategoryId())
                 || !java.util.Objects.equals(request.productName().trim(), product.getProductName())
                 || !java.util.Objects.equals(blankToNull(request.productCondition()), product.getProductCondition())
-                || !java.util.Objects.equals(blankToNull(request.productBranch()), product.getProductBranch())
+                || !java.util.Objects.equals(brand, product.getProductBranch())
                 || !java.util.Objects.equals(description, product.getDescription())
                 || !java.util.Objects.equals(blankToNull(request.serialNumber()), product.getSerialNumber())
                 || imagesChanged;
@@ -378,7 +387,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         product.setPrice(request.price());
         first.setTotalQuantity(firstQuantity);
         if (contentChanged) {
-            return createRevision(product, category, mine, request, description, imagesChanged ? images : null);
+            return createRevision(product, category, mine, request, description, imagesChanged ? images : null, brand);
         }
         int liveQuantity = mine.stream().mapToInt(i -> i.getTotalQuantity() == null ? 0 : i.getTotalQuantity()).sum();
         return new CreateProductResponse(
@@ -407,12 +416,12 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
      * Task tham chiếu theo revision_id (ref_type PRODUCT_REVISION) vì một sản phẩm có thể có nhiều bản sửa theo thời gian.
      */
     private CreateProductResponse createRevision(Product product, Category category, List<Inventory> mine,
-                                                 UpdateProductRequest request, String description, List<String> imageUrls) {
+                                                 UpdateProductRequest request, String description, List<String> imageUrls, String brand) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("categoryId", category.getCategoryId());
         payload.put("productName", request.productName().trim());
         payload.put("productCondition", blankToNull(request.productCondition()));
-        payload.put("productBranch", blankToNull(request.productBranch()));
+        payload.put("productBranch", brand);
         payload.put("description", description);
         payload.put("serialNumber", blankToNull(request.serialNumber()));
         if (imageUrls != null) {
