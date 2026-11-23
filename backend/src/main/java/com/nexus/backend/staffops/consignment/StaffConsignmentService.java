@@ -221,13 +221,19 @@ public class StaffConsignmentService {
         d.put("seller_reserve", r.get("desired_reserve") != null ? r.get("desired_reserve") : target);
         d.put("deposit_rate", new BigDecimal("0.10"));
         d.put("suggestion", suggestion);
+        // Quy tắc giá cho form đề xuất (v0.8 mục 5.3, 6.2): Starting tối thiểu, bước giá ≥ 5% Starting, phí ký gửi theo bậc
+        String svc = (String) r.get("service_type");
+        d.put("pricing_rules", map(
+                "min_starting_price", settings.minStartingPrice,
+                "min_increment_percent", 5,
+                "service_type", svc,
+                "fee_tiers", feeSchedules != null ? feeSchedules.tiersFor(svc) : List.of()));
         d.put("sessions", sessions);
         d.put("price_history", history);
         d.put("price_history_label", "Giá gõ búa trung bình cùng danh mục theo quý");
         d.put("outcome", outcome(id, r));
         d.put("service_type", r.get("service_type"));
         d.put("status", r.get("status"));
-        d.put("inspection_note", r.get("inspection_note"));
         // Premium: ảnh, checklist của Operations và kết luận kiểm tra hàng
         Map<String, Object> full = consignments.detail(id);
         d.put("inbound", full.get("inbound"));
@@ -252,9 +258,8 @@ public class StaffConsignmentService {
                     "session_id", session == null ? null : Ops.id(Ops.SESSION, ((Number) session).longValue()),
                     "appraisal_note", p.get("note")));
         }
-        if (r.get("inspection_note") != null) {
-            return map("type", "INSPECTION_REQUESTED", "at", r.get("updated_at"), "proposal", null, "note", r.get("inspection_note"));
-        }
+        // v0.8 không có bước kiểm định tại kho trước báo giá (mục 2, "Không làm"); hồ sơ từng ghi inspection_note vẫn định giá bình thường.
+        // Kiểm tra hàng Premium diễn ra sau khi nhập kho (premium_check).
         return null;
     }
 
@@ -300,6 +305,11 @@ public class StaffConsignmentService {
         BigDecimal minIncrement = BidIncrements.fromStartingPrice(opening, new BigDecimal("5"));
         if (increment.compareTo(minIncrement) < 0) {
             throw Ops.badRequest("bid_increment must be at least 5% of opening_bid (" + minIncrement.toPlainString() + ")");
+        }
+        // v0.8 mục 6.2: bước giá làm tròn theo bậc 1.000đ (dưới 10.000đ) hoặc 10.000đ, để số Seller đồng ý trùng số phòng đấu giá dùng
+        BigDecimal unit = increment.compareTo(new BigDecimal("10000")) < 0 ? new BigDecimal("1000") : new BigDecimal("10000");
+        if (increment.remainder(unit).signum() != 0) {
+            throw Ops.badRequest("bid_increment must be a multiple of " + unit.toPlainString());
         }
         Long sessionId = null;
         Object session = body.get("session_id");
@@ -387,18 +397,6 @@ public class StaffConsignmentService {
     private com.nexus.backend.reputation.ReputationService reputation;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.nexus.backend.admin.FeeScheduleService feeSchedules;
-
-    /** POST /staff/auction/consignments/{id}/inspection: ghi yêu cầu kiểm định tại kho, task vẫn do người gọi giữ */
-    @Transactional
-    public Map<String, Object> inspection(long staffId, String consignmentId, String note) {
-        long id = Ops.parse(Ops.CONSIGNMENT, consignmentId);
-        tasks.requireHeld(TaskTypes.CONSIGNMENT_REQUEST, ConsignmentService.REF_TYPE, id, staffId);
-        consignments.requireStatus(id, APPRAISABLE);
-        String why = Ops.required(note, "note");
-        jdbc.update("update ops.consignment set inspection_note = ?, updated_at = now() where consignment_id = ?", why, id);
-        audit.record(staffId, "CONSIGNMENT_INSPECTION_REQUESTED", "CONSIGNMENT", Ops.id(Ops.CONSIGNMENT, id), why, null, null, null);
-        return appraisal(Ops.id(Ops.CONSIGNMENT, id));
-    }
 
     /** POST /staff/auction/consignments/{id}/reject: bắt buộc lý do, gửi cho chủ hàng */
     @Transactional

@@ -70,6 +70,23 @@ public class FeeScheduleService {
         throw new IllegalStateException("Active fee schedule does not cover " + marketValue);
     }
 
+    /**
+     * Các bậc phí đang dùng cho một loại dịch vụ (bản đang áp dụng, chưa có thì mức cấu hình), để AUCTION thấy trước bậc và phí
+     * sẽ báo cho Seller khi nhập dải giá. Bậc tính theo [min_value, max_value) của giá trị thị trường (điểm giữa dải giá).
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> tiersFor(String serviceType) {
+        Map<String, Object> active = schedule("ACTIVE");
+        List<Tier> tiers = active == null ? defaultTiers() : tiers(((Number) active.get("schedule_id")).longValue());
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (int i = 0; i < tiers.size(); i++) {
+            Tier t = tiers.get(i);
+            out.add(map("code", "TIER_" + (i + 1), "name", t.name(), "min_value", t.min(), "max_value", t.max(),
+                    "fee", "PREMIUM".equals(serviceType) ? t.premium() : t.online()));
+        }
+        return out;
+    }
+
     // ================================================================== xem
 
     @Transactional(readOnly = true)

@@ -280,6 +280,10 @@ public class DirectOrderRepository {
         return jdbc.queryForObject("select checkout_group_id is not null from commerce.orders where order_id = ?", Boolean.class, orderId);
     }
 
+    public long checkoutGroupOf(long orderId) {
+        return jdbc.queryForObject("select checkout_group_id from commerce.orders where order_id = ?", Long.class, orderId);
+    }
+
     public long paymentOf(long orderId) {
         return jdbc.queryForObject("select min(payment_id) from commerce.payment where order_id = ?", Long.class, orderId);
     }

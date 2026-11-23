@@ -35,6 +35,25 @@ import tools.jackson.databind.ObjectMapper;
 public class StaffSessionService {
 
     private static final BigDecimal MIN_PERCENT = new BigDecimal("5");
+    private static final BigDecimal DEPOSIT_RATE = new BigDecimal("0.10");
+
+    /**
+     * Bước giá trong báo giá (VND) quy ra % Starting (10 chữ số thập phân, như cột auction.bid_increment_percent),
+     * không thấp hơn 5% (v0.8 mục 6.2). Phòng đấu giá tính lại bước = làm tròn lên (Starting × %), nên chọn mức %
+     * làm tròn xuống trước để bước tính lại đúng bằng số Seller đã đồng ý; chỉ khi không khớp mới thử làm tròn lên.
+     */
+    static BigDecimal incrementPercent(BigDecimal start, BigDecimal proposedIncrement) {
+        if (proposedIncrement == null || start == null || start.signum() <= 0) {
+            return MIN_PERCENT;
+        }
+        BigDecimal exact = proposedIncrement.multiply(new BigDecimal("100"));
+        BigDecimal down = exact.divide(start, 10, RoundingMode.DOWN).max(MIN_PERCENT);
+        if (BidIncrements.fromStartingPrice(start, down).compareTo(proposedIncrement) == 0) {
+            return down;
+        }
+        BigDecimal up = exact.divide(start, 10, RoundingMode.UP).max(MIN_PERCENT);
+        return BidIncrements.fromStartingPrice(start, up).compareTo(proposedIncrement) == 0 ? up : down;
+    }
 
     private final JdbcTemplate jdbc;
     private final AuditService audit;
@@ -70,7 +89,7 @@ public class StaffSessionService {
                     copy.keySet().removeIf(k -> k.startsWith("_"));
                     return copy;
                 }).toList(),
-                "deposit_rate_options", List.of(new BigDecimal("0.10")),
+                "deposit_rate_options", List.of(DEPOSIT_RATE),
                 "lot_target", settings.lotTarget);
     }
 
@@ -84,10 +103,7 @@ public class StaffSessionService {
                 "ends_at", start.plusDays(3),
                 "anti_snipe", map("enabled", true, "window_seconds", snipeWindow.toSeconds(),
                         "extend_minutes", snipeExtension.toMinutes(), "max_extensions", 0),
-                "deposit_rate", new BigDecimal("0.10"),
-                "buyer_premium_rate", BigDecimal.ZERO,
-                "increment_tiers", List.of(map("up_to", null, "increment", 0)),
-                "private_salon", false,
+                "deposit_rate", DEPOSIT_RATE,
                 "lot_ids", List.of());
     }
 
@@ -127,8 +143,13 @@ public class StaffSessionService {
             lot.put("reserve_price", reserve);
             lot.put("estimate_low", rs.getBigDecimal("estimate_low"));
             lot.put("estimate_high", rs.getBigDecimal("estimate_high"));
+            BigDecimal start = rs.getBigDecimal("starting_price");
+            BigDecimal percent = incrementPercent(start, rs.getBigDecimal("bid_increment"));
+            lot.put("bid_increment", BidIncrements.fromStartingPrice(start, percent));
+            lot.put("bid_increment_percent", percent);
+            lot.put("deposit", DepositAmounts.of(start));
+            lot.put("buy_now_price", rs.getBigDecimal("buy_now_price"));
             lot.put("_product_id", rs.getLong("product_id"));
-            lot.put("_bid_increment", rs.getBigDecimal("bid_increment"));
             lot.put("_buy_now", rs.getBigDecimal("buy_now_price"));
             lots.put(id, lot);
         });
@@ -198,9 +219,8 @@ public class StaffSessionService {
         for (Long id : d.lotIds()) {
             Map<String, Object> lot = eligible.get(id);
             BigDecimal start = (BigDecimal) lot.get("opening_bid");
-            BigDecimal percent = ((BigDecimal) lot.get("_bid_increment")).multiply(new BigDecimal("100"))
-                    .divide(start, 4, RoundingMode.HALF_UP).max(MIN_PERCENT);
-            BigDecimal increment = BidIncrements.fromStartingPrice(start, percent);
+            BigDecimal percent = (BigDecimal) lot.get("bid_increment_percent");
+            BigDecimal increment = (BigDecimal) lot.get("bid_increment");
             long auctionId = jdbc.queryForObject("""
                     insert into auction.auction (product_id, start_time, end_time, bid_increment, start_price, bid_increment_percent,
                         reserve_price, spot_price, status, extended_bidding, submitted_at, reviewed_by, reviewed_at, session_id)
@@ -372,6 +392,9 @@ public class StaffSessionService {
         d.put("starts_at", row.get("starts_at"));
         d.put("ends_at", row.get("ends_at"));
         d.putAll(settingsMap);
+        // Nháp cũ có thể còn cấu hình trước v0.8 (Buyer's Premium, bậc bước giá, phiên kín) — không còn hiệu lực
+        d.keySet().removeAll(List.of("buyer_premium_rate", "increment_tiers", "private_salon"));
+        d.put("deposit_rate", DEPOSIT_RATE);
         d.put("lot_ids", lots);
         return d;
     }
@@ -420,10 +443,8 @@ public class StaffSessionService {
             }
             Map<String, Object> settings = new LinkedHashMap<>();
             settings.put("anti_snipe", body.get("anti_snipe") instanceof Map<?, ?> m ? m : map("enabled", true));
-            settings.put("deposit_rate", new BigDecimal("0.10"));
-            settings.put("buyer_premium_rate", body.getOrDefault("buyer_premium_rate", 0));
-            settings.put("increment_tiers", body.getOrDefault("increment_tiers", List.of()));
-            settings.put("private_salon", Boolean.TRUE.equals(body.get("private_salon")));
+            // v0.8 mục 6.2/6.3: cọc cố định 10% Starting, bước giá lấy từ báo giá của từng lô; không có Buyer's Premium hay phiên kín
+            settings.put("deposit_rate", DEPOSIT_RATE);
             return new Draft(name, categories, body.get("foreword") == null ? null : body.get("foreword").toString(),
                     startsAt, endsAt, settings, lots);
         }

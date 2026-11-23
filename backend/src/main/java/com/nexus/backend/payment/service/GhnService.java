@@ -31,6 +31,13 @@ public class GhnService {
     public boolean enabled() {
         return List.of("GHN_TOKEN","GHN_SHOP_ID").stream().allMatch(k -> !setting(k).isBlank());
     }
+    /**
+     * GHN chưa cấu hình (MVP chạy GHN demo, đặc tả v0.8 mục 7.1): phí ship cố định mỗi đơn từ app.shipping.ghn.demo-fee
+     * để luồng Mua trên sàn vẫn báo giá và đặt được; vận đơn cũng sinh mã demo (createDirectWaybill).
+     */
+    private BigDecimal demoFee() {
+        return new BigDecimal(env.getProperty("app.shipping.ghn.demo-fee","30000"));
+    }
     private static String text(Object value) { return value==null?"":value.toString().trim(); }
     private String orSetting(Object value,String key) { return text(value).isBlank()?setting(key):text(value); }
     private ApiException unavailable(String text) { return new ApiException(HttpStatus.SERVICE_UNAVAILABLE,text); }
@@ -123,6 +130,7 @@ public class GhnService {
      * commerce.shipping_quote (bảng đó gắn với checkout_session). quantity đơn vị được cộng dồn khối lượng như nhiều món.
      */
     public BigDecimal quoteFee(long productId,String productName,BigDecimal unitPrice,int quantity,Address address,long inventoryId) {
+        if (!enabled()) return demoFee();
         var items=List.of(Map.<String,Object>of("product_id","PRD-"+productId,"product_name",productName,
                 "unit_price",unitPrice.toPlainString(),"quantity",quantity,"inventory_id",inventoryId));
         BigDecimal total=BigDecimal.ZERO;
@@ -143,6 +151,7 @@ public class GhnService {
 
     /** Phí GHN cho một đơn nhiều dòng hàng (giỏ Mua trên sàn, mục 4.1): các dòng cùng kho gộp một kiện. */
     public BigDecimal quoteFee(List<Line> lines,Address address) {
+        if (!enabled()) return demoFee();
         BigDecimal total=BigDecimal.ZERO;
         for (JsonNode parcel:parcels(json.valueToTree(payload(lines.stream().map(Line::item).toList(),address)))) {
             JsonNode response=call("POST","/v2/shipping-order/fee",parcel.path("request"));

@@ -66,6 +66,9 @@ public class DirectOrderService {
     private final long expiryGraceMinutes;
     private final BigDecimal feeRate;
     private final BigDecimal feeFixed;
+    /** Giỏ nhiều người bán (phụ thuộc ngược DirectOrderService nên lấy lười để tránh vòng tròn) */
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.beans.factory.ObjectProvider<DirectCartService> cartProvider;
 
     public DirectOrderService(DirectOrderRepository repository, OrderService orders, GhnService ghn, VnpayGateway vnpay,
                               @Value("${app.order.direct-sale.hold-minutes:15}") long holdMinutes,
@@ -189,7 +192,15 @@ public class DirectOrderService {
             throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
         }
         if (repository.inCheckoutGroup(order.id())) {
-            throw new ApiException(HttpStatus.CONFLICT, "This order was placed from the cart; retry payment for the whole checkout");
+            // Đơn đặt từ giỏ: VNPAY trả theo cả nhóm, nên thanh toán lại cũng mở lại link cho cả nhóm
+            DirectCartService cart = cartProvider.getIfAvailable();
+            if (cart == null) {
+                throw new ApiException(HttpStatus.CONFLICT, "This order was placed from the cart; retry payment for the whole checkout");
+            }
+            Map<String, Object> group = cart.retryPayment(buyerId,
+                    PublicId.format(DirectCartService.GROUP_ID_PREFIX, repository.checkoutGroupOf(order.id())), ip);
+            return new DirectOrderPlacedResponse(orders.buyerOrder(buyerId, PublicId.format(ORDER_PREFIX, order.id())),
+                    (String) group.get("payment_url"), (OffsetDateTime) group.get("hold_expires_at"));
         }
         if (!METHOD_VNPAY.equals(order.paymentMethod())
                 || !DirectOrderRepository.STATUS_PAYMENT_PENDING.equals(order.orderStatus())) {
