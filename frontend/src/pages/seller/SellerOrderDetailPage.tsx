@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { SellerLayout } from '../../components/seller/SellerLayout'
 import { Banner, Pill } from '../../components/buyer/BuyerUi'
-import { btnGhost, btnPrimary, relativeDay } from '../../components/buyer/buyerStyles'
+import { btnPrimary, relativeDay } from '../../components/buyer/buyerStyles'
 import { Ledger } from '../../components/buyer/room/RoomDialogs'
 import { FallbackImg } from '../../components/guest/LunaCards'
 import { EmptyBlock } from '../../components/guest/LunaUi'
@@ -106,8 +106,8 @@ function View({ s }: { s: Sale }) {
         </section>
       )}
       {paid && (
-        <Banner tone="info" icon="local_shipping" title="Chuẩn bị bàn giao cho GHN" action={<button type="button" disabled className={`${btnGhost} opacity-50`}>Tạo vận đơn GHN · Sắp có</button>}>
-          Người mua đã thanh toán. Đóng gói và bàn giao trong 48 giờ (tối đa 72 giờ). Quá 72 giờ đơn có thể bị huỷ, hoàn tiền người mua và bạn có thể bị trừ 20 điểm uy tín.
+        <Banner tone="info" icon="local_shipping" title="Chuẩn bị bàn giao cho GHN">
+          Người mua đã thanh toán, hệ thống đã tự tạo vận đơn GHN. Đóng gói và bàn giao trong 48 giờ (tối đa 72 giờ). Quá 72 giờ đơn có thể bị huỷ, hoàn tiền người mua và bạn có thể bị trừ 20 điểm uy tín.
         </Banner>
       )}
       {failed && (

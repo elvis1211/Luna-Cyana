@@ -273,6 +273,14 @@ function releasePending(urls: string[]) {
   })
 }
 
+/** Ảnh cho bản sửa của sản phẩm đã duyệt: chỉ lưu file và trả URL, không đổi bộ ảnh đang bán */
+async function stageRevisionImages(productId: string, files: File[]): Promise<string[]> {
+  const form = new FormData()
+  files.forEach((file) => form.append('files', file))
+  const res = await request<{ image_urls: string[] }>('POST', `/product/${enc(productId)}/revision-images`, form)
+  return res.image_urls
+}
+
 async function sendImages(productId: string, urls: string[]) {
   const files = takePending(urls)
   if (files.length === 0) return
@@ -319,26 +327,35 @@ export const createProduct = async (body: ProductInput): Promise<SaveProductResp
 /**
  * Sửa sản phẩm:
  * - DRAFT / REJECTED: sửa trực tiếp, tải thêm ảnh rồi nộp (lại) → SUBMITTED / RESUBMITTED;
- * - APPROVED: backend tạo bản sửa chờ duyệt, bản đang bán không đổi → REVISION_SUBMITTED.
- * Backend chưa có API xoá ảnh và không cho đổi ảnh của sản phẩm đã duyệt, nên các trường hợp đó báo lỗi rõ ràng.
+ * - APPROVED (v0.8 mục 3.4): giá và số lượng áp dụng ngay (APPLIED_DIRECTLY); đổi nội dung hoặc ảnh thì backend tạo bản sửa
+ *   chờ REVIEW duyệt, bản đang bán không đổi (REVISION_SUBMITTED). Ảnh mới tải qua /revision-images rồi gửi cả bộ ảnh trong image_urls
+ *   (bỏ ảnh nào thì không gửi URL đó).
+ * Sản phẩm đang ký gửi thì backend khoá sửa (409).
  */
 export const updateProduct = async (productId: string, body: ProductInput): Promise<SaveProductResponse> => {
   const current = await loadDetail(productId)
   const review = current.reviewStatus ?? 'APPROVED'
   const keptUrls = new Set(body.image_urls)
-  if ((current.images ?? []).some((image) => !keptUrls.has(image.url))) {
-    throw new ApiError(400, 'Chưa hỗ trợ xoá ảnh đã tải lên. Hãy giữ lại các ảnh hiện có và chỉ thêm ảnh mới.')
+  if (review !== 'APPROVED' && (current.images ?? []).some((image) => !keptUrls.has(image.url))) {
+    throw new ApiError(400, 'Chưa hỗ trợ xoá ảnh của bản nháp đã tải lên. Hãy giữ lại các ảnh hiện có và chỉ thêm ảnh mới.')
   }
   const newFiles = takePending(body.image_urls)
-  if (review === 'APPROVED' && newFiles.length > 0) {
-    throw new ApiError(409, 'Chưa hỗ trợ đổi ảnh của sản phẩm đã duyệt.')
-  }
 
   let outcome: SaveOutcome
   try {
-    const saved = await request<{ revisionId?: string | null }>('PUT', `/product/${enc(productId)}`, toBackendBody(body))
+    let imageUrls: string[] | undefined
     if (review === 'APPROVED') {
-      outcome = 'REVISION_SUBMITTED'
+      // Ảnh mới: tải lên dạng ảnh chờ duyệt, giữ đúng thứ tự trong form; ảnh đổi chỉ áp dụng khi REVIEW duyệt bản sửa
+      const staged = newFiles.length > 0 ? await stageRevisionImages(productId, newFiles) : []
+      let next = 0
+      imageUrls = body.image_urls.map((u) => (pendingFiles.has(u) ? staged[next++] : u))
+      const unchanged = imageUrls.length === (current.images ?? []).length && imageUrls.every((u, i) => u === current.images?.[i]?.url)
+      if (unchanged) imageUrls = undefined
+    }
+    const saved = await request<{ revisionId?: string | null }>('PUT', `/product/${enc(productId)}`, { ...toBackendBody(body), imageUrls })
+    if (review === 'APPROVED') {
+      // Không có revisionId: chỉ đổi giá / số lượng, đã áp dụng ngay
+      outcome = saved?.revisionId ? 'REVISION_SUBMITTED' : 'APPLIED_DIRECTLY'
       if (saved?.revisionId) {
         const before = toDetail(current).product
         const payload: ProductSnapshot = {

@@ -145,7 +145,7 @@ export function StaffFinanceRefundsPage() {
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-base font-medium text-luna-text">{c.buyer_name}</span>
-                          <span className="block truncate text-sm text-luna-muted">{c.product_name}</span>
+                          <span className="block truncate text-sm text-luna-muted">{c.product_name}{c.quantity && c.quantity > 1 ? ` · trả ${c.quantity}` : ''}{c.return_to === 'SELLER' ? ' · hàng về người bán' : ''}</span>
                         </span>
                         <Money value={c.proposed_amount} className="text-base font-bold text-luna-text" unitClassName="text-xs text-luna-muted" />
                       </button>
@@ -176,6 +176,9 @@ export function StaffFinanceRefundsPage() {
                   <span className="text-luna-body">Người mua: {record.buyer_name}</span>
                   <span className={`${financePill} border-luna-primary/40 bg-luna-primary/10 text-luna-primary`}>Đã hoàn tiền</span>
                 </p>
+                {record.fee_refund != null && record.fee_refund > 0 && (
+                  <p className="mt-1 pl-8 text-sm text-luna-body">Phí nền tảng hoàn cho người bán: {formatDong(record.fee_refund)}. Khoản giải ngân của đơn đã được tính lại.</p>
+                )}
               </div>
               {claims && claims.length > 0 ? (
                 <button type="button" onClick={() => select(claims[0])} className="nx-gold inline-flex min-h-11 items-center justify-center gap-2 text-base!">

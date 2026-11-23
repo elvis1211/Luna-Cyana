@@ -19,14 +19,14 @@ import type { ProductDetail } from '../../types/product'
 const pad = (n: number) => String(n).padStart(2, '0')
 
 const RULES = [
-  { icon: 'touch_app', title: '1. Đặt giá thủ công',
-    body: 'Toàn bộ phiên chỉ áp dụng hình thức xác nhận trả giá thủ công trực tiếp từ bàn phím hoặc thẻ đấu giá, tuyệt đối cấm phần mềm bot tự động.' },
+  { icon: 'touch_app', title: '1. Trả giá thủ công hoặc Auto-bid',
+    body: 'Trả giá tay hoặc bật Auto-bid với mức trần: hệ thống chỉ trả cao hơn đối thủ đúng một bước, không vượt trần. Giá hợp lệ thấp nhất là giá hiện tại cộng một bước.' },
   { icon: 'visibility_off', title: '2. Minh bạch sở hữu',
-    body: 'Người ủy thác tài sản, người thân và các bên liên đới tuyệt đối không được phép can thiệp đặt giá tại phiên của chính mình (Anti-shill bidding).' },
+    body: 'Người bán không được trả giá vào phiên của chính mình. Khách chưa đăng nhập không xem được danh sách lượt trả giá.' },
   { icon: 'payments', title: '3. Nghĩa vụ thanh toán',
-    body: 'Nhà sưu tập trả giá cao nhất khi gõ búa có nghĩa vụ hoàn tất 100% giá trị còn lại trong vòng 24 giờ làm việc qua tài khoản ký quỹ tín thác.' },
+    body: 'Người thắng trả phần còn lại (giá chốt trừ cọc) trong 24 giờ. Quá hạn vì lý do cá nhân: mất 100% cọc (70% cho người bán, 30% cho nền tảng) và bị trừ 20 điểm uy tín.' },
   { icon: 'assignment_return', title: '4. Bảo lưu cọc an toàn',
-    body: 'Thành viên không giành được chiến thắng sẽ được hệ thống ngân hàng đối tác tự động giải tỏa 100% số tiền đặt cọc ngay sau khi phiên khép lại.' },
+    body: 'Người không thắng, phiên không đạt giá bảo lưu hoặc phiên bị huỷ: được hoàn 100% tiền cọc khi phiên kết thúc.' },
 ]
 
 const STATUS_LABEL: Record<string, string> = {
@@ -169,10 +169,10 @@ export function GuestAuctionDetailPage() {
             <Icon name="security" className="text-2xl text-luna-primary" />
             <div>
               <p className="flex items-center gap-2 text-sm font-bold text-luna-text">
-                Bảo chứng Giám định Hiện vật <span className="rounded-full bg-luna-primary/15 px-2 py-0.5 text-[10px] text-luna-primary">100% Verified</span>
+                Hồ sơ đã kiểm duyệt <span className="rounded-full bg-luna-primary/15 px-2 py-0.5 text-[10px] text-luna-primary">Luna Cyana</span>
               </p>
               <p className="mt-1 text-xs leading-relaxed text-luna-body">
-                Toàn bộ hình ảnh thực tế và hồ sơ của lô được Hội đồng Thẩm định Luna Cyana kiểm duyệt trước khi phiên được công bố.
+                Hình ảnh và hồ sơ của lô đã qua bộ phận kiểm duyệt; bộ phận đấu giá thẩm định giá trước khi xếp lịch phiên.
               </p>
             </div>
           </div>
@@ -257,7 +257,7 @@ export function GuestAuctionDetailPage() {
               {[
                 ['Giá khởi điểm', money(auction.starting_price)],
                 ['Bước giá quy định', `${money(auction.bid_increment)}${incrementPercent(auction.bid_increment, auction.starting_price) ? ` (${incrementPercent(auction.bid_increment, auction.starting_price)})` : ''}`],
-                ['Tiền cọc tham gia', `${money(depositFor(auction.starting_price))} (10% bảo chứng)`],
+                ['Tiền cọc tham gia', `${money(depositFor(auction.starting_price))} (10% giá khởi điểm)`],
                 ['Giá sàn (Reserve)', 'Bảo mật'],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between gap-3 border-b border-luna-line/50 pb-2">

@@ -85,7 +85,7 @@ export function SellerProfilePage() {
   const tabs: { key: Tab; label: string; icon: string; count: number }[] = s
     ? [
         { key: 'auctions', label: 'Đấu giá đang mở', icon: 'gavel', count: s.auctions.length },
-        { key: 'products', label: 'Mua ngay', icon: 'shopping_bag', count: s.products.length },
+        { key: 'products', label: 'Mua trên sàn', icon: 'shopping_bag', count: s.products.length },
         { key: 'reviews', label: 'Đánh giá', icon: 'reviews', count: s.review_count },
       ]
     : []
@@ -211,7 +211,7 @@ export function SellerProfilePage() {
               ))}
             </ul>
           ) : (
-            <EmptyBlock icon="storefront" title="Chưa có sản phẩm Mua ngay" text="Người bán chưa niêm yết sản phẩm giá cố định." />
+            <EmptyBlock icon="storefront" title="Chưa có sản phẩm Mua trên sàn" text="Người bán chưa niêm yết sản phẩm giá cố định." />
           )
         ) : s.reviews.length ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">

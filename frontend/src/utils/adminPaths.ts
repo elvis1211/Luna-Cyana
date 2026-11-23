@@ -15,6 +15,7 @@ export const ADMIN_PATHS = {
   feeTiers: '/admin/fee-tiers',
   templates: '/admin/notification-templates',
   winnerPayments: '/admin/winner-payments',
+  reputation: '/admin/reputation',
 } as const
 
 export const adminTasksPath = (queue: StaffGroupCode) => `${ADMIN_PATHS.tasks}?queue=${queue}`

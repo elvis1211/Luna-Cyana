@@ -6,7 +6,7 @@ import { Photo } from '../../../components/staff/review/ReviewGallery'
 import { getErrorMessage } from '../../../services/apiError'
 import { warehouseService } from '../../../services/warehouseService'
 import { useAuth } from '../../../state/authStore'
-import type { InboundIssueType, InboundReceiveDetail, ReceivePhotoSlot } from '../../../types/warehouse'
+import type { InboundIssueType, InboundReceiveDetail, ReceiveChecklistItem, ReceivePhotoSlot } from '../../../types/warehouse'
 import { formatDong } from '../../../utils/format'
 import { STAFF_WAREHOUSE_PATHS } from '../../../utils/staffPaths'
 
@@ -37,6 +37,13 @@ const card = 'rounded-2xl border border-white/5 bg-luna-surface p-5 sm:p-6'
 type Photos = Partial<Record<ReceivePhotoSlot, { file: File; url: string }>>
 
 /** Màn tiếp nhận một kiện: kiểm đếm ngoại quan, cân, chụp 4 góc khi khui, chọn vị trí lưu kho rồi nhập kho (INBOUND.RECEIVE). */
+const CHECKLIST: [ReceiveChecklistItem, string][] = [
+  ['wrong_product', 'Khác sản phẩm đã đăng ký'],
+  ['missing_accessories', 'Thiếu phụ kiện'],
+  ['undisclosed_damage', 'Hư hỏng không có trong ảnh'],
+  ['suspected_counterfeit', 'Nghi hàng giả'],
+]
+
 export function StaffInboundReceivePage() {
   const { orderId = '' } = useParams()
   const location = useLocation()
@@ -100,9 +107,23 @@ function ReceiveForm({ detail, back, onChange }: { detail: InboundReceiveDetail;
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [locationId, setLocationId] = useState(() => detail.locations.find((l) => l.free_slots > 0 && (l.vip_priority || !detail.sender_tier))?.location_id ?? '')
   const [note, setNote] = useState('')
+  const [checklist, setChecklist] = useState<Partial<Record<ReceiveChecklistItem, boolean>>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [reporting, setReporting] = useState(false)
+
+  /** GHN demo: ghi nhận GHN đã giao kiện tới kho, sau đó form tiếp nhận mở ra */
+  async function demoArrive() {
+    setBusy(true)
+    setError(null)
+    try {
+      onChange(await warehouseService.ghnDemoArrived(order.order_id))
+    } catch (cause) {
+      setError(getErrorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   // Thu hồi URL xem trước ảnh khi rời trang
   const photosRef = useRef(photos)
@@ -123,7 +144,8 @@ function ReceiveForm({ detail, back, onChange }: { detail: InboundReceiveDetail;
     !sealIntact && 'Xác nhận tem niêm phong không rách',
     !weightValid ? 'Nhập khối lượng cân thực tế' : !weightMatch && 'Khối lượng lệch khai báo: hãy báo cáo sai lệch',
     photoCount < 4 && `Chụp đủ 4 góc khui kiện (còn ${4 - photoCount})`,
-    !chosenLocation && 'Chọn vị trí lưu kho',
+    // v0.8 mục 5.4: vị trí kho không bắt buộc; tick mục checklist nào thì phải ghi chú
+    Object.values(checklist).some(Boolean) && !note.trim() && 'Ghi chú cho mục checklist đã tick',
   ].filter(Boolean) as string[]
 
   function pickPhoto(slot: ReceivePhotoSlot, e: ChangeEvent<HTMLInputElement>) {
@@ -142,7 +164,7 @@ function ReceiveForm({ detail, back, onChange }: { detail: InboundReceiveDetail;
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (missing.length || !chosenLocation || !weightValid) return
+    if (missing.length || !weightValid) return
     setBusy(true)
     setError(null)
     try {
@@ -150,8 +172,9 @@ function ReceiveForm({ detail, back, onChange }: { detail: InboundReceiveDetail;
         measured_weight_kg: measured,
         box_intact: boxIntact,
         seal_intact: sealIntact,
-        location_id: chosenLocation.location_id,
+        location_id: chosenLocation?.location_id,
         note: note.trim(),
+        checklist,
         photos: Object.fromEntries(PHOTO_SLOTS.map((p) => [p.slot, photos[p.slot]!.file])) as Record<ReceivePhotoSlot, File>,
       })
       onChange(next)
@@ -334,6 +357,15 @@ function ReceiveForm({ detail, back, onChange }: { detail: InboundReceiveDetail;
           ) : order.status === 'IN_TRANSIT' ? (
             <Outcome tone="wait" icon="local_shipping" title="Kiện chưa tới kho">
               Chỉ tiếp nhận được khi kiện đã tới cửa nhập. {order.status_note}.
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void demoArrive()}
+                className="mt-3 flex min-h-10 items-center gap-1.5 rounded-lg border border-luna-primary/40 px-3 text-sm font-semibold text-luna-primary transition hover:bg-luna-primary/10 disabled:opacity-50"
+              >
+                <Icon name="local_shipping" className="text-base!" /> {busy ? 'Đang ghi nhận…' : 'GHN giao tới kho (demo, chưa có token GHN)'}
+              </button>
+              {error && <span role="alert" className="mt-2 block text-xs text-luna-danger">{error}</span>}
             </Outcome>
           ) : null}
           {(order.status === 'RECEIVED' || order.status === 'ISSUE') && (
@@ -346,8 +378,17 @@ function ReceiveForm({ detail, back, onChange }: { detail: InboundReceiveDetail;
           )}
 
           <fieldset disabled={!editable || busy} className="flex flex-col gap-5">
+            <fieldset className="flex flex-col gap-2 rounded-xl border border-white/10 p-4">
+              <legend className="px-1 text-sm font-semibold text-luna-body">Checklist khi khui kiện</legend>
+              <p className="text-xs text-luna-muted">Chỉ tick khi thấy vấn đề; bạn không kết luận. Có mục được tick thì hồ sơ chuyển sai khác để bộ phận đấu giá kiểm tra.</p>
+              {CHECKLIST.map(([k, label]) => (
+                <label key={k} className="flex items-center gap-2 text-sm text-luna-text">
+                  <input type="checkbox" checked={!!checklist[k]} onChange={(e) => setChecklist((c) => ({ ...c, [k]: e.target.checked }))} className="accent-luna-primary" />{label}
+                </label>
+              ))}
+            </fieldset>
             <div role="radiogroup" aria-label="Vị trí lưu kho tạm thời" className="flex flex-col gap-2.5">
-              <p className="text-sm font-semibold text-luna-body">Vị trí lưu kho tạm thời</p>
+              <p className="text-sm font-semibold text-luna-body">Vị trí lưu kho tạm thời <span className="font-normal text-luna-muted">(không bắt buộc)</span></p>
               {detail.locations.map((l) => {
                 const full = l.free_slots <= 0
                 const active = l.location_id === locationId
@@ -392,7 +433,7 @@ function ReceiveForm({ detail, back, onChange }: { detail: InboundReceiveDetail;
             <div>
               <div className="flex items-baseline justify-between">
                 <label htmlFor="receive-note" className="text-sm font-semibold text-luna-body">
-                  Ghi chú giám định ban đầu
+                  Ghi chú{Object.values(checklist).some(Boolean) && <span className="text-luna-danger"> *</span>}
                 </label>
                 <span className="text-xs tabular-nums text-luna-muted">
                   {note.length}/{MAX_NOTE}

@@ -80,7 +80,8 @@ export interface InboundOrder {
   item_detail: string
   image_url: string | null
   sender_name: string
-  sender_phone: string
+  /** Đã che bớt số; null khi Seller chưa khai số điện thoại */
+  sender_phone: string | null
   sender_note: string
   method: InboundMethod
   /** Mã vận đơn của hãng vận chuyển (khi gửi qua GHN) */
@@ -143,10 +144,15 @@ export interface InboundReceivePayload {
   measured_weight_kg: number
   box_intact: boolean
   seal_intact: boolean
-  location_id: string
+  /** v0.8 mục 5.4: không bắt buộc nhập vị trí kho */
+  location_id?: string
   note: string
   photos: Record<ReceivePhotoSlot, File>
+  /** Checklist 4 mục (v0.8 mục 5.4): tick mục nào thì bắt buộc ghi chú, hồ sơ chuyển sai khác */
+  checklist?: Partial<Record<ReceiveChecklistItem, boolean>>
 }
+
+export type ReceiveChecklistItem = 'wrong_product' | 'missing_accessories' | 'undisclosed_damage' | 'suspected_counterfeit'
 
 export interface InboundIssuePayload {
   type: InboundIssueType

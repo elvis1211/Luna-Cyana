@@ -380,7 +380,7 @@ function ProductForm({ productId }: { productId: string | null }) {
             <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5">
               <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-luna-text"><Icon name="verified" className="text-xl text-luna-primary" />Quy trình thẩm định</h2>
               <ol className="flex flex-col gap-3 text-sm text-luna-body">
-                {['Bạn gửi hồ sơ: ảnh, thông tin, giá.', 'Bộ phận thẩm định kiểm tra ảnh và mô tả.', direct ? 'Được duyệt: sản phẩm lên sàn Mua ngay.' : 'Được duyệt: bạn đăng ký dịch vụ ký gửi để lên phiên.', 'Không đạt: bạn nhận phản hồi, sửa và gửi lại.'].map((t, i) => (
+                {['Bạn gửi hồ sơ: ảnh, thông tin, giá.', 'Bộ phận thẩm định kiểm tra ảnh và mô tả.', direct ? 'Được duyệt: sản phẩm lên kênh Mua trên sàn.' : 'Được duyệt: bạn đăng ký dịch vụ ký gửi để lên phiên.', 'Không đạt: bạn nhận phản hồi, sửa và gửi lại.'].map((t, i) => (
                   <li key={t} className="flex gap-3"><span className="luna-num grid size-6 shrink-0 place-items-center rounded-full bg-luna-primary/15 text-[11px] font-bold text-luna-primary">{i + 1}</span>{t}</li>
                 ))}
               </ol>

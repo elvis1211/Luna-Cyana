@@ -21,13 +21,16 @@ export interface CancelEscalation {
   evidence: EvidenceFile[]
   requested_at: string
   status: EscalationStatus
-  /** Phiên đã được nhóm AUCTION tạm dừng (chặn đặt giá) trong lúc chờ Admin */
-  auction_frozen: boolean
+  /** Luôn false: v0.8 không có tạm dừng phiên; phiên vẫn chạy trong lúc chờ Admin */
+  auction_frozen?: boolean
   /** Tổng tiền cọc phải hoàn khi huỷ */
   deposit_refund_total: number
   bidder_count: number
   decided_at: string | null
   decision_reason: string | null
+  /** v0.8: giá sàn và trạng thái phiên lúc xem */
+  reserve_price?: number | null
+  auction_status?: string
 }
 
 export interface CancelEscalationList {

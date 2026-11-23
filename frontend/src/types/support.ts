@@ -7,8 +7,9 @@ export type ComplaintReason = 'DEFECTIVE' | 'DAMAGED' | 'NOT_AS_DESCRIBED' | 'MI
  * Trạng thái khiếu nại:
  * NEW — chờ CSKH tiếp nhận · AWAITING_RETURN — đã chấp nhận, chờ hàng gửi về kho
  * REJECTED — từ chối (không đủ điều kiện đổi trả) · REFUNDED — đã hoàn tất hoàn tiền
+ * CLOSED — tự đóng vì người mua không gửi trả trong hạn (v0.8 mục 7.2)
  */
-export type ComplaintStatus = 'NEW' | 'AWAITING_RETURN' | 'REJECTED' | 'REFUNDED'
+export type ComplaintStatus = 'NEW' | 'AWAITING_RETURN' | 'REJECTED' | 'REFUNDED' | 'CLOSED'
 
 export interface Complaint {
   complaint_id: string
@@ -95,5 +96,42 @@ export interface ComplaintDetail extends Complaint {
   evidence: ComplaintEvidence[]
   decision: ComplaintDecision | null
   shipment: ReturnShipment | null
-  refund: { hammer_price: number; shipping_fee: number; storage_fee: number; total: number; method: string }
+  refund: { hammer_price: number; shipping_fee: number; storage_fee: number; total: number; method: string; quantity?: number; whole_order?: boolean; fee_refund?: number }
+  // ---- v0.8 (đợt 8): có ở backend mới, tuỳ chọn để Mock API cũ vẫn hợp lệ ----
+  quantity?: number
+  seller_name?: string | null
+  seller_response?: SellerResponse | null
+  /** Hàng Mua trên sàn trả về người bán; hàng đấu giá trả về kho Luna Cyana */
+  return_to?: 'SELLER' | 'WAREHOUSE'
+  damage_cause?: DamageCause | null
+  return_shipping_payer?: 'SELLER' | 'GHN' | null
+  return_shipping_fee?: number
+  ship_back_by?: string | null
+  shipped_back_at?: string | null
+  ship_back_tracking?: string | null
+  returned_at?: string | null
+  return_condition_ok?: boolean | null
+  return_received_note?: string | null
+  closed_at?: string | null
+  ghn_claim?: GhnClaim | null
+}
+
+/** Phân loại hư hỏng (mục 7.3): TRANSPORT = hư do vận chuyển (GHN chịu), ORIGINAL = hàng lỗi từ đầu */
+export type DamageCause = 'TRANSPORT' | 'ORIGINAL'
+
+export interface SellerResponse {
+  statement: string
+  at: string
+  evidence: { name: string; url: string; type: string }[]
+}
+
+export type GhnClaimStatus = 'FILED' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED' | 'PAID'
+
+export interface GhnClaim {
+  status: GhnClaimStatus
+  code: string | null
+  amount: number | null
+  note: string | null
+  updated_at: string | null
+  compensated_to_seller_at: string | null
 }

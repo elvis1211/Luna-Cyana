@@ -1,10 +1,6 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../../common/Icon'
 import { Photo } from '../review/ReviewGallery'
-import { getErrorMessage } from '../../../services/apiError'
-import { staffAuctionService } from '../../../services/staffAuctionService'
 import type { AuctionOpsDashboard, BidAnomaly, LiveSession, LiveSessionFlag, UrgentAppraisal } from '../../../types/staffAuction'
 import { formatDong, pad2 } from '../../../utils/format'
 import { STAFF_AUCTION_PATHS, staffAuctionMonitorPath, staffAuctionPricingPath } from '../../../utils/staffPaths'
@@ -43,7 +39,7 @@ function SessionMeta({ session }: { session: LiveSession }) {
     parts.push({ icon: 'workspace_premium', text: 'Dẫn đầu:', strong: session.leader_tier ? `${session.leader_tier} (${session.leader_alias})` : session.leader_alias })
   }
   if (session.bid_increment) parts.push({ icon: 'stairs', text: 'Bước giá:', strong: `+${shortMoney(session.bid_increment)}` })
-  if (session.deposit) parts.push({ icon: 'account_balance_wallet', text: 'Cọc bảo chứng:', strong: shortMoney(session.deposit) })
+  if (session.deposit) parts.push({ icon: 'account_balance_wallet', text: 'Cọc:', strong: shortMoney(session.deposit) })
   if (session.verified_by) parts.push({ icon: 'verified', text: `Kiểm định ${session.verified_by}` })
   if (session.bids_per_minute) {
     parts.push({ icon: 'local_fire_department', text: 'Tần suất trả giá cao:', strong: `${decimal1.format(session.bids_per_minute)} lượt/phút` })
@@ -183,44 +179,11 @@ export function AppraisalPanel({ items, total, now }: { items: UrgentAppraisal[]
   )
 }
 
-/** Cảnh báo bước giá bất thường do hệ thống giám sát gửi lên */
-export function AnomalyPanel({
-  anomaly,
-  engine,
-  onChange,
-}: {
-  anomaly: BidAnomaly | null
-  engine: AuctionOpsDashboard['guard_engine'] | undefined
-  onChange: (next: BidAnomaly) => void
-}) {
-  const [pausing, setPausing] = useState(false)
-  const [reason, setReason] = useState('')
-  const [busy, setBusy] = useState<'pause' | 'otp' | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  async function run(kind: 'pause' | 'otp') {
-    if (!anomaly) return
-    setBusy(kind)
-    setError(null)
-    try {
-      const next =
-        kind === 'pause'
-          ? await staffAuctionService.pauseAuction(anomaly.auction_id, reason.trim())
-          : await staffAuctionService.requestBidderOtp(anomaly.auction_id)
-      onChange(next)
-      setPausing(false)
-    } catch (cause) {
-      setError(getErrorMessage(cause))
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  function submitPause(e: FormEvent) {
-    e.preventDefault()
-    void run('pause')
-  }
-
+/**
+ * Cảnh báo bước giá bất thường do hệ thống giám sát gửi lên. Chỉ để theo dõi: v0.8 không cho Staff tạm dừng phiên,
+ * rút bid hay khoá bidder (mục 2, "Không làm"); khi có sự cố thật thì xử lý bằng thao tác huỷ phiên riêng.
+ */
+export function AnomalyPanel({ anomaly, engine }: { anomaly: BidAnomaly | null; engine: AuctionOpsDashboard['guard_engine'] | undefined }) {
   return (
     <section
       aria-labelledby="bid-anomaly"
@@ -234,96 +197,39 @@ export function AnomalyPanel({
       {!anomaly ? (
         <p className="text-sm text-luna-muted">Chưa ghi nhận phiên nào có bước giá vượt biên độ cho phép.</p>
       ) : (
-        <>
-          <p className="text-sm leading-6 text-luna-body">
-            Hệ thống giám sát ghi nhận 01 phiên tăng vọt ngoài biên độ, cần thẩm vấn tín dụng người trả giá.
+        <div className="flex flex-col gap-3 rounded-xl bg-luna-bg/80 p-4">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-luna-danger">
+            <span aria-hidden className="size-2 animate-pulse rounded-full bg-luna-danger" />
+            Biên độ đột biến (+{Math.round(anomaly.spike_ratio * 100)}%)
           </p>
-          <div className="flex flex-col gap-3 rounded-xl bg-luna-bg/80 p-4">
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-luna-danger">
-              <span aria-hidden className="size-2 animate-pulse rounded-full bg-luna-danger" />
-              Biên độ đột biến (+{Math.round(anomaly.spike_ratio * 100)}%)
-            </p>
-            <p className="text-base font-bold text-luna-text">{anomaly.title}</p>
-            <p className="flex items-center justify-between gap-2 text-sm text-luna-body">
-              <span>
-                Từ: <b className="tabular-nums text-luna-text">{shortMoney(anomaly.price_from)}</b>
-              </span>
-              <Icon name="trending_up" className="text-lg text-luna-danger" />
-              <span>
-                Lên: <b className="tabular-nums text-luna-danger">{shortMoney(anomaly.price_to)}</b>
-              </span>
-            </p>
-            <p className="rounded-lg bg-white/[0.03] p-3 text-sm leading-6 text-luna-muted">
-              Tài khoản trả giá: <b className="text-luna-text">{anomaly.bidder_alias}</b> — {anomaly.bidder_note}
-            </p>
-
-            {anomaly.status === 'PAUSED' && (
-              <p className="inline-flex items-center gap-2 text-sm font-semibold text-luna-primary">
-                <Icon name="pause_circle" className="text-lg" /> Phiên đã tạm dừng, chờ xử lý tiếp.
-              </p>
-            )}
-            {anomaly.status === 'OTP_REQUESTED' && (
-              <p className="inline-flex items-center gap-2 text-sm font-semibold text-luna-primary">
-                <Icon name="sms" className="text-lg" /> Đã gửi yêu cầu xác thực OTP tới người trả giá.
-              </p>
-            )}
-
-            {pausing ? (
-              <form onSubmit={submitPause} className="flex flex-col gap-2">
-                <label htmlFor="pause-reason" className="text-sm font-semibold text-luna-text">
-                  Lý do tạm dừng
-                </label>
-                <textarea
-                  id="pause-reason"
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  maxLength={300}
-                  rows={2}
-                  required
-                  placeholder="Vd. Nghi ngờ đặt giá ảo, chờ xác minh tín dụng"
-                  className="rounded-lg border border-white/10 bg-luna-surface px-3 py-2 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-danger/60 focus:outline-none"
-                />
-                <div className="flex gap-2">
-                  <button
-                    type="submit"
-                    disabled={busy != null || !reason.trim()}
-                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-luna-danger px-3 text-sm font-bold text-luna-danger-fill transition hover:bg-luna-danger/90 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {busy === 'pause' ? 'Đang dừng…' : 'Xác nhận tạm dừng'}
-                  </button>
-                  <button type="button" onClick={() => setPausing(false)} className={auctionGhostButton}>
-                    Hủy
-                  </button>
-                </div>
-              </form>
-            ) : (
-              anomaly.status !== 'PAUSED' && (
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPausing(true)}
-                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-luna-danger/40 bg-luna-danger-fill px-3 text-sm font-semibold text-luna-danger transition hover:border-luna-danger"
-                  >
-                    <Icon name="pause_circle" className="text-lg" /> Tạm dừng phiên
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy != null || anomaly.status === 'OTP_REQUESTED'}
-                    onClick={() => void run('otp')}
-                    className={`${auctionGhostButton} flex-1`}
-                  >
-                    {busy === 'otp' ? 'Đang gửi…' : 'Xác thực OTP'}
-                  </button>
-                </div>
-              )
-            )}
-            {error && (
-              <p role="alert" className="text-sm text-luna-danger">
-                {error}
-              </p>
-            )}
+          <p className="text-base font-bold text-luna-text">{anomaly.title}</p>
+          <p className="flex items-center justify-between gap-2 text-sm text-luna-body">
+            <span>
+              Từ: <b className="tabular-nums text-luna-text">{shortMoney(anomaly.price_from)}</b>
+            </span>
+            <Icon name="trending_up" className="text-lg text-luna-danger" />
+            <span>
+              Lên: <b className="tabular-nums text-luna-danger">{shortMoney(anomaly.price_to)}</b>
+            </span>
+          </p>
+          <p className="rounded-lg bg-white/[0.03] p-3 text-sm leading-6 text-luna-muted">
+            Tài khoản trả giá: <b className="text-luna-text">{anomaly.bidder_alias}</b> — {anomaly.bidder_note}
+          </p>
+          <p className="text-xs leading-5 text-luna-muted">
+            Theo dõi phiên là chỉ đọc: không tạm dừng, không rút bid. Nếu có sự cố thật, huỷ phiên và cọc được hoàn 100%.
+          </p>
+          <div className="flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:whitespace-nowrap">
+            <Link to={staffAuctionMonitorPath(anomaly.auction_id)} className={`${auctionGhostButton} min-h-10`}>
+              <Icon name="visibility" className="text-lg" /> Theo dõi phiên
+            </Link>
+            <Link
+              to={`${STAFF_AUCTION_PATHS.cancellations}?auction=${encodeURIComponent(anomaly.auction_id)}`}
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-luna-danger/40 bg-luna-danger-fill px-3 text-sm font-semibold text-luna-danger transition hover:border-luna-danger"
+            >
+              <Icon name="cancel" className="text-lg" /> Huỷ phiên
+            </Link>
           </div>
-        </>
+        </div>
       )}
 
       {engine && (

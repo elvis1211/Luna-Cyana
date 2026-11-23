@@ -37,11 +37,16 @@ export const receiveInboundOrder = (orderId: string, payload: InboundReceivePayl
   form.append('measured_weight_kg', String(payload.measured_weight_kg))
   form.append('box_intact', String(payload.box_intact))
   form.append('seal_intact', String(payload.seal_intact))
-  form.append('location_id', payload.location_id)
+  if (payload.location_id) form.append('location_id', payload.location_id)
   form.append('note', payload.note)
+  for (const [k, v] of Object.entries(payload.checklist ?? {})) form.append(k, String(!!v))
   for (const [slot, file] of Object.entries(payload.photos)) form.append(`photo_${slot.toLowerCase()}`, file)
   return request<InboundReceiveDetail>('POST', `/staff/warehouse/inbound-orders/${encodeURIComponent(orderId)}/receive`, form)
 }
+
+/** POST /staff/warehouse/inbound-orders/{id}/ghn-demo/arrived — GHN demo: ghi nhận GHN đã lấy hàng và giao kiện tới kho (khi chưa cấu hình GHN) */
+export const ghnDemoArrived = (orderId: string) =>
+  request<InboundReceiveDetail>('POST', `/staff/warehouse/inbound-orders/${encodeURIComponent(orderId)}/ghn-demo/arrived`)
 
 /** POST /staff/warehouse/inbound-orders/{id}/issue — báo cáo sai lệch / vỡ hỏng, kiện không được nhập kho (đề xuất) */
 export const reportInboundIssue = (orderId: string, payload: InboundIssuePayload) =>

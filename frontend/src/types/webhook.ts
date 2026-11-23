@@ -22,13 +22,18 @@ export interface WebhookEvent {
   signature_valid: boolean
   idempotency_key: string
   result: WebhookResult
-  http_status: number
+  /** Backend v0.8 chưa trả (VNPAY IPN luôn nhận HTTP 200, kết quả nằm ở response_code) */
+  http_status?: number
+  /** Mã RspCode trả cho VNPAY (00, 02, 97, 99…) */
+  response_code?: string | null
   result_note: string
   attempts: number
-  max_attempts: number
+  /** v0.8 không tự thử lại: Admin phát lại tay sự kiện FAILED */
+  max_attempts?: number
+  last_attempt_at?: string
   payload: Record<string, unknown>
   /** Phản hồi / lỗi của hệ thống khi xử lý */
-  response_log: string | null
+  response_log?: string | null
 }
 
 export interface WebhookParams {

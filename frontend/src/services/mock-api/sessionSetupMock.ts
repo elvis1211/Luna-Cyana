@@ -29,6 +29,7 @@ const ROWS: Row[] = [
 ]
 
 const round = (n: number) => Math.round(n / 10_000_000) * 10_000_000
+const ceilTo = (n: number, step: number) => Math.ceil(n / step) * step
 
 const LOTS: EligibleLot[] = ROWS.map(([title, category, note, photo, opening], i) => ({
   consignment_id: `cs-ses-${i + 1}`,
@@ -40,6 +41,10 @@ const LOTS: EligibleLot[] = ROWS.map(([title, category, note, photo, opening], i
   reserve_price: round(opening * 0.9),
   estimate_low: round(opening * 1.1),
   estimate_high: round(opening * 1.35),
+  bid_increment: ceilTo(opening * 0.05, 10_000),
+  bid_increment_percent: 5,
+  deposit: ceilTo(opening * 0.1, 10_000),
+  buy_now_price: null,
 }))
 
 /** Ngày giờ giờ Việt Nam sau `days` ngày */
@@ -57,14 +62,6 @@ const DEFAULTS: SessionDraft = {
   ends_at: vnAt(7, 22, 30),
   anti_snipe: { enabled: true, window_seconds: 60, extend_minutes: 3, max_extensions: 10 },
   deposit_rate: 0.1,
-  buyer_premium_rate: 0.12,
-  increment_tiers: [
-    { up_to: 500_000_000, increment: 10_000_000 },
-    { up_to: 2_000_000_000, increment: 50_000_000 },
-    { up_to: 10_000_000_000, increment: 100_000_000 },
-    { up_to: null, increment: 250_000_000 },
-  ],
-  private_salon: true,
   lot_ids: [],
 }
 
@@ -98,7 +95,7 @@ export async function getSessionSetup(): Promise<SessionSetup> {
     defaults: { ...DEFAULTS, starts_at: vnAt(7, 19, 30), ends_at: vnAt(7, 22, 30) },
     categories: [...new Set(LOTS.map((l) => l.category))],
     eligible_lots: LOTS,
-    deposit_rate_options: [0.05, 0.1, 0.15, 0.2],
+    deposit_rate_options: [0.1],
     lot_target: 12,
   }
 }

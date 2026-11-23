@@ -15,6 +15,7 @@ const REFRESH_S = 30
 const STATUS: Record<JobStatus, { label: string; icon: string; pill: string; text: string; dot: string; row: string }> = {
   OK: { label: 'Chạy bình thường', icon: 'check_circle', pill: 'border-luna-primary/40 bg-luna-primary/5 text-luna-primary', text: 'text-luna-text', dot: 'bg-luna-primary', row: '' },
   LAGGING: { label: 'Chậm', icon: 'hourglass_top', pill: 'border-luna-warning/50 bg-luna-warning/10 text-luna-warning', text: 'text-luna-warning', dot: 'bg-luna-warning', row: 'bg-luna-warning/[0.04]' },
+  NOT_RUN: { label: 'Chưa chạy', icon: 'schedule', pill: 'border-luna-line bg-luna-elevated text-luna-body', text: 'text-luna-body', dot: 'bg-luna-line', row: '' },
   FAILED: { label: 'Lỗi', icon: 'cancel', pill: 'border-luna-danger/50 bg-luna-danger-fill/70 text-luna-danger', text: 'text-luna-danger', dot: 'bg-luna-danger', row: 'bg-luna-danger-fill/15' },
 }
 
@@ -24,8 +25,10 @@ const PERIODS: Record<Period, { label: string; test: (ms: number) => boolean }> 
   MINUTE: { label: 'Từ 30 giây trở lên', test: (ms) => ms >= 30_000 },
 }
 
-const fmtInterval = (ms: number) => (ms < 60_000 ? `${ms / 1000} giây / lần` : `${ms / 60_000} phút / lần`)
-const fmtDuration = (ms: number) => (ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`)
+const fmtInterval = (ms: number | null) => (ms == null ? 'Theo lịch cron' : ms < 60_000 ? `${ms / 1000} giây / lần` : `${ms / 60_000} phút / lần`)
+const fmtDuration = (ms: number | null) => (ms == null ? '—' : ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`)
+/** Job chưa chạy kể từ khi khởi động backend thì chưa có giờ chạy */
+const clock = (iso: string | null, withDate?: boolean) => (iso ? formatClock(iso, withDate) : 'Chưa chạy')
 
 function Kpi({ label, icon, tone, children, foot }: { label: string; icon: string; tone: 'plain' | 'cyan' | 'orange' | 'coral'; children: React.ReactNode; foot?: React.ReactNode }) {
   const iconCls = { plain: 'bg-luna-card text-luna-text', cyan: 'bg-luna-primary/10 text-luna-primary', orange: 'bg-luna-warning/15 text-luna-warning', coral: 'bg-luna-danger-fill text-luna-danger' }[tone]
@@ -51,7 +54,7 @@ function csvCell(v: unknown) {
 function exportReport(list: BackgroundJobList) {
   const header = ['Tác vụ', 'Handler', 'Chu kỳ', 'Lần chạy gần nhất', 'Thời gian chạy (ms)', 'Ngưỡng (ms)', 'Trạng thái', 'Kết quả', 'Bản ghi']
   const rows = list.jobs.map((j) =>
-    [j.name, j.handler, fmtInterval(j.interval_ms), formatClock(j.last_run_at, true), j.duration_ms, j.sla_ms, STATUS[j.status].label, j.result_note, j.processed_note].map(csvCell).join(','),
+    [j.name, j.handler, fmtInterval(j.interval_ms), clock(j.last_run_at, true), j.duration_ms, j.sla_ms, STATUS[j.status].label, j.result_note, j.processed_note].map(csvCell).join(','),
   )
   const blob = new Blob(['﻿' + [header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
@@ -209,7 +212,7 @@ export function AdminJobsPage() {
   const rows = jobs?.filter(
     (j) =>
       (!status || j.status === status) &&
-      (!period || PERIODS[period].test(j.interval_ms)) &&
+      (!period || PERIODS[period].test(j.interval_ms ?? 0)) &&
       (!keyword || j.name.toLowerCase().includes(keyword) || j.description.toLowerCase().includes(keyword)),
   )
   const open = jobs?.find((j) => j.name === openName) ?? null
@@ -379,7 +382,7 @@ export function AdminJobsPage() {
                   </div>
                   <p className="text-xs leading-5 text-luna-muted">{j.description}</p>
                   <p className="font-mono text-xs text-luna-body">
-                    {fmtInterval(j.interval_ms)} · {formatClock(j.last_run_at)} · {fmtDuration(j.duration_ms)}
+                    {fmtInterval(j.interval_ms)} · {clock(j.last_run_at)} · {fmtDuration(j.duration_ms)}
                   </p>
                   <div className="flex items-center justify-between gap-2">
                     <p className={`text-xs font-semibold ${j.status === 'OK' ? 'text-luna-text' : s.text}`}>
@@ -425,7 +428,7 @@ export function AdminJobsPage() {
                         <span className="whitespace-nowrap rounded bg-luna-bg px-2 py-1 font-mono text-xs text-luna-text">{fmtInterval(j.interval_ms)}</span>
                       </td>
                       <td className="px-3 py-4 font-mono text-sm">
-                        <p className="text-luna-text">{formatClock(j.last_run_at)}</p>
+                        <p className="text-luna-text">{clock(j.last_run_at)}</p>
                         <p className={`text-xs ${j.status === 'FAILED' ? 'text-luna-danger' : 'text-luna-muted'}`}>
                           {j.status === 'FAILED' && j.attempt ? `Thất bại ${j.attempt}/${j.max_attempts} lần thử` : timeAgo(j.last_run_at, now)}
                         </p>

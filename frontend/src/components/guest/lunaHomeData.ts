@@ -124,11 +124,11 @@ export const REASONS = [
   },
   {
     icon: 'shield', title: '2. Đấu giá minh bạch',
-    body: 'Lịch sử đặt giá công khai, kiểm định độc lập và quy trình chứng thực nguồn gốc nghiêm ngặt với báo cáo 360 độ chi tiết.',
+    body: 'Mọi sản phẩm qua kiểm duyệt trước khi hiển thị, lịch sử trả giá công khai cho thành viên đã đăng nhập, phiên tự gia hạn 3 phút chống bắn tỉa.',
   },
   {
     icon: 'account_balance', title: '3. Thanh toán an toàn',
-    body: 'Ký quỹ giao dịch chuẩn ngân hàng quốc tế, bảo hiểm vận chuyển tận tay 100% với giá trị bồi thường lên tới 50 triệu USD.',
+    body: 'Thanh toán qua VNPAY hoặc COD GHN. Tiền hàng được Luna Cyana giữ 7 ngày sau khi giao thành công rồi mới giải ngân cho người bán.',
   },
   {
     icon: 'support_agent', title: '4. Hỗ trợ khách hàng',
@@ -138,35 +138,35 @@ export const REASONS = [
 
 export const STEPS = [
   {
-    no: '01', title: 'Đăng ký tài khoản', chip: 'Xác thực 3 phút',
-    body: 'Xác minh email & danh tính KYC để kích hoạt các tính năng chính và hồ sơ đấu giá VIP.',
+    no: '01', title: 'Đăng ký tài khoản', chip: 'Xác thực email',
+    body: 'Xác thực email và hoàn thiện hồ sơ (liên hệ, địa chỉ) là có thể mua và đấu giá, không cần eKYC.',
   },
   {
     no: '02', title: 'Khám phá sản phẩm', chip: '15 Danh mục độc quyền',
     body: 'Lựa chọn mua trên sàn với giá niêm yết hoặc tham gia các phiên đấu giá trực tuyến theo dõi thời gian thực.',
   },
   {
-    no: '03', title: 'Tham gia giao dịch', chip: 'Paddle bảo mật', highlight: true,
-    body: 'Mua sản phẩm ngay lập tức hoặc đặt cọc và tham gia trả giá theo thời gian thực với Paddle điện tử.',
+    no: '03', title: 'Tham gia giao dịch', chip: 'Giỏ hàng & Auto-bid', highlight: true,
+    body: 'Bỏ sản phẩm vào giỏ Mua trên sàn, hoặc khoá cọc rồi trả giá thủ công hay bật Auto-bid trong phiên đấu giá.',
   },
   {
-    no: '04', title: 'Nhận sản phẩm', chip: 'Bảo hiểm 100%',
-    body: 'Theo dõi thanh toán an toàn qua ký quỹ, vận chuyển quốc tế có bảo hiểm và nhận bàn giao tận nhà.',
+    no: '04', title: 'Nhận sản phẩm', chip: 'Giao GHN',
+    body: 'Theo dõi đơn và vận chuyển GHN; có 7 ngày yêu cầu trả hàng nếu sản phẩm sai mô tả, lỗi hoặc hư hỏng khi vận chuyển.',
   },
 ]
 
 export const FAQS = [
   {
     q: 'Luna Cyana có những hình thức mua hàng nào?',
-    a: 'Luna Cyana hỗ trợ hai hình thức giao dịch chính: Mua trên sàn với giá cố định niêm yết (Fixed Price Marketplace) và Tham gia đấu giá trực tuyến (Live / Online Auctions) với hệ thống paddle bảo mật.',
+    a: 'Luna Cyana hỗ trợ hai hình thức giao dịch chính: Mua trên sàn với giá cố định niêm yết (giỏ hàng nhiều người bán, VNPAY hoặc COD) và đấu giá theo thời gian (khoá cọc 10%, trả giá thủ công hoặc Auto-bid).',
   },
   {
     q: 'Làm thế nào để tham gia đấu giá?',
-    a: 'Quý khách chỉ cần hoàn thiện hồ sơ định danh KYC, sau đó đặt tiền ký quỹ tương ứng với từng lô sản phẩm để nhận thẻ số đấu giá (Paddle). Quý khách có thể trả giá trực tiếp khi phiên diễn ra hoặc cài đặt chế độ ủy thác tự động (Auto-bid).',
+    a: 'Quý khách đăng nhập, hoàn thiện hồ sơ (liên hệ, địa chỉ) rồi khoá tiền cọc của phiên muốn tham gia. Sau đó có thể trả giá thủ công hoặc bật Auto-bid với mức trần; hệ thống chỉ trả cao hơn đối thủ đúng một bước.',
   },
   {
     q: 'Tiền đặt cọc đấu giá được tính như thế nào?',
-    a: 'Tiền đặt cọc thường dao động từ 10% đến 20% giá khởi điểm của lô đấu giá. Số tiền này được phong tỏa an toàn trong tài khoản bảo chứng. Nếu quý khách không thắng phiên, toàn bộ tiền cọc sẽ được hoàn trả tự động trong vòng 24 giờ làm việc.',
+    a: 'Tiền cọc bằng 10% giá khởi điểm, làm tròn lên 10.000đ, khoá một lần cho mỗi phiên. Người không thắng được hoàn 100% cọc khi phiên kết thúc; người thắng được trừ cọc vào số tiền thanh toán.',
   },
   {
     q: 'Làm thế nào để biết mình đang có giá trả cao nhất?',

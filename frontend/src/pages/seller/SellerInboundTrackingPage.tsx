@@ -25,7 +25,7 @@ const STAGES = [
 /** Bước hiện tại 0–3; bước 3 có thể dừng khi có sai lệch */
 function stageOf(inb: InboundOrder): number {
   if (inb.status === 'RECEIVED' || inb.status === 'DISCREPANCY') return 3
-  if (inb.events?.some((e) => e.title.startsWith('Kiện đến kho'))) return 2
+  if (inb.status === 'ARRIVED') return 2
   return inb.status === 'IN_TRANSIT' ? 1 : 0
 }
 
@@ -67,7 +67,8 @@ function Inbound({ consignmentId }: { consignmentId: string }) {
     try {
       setData(await consignmentService.respondDiscrepancy(consignmentId, decision, note))
       setDialog(null)
-      setNotice(decision === 'ACCEPT' ? 'Đã chấp nhận hiện trạng. Bộ phận đấu giá sẽ cập nhật hồ sơ và xếp lịch lại.' : 'Đã gửi khiếu nại. Bộ phận hỗ trợ sẽ đối soát video đóng kiện và liên hệ bạn.')
+      // v0.8 mục 5.6: ý kiến của Seller chỉ để bộ phận đấu giá tham khảo; AUCTION quyết định khớp / điều chỉnh / rút / từ chối
+      setNotice('Đã gửi ý kiến. Bộ phận đấu giá sẽ kiểm tra hàng và quyết định: khớp hồ sơ, gửi báo giá điều chỉnh, rút hoặc từ chối.')
     } catch (c) {
       setActionError(getErrorMessage(c))
     } finally {
@@ -142,18 +143,18 @@ function Inbound({ consignmentId }: { consignmentId: string }) {
           <div className="flex gap-4">
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-luna-danger/15 text-luna-danger"><Icon name="warning" className="text-2xl" /></span>
             <div>
-              <h2 id="disc-title" className="flex flex-wrap items-center gap-2 text-lg font-semibold text-luna-text">Phát hiện sai khác khi nhận hàng<Pill tone="alert">Tạm dừng lên lịch</Pill></h2>
+              <h2 id="disc-title" className="flex flex-wrap items-center gap-2 text-lg font-semibold text-luna-text">Phát hiện sai khác khi nhận hàng<Pill tone="alert">Chờ bộ phận đấu giá kiểm tra</Pill></h2>
               <p className="mt-1 text-sm leading-relaxed text-luna-body">{inb.discrepancy_report}</p>
               <p className="mt-2 text-xs text-luna-muted">Người lập biên bản: {disc.inspector} · {relativeDay(disc.reported_at, true)}</p>
             </div>
           </div>
           {disc.seller_response ? (
-            <p className="text-sm text-luna-text lg:max-w-xs">Bạn đã {disc.seller_response === 'ACCEPT' ? 'chấp nhận hiện trạng' : 'khiếu nại biên bản'}{disc.responded_at ? ` ${relativeDay(disc.responded_at, true)}` : ''}.</p>
+            <p className="text-sm text-luna-text lg:max-w-xs">Bạn đã gửi ý kiến ({disc.seller_response === 'ACCEPT' ? 'đồng ý với biên bản' : 'không đồng ý với biên bản'}){disc.responded_at ? ` ${relativeDay(disc.responded_at, true)}` : ''}. Bộ phận đấu giá sẽ quyết định.</p>
           ) : (
             <div className="flex shrink-0 flex-wrap gap-2">
               {disc.photos.length > 0 && <button type="button" onClick={() => setPreview(disc.photos[0])} className={btnGhost}><Icon name="visibility" className="text-base" />Xem ảnh đối chiếu</button>}
-              <button type="button" onClick={() => { setActionError(null); setDialog('DISPUTE') }} className="inline-flex items-center gap-2 rounded-luna-sm border border-luna-danger/50 px-4 py-2.5 text-sm font-semibold text-luna-danger hover:bg-luna-danger/10">Khiếu nại biên bản</button>
-              <button type="button" onClick={() => { setActionError(null); setDialog('ACCEPT') }} className={btnPrimary}>Chấp nhận hiện trạng</button>
+              <button type="button" onClick={() => { setActionError(null); setDialog('DISPUTE') }} className="inline-flex items-center gap-2 rounded-luna-sm border border-luna-danger/50 px-4 py-2.5 text-sm font-semibold text-luna-danger hover:bg-luna-danger/10">Không đồng ý</button>
+              <button type="button" onClick={() => { setActionError(null); setDialog('ACCEPT') }} className={btnPrimary}>Đồng ý với biên bản</button>
             </div>
           )}
         </section>
@@ -191,7 +192,7 @@ function Inbound({ consignmentId }: { consignmentId: string }) {
               <h2 className="mt-1 text-lg font-semibold text-luna-text">{data.product_name}</h2>
               {proposal && (
                 <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                  <div className="rounded-luna-sm bg-luna-surface/50 px-3 py-2"><dt className="text-xs text-luna-body">Định giá sơ bộ</dt><dd className="luna-num font-semibold text-luna-primary">{money(proposal.assessed_market_value)}</dd></div>
+                  <div className="rounded-luna-sm bg-luna-surface/50 px-3 py-2"><dt className="text-xs text-luna-body">Giá trị thị trường</dt><dd className="luna-num font-semibold text-luna-primary">{money(proposal.assessed_market_value)}</dd></div>
                   <div className="rounded-luna-sm bg-luna-surface/50 px-3 py-2"><dt className="text-xs text-luna-body">Giá sàn</dt><dd className="luna-num font-semibold text-luna-text">{money(proposal.reserve_price)}</dd></div>
                 </dl>
               )}
@@ -237,7 +238,7 @@ function Inbound({ consignmentId }: { consignmentId: string }) {
               ))}
             </ol>
           ) : (
-            <p className="mt-3 text-sm text-luna-body">{inb.status === 'RECEIVED' ? `Kho đã nhận${inb.received_at ? ` ${relativeDay(inb.received_at, true)}` : ''}.` : inb.status === 'IN_TRANSIT' ? 'Đang vận chuyển.' : 'Chờ bạn gửi hàng.'}</p>
+            <p className="mt-3 text-sm text-luna-body">{inb.status === 'RECEIVED' ? `Kho đã nhận${inb.received_at ? ` ${relativeDay(inb.received_at, true)}` : ''}.` : inb.status === 'ARRIVED' ? 'GHN đã giao kiện tới kho, chờ kho mở kiện và kiểm tra.' : inb.status === 'IN_TRANSIT' ? 'Đang vận chuyển.' : 'Chờ bạn gửi hàng.'}</p>
           )}
         </section>
       </div>
@@ -248,11 +249,11 @@ function Inbound({ consignmentId }: { consignmentId: string }) {
           error={actionError}
           onCancel={() => setDialog(null)}
           onConfirm={(note) => void respond(dialog, note)}
-          title={dialog === 'ACCEPT' ? 'Chấp nhận hiện trạng' : 'Khiếu nại biên bản sai lệch'}
-          description={dialog === 'ACCEPT' ? 'Bộ phận đấu giá cập nhật mô tả theo hiện trạng kho ghi nhận, có thể điều chỉnh giá đề xuất trước khi xếp lịch.' : 'Bộ phận hỗ trợ sẽ đối soát video đóng kiện của bạn với video mở niêm phong tại kho. Hồ sơ tạm dừng lên lịch trong lúc đối soát.'}
-          label={dialog === 'ACCEPT' ? 'Ghi chú cho bộ phận đấu giá' : 'Lý do khiếu nại'}
+          title={dialog === 'ACCEPT' ? 'Đồng ý với biên bản' : 'Không đồng ý với biên bản'}
+          description="Ý kiến của bạn được gửi tới bộ phận đấu giá để tham khảo khi kiểm tra hàng. Bộ phận đấu giá quyết định: khớp hồ sơ, gửi báo giá điều chỉnh (đồng ý lại không mất phí lần hai), rút (hoàn 80% phí) hoặc từ chối."
+          label={dialog === 'ACCEPT' ? 'Ghi chú cho bộ phận đấu giá' : 'Lý do không đồng ý'}
           placeholder={dialog === 'ACCEPT' ? 'Ví dụ: Đồng ý cập nhật mô tả vết mẻ, giữ nguyên giá sàn nếu được…' : 'Ví dụ: Video đóng kiện cho thấy hiện vật nguyên vẹn trước khi giao cho bưu tá…'}
-          submitLabel={dialog === 'ACCEPT' ? 'Chấp nhận' : 'Gửi khiếu nại'}
+          submitLabel="Gửi ý kiến"
           danger={dialog === 'DISPUTE'}
         />
       )}

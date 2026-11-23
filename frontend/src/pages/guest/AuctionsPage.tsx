@@ -90,7 +90,7 @@ export function AuctionsPage() {
       <PageHero
         eyebrow="Đấu giá theo thời gian"
         title="ĐẤU GIÁ"
-        desc="Mỗi phiên là một sản phẩm, do đội ngũ Luna Cyana định giá và lên lịch. Đặt cọc một lần, đặt giá thủ công."
+        desc="Mỗi phiên là một sản phẩm, do đội ngũ Luna Cyana định giá và lên lịch. Đặt cọc một lần, trả giá thủ công hoặc bật Auto-bid."
       >
         <ul className="mt-1 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-luna-body">
           {[['verified_user', 'Thẩm định độc bản'], ['lock_clock', 'Cọc 10%, hoàn 100% khi thua'], ['gavel', 'Gia hạn tự động chống bắn tỉa']].map(([i, t]) => (
@@ -226,10 +226,10 @@ export function AuctionsPage() {
           {[
             { title: 'Phiên Đấu Giá Online', icon: 'local_shipping', intro: 'Mô hình linh hoạt dành cho các tác phẩm độc lập hoặc nhà sưu tập cá nhân uy tín:',
               points: ['Người bán tự lưu giữ hiện vật trong suốt thời gian diễn ra phiên đấu giá.', 'Gửi bưu tá GHN Express có bảo hiểm sau khi người thắng thanh toán đủ 100%.', 'Luna Cyana giữ tiền 7 ngày trước khi giải ngân và hỗ trợ xử lý trả hàng.'],
-              pointIcon: 'check', foot: 'Phí dịch vụ ưu đãi 3.5% • Tiện lợi & nhanh chóng' },
+              pointIcon: 'check', foot: 'Phí ký gửi 99k / 199k / 299k theo giá trị thị trường • Hoa hồng 6% khi bán được' },
             { title: 'Phiên Đấu Giá Premium Vault', icon: 'shield', intro: 'Chuẩn mực tối thượng của viện di sản và các báu vật giá trị cao:',
-              points: ['Hàng đã lưu kho an toàn tại Luna Cyana Vault với độ bảo mật tuyệt đối.', 'Đội ngũ chuyên gia thẩm định trực tiếp, chụp ảnh macro chuẩn màu & viết giám định.', 'Đóng gói niêm phong chống giả mạo và giao hỏa tốc trực tiếp từ kho lưu trữ.'],
-              pointIcon: 'verified', foot: 'Chứng thư thẩm định độc lập • Bảo hiểm 100% giá trị', premium: true },
+              points: ['Người bán gửi hàng về kho Luna Cyana sau khi trả phí ký gửi.', 'Kho nhận hàng, chụp ảnh xác nhận và kiểm tra theo checklist; bộ phận đấu giá đối chiếu trong 1 ngày làm việc.', 'Kho đóng gói và giao GHN cho người thắng sau khi thanh toán đủ.'],
+              pointIcon: 'verified', foot: 'Phí ký gửi 299k / 499k / 999k theo giá trị thị trường • Hoa hồng 6% khi bán được', premium: true },
           ].map((c) => (
             <article key={c.title} className={`flex flex-col gap-4 rounded-luna border p-6 shadow-xl ${c.premium ? 'border-luna-primary/40 bg-luna-elevated/70' : 'border-luna-line bg-luna-card'}`}>
               <div className="flex items-center justify-between">

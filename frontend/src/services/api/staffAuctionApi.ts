@@ -3,8 +3,6 @@ import type {
   AuctionOpsDashboard,
   AuctionOpsRange,
   AuctionMonitor,
-  CancelReasonCode,
-  BidAnomaly,
   ConsignmentAppraisal,
   ConsignmentQueueItem,
   ConsignmentQueueParams,
@@ -21,14 +19,6 @@ import { request, toQuery } from './httpClient'
 /** GET /staff/auctions/dashboard — KPI ca trực, phiên đang chạy, ký gửi cần định giá gấp, cảnh báo giá (đề xuất) */
 export const getAuctionOpsDashboard = (params: { range: AuctionOpsRange }) =>
   request<AuctionOpsDashboard>('GET', `/staff/auctions/dashboard${toQuery({ ...params })}`)
-
-/** POST /staff/auctions/{id}/pause — tạm dừng phiên có bước giá bất thường (đề xuất, AUCTION.CANCEL) */
-export const pauseAuction = (auctionId: string, reason: string) =>
-  request<BidAnomaly>('POST', `/staff/auctions/${encodeURIComponent(auctionId)}/pause`, { reason })
-
-/** POST /staff/auctions/{id}/bidder-verification — yêu cầu người trả giá xác thực OTP (đề xuất) */
-export const requestBidderOtp = (auctionId: string) =>
-  request<BidAnomaly>('POST', `/staff/auctions/${encodeURIComponent(auctionId)}/bidder-verification`)
 
 /** GET /staff/auction/consignment-queue — task CONSIGNMENT_REQUEST của hàng AUCTION kèm thông tin hồ sơ ký gửi (đề xuất) */
 export const listConsignmentQueue = (params: ConsignmentQueueParams) =>
@@ -59,10 +49,6 @@ export const getConsignmentAppraisal = (consignmentId: string) =>
 export const submitPricingProposal = (consignmentId: string, payload: PricingProposal) =>
   request<ConsignmentAppraisal>('POST', `/staff/auction/consignments/${encodeURIComponent(consignmentId)}/proposal`, payload)
 
-/** POST /staff/auction/consignments/{id}/inspection — yêu cầu kiểm định trực tiếp tại kho trước khi định giá (đề xuất) */
-export const requestWarehouseInspection = (consignmentId: string, note: string) =>
-  request<ConsignmentAppraisal>('POST', `/staff/auction/consignments/${encodeURIComponent(consignmentId)}/inspection`, { note })
-
 /** POST /staff/auction/consignments/{id}/reject — từ chối ký gửi, gửi lý do cho chủ hàng (đề xuất) */
 export const rejectConsignment = (consignmentId: string, reason: string) =>
   request<ConsignmentAppraisal>('POST', `/staff/auction/consignments/${encodeURIComponent(consignmentId)}/reject`, { reason })
@@ -70,26 +56,6 @@ export const rejectConsignment = (consignmentId: string, reason: string) =>
 /** GET /staff/auctions/{id}/monitor — trạng thái phiên đang chạy, lot hiện tại, lịch sử bid, lot kế tiếp (đề xuất, AUCTION.VIEW) */
 export const getAuctionMonitor = (auctionId: string) =>
   request<AuctionMonitor>('GET', `/staff/auctions/${encodeURIComponent(auctionId)}/monitor`)
-
-/** POST /staff/auctions/{id}/suspend — tạm dừng nhận giá để xử lý sự cố (đề xuất, AUCTION.CANCEL) */
-export const suspendAuction = (auctionId: string, reason: string) =>
-  request<AuctionMonitor>('POST', `/staff/auctions/${encodeURIComponent(auctionId)}/suspend`, { reason })
-
-/** POST /staff/auctions/{id}/resume — mở lại phiên đang tạm dừng (đề xuất) */
-export const resumeAuction = (auctionId: string) =>
-  request<AuctionMonitor>('POST', `/staff/auctions/${encodeURIComponent(auctionId)}/resume`)
-
-/** POST /staff/auctions/{id}/bids/{bidId}/retract — rút lượt đặt giá do lỗi nhập liệu (đề xuất, ghi audit) */
-export const retractBid = (auctionId: string, bidId: string, reason: string) =>
-  request<AuctionMonitor>('POST', `/staff/auctions/${encodeURIComponent(auctionId)}/bids/${encodeURIComponent(bidId)}/retract`, { reason })
-
-/** POST /staff/auctions/{id}/bidders/{alias}/suspend — khóa quyền đặt giá & giữ tiền cọc của người quấy rối (đề xuất) */
-export const suspendBidder = (auctionId: string, alias: string, reason: string) =>
-  request<AuctionMonitor>('POST', `/staff/auctions/${encodeURIComponent(auctionId)}/bidders/${encodeURIComponent(alias)}/suspend`, { reason })
-
-/** POST /staff/auctions/{id}/cancel — hủy phiên khẩn cấp, hoàn 100% tiền cọc; cần OTP vận hành (đề xuất, AUCTION.CANCEL, audit AUCTION_CANCELLED) */
-export const cancelAuction = (auctionId: string, payload: { reason_code: CancelReasonCode; otp: string }) =>
-  request<AuctionMonitor>('POST', `/staff/auctions/${encodeURIComponent(auctionId)}/cancel`, payload)
 
 /** GET /staff/auction/sessions/setup — dữ liệu khởi tạo phiên: bản nháp, mặc định quy chế, hiện vật đã duyệt giá (đề xuất, AUCTION.SETUP) */
 export const getSessionSetup = () => request<SessionSetup>('GET', '/staff/auction/sessions/setup')

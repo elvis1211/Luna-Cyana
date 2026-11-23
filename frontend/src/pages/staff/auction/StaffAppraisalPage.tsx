@@ -14,6 +14,7 @@ import { useAuth } from '../../../state/authStore'
 import type { ConsignmentAppraisal, ConsignmentQueueItem, PricingProposal } from '../../../types/staffAuction'
 import { formatDong, pad2 } from '../../../utils/format'
 import { MISSING_CONSIGNMENT_MESSAGE, STAFF_AUCTION_PATHS, pricingPathAfterClaim, staffAuctionPricingPath } from '../../../utils/staffPaths'
+import { sameUser } from '../../../utils/sameUser'
 
 const decimal1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
 const grouped = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
@@ -28,7 +29,7 @@ export function StaffAppraisalPage() {
   return consignmentId ? <AppraisalDetail key={consignmentId} consignmentId={consignmentId} /> : <HeldPicker />
 }
 
-type Dialog = 'reject' | 'inspect' | null
+type Dialog = 'reject' | null
 
 function AppraisalDetail({ consignmentId }: { consignmentId: string }) {
   const { user } = useAuth()
@@ -58,7 +59,7 @@ function AppraisalDetail({ consignmentId }: { consignmentId: string }) {
     }
   }, [consignmentId, tick])
 
-  const held = !!data && data.task_status === 'IN_PROGRESS' && !!user && String(data.assignee?.user_id) === String(user.user_id)
+  const held = !!data && data.task_status === 'IN_PROGRESS' && !!user && sameUser(data.assignee?.user_id, user.user_id)
 
   async function claim() {
     if (!data) return
@@ -80,7 +81,13 @@ function AppraisalDetail({ consignmentId }: { consignmentId: string }) {
     setBusy('submit')
     setActionError(null)
     try {
-      setData(await staffAuctionService.submitPricingProposal(consignmentId, { ...form, appraisal_note: form.appraisal_note.trim() }))
+      // Phiên và giá Mua ngay là tuỳ chọn: không gửi khi để trống
+      setData(await staffAuctionService.submitPricingProposal(consignmentId, {
+        ...form,
+        appraisal_note: form.appraisal_note.trim(),
+        session_id: form.session_id || undefined,
+        buy_now_price: form.buy_now_price && form.buy_now_price > 0 ? form.buy_now_price : null,
+      } as PricingProposal))
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (cause) {
       setActionError(getErrorMessage(cause))
@@ -93,10 +100,7 @@ function AppraisalDetail({ consignmentId }: { consignmentId: string }) {
     setBusy('dialog')
     setActionError(null)
     try {
-      const next =
-        dialog === 'reject'
-          ? await staffAuctionService.rejectConsignment(consignmentId, text)
-          : await staffAuctionService.requestWarehouseInspection(consignmentId, text)
+      const next = await staffAuctionService.rejectConsignment(consignmentId, text)
       setData(next)
       setDialog(null)
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -176,7 +180,6 @@ function AppraisalDetail({ consignmentId }: { consignmentId: string }) {
                 onChange={(patch) => setForm((f) => (f ? { ...f, ...patch } : f))}
                 onReset={() => setForm((f) => (f ? { ...f, ...data.suggestion } : f))}
                 onSubmit={submit}
-                onInspect={() => setDialog('inspect')}
                 onReject={() => setDialog('reject')}
                 busy={busy}
                 error={dialog ? null : actionError}
@@ -201,21 +204,6 @@ function AppraisalDetail({ consignmentId }: { consignmentId: string }) {
           placeholder="Ví dụ: Không xác minh được nguồn gốc xuất xứ, giấy tờ giám định không khớp hiện vật…"
           requiredMessage="Vui lòng nhập lý do từ chối."
           submitLabel="Từ chối ký gửi"
-        />
-      )}
-      {dialog === 'inspect' && (
-        <RejectReviewDialog
-          busy={busy === 'dialog'}
-          error={actionError}
-          onCancel={closeDialog}
-          onConfirm={(text) => void confirmDialog(text)}
-          title="Yêu cầu kiểm định tại kho"
-          description="Nhóm kho sẽ kiểm tra trực tiếp hiện vật theo các hạng mục bạn ghi. Hồ sơ tạm đóng và được mở lại khi có kết quả."
-          label="Hạng mục cần kiểm định"
-          placeholder="Ví dụ: Soi lại vết rạn ở cổ bình dưới đèn UV, đo lại chiều cao và khối lượng…"
-          requiredMessage="Vui lòng ghi rõ hạng mục cần kiểm định."
-          submitLabel="Gửi yêu cầu"
-          tone="primary"
         />
       )}
     </div>
@@ -260,21 +248,64 @@ function HoldStatus({ appraisal, held }: { appraisal: ConsignmentAppraisal; held
   )
 }
 
-type FieldErrors = Partial<Record<keyof PricingProposal, string>>
 
-/** Kiểm tra thông số giá trước khi gửi */
-function validate(form: PricingProposal, a: ConsignmentAppraisal): { errors: string[]; byField: FieldErrors; warnings: string[] } {
-  const byField: FieldErrors = {}
+/** Bước giá tối thiểu (v0.8 mục 6.2): % giá khởi điểm, làm tròn lên 1.000đ nếu dưới 10.000đ, ngược lại lên 10.000đ */
+function minIncrement(opening: number, percent: number): number {
+  if (opening <= 0) return 0
+  const raw = (opening * percent) / 100
+  const unit = raw < 10_000 ? 1_000 : 10_000
+  return Math.ceil(raw / unit) * unit
+}
+
+/** Bậc làm tròn bước giá (v0.8 mục 6.2): 1.000đ khi bước dưới 10.000đ, ngược lại 10.000đ */
+const incrementUnit = (step: number) => (step < 10_000 ? 1_000 : 10_000)
+/** Làm tròn lên bước giá về đúng bậc, để số gửi Seller trùng với số phòng đấu giá dùng */
+const snapIncrement = (step: number) => Math.ceil(step / incrementUnit(step)) * incrementUnit(step)
+
+/** Gợi ý một bước giá hợp lệ khi bước đang nhập dưới mức tối thiểu hoặc lệch bậc làm tròn; null nếu đã hợp lệ */
+function incrementSuggestion(step: number, minStep: number): number | null {
+  if (minStep <= 0) return null
+  if (step < minStep) return minStep
+  return step % incrementUnit(step) === 0 ? null : snapIncrement(step)
+}
+
+/** Bậc phí theo giá trị thị trường = điểm giữa dải giá (cùng cách backend tính), null nếu chưa đủ dữ liệu */
+function feeTierOf(form: PricingProposal, rules: ConsignmentAppraisal['pricing_rules']) {
+  if (!rules || form.estimate_low <= 0 || form.estimate_high <= 0 || form.estimate_high < form.estimate_low) return null
+  const market = Math.round((form.estimate_low + form.estimate_high) / 2)
+  const tier = rules.fee_tiers.find((t) => market >= t.min_value && (t.max_value == null || market < t.max_value)) ?? null
+  return tier ? { ...tier, market } : null
+}
+
+type FieldKey = 'opening_bid' | 'estimate' | 'reserve_price' | 'bid_increment' | 'buy_now_price'
+
+/** Kiểm tra thông số giá theo đặc tả v0.8 (mục 5.3, 6.2); khớp kiểm tra của backend để không bị từ chối sau khi gửi */
+function validate(form: PricingProposal, a: ConsignmentAppraisal): { errors: string[]; byField: Partial<Record<FieldKey, string>>; warnings: string[] } {
+  const byField: Partial<Record<FieldKey, string>> = {}
   const warnings: string[] = []
+  const rules = a.pricing_rules
+  const minStart = rules?.min_starting_price ?? 0
+  const percent = rules?.min_increment_percent ?? 5
   if (form.opening_bid <= 0) byField.opening_bid = 'Nhập giá khởi điểm.'
-  if (form.estimate_low <= 0 || form.estimate_high <= 0) byField.estimate_low = 'Nhập đủ hai cận của dải giá.'
-  else if (form.estimate_low >= form.estimate_high) byField.estimate_low = 'Cận dưới phải nhỏ hơn cận trên.'
-  if (form.reserve_price < a.seller_reserve) byField.reserve_price = `Không thấp hơn mức chủ hàng cam kết (${shortMoney(a.seller_reserve)}).`
-  else if (form.estimate_low > 0 && form.reserve_price > form.estimate_low) byField.reserve_price = 'Không cao hơn cận dưới dải ước tính.'
-  if (form.bid_increment <= 0) byField.bid_increment = 'Nhập bước giá.'
-  if (!form.session_id) byField.session_id = 'Chọn phiên đấu giá.'
-  if (form.opening_bid > 0 && form.estimate_low > 0 && form.opening_bid > form.estimate_low) warnings.push('Giá khởi điểm đang cao hơn cận dưới dải ước tính.')
-  if (form.opening_bid > 0 && form.bid_increment > form.opening_bid * 0.05) warnings.push('Bước giá lớn hơn 5% giá khởi điểm, có thể làm chậm nhịp đặt giá.')
+  else if (form.opening_bid < minStart) byField.opening_bid = `Giá khởi điểm tối thiểu ${formatDong(minStart)}.`
+  if (form.estimate_low <= 0 || form.estimate_high <= 0) byField.estimate = 'Nhập đủ hai cận của dải giá thị trường.'
+  else if (form.estimate_high < form.estimate_low) byField.estimate = 'Cận trên phải lớn hơn hoặc bằng cận dưới.'
+  if (form.reserve_price <= 0) byField.reserve_price = 'Nhập giá bảo lưu.'
+  else if (form.opening_bid > 0 && form.reserve_price < form.opening_bid) byField.reserve_price = 'Giá bảo lưu không được thấp hơn giá khởi điểm.'
+  const minStep = minIncrement(form.opening_bid, percent)
+  if (form.bid_increment <= 0) byField.bid_increment = minStep ? `Nhập bước giá (tối thiểu ${formatDong(minStep)}).` : 'Nhập bước giá.'
+  else if (form.bid_increment < minStep) byField.bid_increment = `Tối thiểu ${percent}% giá khởi điểm: ${formatDong(minStep)}.`
+  else if (form.bid_increment % incrementUnit(form.bid_increment) !== 0) {
+    byField.bid_increment = `Bước giá phải chia hết cho ${formatDong(incrementUnit(form.bid_increment))} (gợi ý ${formatDong(snapIncrement(form.bid_increment))}).`
+  }
+  if (form.buy_now_price != null && form.buy_now_price > 0 && form.reserve_price > 0 && form.buy_now_price <= form.reserve_price) {
+    byField.buy_now_price = 'Giá Mua ngay phải cao hơn giá bảo lưu.'
+  }
+  if (a.seller_reserve && form.reserve_price > 0 && form.reserve_price < a.seller_reserve) {
+    warnings.push(`Giá bảo lưu thấp hơn mức chủ hàng cam kết (${shortMoney(a.seller_reserve)}); Seller có thể không đồng ý.`)
+  }
+  if (form.estimate_high > 0 && form.reserve_price > form.estimate_high) warnings.push('Giá bảo lưu cao hơn cận trên dải giá thị trường, khó bán được.')
+  if (form.opening_bid > 0 && form.estimate_low > 0 && form.opening_bid > form.estimate_low) warnings.push('Giá khởi điểm đang cao hơn cận dưới dải giá thị trường.')
   return { errors: Object.values(byField), byField, warnings }
 }
 
@@ -284,7 +315,6 @@ function PricingForm({
   onChange,
   onReset,
   onSubmit,
-  onInspect,
   onReject,
   busy,
   error,
@@ -294,26 +324,35 @@ function PricingForm({
   onChange: (patch: Partial<PricingProposal>) => void
   onReset: () => void
   onSubmit: (e: FormEvent) => void
-  onInspect: () => void
   onReject: () => void
   busy: string | null
   error: string | null
 }) {
-  const [touched, setTouched] = useState(false)
+  // Báo lỗi ngay khi đã gõ vào ô (hoặc sau khi bấm gửi), không đợi tới lúc gửi
+  const [touched, setTouched] = useState<Set<FieldKey>>(new Set())
+  const [submitted, setSubmitted] = useState(false)
   const check = validate(form, appraisal)
-  const show = (field: keyof PricingProposal) => (touched ? check.byField[field] : undefined)
-  const vsTarget = appraisal.seller_target ? (form.opening_bid - appraisal.seller_target) / appraisal.seller_target : 0
+  const show = (field: FieldKey) => (submitted || touched.has(field) ? check.byField[field] : undefined)
+  const rules = appraisal.pricing_rules
+  const minStep = minIncrement(form.opening_bid, rules?.min_increment_percent ?? 5)
+  const stepSuggestion = incrementSuggestion(form.bid_increment, minStep)
+  const tier = feeTierOf(form, rules)
+  const vsTarget = appraisal.seller_target && form.opening_bid > 0 ? (form.opening_bid - appraisal.seller_target) / appraisal.seller_target : null
   const verdict = check.errors.length
     ? { text: 'Chưa hợp lệ', className: 'border-luna-danger/40 bg-luna-danger-fill text-luna-danger' }
     : check.warnings.length
       ? { text: 'Cần xem lại', className: 'border-[#f5b94a]/40 bg-[#f5b94a]/10 text-[#f5b94a]' }
-      : { text: 'Hợp lý', className: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary' }
+      : { text: 'Hợp lệ', className: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary' }
   const isSuggestion = (Object.keys(appraisal.suggestion) as (keyof ConsignmentAppraisal['suggestion'])[]).every((k) => appraisal.suggestion[k] === form[k])
+  const set = (k: FieldKey, patch: Partial<PricingProposal>) => {
+    setTouched((s) => (s.has(k) ? s : new Set(s).add(k)))
+    onChange(patch)
+  }
 
   return (
     <form
       onSubmit={(e) => {
-        setTouched(true)
+        setSubmitted(true)
         onSubmit(e)
       }}
       noValidate
@@ -330,58 +369,72 @@ function PricingForm({
       </div>
 
       <div className="mt-5 flex flex-col gap-5">
-        <Field
-          label="Giá khởi điểm đề xuất"
-          hint={
-            <span className={vsTarget >= 0 ? 'text-luna-primary' : 'text-luna-danger'}>
-              {vsTarget >= 0 ? '+' : '−'}
-              {decimal1.format(Math.abs(vsTarget) * 100)}% so với kỳ vọng chủ hàng
-            </span>
-          }
-          error={show('opening_bid')}
-        >
-          <MoneyInput id="opening" value={form.opening_bid} onChange={(v) => onChange({ opening_bid: v })} large invalid={!!show('opening_bid')} />
+        <Field label="Dải giá thị trường (Min – Max)" help="Công bố cho người mua. Điểm giữa dải là giá trị thị trường thẩm định, dùng để chọn bậc phí ký gửi." error={show('estimate')}>
+          <div className="grid grid-cols-2 gap-3">
+            <MoneyInput id="estimate-low" label="Cận dưới" value={form.estimate_low} onChange={(v) => set('estimate', { estimate_low: v })} invalid={!!show('estimate')} />
+            <MoneyInput id="estimate-high" label="Cận trên" value={form.estimate_high} onChange={(v) => set('estimate', { estimate_high: v })} invalid={!!show('estimate')} />
+          </div>
         </Field>
 
-        <Field label="Dải giá ước tính sàn" help="In trực tiếp trên catalogue và công bố cho nhà sưu tầm." error={show('estimate_low')}>
-          <div className="grid grid-cols-2 gap-3">
-            <MoneyInput id="estimate-low" label="Cận dưới" value={form.estimate_low} onChange={(v) => onChange({ estimate_low: v })} invalid={!!show('estimate_low')} />
-            <MoneyInput id="estimate-high" label="Cận trên" value={form.estimate_high} onChange={(v) => onChange({ estimate_high: v })} invalid={!!show('estimate_low')} />
+        {rules && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-luna-primary/20 bg-luna-primary/[0.04] p-4">
+            <div>
+              <p className="text-sm font-bold text-luna-text">Phí ký gửi {rules.service_type === 'PREMIUM' ? 'Premium' : 'Online'} báo cho Seller</p>
+              <p className="mt-0.5 text-xs text-luna-muted">{tier ? `${tier.code} · giá trị thị trường ${formatDong(tier.market)}` : 'Nhập dải giá để xem bậc phí'}</p>
+            </div>
+            <p className="shrink-0 text-base font-bold tabular-nums text-luna-primary">{tier ? formatDong(tier.fee) : '—'}</p>
           </div>
+        )}
+
+        <Field
+          label="Giá khởi điểm (Starting)"
+          hint={vsTarget != null ? (
+            <span className={vsTarget >= 0 ? 'text-luna-primary' : 'text-luna-muted'}>
+              {vsTarget >= 0 ? '+' : '−'}{decimal1.format(Math.abs(vsTarget) * 100)}% so với kỳ vọng chủ hàng
+            </span>
+          ) : undefined}
+          help={rules ? `Tối thiểu ${formatDong(rules.min_starting_price)}.` : undefined}
+          error={show('opening_bid')}
+        >
+          <MoneyInput id="opening" value={form.opening_bid} onChange={(v) => set('opening_bid', { opening_bid: v })} large invalid={!!show('opening_bid')} />
         </Field>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field
-            label={
-              <span className="inline-flex items-center gap-1">
-                Giá bảo lưu (bí mật) <Icon name="lock" className="text-sm text-luna-muted" />
-              </span>
-            }
+            label={<span className="inline-flex items-center gap-1">Giá bảo lưu (Reserve) <Icon name="lock" className="text-sm text-luna-muted" /></span>}
+            help="Bí mật. Dưới mức này phiên không bán được."
             error={show('reserve_price')}
           >
-            <MoneyInput id="reserve" value={form.reserve_price} onChange={(v) => onChange({ reserve_price: v })} accent="coral" invalid={!!show('reserve_price')} />
+            <MoneyInput id="reserve" value={form.reserve_price} onChange={(v) => set('reserve_price', { reserve_price: v })} accent="coral" invalid={!!show('reserve_price')} />
           </Field>
-          <Field label="Bước giá" error={show('bid_increment')}>
-            <MoneyInput id="increment" value={form.bid_increment} onChange={(v) => onChange({ bid_increment: v })} invalid={!!show('bid_increment')} />
+          <Field
+            label="Bước giá"
+            hint={stepSuggestion != null ? (
+              <button type="button" onClick={() => set('bid_increment', { bid_increment: stepSuggestion })} className="text-luna-primary hover:underline">Dùng {formatDong(stepSuggestion)}</button>
+            ) : undefined}
+            help={`${minStep > 0 ? `Tối thiểu ${rules?.min_increment_percent ?? 5}% giá khởi điểm: ${formatDong(minStep)}` : 'Tối thiểu 5% giá khởi điểm'}. Dưới 10.000đ làm tròn theo 1.000đ, từ 10.000đ theo 10.000đ.`}
+            error={show('bid_increment')}
+          >
+            <MoneyInput id="increment" value={form.bid_increment} onChange={(v) => set('bid_increment', { bid_increment: v })} invalid={!!show('bid_increment')} />
           </Field>
         </div>
 
+        <Field label="Giá Mua ngay (tuỳ chọn)" help="Để trống nếu không bán ngay. Phải cao hơn giá bảo lưu; có người trả mức này thì phiên kết thúc ngay." error={show('buy_now_price')}>
+          <MoneyInput id="buy-now" value={form.buy_now_price ?? 0} onChange={(v) => set('buy_now_price', { buy_now_price: v > 0 ? v : null })} invalid={!!show('buy_now_price')} />
+        </Field>
+
         <div className="flex items-center justify-between gap-3 rounded-xl bg-luna-bg/70 p-4">
           <div>
-            <p className="text-sm font-bold text-luna-text">Tiền đặt trước người tham gia ({Math.round(appraisal.deposit_rate * 100)}%)</p>
-            <p className="mt-0.5 text-xs text-luna-muted">Tự động phong tỏa tại ngân hàng lưu ký</p>
+            <p className="text-sm font-bold text-luna-text">Tiền cọc người tham gia ({Math.round(appraisal.deposit_rate * 100)}% giá khởi điểm)</p>
+            <p className="mt-0.5 text-xs text-luna-muted">Hệ thống tự tính, khoá trong ví người đặt giá</p>
           </div>
           <p className="shrink-0 text-base font-bold tabular-nums text-luna-primary">{formatDong(Math.round(form.opening_bid * appraisal.deposit_rate))}</p>
         </div>
 
         <Field
-          label="Chỉ định phiên đấu giá sắp tới"
-          hint={
-            <Link to={STAFF_AUCTION_PATHS.sessions} className="text-luna-primary hover:text-luna-primary-soft">
-              Xem các phiên
-            </Link>
-          }
-          error={show('session_id')}
+          label="Phiên đấu giá (tuỳ chọn)"
+          hint={<Link to={STAFF_AUCTION_PATHS.sessions} className="text-luna-primary hover:text-luna-primary-soft">Xem các phiên</Link>}
+          help="Có thể để trống: xếp lịch sau khi Seller đồng ý và trả phí (Premium: sau khi kiểm tra hàng tại kho)."
         >
           <div className="relative">
             <select
@@ -390,7 +443,7 @@ function PricingForm({
               onChange={(e) => onChange({ session_id: e.target.value })}
               className="h-12 w-full appearance-none rounded-xl border border-white/10 bg-luna-bg pl-4 pr-10 text-sm font-semibold text-luna-text focus:border-luna-primary/60 focus:outline-none"
             >
-              <option value="">Chọn phiên…</option>
+              <option value="">Chưa chọn phiên</option>
               {appraisal.sessions.map((s) => (
                 <option key={s.session_id} value={s.session_id}>
                   {s.name} · {sessionTime.format(new Date(s.starts_at))}
@@ -422,6 +475,11 @@ function PricingForm({
             ))}
           </ul>
         )}
+        {submitted && check.errors.length > 0 && (
+          <p role="alert" className="flex items-start gap-2 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 p-3 text-sm text-luna-danger">
+            <Icon name="error" className="mt-0.5 text-base" /> Còn {check.errors.length} ô chưa hợp lệ, xem dòng đỏ dưới từng ô.
+          </p>
+        )}
         {error && (
           <p role="alert" className="flex items-start gap-2 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 p-3 text-sm text-luna-danger">
             <Icon name="error" className="mt-0.5 text-base" /> {error}
@@ -435,12 +493,9 @@ function PricingForm({
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-luna-primary px-4 text-base font-bold text-luna-on-primary shadow-[0_0_24px_rgb(116_220_229/0.3)] transition hover:bg-luna-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Icon name="check_circle" className="text-xl" />
-            {busy === 'submit' ? 'Đang gửi đề xuất…' : 'Duyệt & Đề xuất lên phiên'}
+            {busy === 'submit' ? 'Đang gửi báo giá…' : 'Gửi báo giá cho Seller'}
           </button>
-          <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={onInspect} disabled={busy != null} className={`${auctionGhostButton} min-h-11`}>
-              <Icon name="inventory" className="text-lg" /> Kiểm định tại kho
-            </button>
+          <div className="grid grid-cols-1 gap-3">
             <button
               type="button"
               onClick={onReject}
@@ -480,7 +535,10 @@ function Field({ label, hint, help, error, children }: { label: ReactNode; hint?
   )
 }
 
-/** Ô nhập tiền VND: hiển thị có dấu chấm ngăn cách, chỉ nhận chữ số */
+/**
+ * Ô nhập tiền VND. Trong lúc gõ giữ nguyên chữ số người dùng nhập (không chèn dấu chấm nên con trỏ không nhảy);
+ * rời ô thì hiển thị có dấu chấm ngăn cách. Ô trống = 0.
+ */
 function MoneyInput({
   id,
   label,
@@ -498,6 +556,8 @@ function MoneyInput({
   accent?: 'coral'
   invalid?: boolean
 }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const text = draft ?? (value ? grouped.format(value) : '')
   return (
     <label htmlFor={id} className="relative block">
       {label && <span className="sr-only">{label}</span>}
@@ -505,8 +565,14 @@ function MoneyInput({
         id={id}
         inputMode="numeric"
         autoComplete="off"
-        value={value ? grouped.format(value) : ''}
-        onChange={(e) => onChange(Math.min(Number(e.target.value.replace(/\D/g, '') || 0), 1e13))}
+        value={text}
+        onFocus={() => setDraft(value ? String(value) : '')}
+        onChange={(e) => {
+          const digits = e.target.value.replace(/\D/g, '').slice(0, 13)
+          setDraft(digits)
+          onChange(digits ? Number(digits) : 0)
+        }}
+        onBlur={() => setDraft(null)}
         aria-invalid={invalid || undefined}
         placeholder="0"
         className={`w-full rounded-xl border bg-luna-bg pl-4 pr-9 font-bold tabular-nums focus:outline-none ${
@@ -560,7 +626,6 @@ function NotHeldCard({ appraisal, busy, error, onClaim }: { appraisal: Consignme
 
 const OUTCOME = {
   PROPOSED: { icon: 'task_alt', title: 'Đã đề xuất lên phiên', text: 'Đề xuất giá đã gửi tới chủ hàng để xác nhận trước khi xếp vào catalogue.', tone: 'text-luna-primary' },
-  INSPECTION_REQUESTED: { icon: 'inventory', title: 'Đã yêu cầu kiểm định tại kho', text: 'Nhóm kho sẽ kiểm tra hiện vật; hồ sơ được mở lại khi có kết quả.', tone: 'text-luna-primary' },
   REJECTED: { icon: 'block', title: 'Đã từ chối ký gửi', text: 'Lý do đã được gửi tới chủ hàng.', tone: 'text-luna-danger' },
 } as const
 

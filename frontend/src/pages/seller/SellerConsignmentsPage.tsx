@@ -15,7 +15,7 @@ import type { ConsignmentServiceType, ConsignmentStatus, ConsignmentSummary } fr
 const PAGE_SIZE = 10
 const STATUS_ORDER: ConsignmentStatus[] = ['SUBMITTED', 'PROPOSED', 'REVISION_REQUESTED', 'ACCEPTED', 'FEE_PAID', 'INBOUND_CREATED', 'RECEIVED', 'DISCREPANCY', 'SCHEDULED', 'UNSOLD', 'WITHDRAWN', 'REJECTED']
 /** Trạng thái cần người bán ra tay */
-const ACTION: ConsignmentStatus[] = ['PROPOSED', 'ACCEPTED', 'INBOUND_CREATED', 'DISCREPANCY', 'UNSOLD']
+const ACTION: ConsignmentStatus[] = ['PROPOSED', 'ACCEPTED', 'INBOUND_CREATED', 'DISCREPANCY', 'UNSOLD', 'NOT_COMPLETED']
 const AT_WAREHOUSE: ConsignmentStatus[] = ['INBOUND_CREATED', 'RECEIVED', 'DISCREPANCY']
 
 /** Gợi ý tiến độ + nút thao tác kế tiếp theo trạng thái */
@@ -26,10 +26,13 @@ const NEXT: Record<ConsignmentStatus, { hint: string; action: string; sub?: stri
   ACCEPTED: { hint: 'Thanh toán phí để tiếp tục', action: 'Thanh toán phí', icon: 'payments' },
   FEE_PAID: { hint: 'Chờ bộ phận đấu giá lên lịch', action: 'Chi tiết' },
   INBOUND_CREATED: { hint: 'Đóng gói và bàn giao cho đơn vị vận chuyển', action: 'Gửi hàng về kho', sub: '/inbound', icon: 'local_shipping' },
-  RECEIVED: { hint: 'Kho đã nhận, chờ lên lịch phiên', action: 'Chi tiết' },
+  RECEIVED: { hint: 'Kho đã nhận, bộ phận đấu giá đang kiểm tra hàng', action: 'Chi tiết' },
+  VERIFIED: { hint: 'Hàng khớp hồ sơ, chờ xếp lịch phiên', action: 'Chi tiết' },
   DISCREPANCY: { hint: 'Kho phát hiện sai khác so với hồ sơ', action: 'Xem biên bản', sub: '/inbound', icon: 'find_in_page' },
   SCHEDULED: { hint: 'Phiên đã được xếp lịch', action: 'Xem phiên', icon: 'gavel' },
-  UNSOLD: { hint: 'Không đạt giá sàn ở phiên trước', action: 'Đấu giá lại', sub: '/relist', icon: 'replay' },
+  UNSOLD: { hint: 'Không đạt giá sàn: chọn tái đấu giá hoặc đóng hồ sơ', action: 'Quyết định', sub: '/relist', icon: 'replay' },
+  NOT_COMPLETED: { hint: 'Người thắng không thanh toán: chọn tái đấu giá hoặc đóng hồ sơ', action: 'Quyết định', sub: '/relist', icon: 'replay' },
+  CLOSED: { hint: 'Bạn chọn không tái đấu giá, hồ sơ đã đóng', action: 'Chi tiết' },
   WITHDRAWN: { hint: 'Bạn đã rút hồ sơ', action: 'Đã đóng' },
   REJECTED: { hint: 'Bộ phận đấu giá không nhận ký gửi, xem lý do trong chi tiết', action: 'Xem lý do' },
 }

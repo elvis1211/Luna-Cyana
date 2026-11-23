@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Icon } from '../../common/Icon'
 import { Photo } from '../review/ReviewGallery'
-import type { EligibleLot, IncrementTier, SessionDraft } from '../../../types/staffAuction'
+import type { EligibleLot, SessionDraft } from '../../../types/staffAuction'
 import { formatDong, pad2 } from '../../../utils/format'
 import { auctionCard, auctionGhostButton } from './auctionOpsStyles'
 import { MAX_FOREWORD, MAX_SESSION_NAME, joinVn, splitVn } from './sessionSetupUtils'
 
 const decimal1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
-const grouped = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
 const shortMoney = (n: number) => (n >= 1e9 ? `${decimal1.format(n / 1e9)} tỷ` : `${decimal1.format(n / 1e6)} tr`)
 
 const input =
@@ -205,162 +204,100 @@ function NumberChip({ value, min, max, unit, onChange, label: aria }: { value: n
   )
 }
 
-const tierRange = (tiers: IncrementTier[], i: number) => {
-  const from = i === 0 ? 0 : (tiers[i - 1].up_to ?? 0)
-  const to = tiers[i].up_to
-  if (i === 0 && to) return `Dưới ${formatDong(to)}`
-  if (to == null) return `Từ ${formatDong(from)}`
-  return `${formatDong(from)} – ${formatDong(to)}`
-}
-
-/** 03 — Quy chế tài chính & bước giá */
-export function FinanceSection({
-  draft,
-  onChange,
-  lots,
-  depositOptions,
-}: {
-  draft: SessionDraft
-  onChange: Patch
-  lots: EligibleLot[]
-  depositOptions: number[]
-}) {
-  const [editing, setEditing] = useState(false)
-  const tiers = draft.increment_tiers
-  const countIn = (i: number) => {
-    const from = i === 0 ? 0 : (tiers[i - 1].up_to ?? 0)
-    const to = tiers[i].up_to ?? Infinity
-    return lots.filter((l) => l.opening_bid >= from && l.opening_bid < to).length
-  }
+/**
+ * 03 — Cọc & bước giá theo đặc tả v0.8 (mục 6.2, 6.3).
+ * Chỉ hiển thị: cọc cố định 10% Starting (làm tròn lên 10.000đ), bước giá cố định của từng lô lấy từ báo giá
+ * Seller đã đồng ý. Không có Buyer's Premium, bậc bước giá theo khoảng hay phiên kín KYC.
+ */
+export function FinanceSection({ lots }: { lots: EligibleLot[] }) {
   const opening = lots.reduce((s, l) => s + l.opening_bid, 0)
+  const reserve = lots.reduce((s, l) => s + l.reserve_price, 0)
   const mid = lots.reduce((s, l) => s + (l.estimate_low + l.estimate_high) / 2, 0)
-  const high = lots.reduce((s, l) => s + l.estimate_high, 0)
   const uplift = opening ? mid / opening - 1 : 0
+  const pct = (l: EligibleLot) => l.bid_increment_percent ?? (l.opening_bid ? (l.bid_increment / l.opening_bid) * 100 : 0)
 
   return (
-    <StepCard step={3} title="Quy chế tài chính & bước giá sàn" subtitle="Ký quỹ, phí người mua và bậc bước giá theo khoảng giá" icon="account_balance">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-2">
-          <span className={label}>Mức tiền đặt cọc quy định</span>
-          <span className="relative">
-            <select
-              value={draft.deposit_rate}
-              onChange={(e) => onChange({ deposit_rate: Number(e.target.value) })}
-              className={`${input} appearance-none pr-8`}
-            >
-              {depositOptions.map((r) => (
-                <option key={r} value={r}>
-                  {Math.round(r * 100)}% giá khởi điểm từng lô
-                </option>
-              ))}
-            </select>
-            <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
-          </span>
-        </label>
-        <label className="flex flex-col gap-2">
-          <span className={label}>Phí sàn thu người mua (Buyer's Premium)</span>
-          <span className="relative">
-            <input
-              type="number"
-              min={0}
-              max={30}
-              step={0.5}
-              value={Math.round(draft.buyer_premium_rate * 1000) / 10}
-              onChange={(e) => onChange({ buyer_premium_rate: Math.min(30, Math.max(0, Number(e.target.value) || 0)) / 100 })}
-              className={`${input} pr-24 font-bold tabular-nums text-luna-primary`}
-            />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-luna-muted">% trên giá búa</span>
-          </span>
-        </label>
+    <StepCard step={3} title="Cọc & bước giá" subtitle="Lấy tự động từ báo giá từng lô, không chỉnh ở bước này" icon="account_balance">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="rounded-xl border border-white/5 bg-luna-bg/70 p-4">
+          <p className={label}>Tiền cọc</p>
+          <p className="mt-1 text-sm font-bold text-luna-text">10% giá khởi điểm, làm tròn lên 10.000đ</p>
+          <p className="mt-1 text-xs leading-5 text-luna-muted">Buyer khoá cọc một lần trước khi bid, Auto-bid hoặc Mua ngay. Người thua được hoàn cọc khi phiên kết thúc.</p>
+        </div>
+        <div className="rounded-xl border border-white/5 bg-luna-bg/70 p-4">
+          <p className={label}>Bước giá</p>
+          <p className="mt-1 text-sm font-bold text-luna-text">Một bước cố định cho mỗi lô, tối thiểu 5% giá khởi điểm</p>
+          <p className="mt-1 text-xs leading-5 text-luna-muted">Lấy từ báo giá Seller đã đồng ý. Bid hợp lệ thấp nhất = giá hiện tại + 1 bước. Muốn đổi bước giá thì sửa ở báo giá.</p>
+        </div>
       </div>
 
       <div>
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-luna-body">Bậc bước giá linh hoạt</p>
-          <button type="button" onClick={() => setEditing((v) => !v)} className="text-xs font-semibold text-luna-primary hover:text-luna-primary-soft">
-            {editing ? 'Xong' : 'Hiệu chỉnh tham số'}
-          </button>
-        </div>
-        <div className="relative mt-2 overflow-x-auto rounded-xl border border-white/5">
-          <table className="w-full min-w-[420px] text-left text-sm">
-            <thead className="bg-luna-bg text-xs uppercase tracking-wider text-luna-muted">
-              <tr>
-                <th scope="col" className="px-3 py-2.5 font-bold">Khoảng giá lô</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-bold">Bước giá tối thiểu</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-bold">Số lô áp dụng</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tiers.map((t, i) => (
-                <tr key={i} className="border-t border-white/5">
-                  <td className="px-3 py-2.5 tabular-nums text-luna-text">{tierRange(tiers, i)}</td>
-                  <td className="px-3 py-2.5 text-right">
-                    {editing ? (
-                      <input
-                        inputMode="numeric"
-                        aria-label={`Bước giá cho khoảng ${tierRange(tiers, i)}`}
-                        value={grouped.format(t.increment)}
-                        onChange={(e) => {
-                          const next = tiers.map((x, j) => (j === i ? { ...x, increment: Number(e.target.value.replace(/\D/g, '') || 0) } : x))
-                          onChange({ increment_tiers: next })
-                        }}
-                        className="h-9 w-36 rounded-md border border-white/10 bg-luna-bg px-2 text-right font-bold tabular-nums text-luna-primary focus:border-luna-primary/60 focus:outline-none"
-                      />
-                    ) : (
-                      <span className="font-bold tabular-nums text-luna-primary">{formatDong(t.increment)}</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2.5 text-right tabular-nums text-luna-muted">{countIn(i)}</td>
+        <p className="text-xs font-bold uppercase tracking-wider text-luna-body">Cọc & bước giá từng lô</p>
+        {lots.length ? (
+          <div className="mt-2 overflow-x-auto rounded-xl border border-white/5">
+            <table className="w-full min-w-[560px] text-left text-sm">
+              <thead className="bg-luna-bg text-xs uppercase tracking-wider text-luna-muted">
+                <tr>
+                  <th scope="col" className="px-3 py-2.5 font-bold">Lô</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-bold">Khởi điểm</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-bold">Bước giá</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-bold">Cọc</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-bold">Mua ngay</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div className="flex items-start justify-between gap-3 rounded-xl border border-white/5 bg-luna-bg/70 p-4">
-        <div className="flex items-start gap-3">
-          <Icon name="verified_user" className="text-xl text-luna-primary" />
-          <div>
-            <p className="font-bold text-luna-text">Quyền tham gia phiên kín (Private Salon)</p>
-            <p className="mt-0.5 text-xs leading-5 text-luna-muted">Chỉ khách hàng định danh KYC cấp 2 và có số dư ký quỹ sẵn sàng được đặt giá.</p>
+              </thead>
+              <tbody>
+                {lots.map((l, i) => (
+                  <tr key={l.consignment_id} className="border-t border-white/5">
+                    <td className="max-w-[16rem] px-3 py-2.5">
+                      <span className="block truncate text-luna-text" title={l.title}>
+                        <span className="tabular-nums text-luna-muted">{pad2(i + 1)}.</span> {l.title}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-luna-text">{formatDong(l.opening_bid)}</td>
+                    <td className="px-3 py-2.5 text-right">
+                      <span className="block font-bold tabular-nums text-luna-primary">{formatDong(l.bid_increment)}</span>
+                      <span className="block text-[0.6875rem] tabular-nums text-luna-muted">{decimal1.format(pct(l))}% khởi điểm</span>
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-luna-text">{formatDong(l.deposit)}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-luna-body">{l.buy_now_price ? formatDong(l.buy_now_price) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={draft.private_salon}
-          aria-label="Phiên kín"
-          onClick={() => onChange({ private_salon: !draft.private_salon })}
-          className={`relative h-7 w-12 shrink-0 rounded-full transition ${draft.private_salon ? 'bg-luna-primary' : 'bg-white/15'}`}
-        >
-          <span className={`absolute top-1 size-5 rounded-full bg-luna-bg transition-all ${draft.private_salon ? 'left-6' : 'left-1'}`} />
-        </button>
+        ) : (
+          <p className="mt-2 text-sm text-luna-muted">Thêm lô ở bước 04 để xem cọc và bước giá.</p>
+        )}
       </div>
 
       <div className="rounded-xl bg-luna-bg/70 p-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-luna-body">Dự phóng doanh thu búa gõ</p>
-          <span className={`text-sm font-bold ${uplift >= 0 ? 'text-luna-primary' : 'text-luna-danger'}`}>
-            Kỳ vọng {uplift >= 0 ? '+' : '−'}
-            {decimal1.format(Math.abs(uplift) * 100)}%
-          </span>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <p className="text-xs font-bold uppercase tracking-wider text-luna-body">Ước tính giá trị phiên</p>
+          {lots.length > 0 && (
+            <span className="text-xs text-luna-muted">
+              Trung bình dải giá thị trường {uplift >= 0 ? 'cao hơn' : 'thấp hơn'} tổng khởi điểm{' '}
+              <span className="font-bold text-luna-text">{decimal1.format(Math.abs(uplift) * 100)}%</span>
+            </span>
+          )}
         </div>
         {lots.length ? (
-          <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
-            {[
-              ['Tổng khởi điểm', opening, 'text-luna-text'],
-              ['Dự báo trung bình', mid, 'text-luna-primary'],
-              ['Cận trên ước tính', high, 'text-luna-body'],
-            ].map(([k, v, c]) => (
-              <div key={k as string} className="rounded-lg bg-white/[0.03] p-2">
-                <dt className="text-[0.6875rem] text-luna-muted">{k}</dt>
-                <dd className={`mt-0.5 text-sm font-bold tabular-nums ${c}`}>{shortMoney(v as number)}</dd>
-              </div>
-            ))}
-          </dl>
+          <>
+            <dl className="mt-3 grid grid-cols-1 gap-2 text-center sm:grid-cols-3">
+              {[
+                ['Tổng khởi điểm', opening],
+                ['Tổng giá bảo lưu', reserve],
+                ['Trung bình dải giá thị trường', mid],
+              ].map(([k, v]) => (
+                <div key={k as string} className="rounded-lg bg-white/[0.03] p-2">
+                  <dt className="text-[0.6875rem] text-luna-muted">{k}</dt>
+                  <dd className="mt-0.5 text-sm font-bold tabular-nums text-luna-text">{shortMoney(v as number)}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-2 text-xs text-luna-muted">Chỉ để tham khảo, tính từ báo giá; giá chốt thực tế phụ thuộc diễn biến phiên.</p>
+          </>
         ) : (
-          <p className="mt-2 text-sm text-luna-muted">Thêm lô để xem dự phóng.</p>
+          <p className="mt-2 text-sm text-luna-muted">Thêm lô để xem ước tính.</p>
         )}
       </div>
     </StepCard>

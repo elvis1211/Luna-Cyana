@@ -113,7 +113,7 @@ function Stat({ label, value, note, tone = 'plain' }: { label: string; value: Re
   )
 }
 
-/** Bước 2/2: nhập OTP để huỷ phiên */
+/** Bước 2/2: xác nhận huỷ phiên (v0.8 không yêu cầu OTP) */
 function ConfirmCancelDialog({
   item,
   busy,
@@ -127,8 +127,7 @@ function ConfirmCancelDialog({
   onCancel: () => void
   onConfirm: (otp: string) => void
 }) {
-  const [otp, setOtp] = useState('')
-  const [missing, setMissing] = useState(false)
+  const missing = false
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onCancel()
     window.addEventListener('keydown', onKey)
@@ -136,8 +135,7 @@ function ConfirmCancelDialog({
   }, [busy, onCancel])
   function submit(e: FormEvent) {
     e.preventDefault()
-    if (!/^\d{6}$/.test(otp)) return setMissing(true)
-    onConfirm(otp)
+    onConfirm('')
   }
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#010a11]/80 px-4 backdrop-blur-sm" onClick={busy ? undefined : onCancel}>
@@ -156,30 +154,10 @@ function ConfirmCancelDialog({
           <b className="text-luna-text">{item.product_name}</b>. Hoàn {formatDong(item.deposit_refund_total)} tiền cọc cho {item.bidder_count} người tham gia và ghi audit
           bất biến.
         </p>
-        <label htmlFor="cancel-otp" className="mt-5 block text-xs font-bold text-luna-text">
-          Mã OTP xác thực Admin <span className="text-luna-danger">*</span>
-        </label>
-        <input
-          id="cancel-otp"
-          autoFocus
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          value={otp}
-          aria-invalid={missing || undefined}
-          onChange={(e) => {
-            setOtp(e.target.value.replace(/\D/g, ''))
-            setMissing(false)
-          }}
-          placeholder="••••••"
-          className={`mt-2 h-12 w-full rounded-lg border bg-luna-bg px-4 text-center font-mono text-xl tracking-[0.5em] text-luna-text focus:outline-none ${
-            missing ? 'border-luna-danger' : 'border-luna-line focus:border-luna-primary'
-          }`}
-        />
         {(missing || error) && (
           <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-luna-danger">
             <Icon name="error" className="text-base" />
-            {missing ? 'Nhập đủ 6 chữ số OTP.' : error}
+            {error}
           </p>
         )}
         <div className="mt-6 flex justify-end gap-3">
@@ -207,7 +185,7 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
   function stepOne() {
     const next: typeof errors = {}
     if (reason.trim().length < MIN_REASON) next.reason = `Lý do tối thiểu ${MIN_REASON} ký tự để lưu audit.`
-    if (!file) next.file = 'Đính kèm văn bản / chứng từ pháp lý đối chiếu.'
+    // v0.8 mục 6.8: Admin duyệt kèm lý do; văn bản đối chiếu không bắt buộc
     setErrors(next)
     if (Object.keys(next).length === 0) {
       setApiError(null)
@@ -238,18 +216,12 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
             Hồ sơ đề nghị huỷ phiên: {item.product_name}
           </h2>
         </div>
-        {item.auction_frozen && (
-          <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-luna-danger-fill px-3 py-1.5 text-sm font-semibold text-luna-danger">
-            <span aria-hidden className="size-1.5 rounded-full bg-luna-danger" />
-            Đang tạm dừng khẩn cấp
-          </span>
-        )}
       </div>
 
       <dl className="grid gap-5 rounded-xl bg-luna-bg p-5 sm:grid-cols-3">
         <Stat label="Tiền cọc cần hoàn trả" value={formatDong(item.deposit_refund_total)} note="Hoàn 100% tự động" tone="cyan" />
         <Stat label="Người tham gia cần báo" value={`${pad2(item.bidder_count)} người đặt giá`} note="Thông báo khi phiên bị huỷ" />
-        <Stat label="Trạng thái phiên" value={item.auction_frozen ? 'Tạm dừng' : 'Đang chạy'} note={item.auction_frozen ? 'Chặn đặt giá toàn hệ thống' : 'Chưa chặn đặt giá'} tone="coral" />
+        <Stat label="Giá sàn của phiên" value={item.reserve_price != null ? formatDong(item.reserve_price) : '—'} note="Từ 50 triệu phải qua Admin duyệt" tone="coral" />
       </dl>
 
       <div>
@@ -375,9 +347,9 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
           busy={busy}
           error={apiError}
           onCancel={() => setStep('idle')}
-          onConfirm={(otp) =>
+          onConfirm={() =>
             void run(
-              () => interventionService.approveCancelEscalation(item.escalation_id, { reason: reason.trim(), legal_document: file!.name, otp }),
+              () => interventionService.approveCancelEscalation(item.escalation_id, { reason: reason.trim(), legal_document: file?.name ?? '', otp: '' }),
               `Đã huỷ phiên "${item.product_name}" và hoàn ${formatDong(item.deposit_refund_total)} tiền cọc.`,
             )
           }
@@ -390,7 +362,7 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
           onCancel={() => setStep('idle')}
           onConfirm={(why) => void run(() => interventionService.rejectCancelEscalation(item.escalation_id, why), `Đã từ chối đề nghị huỷ "${item.product_name}".`)}
           title="Từ chối đề nghị huỷ phiên"
-          description="Phiên vẫn ở trạng thái tạm dừng. Nhóm Đấu giá nhận phản hồi và quyết định mở lại phiên."
+          description="Phiên tiếp tục chạy bình thường (v0.8 không có tạm dừng phiên). Nhóm Đấu giá nhận phản hồi."
           label="Phản hồi cho nhóm Đấu giá"
           placeholder="Ví dụ: Bằng chứng chưa đủ để xác định shill-bidding; cần bổ sung đối chiếu thiết bị…"
           requiredMessage="Vui lòng nhập lý do từ chối."

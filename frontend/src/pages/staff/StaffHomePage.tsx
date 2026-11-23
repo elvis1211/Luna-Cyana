@@ -20,6 +20,7 @@ import { StaffWarehouseDashboardPage } from './warehouse/StaffWarehouseDashboard
 import { REVIEW_DAILY_TARGET, REVIEW_LEASE_MS, REVIEW_MAX_IN_PROGRESS, REVIEW_SLA_WARNING_MS, startOfTodayVn } from '../../utils/reviewConfig'
 import { INVENTORY_LABEL } from '../../utils/reviewCriteria'
 import { STAFF_REVIEW_PATH, staffReviewDetailPath } from '../../utils/staffPaths'
+import { sameUser } from '../../utils/sameUser'
 
 /** Tự làm mới số liệu mỗi 30 giây ("Cập nhật theo thời gian thực") */
 const POLL_MS = 30_000
@@ -58,7 +59,7 @@ async function loadDashboard(userId: number | string | undefined): Promise<Dashb
   }
 
   const mine = inProgress.status === 'fulfilled'
-    ? inProgress.value.data.find((t) => userId != null && String(t.assignee_id) === String(userId)) ?? null
+    ? inProgress.value.data.find((t) => userId != null && sameUser(t.assignee_id, userId)) ?? null
     : null
   let detail: ReviewRequestDetail | null = null
   if (mine) {

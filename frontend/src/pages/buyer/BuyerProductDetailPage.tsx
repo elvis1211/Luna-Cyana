@@ -11,6 +11,7 @@ import { useAsync } from '../../components/guest/useAsync'
 import { LotGallery } from '../../components/lot/LotGallery'
 import { Icon } from '../../components/common/Icon'
 import { productService } from '../../services/productService'
+import { DirectBuyPanel } from '../../components/buyer/DirectBuyPanel'
 
 const date = (iso: string) => {
   const d = new Date(iso)
@@ -19,7 +20,7 @@ const date = (iso: string) => {
 
 /**
  * Chi tiết sản phẩm Mua trên sàn của buyer (Chi_tiết_mua_ngay_buyer.html): GET /product/{id}, sản phẩm cùng danh mục.
- * Backend chưa có API đặt mua sản phẩm giá cố định (VNPAY giữ hàng / COD) nên nút đặt mua hiện "Sắp có".
+ * Đặt mua (POST /orders/quote, POST /orders) và thêm vào giỏ nhiều người bán (/direct-cart) ở DirectBuyPanel.
  */
 export function BuyerProductDetailPage() {
   const { productId = '' } = useParams()
@@ -38,7 +39,6 @@ function Detail({ productId }: { productId: string }) {
     `similar-${p?.productId ?? ''}`,
   )
   const [tab, setTab] = useState<'desc' | 'cond' | 'spec'>('desc')
-  const [pay, setPay] = useState<'vnpay' | 'cod'>('vnpay')
 
   if (data.loading) {
     return (
@@ -117,25 +117,7 @@ function Detail({ productId }: { productId: string }) {
             <p className="luna-num mt-1 text-3xl font-bold text-luna-primary">{money(p.price)}</p>
           </div>
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-luna-body">Phương thức thanh toán</legend>
-            {([
-              ['vnpay', 'VNPAY — thanh toán trước', 'Sản phẩm được giữ cho bạn trong thời gian thanh toán.'],
-              ['cod', 'Thanh toán khi nhận hàng (COD)', 'Trả tiền cho nhân viên GHN khi nhận, được đồng kiểm.'],
-            ] as const).map(([k, t, d]) => (
-              <label key={k} className={`flex cursor-pointer gap-3 rounded-luna-sm border p-3.5 transition-colors ${pay === k ? 'border-luna-primary bg-luna-primary/5' : 'border-luna-line'}`}>
-                <input type="radio" name="pay" checked={pay === k} onChange={() => setPay(k)} className="mt-1 size-4 accent-luna-primary" />
-                <span><span className="block text-sm font-semibold text-luna-text">{t}</span><span className="mt-0.5 block text-xs text-luna-body">{d}</span></span>
-              </label>
-            ))}
-          </fieldset>
-
-          <button type="button" disabled className={`${btnPrimary} w-full !py-3.5 !text-sm`}>
-            <Icon name="shopping_bag" className="text-lg" />Đặt mua · Sắp có
-          </button>
-          <p className="rounded-luna-sm border border-luna-primary/30 bg-luna-primary/10 p-3 text-xs leading-relaxed text-luna-primary-soft">
-            Chức năng đặt mua sản phẩm giá cố định đang được hoàn thiện. Hiện bạn có thể tham gia các <Link to="/buyer/auctions" className="font-semibold text-luna-primary hover:underline">phiên đấu giá</Link>.
-          </p>
+          <DirectBuyPanel productId={p.productId} stock={stock ?? null} />
           <Link to="/huong-dan" className={`${btnGhost} w-full`}><Icon name="support_agent" className="text-base" />Hướng dẫn mua hàng</Link>
         </aside>
       </div>

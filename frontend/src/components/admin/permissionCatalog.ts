@@ -46,7 +46,7 @@ export const PERMISSIONS: PermissionDef[] = [
   { code: 'REPUTATION.VIEW', label: 'Xem điểm uy tín', description: 'Lịch sử đánh giá của người dùng.', section: 'LOOKUP', owners: ['SUPPORT'] },
   { code: 'REPUTATION.PENALTY.VIEW', label: 'Xem lịch sử xử phạt', description: 'Các lần trừ điểm, khoá tính năng.', section: 'LOOKUP', owners: ['SUPPORT'] },
   { code: 'COMPLAINT.VIEW', label: 'Xem khiếu nại', description: 'Danh sách khiếu nại, trả hàng.', section: 'LOOKUP', owners: ['SUPPORT'] },
-  { code: 'REPORT.REVENUE.VIEW', label: 'Xuất báo cáo doanh thu toàn sàn', description: 'Số liệu luân chuyển tiền và số dư ký quỹ, thuộc bảo mật cấp cao.', section: 'LOOKUP', owners: ['FINANCE'] },
+  { code: 'REPORT.REVENUE.VIEW', label: 'Xuất báo cáo doanh thu toàn sàn', description: 'Số liệu luân chuyển tiền, tiền cọc và tiền đang giữ chờ giải ngân.', section: 'LOOKUP', owners: ['FINANCE'] },
 
   { code: 'TASK.REASSIGN', label: 'Giao lại / thu hồi task', description: 'Điều phối việc giữa nhân viên cùng nhóm.', section: 'ADMIN', owners: [] },
   { code: 'STAFF_GROUP.MANAGE', label: 'Quản lý nhóm Staff', description: 'Đổi nhóm, khoá tài khoản nhân viên.', section: 'ADMIN', owners: [] },
@@ -109,7 +109,7 @@ export const POLICY_META: Record<PolicyGroup, { name: string; short: string; ico
     name: 'Tài chính',
     short: 'FINANCE',
     icon: 'account_balance',
-    tagline: 'Ký quỹ, giải toả cọc & quyết toán',
+    tagline: 'Đối soát, hoàn cọc & giải ngân',
     level: 'Cấp tác nghiệp 3',
     duty: 'Duyệt giải ngân cho người bán, đối soát COD và lập báo cáo doanh thu.',
     forbidden: 'không duyệt sản phẩm, không thao tác phiên đấu giá, không nhập / xuất kho',

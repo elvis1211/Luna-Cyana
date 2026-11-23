@@ -1,6 +1,4 @@
-// Lớp điều phối: chọn API thật hoặc Mock API theo VITE_USE_MOCK_API (xem authService.ts).
+// Biểu phí ký gửi v0.8. Chỉ có API thật (Mock API cũ theo mô hình % đã bỏ).
 import * as realApi from './api/feeScheduleApi'
-import * as mockApi from './mock-api/feeScheduleMock'
-import { USE_MOCK } from './config'
 
-export const feeScheduleService: typeof realApi = USE_MOCK ? mockApi : realApi
+export const feeScheduleService: typeof realApi = realApi

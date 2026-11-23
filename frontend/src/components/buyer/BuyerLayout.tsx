@@ -223,20 +223,20 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
       badge: <Balance value={wallet?.balance} className="text-xs text-luna-primary" />,
     },
     { label: 'Hồ sơ & địa chỉ', icon: 'badge', to: '/buyer/profile' },
+    { label: 'Điểm uy tín', icon: 'workspace_premium', to: '/buyer/uy-tin' },
   ]
   const extra: SideItem[] = [
     {
-      label: 'Giỏ đồ', icon: 'shopping_bag', to: '/buyer/cart',
+      label: 'Giỏ lô đấu giá', icon: 'shopping_bag', to: '/buyer/cart',
       badge: cartCount > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-primary px-1.5 text-[11px] font-bold text-luna-on-primary">{cartCount}</span> : undefined,
     },
     {
-      label: 'Đơn mua', icon: 'local_mall', to: '/buyer/orders',
+      label: 'Đơn đấu giá', icon: 'local_mall', to: '/buyer/orders',
       badge: ordersBadge > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-danger px-1.5 text-[11px] font-bold text-luna-on-primary">{ordersBadge}</span> : undefined,
     },
-    {
-      label: 'Yêu cầu trả hàng', icon: 'assignment_return', to: '/buyer/returns',
-      badge: <span className="shrink-0 whitespace-nowrap rounded-full bg-luna-elevated px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-luna-body">SẮP CÓ</span>,
-    },
+    { label: 'Giỏ Mua trên sàn', icon: 'shopping_cart', to: '/buyer/gio-hang' },
+    { label: 'Đơn Mua trên sàn', icon: 'receipt_long', to: '/buyer/don-mua-tren-san' },
+    { label: 'Yêu cầu trả hàng', icon: 'assignment_return', to: '/buyer/returns' },
   ]
   const help: SideItem[] = [
     { label: 'Hướng dẫn & trợ giúp', icon: 'help', to: '/huong-dan' },

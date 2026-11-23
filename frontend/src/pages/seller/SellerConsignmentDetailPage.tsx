@@ -17,6 +17,13 @@ import { consignmentService } from '../../services/consignmentService'
 import type { ConsignmentDetail, ConsignmentProposal } from '../../types/consignment'
 
 /** Chi tiết hồ sơ ký gửi (Chi_tiết_kí_gửi_seller.html) */
+const PREMIUM_CHECK_TITLE = {
+  MATCH: 'Hàng khớp hồ sơ, chờ xếp lịch phiên',
+  ADJUST: 'Bộ phận đấu giá gửi báo giá điều chỉnh sau khi kiểm tra hàng',
+  WITHDRAW: 'Bộ phận đấu giá rút ký gửi sau khi kiểm tra: hoàn 80% phí, hàng được trả về',
+  REJECT: 'Hàng bị từ chối sau khi kiểm tra: không hoàn phí, hàng được trả về',
+} as const
+
 export function SellerConsignmentDetailPage() {
   const { consignmentId = '' } = useParams()
   return (
@@ -53,7 +60,7 @@ function Line({ label, children, strong }: { label: string; children: ReactNode;
   )
 }
 
-const INBOUND_TEXT = { CREATED: 'Chờ bạn gửi hàng', IN_TRANSIT: 'Đang vận chuyển', RECEIVED: 'Kho đã nhận', DISCREPANCY: 'Có sai khác khi nhận' } as const
+const INBOUND_TEXT = { CREATED: 'Chờ bạn gửi hàng', IN_TRANSIT: 'Đang vận chuyển', ARRIVED: 'GHN đã giao tới kho', RECEIVED: 'Kho đã nhận', DISCREPANCY: 'Có sai khác khi nhận' } as const
 
 function ConsignmentView({ consignmentId }: { consignmentId: string }) {
   const location = useLocation()
@@ -113,7 +120,11 @@ function ConsignmentView({ consignmentId }: { consignmentId: string }) {
   const shown = active ?? accepted ?? data.proposals[data.proposals.length - 1]
   const history = [...data.proposals].sort((a, b) => b.version - a.version)
   const deadline = data.status === 'PROPOSED' && active?.respond_by ? active.respond_by : null
-  const canWithdraw = !data.fee_paid_at && data.status !== 'WITHDRAWN'
+  const policy = data.withdraw_policy
+  const canWithdraw = policy ? policy.allowed : !data.fee_paid_at && data.status !== 'WITHDRAWN'
+  // Online đã trả phí, chưa xếp lịch: rút thì giữ một phần phí (backend trả tỷ lệ và số tiền)
+  const paidWithdraw = policy?.after_fee_paid ? policy : null
+  const retainPct = Math.round((policy?.retain_rate ?? 0) * 100)
   const st = CONSIGNMENT_STATUS[data.status]
   const premium = data.service_type === 'PREMIUM'
 
@@ -166,7 +177,18 @@ function ConsignmentView({ consignmentId }: { consignmentId: string }) {
 
       {data.status === 'REJECTED' ? (
         <Banner tone="alert" icon="cancel" title="Bộ phận đấu giá không nhận ký gửi">{data.reject_reason || 'Hồ sơ không đạt điều kiện ký gửi.'} Sản phẩm vẫn nằm trong kho ký gửi của bạn.</Banner>
-      ) : data.status !== 'WITHDRAWN' ? <ConsignmentStepper c={data} /> : <Banner tone="info" icon="block" title="Hồ sơ đã được rút">Yêu cầu ký gửi này đã dừng. Sản phẩm vẫn nằm trong kho ký gửi của bạn.</Banner>}
+      ) : data.status !== 'WITHDRAWN' ? <ConsignmentStepper c={data} /> : <Banner tone="info" icon="block" title="Hồ sơ đã được rút">Yêu cầu ký gửi này đã dừng. Sản phẩm vẫn nằm trong kho ký gửi của bạn.{data.fee_refund_amount != null && ` Đã hoàn ${money(data.fee_refund_amount)} vào ví, giữ lại ${money(data.fee_retained_amount ?? 0)} phí dịch vụ.`}</Banner>}
+      {data.premium_check && (
+        <Banner tone={data.premium_check.decision === 'MATCH' ? 'ok' : data.premium_check.decision === 'REJECT' ? 'alert' : 'warn'} icon="fact_check"
+          title={PREMIUM_CHECK_TITLE[data.premium_check.decision]}>
+          {data.premium_check.note ?? ''}{data.premium_check.decision === 'ADJUST' ? ' Xem báo giá điều chỉnh bên dưới; đồng ý lại không phải trả phí lần hai.' : ''}
+        </Banner>
+      )}
+      {data.return_shipment && (
+        <Banner tone="info" icon="keyboard_return" title={data.return_shipment.status === 'HANDED_OVER' ? 'Hàng đã giao cho GHN trả về bạn' : 'Kho đang chuẩn bị trả hàng về bạn'}>
+          Bạn chịu phí ship trả hàng.{data.return_shipment.tracking_code ? ` Mã vận đơn: ${data.return_shipment.tracking_code}.` : ''}
+        </Banner>
+      )}
 
       {/* Đề xuất */}
       <section className="rounded-luna border border-luna-primary/30 bg-luna-elevated/50 p-5 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] sm:p-6">
@@ -263,6 +285,12 @@ function ConsignmentView({ consignmentId }: { consignmentId: string }) {
                 <Icon name={premium ? 'local_shipping' : 'event'} className="shrink-0 text-base text-luna-primary" />
                 {premium ? 'Sau khi VNPAY xác nhận, hệ thống tạo đơn gửi hàng về kho Luna Cyana. Bạn chưa cần gửi hàng trước khi trả phí.' : 'Sau khi VNPAY xác nhận, bộ phận đấu giá hoàn thiện thông tin và lên lịch phiên.'}
               </p>
+              {!premium && retainPct > 0 && (
+                <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-luna-body">
+                  <Icon name="info" className="shrink-0 text-base text-luna-warning" />
+                  Nếu rút sau khi đã trả phí (trước khi phiên được xếp lịch), Luna Cyana giữ {retainPct}% phí và hoàn {100 - retainPct}% vào ví của bạn. Phiên đã xếp lịch thì không tự rút được.
+                </p>
+              )}
               <button type="button" onClick={payFee} disabled={busy !== null} className={`${btnPrimary} mt-4 w-full justify-center !py-3`}>
                 <Icon name="qr_code_scanner" className="text-lg" />{busy === 'fee' ? 'Đang chuyển tới VNPAY…' : `Thanh toán qua VNPAY · ${money(accepted.service_fee)}`}
               </button>
@@ -367,6 +395,13 @@ function ConsignmentView({ consignmentId }: { consignmentId: string }) {
               ) : (
                 <div className="flex flex-col gap-3">
                   <p className="text-sm text-luna-text">Rút hồ sơ ký gửi này? Sản phẩm vẫn nằm trong kho ký gửi, bạn có thể đăng ký lại sau.</p>
+                  {paidWithdraw && (
+                    <dl className="divide-y divide-luna-line/60 rounded-luna-sm border border-luna-line bg-luna-surface/50 px-3 text-sm">
+                      <Line label="Phí đã trả">{money((paidWithdraw.retained_amount ?? 0) + (paidWithdraw.refund_amount ?? 0))}</Line>
+                      <Line label={`Phí giữ lại (${retainPct}%)`}>{money(paidWithdraw.retained_amount ?? 0)}</Line>
+                      <Line label="Hoàn vào ví" strong>{money(paidWithdraw.refund_amount ?? 0)}</Line>
+                    </dl>
+                  )}
                   <div className="flex gap-2">
                     <button type="button" onClick={() => setConfirmWithdraw(false)} disabled={busy !== null} className={`${btnGhost} flex-1 justify-center`}>Giữ lại</button>
                     <button type="button" onClick={() => void run('withdraw', () => consignmentService.withdrawConsignment(data.consignment_id), 'Đã rút yêu cầu ký gửi.').then(() => setConfirmWithdraw(false))} disabled={busy !== null} className="flex-1 rounded-luna-sm bg-luna-danger px-4 py-2.5 text-sm font-semibold text-luna-on-primary hover:brightness-110 disabled:opacity-50">
@@ -375,7 +410,13 @@ function ConsignmentView({ consignmentId }: { consignmentId: string }) {
                   </div>
                 </div>
               )}
-              <p className="mt-2 text-xs leading-relaxed text-luna-body">Rút được khi chưa trả phí dịch vụ.</p>
+              <p className="mt-2 text-xs leading-relaxed text-luna-body">
+                {paidWithdraw
+                  ? `Bạn đã trả phí nên khi rút, Luna Cyana giữ ${retainPct}% phí và hoàn ${100 - retainPct}% vào ví. Sau khi phiên được xếp lịch thì không tự rút được.`
+                  : premium
+                    ? 'Rút miễn phí khi chưa trả phí dịch vụ.'
+                    : `Rút miễn phí khi chưa trả phí dịch vụ. Đã trả phí mà chưa xếp lịch: giữ ${retainPct}% phí, hoàn ${100 - retainPct}% vào ví.`}
+              </p>
             </section>
           )}
         </aside>

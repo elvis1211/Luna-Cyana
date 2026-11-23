@@ -11,6 +11,7 @@ import type {
   DiscrepancyDecision,
   InboundOrder,
   RelistInput,
+  WithdrawPolicy,
 } from '../../types/consignment'
 import antiqueImg from '../../assets/luna/cat-antique.jpg'
 import watchImg from '../../assets/luna/cat-watch.jpg'
@@ -258,10 +259,28 @@ function tick() {
   })
 }
 
+/** Khớp OpsSettings.onlineWithdrawRetainRate của backend (mặc định 20%) */
+const ONLINE_WITHDRAW_RETAIN_RATE = 0.2
+const WITHDRAWABLE: ConsignmentDetail['status'][] = ['SUBMITTED', 'PROPOSED', 'REVISION_REQUESTED', 'ACCEPTED']
+
+function acceptedFee(c: ConsignmentDetail) {
+  return c.proposals.find((p) => p.status === 'ACCEPTED')?.service_fee ?? 0
+}
+
+function withdrawPolicy(c: ConsignmentDetail): WithdrawPolicy {
+  const afterFeePaid = c.status === 'FEE_PAID' && c.service_type === 'ONLINE'
+  if (!afterFeePaid) {
+    return { allowed: WITHDRAWABLE.includes(c.status), after_fee_paid: false, retain_rate: ONLINE_WITHDRAW_RETAIN_RATE, retained_amount: null, refund_amount: null }
+  }
+  const fee = acceptedFee(c)
+  const retained = Math.min(fee, Math.round(fee * ONLINE_WITHDRAW_RETAIN_RATE))
+  return { allowed: true, after_fee_paid: true, retain_rate: ONLINE_WITHDRAW_RETAIN_RATE, retained_amount: retained, refund_amount: fee - retained }
+}
+
 function strip(c: (typeof items)[number]): ConsignmentDetail {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { _due, ...rest } = c
-  return rest
+  return { ...rest, withdraw_policy: withdrawPolicy(rest) }
 }
 
 function find(consignmentId: string) {
@@ -364,13 +383,15 @@ export async function requestRevision(consignmentId: string, proposalId: string,
 export async function withdrawConsignment(consignmentId: string): Promise<ConsignmentDetail> {
   await mockDelay()
   const c = find(consignmentId)
-  if (c.fee_paid_at) {
-    // BR-CON-02 [CẦN CHỐT]: chưa có chính sách hoàn/giữ phí → chặn rút sau khi đã trả phí
-    throw new ApiError(409, 'Đã thanh toán phí dịch vụ nên chưa thể rút yêu cầu. Chính sách hoàn phí đang chờ chốt; vui lòng liên hệ hỗ trợ.')
-  }
   if (c.status === 'WITHDRAWN') throw new ApiError(409, 'Yêu cầu đã được rút.')
+  const policy = withdrawPolicy(c)
+  if (!policy.allowed) throw new ApiError(409, 'Trạng thái hồ sơ hiện tại không cho phép rút.')
   setMockSellerProductLock(c.product_id, null)
-  return save({ ...c, status: 'WITHDRAWN', updated_at: new Date().toISOString(), _due: null })
+  const now = new Date().toISOString()
+  const refund = policy.after_fee_paid
+    ? { fee_refund_amount: policy.refund_amount, fee_retained_amount: policy.retained_amount, fee_refunded_at: now }
+    : {}
+  return save({ ...c, ...refund, status: 'WITHDRAWN', updated_at: now, _due: null })
 }
 
 const PAID = new Map<string, FeePaymentResult>()

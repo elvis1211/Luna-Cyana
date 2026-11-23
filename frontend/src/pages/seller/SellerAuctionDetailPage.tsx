@@ -9,8 +9,7 @@ import { EmptyBlock } from '../../components/guest/LunaUi'
 import { auctionHref, depositFor, hmsLeft, money } from '../../components/guest/lunaFormat'
 import { Icon } from '../../components/common/Icon'
 import { LotBidChart } from '../../components/lot/LotBidChart'
-import { AUCTION_STATUS, FORMAT_LABEL, canCancel } from '../../components/seller/auction/auctionLabels'
-import { NoteDialog } from '../../components/seller/consignment/ConsignmentParts'
+import { AUCTION_STATUS, FORMAT_LABEL } from '../../components/seller/auction/auctionLabels'
 import { PAY_HOURS } from '../../components/seller/dashboard/dashboardData'
 import { useNow } from '../../hooks/useNow'
 import { getErrorMessage } from '../../services/apiError'
@@ -55,7 +54,7 @@ function Detail({ auctionId }: { auctionId: string }) {
       </EmptyBlock>
     )
   }
-  return <Content auction={auction} onChange={setAuction} />
+  return <Content auction={auction} />
 }
 
 function Fact({ label, children, note, accent }: { label: ReactNode; children: ReactNode; note?: string; accent?: boolean }) {
@@ -68,12 +67,9 @@ function Fact({ label, children, note, accent }: { label: ReactNode; children: R
   )
 }
 
-function Content({ auction: a, onChange }: { auction: SellerAuction; onChange: (a: SellerAuction) => void }) {
+function Content({ auction: a }: { auction: SellerAuction }) {
   const now = useNow(1000)
-  const [cancelOpen, setCancelOpen] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [cancelError, setCancelError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  // v0.8 (quyết định 1A): Seller không tự huỷ phiên; huỷ phiên do nhóm AUCTION làm theo ngưỡng Reserve (mục 6.8)
 
   const st = AUCTION_STATUS[a.status]
   const live = a.status === 'ACTIVE'
@@ -100,20 +96,6 @@ function Content({ auction: a, onChange }: { auction: SellerAuction; onChange: (
     [a.auction_id, a.bid_count, bids],
   )
 
-  async function cancel(reason: string) {
-    setBusy(true)
-    setCancelError(null)
-    try {
-      onChange(await sellerAuctionService.cancelAuction(a.auction_id, reason))
-      setCancelOpen(false)
-      setNotice('Đã huỷ phiên đấu giá.')
-    } catch (e) {
-      setCancelError(getErrorMessage(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-
   // Kịch bản sau phiên: chỉ đánh dấu kịch bản đang áp dụng
   const scenario = !ended ? null : a.hammer_price == null ? 'unsold' : a.settlement_status === 'COMPLETED' ? 'paid' : payDue > now ? 'waiting' : 'overdue'
 
@@ -134,11 +116,9 @@ function Content({ auction: a, onChange }: { auction: SellerAuction; onChange: (
         </p>
         <div className="flex shrink-0 flex-wrap gap-2">
           {(live || a.status === 'SCHEDULED' || ended) && <Link to={auctionHref(a.auction_id)} className={btnGhost}><Icon name="open_in_new" className="text-base" />Xem trang của khách</Link>}
-          {canCancel(a, now) && <button type="button" onClick={() => { setCancelError(null); setCancelOpen(true) }} className="inline-flex items-center gap-2 rounded-luna-sm border border-luna-danger/40 px-4 py-2.5 text-sm font-semibold text-luna-danger hover:bg-luna-danger/10"><Icon name="cancel" className="text-base" />Huỷ phiên</button>}
         </div>
       </section>
 
-      {notice && <Banner tone="ok" icon="check_circle" action={<button type="button" onClick={() => setNotice(null)} className={btnGhost}>Đóng</button>}>{notice}</Banner>}
       {a.status === 'REJECTED' && a.reject_reason && <Banner tone="alert" icon="cancel" title="Phiên bị từ chối">{a.reject_reason}</Banner>}
       {a.status === 'PENDING_REVIEW' && <Banner tone="warn" icon="hourglass_top">Phiên đang chờ duyệt; người mua chỉ thấy sau khi được duyệt.</Banner>}
 
@@ -242,20 +222,6 @@ function Content({ auction: a, onChange }: { auction: SellerAuction; onChange: (
         </section>
       )}
 
-      {cancelOpen && (
-        <NoteDialog
-          busy={busy}
-          error={cancelError}
-          onCancel={() => setCancelOpen(false)}
-          onConfirm={(reason) => void cancel(reason)}
-          title="Huỷ phiên đấu giá"
-          description="Chỉ huỷ được khi phiên chưa bắt đầu hoặc chưa có lượt đặt giá hợp lệ. Thao tác này được ghi lại để đối soát."
-          label="Lý do huỷ"
-          placeholder="Ví dụ: Hiện vật cần thẩm định lại tình trạng trước khi mở phiên…"
-          submitLabel="Huỷ phiên"
-          danger
-        />
-      )}
     </div>
   )
 }

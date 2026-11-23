@@ -66,7 +66,7 @@ export interface BidAnomaly {
   price_to: number
   bidder_alias: string
   bidder_note: string
-  status: 'OPEN' | 'PAUSED' | 'OTP_REQUESTED'
+  status: 'OPEN'
 }
 
 export interface AuctionOpsDashboard {
@@ -159,7 +159,7 @@ export interface ConsignmentQueueResponse {
 // Xét duyệt & đề xuất giá một hồ sơ ký gửi
 // ---------------------------------------------------------------------------
 
-export type AppraisalOutcome = 'PROPOSED' | 'INSPECTION_REQUESTED' | 'REJECTED'
+export type AppraisalOutcome = 'PROPOSED' | 'REJECTED'
 
 export interface AppraisalImage {
   url: string
@@ -179,8 +179,21 @@ export interface PricingProposal {
   estimate_high: number
   reserve_price: number
   bid_increment: number
+  /** Giá Mua ngay (tuỳ chọn, v0.8 mục 5.3): phải cao hơn Reserve; null = không có */
+  buy_now_price?: number | null
+  /** Tuỳ chọn: AUCTION xếp lịch sau khi Seller đồng ý và trả phí (Premium: sau khi kiểm tra hàng) */
   session_id: string
   appraisal_note: string
+}
+
+/** Quy tắc giá backend trả kèm hồ sơ thẩm định (v0.8 mục 5.3, 6.2) */
+export interface PricingRules {
+  min_starting_price: number
+  /** Bước giá tối thiểu theo % giá khởi điểm (5) */
+  min_increment_percent: number
+  service_type: 'ONLINE' | 'PREMIUM'
+  /** Bậc phí ký gửi đang áp dụng cho loại dịch vụ của hồ sơ: [min_value, max_value) */
+  fee_tiers: { code: string; name: string; min_value: number; max_value: number | null; fee: number }[]
 }
 
 export interface ConsignmentAppraisal {
@@ -204,8 +217,8 @@ export interface ConsignmentAppraisal {
   owner: {
     name: string
     tier: OwnerTier | null
-    /** Tình trạng ký quỹ bảo chứng của chủ hàng */
-    escrow_active: boolean
+    /** Trường cũ (v0.7), v0.8 không có ký quỹ bảo chứng; không hiển thị */
+    escrow_active?: boolean
     items_sold: number
   }
   /** Giá chủ hàng kỳ vọng chốt */
@@ -215,7 +228,9 @@ export interface ConsignmentAppraisal {
   /** Tỷ lệ tiền đặt trước người tham gia phải nộp, tính trên giá khởi điểm */
   deposit_rate: number
   /** Gợi ý giá của hệ thống để Staff tham khảo */
-  suggestion: Omit<PricingProposal, 'session_id' | 'appraisal_note'>
+  suggestion: Omit<PricingProposal, 'session_id' | 'appraisal_note' | 'buy_now_price'>
+  /** v0.8: có ở backend mới; Mock API cũ không trả */
+  pricing_rules?: PricingRules
   sessions: UpcomingSession[]
   /** Giá gõ búa các lô cùng dòng theo quý (VND) */
   price_history: { label: string; value: number; forecast?: boolean }[]
@@ -294,12 +309,6 @@ export type CancelReasonCode = 'PAYMENT_GATEWAY_DOWN' | 'PROVENANCE_DISPUTE' | '
 // Cấu hình & lên lịch phiên đấu giá mới
 // ---------------------------------------------------------------------------
 
-/** Bậc bước giá: áp dụng khi giá hiện tại nhỏ hơn `up_to` (null = không giới hạn trên) */
-export interface IncrementTier {
-  up_to: number | null
-  increment: number
-}
-
 /** Hiện vật đã duyệt giá, sẵn sàng gán vào phiên */
 export interface EligibleLot {
   consignment_id: string
@@ -312,6 +321,12 @@ export interface EligibleLot {
   reserve_price: number
   estimate_low: number
   estimate_high: number
+  /** Bước giá cố định của lô (VND), lấy từ báo giá đã được Seller đồng ý, ≥ 5% Starting (v0.8 mục 6.2) */
+  bid_increment: number
+  bid_increment_percent?: number
+  /** Cọc = 10% Starting, làm tròn lên 10.000đ (v0.8 mục 6.3) */
+  deposit: number
+  buy_now_price?: number | null
 }
 
 export interface SessionDraft {
@@ -321,13 +336,8 @@ export interface SessionDraft {
   starts_at: string
   ends_at: string
   anti_snipe: { enabled: boolean; window_seconds: number; extend_minutes: number; max_extensions: number }
-  /** Tỷ lệ tiền đặt cọc trên giá khởi điểm từng lô */
+  /** Tỷ lệ cọc trên Starting, cố định 10% (v0.8 mục 6.3), chỉ hiển thị */
   deposit_rate: number
-  /** Phí sàn thu người mua (Buyer's Premium) trên giá búa */
-  buyer_premium_rate: number
-  increment_tiers: IncrementTier[]
-  /** Chỉ khách KYC cấp 2 và có ký quỹ sẵn sàng được tham gia */
-  private_salon: boolean
   /** Danh sách lô theo thứ tự gõ búa */
   lot_ids: string[]
 }

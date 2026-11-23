@@ -15,6 +15,7 @@ import { formatCount, formatViDateTime } from '../../../utils/format'
 import { canViewReviewQueue, hasPermission } from '../../../utils/permissions'
 import { INVENTORY_LABEL, REQUEST_TYPE_LABEL } from '../../../utils/reviewCriteria'
 import { STAFF_REVIEW_PATH, staffReviewDetailPath } from '../../../utils/staffPaths'
+import { sameUser } from '../../../utils/sameUser'
 
 type Tab = 'OPEN' | 'IN_PROGRESS'
 const PAGE_SIZE = 10
@@ -87,7 +88,7 @@ function ReviewQueue() {
         setRows(list.data)
         setTotalPages(list.pagination.total_pages)
         setCounts({ OPEN: open.pagination.total_items, IN_PROGRESS: inProgress.pagination.total_items })
-        setMine(inProgress.data.find((t) => user && String(t.assignee_id) === String(user.user_id)) ?? null)
+        setMine(inProgress.data.find((t) => user && sameUser(t.assignee_id, user.user_id)) ?? null)
         setError(null)
         setLoading(false)
       })
@@ -234,7 +235,7 @@ function ReviewQueue() {
       ) : (
         <ul className="flex flex-col gap-3">
           {rows.map((row, index) => {
-            const isMine = user != null && String(row.assignee_id) === String(user.user_id)
+            const isMine = user != null && sameUser(row.assignee_id, user.user_id)
             const position = (page - 1) * PAGE_SIZE + index + 1
             return (
               <li key={row.task_id} className="flex flex-col gap-4 rounded-xl border border-white/5 bg-luna-surface p-4 md:flex-row md:items-center">

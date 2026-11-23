@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Icon } from '../../components/common/Icon'
-import { Notice } from '../../components/admin/staffAdminUi'
 import { adminCard } from '../../components/admin/staffAdminConfig'
 import { POLICY_META, POLICY_ORDER, defaultPolicy } from '../../components/admin/permissionCatalog'
 import {
@@ -30,16 +29,6 @@ const toUpdate = (p: GroupPolicy): GroupPolicyUpdate => ({
   max_concurrent_tasks: p.max_concurrent_tasks,
 })
 
-function samePolicy(a: GroupPolicyUpdate, b: GroupPolicyUpdate) {
-  return (
-    a.scope === b.scope &&
-    a.warehouse === b.warehouse &&
-    a.max_concurrent_tasks === b.max_concurrent_tasks &&
-    a.permissions.length === b.permissions.length &&
-    a.permissions.every((c) => b.permissions.includes(c))
-  )
-}
-
 /** Phân quyền truy cập: ma trận permission + scope cho 5 nhóm Staff (Admin chỉ xem). */
 export function AdminPermissionsPage() {
   const [params, setParams] = useSearchParams()
@@ -49,14 +38,9 @@ export function AdminPermissionsPage() {
 
   const [policies, setPolicies] = useState<GroupPolicy[] | null>(null)
   const [staff, setStaff] = useState<AdminStaff[] | null>(null)
-  const [drafts, setDrafts] = useState<Partial<Record<PolicyGroup, GroupPolicyUpdate>>>({})
   const [preview, setPreview] = useState<PolicyGroup | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
-  // React Compiler tự ghi nhớ hàm này
-  const clearNotice = () => setNotice(null)
 
   useEffect(() => {
     let active = true
@@ -77,64 +61,17 @@ export function AdminPermissionsPage() {
     }
   }, [tick])
 
+  // v0.8 (quyết định 23): Admin chỉ xem ma trận quyền Staff, không sửa trên giao diện
   const saved = policies?.find((p) => p.group_code === selected)
-  const value: GroupPolicyUpdate = drafts[selected] ?? (saved ? toUpdate(saved) : defaultPolicy(selected))
-  const readOnly = selected === 'ADMIN' || !saved
-
-  const dirty = useMemo(() => {
-    const set = new Set<PolicyGroup>()
-    for (const [g, d] of Object.entries(drafts) as [PolicyGroup, GroupPolicyUpdate][]) {
-      const base = policies?.find((p) => p.group_code === g)
-      if (base && !samePolicy(d, toUpdate(base))) set.add(g)
-    }
-    return set
-  }, [drafts, policies])
-
-  // Cảnh báo khi rời trang còn thay đổi chưa lưu
-  useEffect(() => {
-    if (dirty.size === 0) return
-    const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [dirty])
-
-  function patch(next: Partial<GroupPolicyUpdate>) {
-    if (readOnly) return
-    setDrafts((d) => ({ ...d, [selected]: { ...value, ...next } }))
-  }
-
-  function toggle(code: string) {
-    patch({ permissions: value.permissions.includes(code) ? value.permissions.filter((c) => c !== code) : [...value.permissions, code] })
-  }
+  const value: GroupPolicyUpdate = saved ? toUpdate(saved) : defaultPolicy(selected)
+  const noDirty = new Set<PolicyGroup>()
+  const ignore = () => {}
 
   function setParam(key: string, v: string | undefined) {
     const sp = new URLSearchParams(params)
     if (v) sp.set(key, v)
     else sp.delete(key)
     setParams(sp)
-  }
-
-  async function saveAll() {
-    setSaving(true)
-    setError(null)
-    const done: PolicyGroup[] = []
-    try {
-      for (const g of dirty) {
-        const res = await adminStaffService.saveGroupPolicy(g, drafts[g]!)
-        done.push(g)
-        setPolicies((list) => list?.map((p) => (p.group_code === g ? res : p)) ?? list)
-      }
-      setNotice(`Đã lưu phân quyền cho ${done.map((g) => POLICY_META[g].name).join(', ')}. Quyền mới có hiệu lực khi nhân viên được cấp lại phiên (tối đa 15 phút).`)
-    } catch (cause) {
-      setError(getErrorMessage(cause))
-    } finally {
-      setDrafts((d) => {
-        const next = { ...d }
-        for (const g of done) delete next[g]
-        return next
-      })
-      setSaving(false)
-    }
   }
 
   const totalStaff = staff?.length
@@ -172,33 +109,9 @@ export function AdminPermissionsPage() {
               <Icon name="person" className="text-base" /> Theo nhân viên
             </button>
           </div>
-          {view === 'group' && (
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={readOnly}
-                onClick={() => setDrafts((d) => ({ ...d, [selected]: defaultPolicy(selected) }))}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-luna-text transition hover:bg-white/5 disabled:opacity-40"
-              >
-                <Icon name="restart_alt" className="text-base" />
-                Khôi phục mặc định
-              </button>
-              {dirty.size > 0 && (
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => setDrafts({})}
-                  className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold text-luna-muted transition hover:text-luna-text"
-                >
-                  Huỷ thay đổi
-                </button>
-              )}
-              <button type="button" disabled={dirty.size === 0 || saving} onClick={() => void saveAll()} className="nx-gold inline-flex min-h-10 items-center gap-2 px-4 disabled:opacity-50">
-                <Icon name="save" className="text-base" />
-                {saving ? 'Đang lưu…' : dirty.size > 0 ? `Lưu thay đổi (${dirty.size})` : 'Lưu thay đổi'}
-              </button>
-            </div>
-          )}
+          <p className="flex items-center gap-2 text-sm text-luna-muted">
+            <Icon name="visibility" className="text-base text-luna-primary" /> Chỉ xem: ma trận quyền Staff không sửa trên giao diện (đặc tả v0.8).
+          </p>
         </div>
       </div>
 
@@ -209,7 +122,7 @@ export function AdminPermissionsPage() {
             <span className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-luna-primary">RBAC + Scope</span>
           </h1>
           <p className="mt-1 max-w-2xl text-base text-luna-body">
-            Thiết lập vai trò, ma trận quyền hạn và phạm vi tác nghiệp (Scope) cho từng nhóm trong sàn đấu giá Luna Cyana.
+            Xem vai trò, ma trận quyền hạn và phạm vi tác nghiệp (Scope) của từng nhóm Staff trong Luna Cyana.
           </p>
         </div>
         <dl className={`${adminCard} grid shrink-0 grid-cols-3 gap-4 p-4 text-sm sm:gap-6 sm:px-6`}>
@@ -221,7 +134,7 @@ export function AdminPermissionsPage() {
           </div>
           <div>
             <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-luna-muted">Chính sách lease</dt>
-            <dd className="mt-1 font-bold text-luna-primary">Độc quyền 2h / task</dd>
+            <dd className="mt-1 font-bold text-luna-primary">Chỉ REVIEW có lease · tối đa 5 task</dd>
           </div>
           <div>
             <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-luna-muted">Trạng thái audit</dt>
@@ -232,7 +145,6 @@ export function AdminPermissionsPage() {
         </dl>
       </header>
 
-      <Notice message={notice} onClose={clearNotice} />
       {error && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>{error}</span>
@@ -246,7 +158,7 @@ export function AdminPermissionsPage() {
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
         <aside className="flex flex-col gap-5">
-          <GroupList policies={policies} selected={selected} dirty={dirty} onSelect={(g) => setParam('group', g)} onPreview={setPreview} />
+          <GroupList policies={policies} selected={selected} dirty={noDirty} onSelect={(g) => setParam('group', g)} onPreview={setPreview} />
           <GroupPreview group={previewGroup} policy={policies?.find((p) => p.group_code === previewGroup)} />
           <PolicyNote />
         </aside>
@@ -263,20 +175,20 @@ export function AdminPermissionsPage() {
                 Quyền của Admin cố định theo hệ thống, chỉ xem.
               </p>
             )}
-            <ScopeCard group={selected} value={value} readOnly={readOnly} onChange={patch} />
-            <PermissionSectionCard index="01" title="Hàng đợi & quy trình xử lý" section="QUEUE" group={selected} value={value} readOnly={readOnly} onToggle={toggle} />
-            {selected !== 'ADMIN' && <ConcurrencyCard value={value.max_concurrent_tasks} readOnly={readOnly} onChange={(n) => patch({ max_concurrent_tasks: n })} />}
+            <ScopeCard group={selected} value={value} readOnly onChange={ignore} />
+            <PermissionSectionCard index="01" title="Hàng đợi & quy trình xử lý" section="QUEUE" group={selected} value={value} readOnly onToggle={ignore} />
+            {selected !== 'ADMIN' && <ConcurrencyCard value={value.max_concurrent_tasks} readOnly onChange={ignore} />}
             <PermissionSectionCard
               index="03"
               title="Tra cứu & báo cáo"
               section="LOOKUP"
               group={selected}
               value={value}
-              readOnly={readOnly}
+              readOnly
               showForeign={['REPORT.REVENUE.VIEW', 'PAYOUT.VIEW']}
-              onToggle={toggle}
+              onToggle={ignore}
             />
-            {selected === 'ADMIN' && <PermissionSectionCard index="04" title="Quyền chỉ Admin" section="ADMIN" group={selected} value={value} readOnly onToggle={toggle} />}
+            {selected === 'ADMIN' && <PermissionSectionCard index="04" title="Quyền chỉ Admin" section="ADMIN" group={selected} value={value} readOnly onToggle={ignore} />}
             <LeaseCard group={selected} />
           </div>
         )}

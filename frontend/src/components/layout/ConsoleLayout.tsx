@@ -27,6 +27,8 @@ interface SidebarItem {
   financeOnly?: boolean
   /** Chỉ hiện cho nhóm chăm sóc khách hàng */
   supportOnly?: boolean
+  /** Chỉ hiện khi có nhóm ngoài REVIEW (hàng đợi task không lease) */
+  nonReviewOnly?: boolean
   /** Tiêu đề nhóm trên sidebar (Admin) */
   group?: string
 }
@@ -37,6 +39,7 @@ const inQueueArea = (pathname: string) =>
 
 const STAFF_ITEMS: SidebarItem[] = [
   { label: 'Dashboard', to: '/staff/home', icon: 'space_dashboard', isActive: (p) => p === '/staff/home' },
+  { label: 'Hàng đợi task', to: '/staff/tasks', icon: 'checklist', nonReviewOnly: true, isActive: (p) => p.startsWith('/staff/tasks') },
   {
     label: 'Hàng đợi chung',
     to: STAFF_REVIEW_PATH,
@@ -59,6 +62,8 @@ const STAFF_ITEMS: SidebarItem[] = [
       ['Xuất kho & Bàn giao', STAFF_WAREHOUSE_PATHS.outbound, 'local_shipping'],
       ['Hàng trả về', STAFF_WAREHOUSE_PATHS.returns, 'assignment_return'],
       ['Điều chỉnh tồn kho', STAFF_WAREHOUSE_PATHS.adjustments, 'tune'],
+      ['Trả hàng ký gửi về Seller', '/staff/warehouse/consignment-returns', 'keyboard_return'],
+      ['Vận chuyển Mua trên sàn', '/staff/warehouse/direct-orders', 'local_shipping'],
     ] as const
   ).map(([label, to, icon]) => ({ label, to, icon, warehouseOnly: true, isActive: (p: string) => p.startsWith(to) })),
   ...(
@@ -67,7 +72,9 @@ const STAFF_ITEMS: SidebarItem[] = [
       ['Xét duyệt & Đề xuất giá', STAFF_AUCTION_PATHS.pricing, 'price_check'],
       ['Danh sách phiên', STAFF_AUCTION_PATHS.sessions, 'gavel'],
       ['Lên lịch phiên', STAFF_AUCTION_PATHS.schedule, 'calendar_month'],
-      ['Giám sát & Hủy phiên', STAFF_AUCTION_PATHS.monitor, 'emergency'],
+      ['Giám sát phiên', STAFF_AUCTION_PATHS.monitor, 'monitor_heart'],
+      ['Kiểm tra hàng Premium', '/staff/auction/premium-check', 'fact_check'],
+      ['Huỷ phiên', '/staff/auction/cancellations', 'emergency'],
     ] as const
   ).map(([label, to, icon]) => ({ label, to, icon, auctionOnly: true, isActive: (p: string) => p.startsWith(to) })),
   ...(
@@ -86,6 +93,8 @@ const STAFF_ITEMS: SidebarItem[] = [
     supportOnly: true,
     isActive: (p) => p.startsWith(STAFF_SUPPORT_PATHS.complaints),
   },
+  { label: 'Khiếu nại điểm uy tín', to: '/staff/support/reputation-appeals', icon: 'workspace_premium', supportOnly: true, isActive: (p) => p.startsWith('/staff/support/reputation-appeals') },
+  { label: 'Huỷ đơn bất khả kháng', to: '/staff/support/order-cancellations', icon: 'event_busy', supportOnly: true, isActive: (p) => p.startsWith('/staff/support/order-cancellations') },
 ]
 
 const OPS = 'Hệ thống & vận hành'
@@ -95,12 +104,13 @@ const ADMIN_ITEMS: SidebarItem[] = [
   { group: OPS, label: 'Nhân viên', to: ADMIN_PATHS.staff, icon: 'badge', isActive: (p) => p.startsWith(ADMIN_PATHS.staff) },
   { group: OPS, label: 'Phân quyền', to: ADMIN_PATHS.permissions, icon: 'shield_person', isActive: (p) => p.startsWith(ADMIN_PATHS.permissions) },
   { group: OPS, label: 'Điều phối task', to: ADMIN_PATHS.tasks, icon: 'assignment_ind', isActive: (p) => p.startsWith(ADMIN_PATHS.tasks) },
+  { group: OPS, label: 'Điểm uy tín', to: ADMIN_PATHS.reputation, icon: 'workspace_premium', isActive: (p) => p.startsWith(ADMIN_PATHS.reputation) },
   { group: OPS, label: 'Winner thanh toán', to: ADMIN_PATHS.winnerPayments, icon: 'price_check', isActive: (p) => p.startsWith(ADMIN_PATHS.winnerPayments) },
   { group: OPS, label: 'Biểu phí ký gửi', to: ADMIN_PATHS.feeTiers, icon: 'request_quote', isActive: (p) => p.startsWith(ADMIN_PATHS.feeTiers) },
   { group: OPS, label: 'Mẫu thông báo', to: ADMIN_PATHS.templates, icon: 'notifications_active', isActive: (p) => p.startsWith(ADMIN_PATHS.templates) },
   { group: OPS, label: 'Báo cáo', to: ADMIN_PATHS.business, icon: 'monitoring', isActive: (p) => p.startsWith(ADMIN_PATHS.business) },
   { group: AUDIT, label: 'Nhật ký audit', to: ADMIN_PATHS.auditLogs, icon: 'history', isActive: (p) => p.startsWith(ADMIN_PATHS.auditLogs) },
-  { group: AUDIT, label: 'Can thiệp ngoại lệ', to: ADMIN_PATHS.interventions, icon: 'warning', isActive: (p) => p.startsWith(ADMIN_PATHS.interventions) },
+  { group: AUDIT, label: 'Duyệt huỷ phiên', to: ADMIN_PATHS.interventions, icon: 'warning', isActive: (p) => p.startsWith(ADMIN_PATHS.interventions) },
   { group: AUDIT, label: 'Phát lại webhook', to: ADMIN_PATHS.webhooks, icon: 'sync_problem', isActive: (p) => p.startsWith(ADMIN_PATHS.webhooks) },
   { group: AUDIT, label: 'Tác vụ nền', to: ADMIN_PATHS.jobs, icon: 'terminal', isActive: (p) => p.startsWith(ADMIN_PATHS.jobs) },
 ]
@@ -124,7 +134,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       (!item.warehouseOnly || canViewWarehouse(user)) &&
       (!item.auctionOnly || canManageAuctions(user)) &&
       (!item.financeOnly || canViewFinance(user)) &&
-      (!item.supportOnly || canHandleComplaints(user)),
+      (!item.supportOnly || canHandleComplaints(user)) &&
+      (!item.nonReviewOnly || (user?.staff_groups ?? []).some((g) => g !== 'REVIEW')),
   )
   const systemLabel = role === 'ADMIN' ? 'Hệ thống quản trị' : canViewReviewQueue(user) ? 'Hệ thống kiểm duyệt' : canViewWarehouse(user) ? 'Staff Ops · Kho & Vận hành' : canManageAuctions(user) ? 'Staff Ops · Đấu giá' : canViewFinance(user) ? 'Staff Ops · Finance' : canHandleComplaints(user) ? 'Staff Ops · CSKH' : 'Hệ thống nhân viên'
   const { pathname, search } = useLocation()

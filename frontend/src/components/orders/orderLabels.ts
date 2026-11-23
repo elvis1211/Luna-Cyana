@@ -12,6 +12,9 @@ export const ORDER_STATUS_LABEL: Record<string, OrderPillMeta> = {
   DELIVERED: { label: 'Đã giao', tone: 'ok', icon: 'inventory' },
   COMPLETED: { label: 'Hoàn tất', tone: 'ok', icon: 'verified' },
   CANCELLED: { label: 'Đã huỷ', tone: 'mute', icon: 'block' },
+  RETURN_REQUESTED: { label: 'Đang yêu cầu trả hàng', tone: 'warn', icon: 'assignment_return' },
+  RETURNING: { label: 'Đang hoàn về người bán', tone: 'warn', icon: 'keyboard_return' },
+  RETURNED: { label: 'Đã trả hàng', tone: 'mute', icon: 'assignment_returned' },
   // Giá trị cũ của luồng checkout
   PENDING: { label: 'Đang xử lý', tone: 'warn', icon: 'hourglass_top' },
   PAYMENT_PENDING: { label: 'Đang xử lý', tone: 'warn', icon: 'hourglass_top' },
@@ -28,6 +31,7 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, OrderPillMeta> = {
   PENDING: { label: 'Đang chờ thanh toán', tone: 'warn', icon: 'timer' },
   PAID: { label: 'Đã thanh toán', tone: 'ok', icon: 'check_circle' },
   HELD: { label: 'Tiền đang giữ', tone: 'cyan', icon: 'lock' },
+  REFUNDED: { label: 'Đã hoàn tiền', tone: 'mute', icon: 'currency_exchange' },
 }
 
 export const ORDER_SOURCE_LABEL = { AUCTION: 'Đấu giá', BUY_NOW: 'Mua ngay', DIRECT_SALE: 'Mua trên sàn' } as const

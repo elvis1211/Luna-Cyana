@@ -143,7 +143,6 @@ export function OwnerSection({ appraisal }: { appraisal: ConsignmentAppraisal })
                 </span>
               )}
             </p>
-            <p className="text-sm text-luna-muted">{owner.escrow_active ? 'Ký quỹ bảo chứng đang hoạt động' : 'Chưa có ký quỹ bảo chứng'}</p>
           </div>
         </div>
         <p className="text-right text-sm text-luna-muted">
@@ -188,6 +187,9 @@ export function PriceHistoryCard({ appraisal }: { appraisal: ConsignmentAppraisa
           </span>
         )}
       </div>
+      {rows.length === 0 && (
+        <p className="mt-4 text-sm leading-6 text-luna-muted">Chưa có phiên nào cùng danh mục chốt giá để tham chiếu. Định giá theo kỳ vọng của chủ hàng và hồ sơ hiện vật.</p>
+      )}
       <ul className="mt-5 grid grid-cols-4 items-end gap-3">
         {rows.map((r) => (
           <li key={r.label} className="flex flex-col items-center gap-2" title={`${r.label}: ${formatDong(r.value)}`}>

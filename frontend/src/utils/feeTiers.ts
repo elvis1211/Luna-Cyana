@@ -1,38 +1,37 @@
-// Kiểm tra biểu phí ký gửi: dải giá liên tục, không chồng chéo, tỉ lệ hợp lệ. Dùng chung cho form và mock.
+// Kiểm tra biểu phí ký gửi v0.8: các bậc [min, max) liền nhau từ 0, không chồng, không hở; phí cố định không âm.
 import type { FeeTier, FeeTierInput } from '../types/feeSchedule'
 
-export const MAX_RATE = 100
-
 /** Lỗi theo từng trường của một bậc so với các bậc còn lại */
-export function validateTier(input: FeeTierInput, others: FeeTier[], today: string): Partial<Record<keyof FeeTierInput, string>> {
+export function validateTier(input: FeeTierInput, others: FeeTier[]): Partial<Record<keyof FeeTierInput, string>> {
   const e: Partial<Record<keyof FeeTierInput, string>> = {}
   if (!input.name.trim()) e.name = 'Nhập tên bậc phí.'
   if (!(input.min_value >= 0)) e.min_value = 'Nhập giá trị từ.'
   if (input.max_value !== null && input.max_value <= input.min_value) e.max_value = 'Giá trị đến phải lớn hơn giá trị từ.'
-  for (const key of ['online_rate', 'premium_rate', 'vat_rate'] as const) {
-    const v = input[key]
-    if (!Number.isFinite(v) || v < 0 || v > MAX_RATE) e[key] = `Nhập tỉ lệ từ 0 đến ${MAX_RATE}%.`
-  }
-  if (!input.effective_from) e.effective_from = 'Chọn ngày hiệu lực.'
-  else if (input.effective_from < today) e.effective_from = 'Ngày hiệu lực không được ở quá khứ.'
+  if (!(input.online_fee >= 0)) e.online_fee = 'Nhập phí Online (đ).'
+  if (!(input.premium_fee >= 0)) e.premium_fee = 'Nhập phí Premium (đ).'
   if (!e.min_value && !e.max_value) {
     const hi = input.max_value ?? Infinity
-    const clash = others.find((t) => input.min_value <= (t.max_value ?? Infinity) && t.min_value <= hi)
+    const clash = others.find((t) => input.min_value < (t.max_value ?? Infinity) && t.min_value < hi)
     if (clash) e.min_value = `Dải giá chồng lên "${clash.name}".`
   }
   return e
 }
 
-/** Khoảng hở giữa các bậc (đã sắp theo min_value); rỗng = liên tục */
-export function findGaps(tiers: FeeTier[]): { after: string; from: number; to: number }[] {
-  const sorted = [...tiers].sort((a, b) => a.min_value - b.min_value)
-  const gaps: { after: string; from: number; to: number }[] = []
-  for (let i = 1; i < sorted.length; i++) {
-    const prevMax = sorted[i - 1].max_value
-    if (prevMax === null) continue
-    if (sorted[i].min_value > prevMax + 1) gaps.push({ after: sorted[i - 1].name, from: prevMax + 1, to: sorted[i].min_value - 1 })
-  }
-  return gaps
+/** Vấn đề làm bản nháp chưa áp dụng được (khớp kiểm tra của backend) */
+export function coverageIssues(tiers: FeeTier[]): string[] {
+  const sorted = sortTiers(tiers)
+  if (sorted.length === 0) return ['Cần ít nhất một bậc.']
+  const issues: string[] = []
+  if (sorted[0].min_value !== 0) issues.push('Bậc đầu tiên phải bắt đầu từ 0 đ.')
+  sorted.forEach((t, i) => {
+    const last = i === sorted.length - 1
+    if (last && t.max_value !== null) issues.push(`Bậc cuối "${t.name}" phải để trống giá trị đến (trở lên).`)
+    if (!last) {
+      if (t.max_value === null) issues.push(`Chỉ bậc cuối được để trống giá trị đến ("${t.name}").`)
+      else if (t.max_value !== sorted[i + 1].min_value) issues.push(`"${t.name}" kết thúc ở ${t.max_value.toLocaleString('vi-VN')} đ nhưng bậc sau bắt đầu ở ${sorted[i + 1].min_value.toLocaleString('vi-VN')} đ.`)
+    }
+  })
+  return issues
 }
 
 export const sortTiers = (tiers: FeeTier[]) => [...tiers].sort((a, b) => a.min_value - b.min_value)

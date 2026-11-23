@@ -13,8 +13,14 @@ export type ConsignmentStatus =
   | 'INBOUND_CREATED'
   | 'RECEIVED'
   | 'DISCREPANCY'
+  /** v0.8: Premium đã được bộ phận đấu giá kiểm tra khớp hồ sơ, đủ điều kiện xếp lịch */
+  | 'VERIFIED'
   | 'SCHEDULED'
   | 'UNSOLD'
+  /** v0.8: người thắng không thanh toán (Winner bùng), chờ Seller chọn tái đấu giá */
+  | 'NOT_COMPLETED'
+  /** v0.8: Seller không tái đấu giá, hồ sơ đóng */
+  | 'CLOSED'
   | 'WITHDRAWN'
   /** AUCTION Staff từ chối hồ sơ (kèm reject_reason) */
   | 'REJECTED'
@@ -45,7 +51,8 @@ export interface ConsignmentProposal {
 export interface InboundOrder {
   inbound_id: string
   tracking_code: string
-  status: 'CREATED' | 'IN_TRANSIT' | 'RECEIVED' | 'DISCREPANCY'
+  /** ARRIVED = GHN đã giao kiện tới kho, chờ kho mở kiện và kiểm tra */
+  status: 'CREATED' | 'IN_TRANSIT' | 'ARRIVED' | 'RECEIVED' | 'DISCREPANCY'
   received_at: string | null
   discrepancy_report: string | null
   /** Các trường dưới đây là đề xuất bổ sung cho trang theo dõi; backend có thể chưa trả */
@@ -97,6 +104,12 @@ export interface ConsignmentDetail extends ConsignmentSummary {
   /** Lý do Seller yêu cầu xem lại gần nhất */
   revision_reason: string | null
   fee_paid_at: string | null
+  /** Phí được hoàn / bị giữ khi Seller rút sau khi đã trả phí (Online: giữ 20%, hoàn 80%) */
+  fee_refund_amount?: number | null
+  fee_retained_amount?: number | null
+  fee_refunded_at?: string | null
+  /** Backend tính sẵn: có rút được không, rút thì giữ/hoàn bao nhiêu */
+  withdraw_policy?: WithdrawPolicy
   inbound: InboundOrder | null
   /** Phiên đã lên lịch (khi SCHEDULED) */
   auction_id: string | null
@@ -105,6 +118,37 @@ export interface ConsignmentDetail extends ConsignmentSummary {
   last_auction?: LastAuctionResult | null
   /** Đề xuất bổ sung: yêu cầu đấu giá lại đã gửi, chờ AUCTION xếp lịch */
   relist_request?: RelistRequest | null
+  // ---- v0.8 (đợt 6) ----
+  /** Chính sách tái đấu giá / không tái đấu giá sau UNSOLD hoặc Winner bùng */
+  relist_policy?: RelistPolicy | null
+  relist_count?: number
+  /** Kết luận kiểm tra hàng Premium của bộ phận đấu giá */
+  premium_check?: { decision: 'MATCH' | 'ADJUST' | 'WITHDRAW' | 'REJECT'; note: string | null; at: string } | null
+  /** Phiếu trả hàng về Seller (Premium rút / bị từ chối / không tái đấu giá) */
+  return_shipment?: { reason: string; status: 'PENDING' | 'HANDED_OVER'; shipping_paid_by: string; tracking_code: string | null; handed_over_at: string | null } | null
+}
+
+export interface RelistPolicy {
+  /** Còn quyền lợi một lần: tái đấu giá miễn phí (hoặc hoàn phí nếu không tái đấu giá) */
+  free_relist: boolean
+  /** Phí tái đấu giá lần này (0 nếu còn quyền lợi) */
+  relist_fee: number
+  /** Số tiền hoàn nếu chọn không tái đấu giá (0 nếu đã dùng quyền lợi) */
+  decline_refund: number
+  /** Premium: không tái đấu giá thì hàng được trả về (Seller chịu ship) */
+  decline_returns_goods: boolean
+  /** Chưa gửi yêu cầu tái đấu giá */
+  awaiting_decision: boolean
+}
+
+export interface WithdrawPolicy {
+  allowed: boolean
+  /** true khi rút sau khi đã trả phí (Online, chưa xếp lịch) */
+  after_fee_paid: boolean
+  /** Tỷ lệ phí giữ lại khi rút sau khi trả phí, ví dụ 0.2 */
+  retain_rate: number
+  retained_amount: number | null
+  refund_amount: number | null
 }
 
 export interface LastAuctionResult {
