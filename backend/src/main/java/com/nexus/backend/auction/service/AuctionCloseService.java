@@ -112,6 +112,47 @@ public class AuctionCloseService {
         settle(lockedAuction, lockedAuction.getAuctionId(), AUCTION_ENDED, buyerId, lockedAuction.getSpotPrice(), now);
     }
 
+    /** Kết quả hủy phiên: trạng thái trước khi hủy và số cọc đã hoàn. */
+    public record CancelOutcome(String previousStatus, int refundedDeposits) {
+    }
+
+    /**
+     * Hủy phiên SCHEDULED/ACTIVE (mục 6.8, BR-AUC-06): khoá cùng dòng với đặt giá, CANCELLED kèm lý do/bằng chứng/người hủy,
+     * kết thúc auto-bid, hoàn 100% mọi cọc LOCKED, không phạt ai. Không sửa lịch sử bid. Người gọi kiểm tra quyền và ngưỡng.
+     * Flush ngay để truy vấn JDBC sau đó trong cùng transaction thấy trạng thái mới.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CancelOutcome cancel(Long auctionId, Long actorId, String reason, String evidenceJson) {
+        OffsetDateTime now = OffsetDateTime.now();
+        Auction auction = auctionRepository.findByIdForUpdate(auctionId).orElse(null);
+        if (auction == null) {
+            throw new com.nexus.backend.common.exception.ApiException(org.springframework.http.HttpStatus.NOT_FOUND, "Auction not found");
+        }
+        String before = auction.getStatus();
+        if (!"SCHEDULED".equals(before) && !AUCTION_ACTIVE.equals(before)) {
+            throw new com.nexus.backend.common.exception.ApiException(org.springframework.http.HttpStatus.CONFLICT,
+                    "Only SCHEDULED or ACTIVE auctions can be cancelled (current: " + before + ")");
+        }
+        auction.setStatus("CANCELLED");
+        auction.setClosedAt(now);
+        auction.setCancelReason(reason);
+        auction.setCancelEvidence(evidenceJson);
+        auction.setCancelledBy(actorId);
+        auction.setCancelledAt(now);
+        autoBidRepository.endAllByAuctionId(auctionId, now);
+        int refunded = 0;
+        for (AuctionDeposit deposit : depositRepository.findAllByAuctionId(auctionId)) {
+            if (DEPOSIT_LOCKED.equals(deposit.getStatus())) {
+                refund(deposit, now);
+                refunded++;
+            }
+        }
+        auctionRepository.flush();
+        eventPublisher.publishEvent(new AuctionChangedEvent(auctionId));
+        log.info("Auction {} CANCELLED by {} (was {}), refunded deposits={}", auctionId, actorId, before, refunded);
+        return new CancelOutcome(before, refunded);
+    }
+
     /** Ghi kết quả phiên, kết thúc auto-bid, xử lý cọc LOCKED (người thắng HELD, người khác hoàn) và báo realtime. */
     private void settle(Auction auction, Long auctionId, String status, Long winnerId, BigDecimal price,
                         OffsetDateTime now) {

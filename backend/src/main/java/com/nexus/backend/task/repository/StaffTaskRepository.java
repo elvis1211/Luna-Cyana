@@ -68,24 +68,24 @@ public class StaffTaskRepository {
     public Optional<StaffTask> claimIfOpen(Long taskId, Long assigneeId, OffsetDateTime now, OffsetDateTime leaseExpiresAt) {
         return jdbc.query("""
                 update ops.staff_task
-                set status = 'IN_PROGRESS', assignee_id = ?, claimed_at = ?, lease_expires_at = ?
+                set status = 'IN_PROGRESS', assignee_id = ?, claimed_at = ?, lease_expires_at = ?, last_activity_at = now()
                 where task_id = ? and status = 'OPEN'
                 returning %s
                 """.formatted(COLUMNS), MAPPER, assigneeId, now, ts(leaseExpiresAt), taskId).stream().findFirst();
     }
 
     /**
-     * Nhận task OPEN cũ nhất của hàng (FIFO theo created_at, rồi task_id). FOR UPDATE SKIP LOCKED nằm trong
+     * Nhận task OPEN kế tiếp của hàng: hạn SLA gần nhất trước, rồi created_at, task_id (BR-TASK-04). FOR UPDATE SKIP LOCKED nằm trong
      * cùng câu UPDATE: hai request song song bỏ qua dòng người kia đang khoá nên không nhận trùng.
      */
     public Optional<StaffTask> claimOldestOpen(String queue, Long assigneeId, OffsetDateTime now, OffsetDateTime leaseExpiresAt) {
         return jdbc.query("""
                 update ops.staff_task
-                set status = 'IN_PROGRESS', assignee_id = ?, claimed_at = ?, lease_expires_at = ?
+                set status = 'IN_PROGRESS', assignee_id = ?, claimed_at = ?, lease_expires_at = ?, last_activity_at = now()
                 where task_id = (
                     select task_id from ops.staff_task
                     where queue = ? and status = 'OPEN'
-                    order by created_at, task_id
+                    order by sla_due_at nulls last, created_at, task_id
                     limit 1
                     for update skip locked)
                   and status = 'OPEN'
@@ -186,18 +186,18 @@ public class StaffTaskRepository {
     }
 
     /**
-     * Điều kiện xem task. allScope: toàn hệ thống. Ngược lại: task OPEN của visibleQueues hoặc task giao cho viewerId
-     * (không thấy task người khác đang giữ, AC-06).
+     * Điều kiện xem task. allScope: toàn hệ thống. Ngược lại: task OPEN của visibleQueues hoặc task giao cho viewerId.
+     * withColleagues (bộ lọc "Của đồng nghiệp"/"Tất cả", v0.8 mục 3.5): thấy cả task đồng nghiệp trong nhóm đang giữ (chỉ đọc).
      */
     private static void appendVisibility(StringBuilder sql, List<Object> args, boolean allScope, Long viewerId,
-                                         List<String> visibleQueues) {
+                                         List<String> visibleQueues, boolean withColleagues) {
         if (allScope) {
             return;
         }
         sql.append(" and (t.assignee_id = ?");
         args.add(viewerId);
         if (!visibleQueues.isEmpty()) {
-            sql.append(" or (t.status = 'OPEN' and t.queue in (")
+            sql.append(withColleagues ? " or (t.status in ('OPEN', 'IN_PROGRESS') and t.queue in (" : " or (t.status = 'OPEN' and t.queue in (")
                     .append(String.join(", ", java.util.Collections.nCopies(visibleQueues.size(), "?")))
                     .append("))");
             args.addAll(visibleQueues);
@@ -208,10 +208,17 @@ public class StaffTaskRepository {
     /** Một trang task theo phạm vi, lọc tuỳ chọn queue/status/assignee, cũ nhất trước (FIFO, AC-07). */
     public List<StaffTask> search(boolean allScope, Long viewerId, List<String> visibleQueues, String queue,
                                   String status, Long assigneeId, int limit, long offset) {
+        return search(allScope, viewerId, visibleQueues, queue, status, assigneeId, null, limit, offset);
+    }
+
+    /** scope: null (mặc định cũ: task OPEN của nhóm và task của mình), UNCLAIMED, MINE, COLLEAGUES, ALL */
+    public List<StaffTask> search(boolean allScope, Long viewerId, List<String> visibleQueues, String queue,
+                                  String status, Long assigneeId, String scope, int limit, long offset) {
         StringBuilder sql = new StringBuilder("select " + COLUMNS + " from ops.staff_task t where true");
         List<Object> args = new java.util.ArrayList<>();
-        appendFilters(sql, args, allScope, viewerId, visibleQueues, queue, status, assigneeId);
-        sql.append(" order by t.created_at, t.task_id limit ? offset ?");
+        appendFilters(sql, args, allScope, viewerId, visibleQueues, queue, status, assigneeId, scope);
+        // BR-TASK-04: hạn SLA gần nhất trước, bằng nhau thì task tạo sớm hơn trước
+        sql.append(" order by t.sla_due_at nulls last, t.created_at, t.task_id limit ? offset ?");
         args.add(limit);
         args.add(offset);
         return jdbc.query(sql.toString(), MAPPER, args.toArray());
@@ -219,16 +226,35 @@ public class StaffTaskRepository {
 
     public long count(boolean allScope, Long viewerId, List<String> visibleQueues, String queue, String status,
                       Long assigneeId) {
+        return count(allScope, viewerId, visibleQueues, queue, status, assigneeId, null);
+    }
+
+    public long count(boolean allScope, Long viewerId, List<String> visibleQueues, String queue, String status,
+                      Long assigneeId, String scope) {
         StringBuilder sql = new StringBuilder("select count(*) from ops.staff_task t where true");
         List<Object> args = new java.util.ArrayList<>();
-        appendFilters(sql, args, allScope, viewerId, visibleQueues, queue, status, assigneeId);
+        appendFilters(sql, args, allScope, viewerId, visibleQueues, queue, status, assigneeId, scope);
         Long n = jdbc.queryForObject(sql.toString(), Long.class, args.toArray());
         return n == null ? 0 : n;
     }
 
     private static void appendFilters(StringBuilder sql, List<Object> args, boolean allScope, Long viewerId,
-                                      List<String> visibleQueues, String queue, String status, Long assigneeId) {
-        appendVisibility(sql, args, allScope, viewerId, visibleQueues);
+                                      List<String> visibleQueues, String queue, String status, Long assigneeId, String scope) {
+        appendVisibility(sql, args, allScope, viewerId, visibleQueues, "COLLEAGUES".equals(scope) || "ALL".equals(scope));
+        if (scope != null) {
+            switch (scope) {
+                case "UNCLAIMED" -> sql.append(" and t.status = 'OPEN'");
+                case "MINE" -> {
+                    sql.append(" and t.status = 'IN_PROGRESS' and t.assignee_id = ?");
+                    args.add(viewerId);
+                }
+                case "COLLEAGUES" -> {
+                    sql.append(" and t.status = 'IN_PROGRESS' and t.assignee_id <> ?");
+                    args.add(viewerId);
+                }
+                default -> sql.append(" and t.status in ('OPEN', 'IN_PROGRESS')");
+            }
+        }
         if (queue != null) {
             sql.append(" and t.queue = ?");
             args.add(queue);
@@ -302,11 +328,29 @@ public class StaffTaskRepository {
                 where task_id = ? and status = 'IN_PROGRESS'""", taskId);
     }
 
+    /** Số task IN_PROGRESS của userId ở các hàng có giới hạn (không tính unlimitedQueues) */
+    public int countHeldLimited(Long userId, java.util.Collection<String> unlimitedQueues) {
+        StringBuilder sql = new StringBuilder("select count(*) from ops.staff_task where status = 'IN_PROGRESS' and assignee_id = ?");
+        List<Object> args = new java.util.ArrayList<>(List.of(userId));
+        if (!unlimitedQueues.isEmpty()) {
+            sql.append(" and upper(queue) not in (")
+                    .append(String.join(", ", java.util.Collections.nCopies(unlimitedQueues.size(), "upper(?)"))).append(")");
+            args.addAll(unlimitedQueues);
+        }
+        Integer n = jdbc.queryForObject(sql.toString(), Integer.class, args.toArray());
+        return n == null ? 0 : n;
+    }
+
+    /** Người giữ vừa thao tác trên task (dùng cho cảnh báo 24 giờ không hoạt động) */
+    public int touch(Long taskId) {
+        return jdbc.update("update ops.staff_task set last_activity_at = now() where task_id = ? and status = 'IN_PROGRESS'", taskId);
+    }
+
     /** Admin giao task OPEN/IN_PROGRESS cho assigneeId; lease tính lại từ lúc giao. */
     public int assign(Long taskId, Long assigneeId, OffsetDateTime now, OffsetDateTime leaseExpiresAt) {
         return jdbc.update("""
                 update ops.staff_task
-                set status = 'IN_PROGRESS', assignee_id = ?, claimed_at = ?, lease_expires_at = ?
+                set status = 'IN_PROGRESS', assignee_id = ?, claimed_at = ?, lease_expires_at = ?, last_activity_at = now()
                 where task_id = ? and status in ('OPEN', 'IN_PROGRESS')""",
                 assigneeId, now, ts(leaseExpiresAt), taskId);
     }

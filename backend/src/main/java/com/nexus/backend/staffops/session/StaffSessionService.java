@@ -105,8 +105,8 @@ public class StaffSessionService {
                 join lateral (select * from ops.consignment_proposal x where x.consignment_id = c.consignment_id and x.status = 'ACCEPTED'
                               order by x.version desc limit 1) pp on true
                 where (c.status = 'FEE_PAID' and c.service_type = 'ONLINE')
-                   or c.status = 'RECEIVED'
-                   or (c.status = 'UNSOLD' and c.relist_request is not null)
+                   or c.status = 'VERIFIED'
+                   or (c.status in ('UNSOLD', 'NOT_COMPLETED') and c.relist_request is not null)
                 order by c.updated_at, c.consignment_id""", rs -> {
             long id = rs.getLong("consignment_id");
             BigDecimal reserve = rs.getBigDecimal("reserve_price");

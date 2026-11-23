@@ -157,6 +157,7 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
                 .findFirst()
                 .orElse(null);
 
+        java.util.List<String> warehousePhotos = warehousePhotos(a.getAuctionId());
         return new AuctionDetailResponse(
                 PublicId.format(PublicId.AUCTION, a.getAuctionId()),
                 PublicId.format(PublicId.PRODUCT, product.getProductId()),
@@ -170,7 +171,30 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
                 String.format(Locale.ROOT, "%03d", a.getAuctionId()),
                 product.getCategory().getCategoryName(),
                 owner != null ? owner.getWarehouse().getWarehouseName() : null,
-                0); // chưa có cột lưu số phút gia hạn anti-sniping
+                0, // chưa có cột lưu số phút gia hạn anti-sniping
+                !warehousePhotos.isEmpty(),
+                warehousePhotos.isEmpty() ? null : "Đã kiểm tra tại kho Luna Cyana",
+                warehousePhotos);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    /** Ảnh xác nhận của Operations cho lô Premium đã được Auction kiểm tra khớp (hoặc đã điều chỉnh báo giá) */
+    @SuppressWarnings("unchecked")
+    private java.util.List<String> warehousePhotos(long auctionId) {
+        if (jdbc == null) {
+            return java.util.List.of();
+        }
+        java.util.List<String> raw = jdbc.queryForList("""
+                select o.photos::text from ops.inbound_order o join ops.consignment c on c.consignment_id = o.consignment_id
+                where c.auction_id = ? and c.service_type = 'PREMIUM' and o.status = 'RECEIVED'
+                  and c.premium_check_decision in ('MATCH', 'ADJUST')""", String.class, auctionId);
+        if (raw.isEmpty() || raw.get(0) == null) {
+            return java.util.List.of();
+        }
+        java.util.List<java.util.Map<String, Object>> photos = new tools.jackson.databind.ObjectMapper().readValue(raw.get(0), java.util.List.class);
+        return photos.stream().map(ph -> String.valueOf(ph.get("url"))).toList();
     }
 
     @Override

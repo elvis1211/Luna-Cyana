@@ -33,6 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class StaffFinanceService {
 
     private final JdbcTemplate jdbc;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.nexus.backend.staffops.support.ReturnSettlementService returns;
     private final OpsTasks tasks;
     private final StaffTaskService taskService;
     private final AuditService audit;
@@ -321,6 +323,13 @@ public class StaffFinanceService {
             }
             // Thanh toán thành công ghi 'SUCCESS' như CheckoutRepository
             jdbc.update("update commerce.payment set status = 'SUCCESS', paid_at = coalesce(paid_at, now()) where order_id = ? and status <> 'SUCCESS'", id);
+            // COD chỉ PAID sau đối soát (BR-COD-01); đơn có cộng nợ cũ của Buyer thì khoản nợ đó coi như đã thu
+            jdbc.update("update commerce.orders set payment_status = 'PAID' where order_id = ? and payment_status <> 'PAID'", id);
+            jdbc.update("""
+                    update commerce.buyer_debt d set status = 'SETTLED', settled_order_id = o.order_id, settled_at = now()
+                    from commerce.orders o
+                    where o.order_id = ? and o.debt_collected > 0 and d.buyer_id = o.user_id and d.status = 'OPEN'
+                      and d.created_at <= o.order_time""", id);
             audit.record(staffId, "COD_RECONCILED", "ORDER", Ops.id(Ops.ORDER, id), null, null, null, map("received_amount", amount));
             count++;
             total = total.add(amount);
@@ -334,20 +343,27 @@ public class StaffFinanceService {
     public List<Map<String, Object>> refundClaims() {
         return jdbc.query("""
                 select c.complaint_id, c.decision_note, c.decision_at, p.product_name, coalesce(bp.full_name, bu.user_name) as buyer_name,
-                       o.total_amount, op.unit_price, o.shipping_fee,
+                       o.total_amount, op.unit_price, o.shipping_fee, c.quantity, c.return_to,
+                       (select coalesce(sum(x.quantity), 0) from trading.order_product x where x.order_id = c.order_id) as order_quantity,
                        (select mt.method_name from commerce.payment pm join commerce.payment_method mt on mt.method_id = pm.method_id
                         where pm.order_id = c.order_id order by pm.payment_id desc limit 1) as method
                 from ops.complaint c
-                join ops.return_package r on r.complaint_id = c.complaint_id and r.stage = 'COMPLETED' and r.resolution <> 'ESCALATED'
+                left join ops.return_package r on r.complaint_id = c.complaint_id
                 join catalog.product p on p.product_id = c.product_id
                 join identity.users bu on bu.user_id = c.buyer_id left join identity.profile bp on bp.user_id = c.buyer_id
                 join commerce.orders o on o.order_id = c.order_id
                 left join trading.order_product op on op.order_id = c.order_id and op.product_id = c.product_id
                 where c.status = 'AWAITING_RETURN'
+                  and ((c.return_to = 'WAREHOUSE' and r.stage = 'COMPLETED' and r.resolution <> 'ESCALATED')
+                       or (c.return_to = 'SELLER' and c.returned_at is not null and c.return_condition_ok))
                   and not exists (select 1 from commerce.complaint_refund f where f.complaint_id = c.complaint_id)
-                order by r.completed_at, c.complaint_id""", (rs, i) -> {
-            BigDecimal price = rs.getBigDecimal("unit_price") == null ? BigDecimal.ZERO : rs.getBigDecimal("unit_price");
-            BigDecimal ship = rs.getBigDecimal("shipping_fee") == null ? BigDecimal.ZERO : rs.getBigDecimal("shipping_fee");
+                order by coalesce(r.completed_at, c.returned_at), c.complaint_id""", (rs, i) -> {
+            // Hoàn đúng phần trả; phí ship lượt đi chỉ hoàn khi trả toàn bộ đơn (mục 7.2 bước 5)
+            int qty = rs.getInt("quantity");
+            boolean whole = qty >= rs.getInt("order_quantity");
+            BigDecimal price = rs.getBigDecimal("unit_price") == null ? BigDecimal.ZERO
+                    : rs.getBigDecimal("unit_price").multiply(BigDecimal.valueOf(qty));
+            BigDecimal ship = !whole || rs.getBigDecimal("shipping_fee") == null ? BigDecimal.ZERO : rs.getBigDecimal("shipping_fee");
             return map("claim_id", Ops.id(Ops.COMPLAINT, rs.getLong("complaint_id")),
                     "buyer_name", rs.getString("buyer_name"),
                     "product_name", rs.getString("product_name"),
@@ -355,6 +371,8 @@ public class StaffFinanceService {
                     "order_value", rs.getBigDecimal("total_amount"),
                     "proposed_amount", price.add(ship),
                     "resolution_note", rs.getString("decision_note"),
+                    "quantity", qty,
+                    "return_to", rs.getString("return_to"),
                     "accepted_at", rs.getObject("decision_at", OffsetDateTime.class));
         });
     }
@@ -381,13 +399,15 @@ public class StaffFinanceService {
         jdbc.update("update commerce.wallet set balance = balance + ? where wallet_id = ?", amount, wallet);
         jdbc.update("insert into commerce.wallet_transaction (wallet_id, transaction_type, amount, status) values (?, 'REFUND', ?, 'SUCCESS')", wallet, amount);
         jdbc.update("update ops.complaint set status = 'REFUNDED', updated_at = now() where complaint_id = ?", id);
-        jdbc.update("""
-                update commerce.payout set hold_reason = 'Đã hoàn tiền cho người mua theo khiếu nại'
-                where order_id = (select order_id from ops.complaint where complaint_id = ?) and status = 'ON_HOLD'""", id);
+        jdbc.update("update commerce.orders set payment_status = 'REFUNDED' where order_id = (select order_id from ops.complaint where complaint_id = ?)"
+                + " and not exists (select 1 from trading.order_product x where x.order_id = commerce.orders.order_id"
+                + " and x.quantity > coalesce((select sum(c.quantity) from ops.complaint c where c.order_id = x.order_id"
+                + " and c.product_id = x.product_id and c.status = 'REFUNDED'), 0))", id);
+        BigDecimal feeRefund = returns.applyRefund(id);
         audit.record(staffId, "REFUND_RECORDED", "COMPLAINT", Ops.id(Ops.COMPLAINT, id), Ops.blankToNull(note), null, null,
-                map("refund_id", Ops.id(Ops.REFUND, refundId), "amount", amount));
+                map("refund_id", Ops.id(Ops.REFUND, refundId), "amount", amount, "fee_refund", feeRefund));
         return map("refund_id", Ops.id(Ops.REFUND, refundId), "claim_id", Ops.id(Ops.COMPLAINT, id), "buyer_name", claim.get("buyer_name"),
-                "amount", amount, "status", "REFUNDED", "recorded_at", Ops.now());
+                "amount", amount, "fee_refund", feeRefund, "status", "REFUNDED", "recorded_at", Ops.now());
     }
 
     // ===================================================================== báo cáo doanh thu

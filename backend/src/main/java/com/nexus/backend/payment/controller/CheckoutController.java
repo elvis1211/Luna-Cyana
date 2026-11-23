@@ -51,16 +51,12 @@ public class CheckoutController {
     public java.util.List<java.util.Map<String,Object>> shipment(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
         return service.shipment(user.userId(),id);
     }
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.nexus.backend.payment.service.VnpayIpnRouter ipnRouter;
+    /** VNPAY IPN: định tuyến theo tiền tố mã ('DS' đơn Mua trên sàn, 'DG' giỏ nhiều Seller, 'T' nạp ví, còn lại checkout) và ghi nhật ký webhook */
     @GetMapping("/vnpay/ipn")
-    public java.util.Map<String,String> ipn(@RequestParam org.springframework.util.MultiValueMap<String,String> input) {
+    public java.util.Map<String,String> ipn(@RequestParam org.springframework.util.MultiValueMap<String,String> input, jakarta.servlet.http.HttpServletRequest http) {
         if (input.values().stream().anyMatch(v -> v.size()!=1)) return java.util.Map.of("RspCode","97","Message","Duplicate parameters");
-        try {
-            var fields=input.toSingleValueMap();
-            String ref=fields.getOrDefault("vnp_TxnRef","");
-            // 'T' = nạp ví, 'DS' = đơn bán giá cố định; mã checkout là hex chữ thường nên không trùng tiền tố
-            if (ref.startsWith(com.nexus.backend.order.service.DirectOrderService.REFERENCE_PREFIX)) return directOrders.ipn(fields);
-            return ref.startsWith("T")?topups.ipn(fields):service.ipn(fields);
-        }
-        catch (Exception e) { return java.util.Map.of("RspCode","99","Message","Unable to confirm. Please retry"); }
+        return ipnRouter.handle(input.toSingleValueMap(), http.getRemoteAddr());
     }
 }

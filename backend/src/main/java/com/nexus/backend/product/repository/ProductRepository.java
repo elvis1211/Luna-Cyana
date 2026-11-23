@@ -143,4 +143,15 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             where a.product.productId = :productId and a.status in ('SCHEDULED', 'ACTIVE', 'ENDED')
             """)
     boolean hasPublicAuction(@Param("productId") Long productId);
+
+    /**
+     * Hàng ký gửi đang có yêu cầu dịch vụ chạy (thẩm định, đã gửi/đồng ý báo giá, đã trả phí, đang gửi kho, đã nhận kho,
+     * đã xếp lịch, hoặc UNSOLD đang chờ tái đấu giá): khoá mọi chỉnh sửa (đặc tả v0.8 mục 3.4, BR-MOD-04).
+     */
+    @Query(value = """
+            select exists (select 1 from ops.consignment c where c.product_id = :productId
+                           and (c.status not in ('WITHDRAWN', 'REJECTED', 'UNSOLD', 'NOT_COMPLETED', 'CLOSED')
+                                or (c.status in ('UNSOLD', 'NOT_COMPLETED') and c.relist_request is not null)))
+            """, nativeQuery = true)
+    boolean hasActiveConsignment(@Param("productId") Long productId);
 }

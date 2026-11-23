@@ -31,5 +31,20 @@ public class DirectOrderExpiryScheduler {
                 log.warn("Direct order {} expiry will retry next run", orderId, e);
             }
         }
+        if (cart == null) {
+            return;
+        }
+        for (Long groupId : cart.dueGroups(BATCH_SIZE)) {
+            try {
+                if (cart.expireGroup(groupId)) {
+                    log.info("Checkout group {} reservation expired; stock returned", groupId);
+                }
+            } catch (Exception e) {
+                log.warn("Checkout group {} expiry will retry next run", groupId, e);
+            }
+        }
     }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DirectCartService cart;
 }

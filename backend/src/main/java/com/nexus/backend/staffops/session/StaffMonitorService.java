@@ -16,8 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Giám sát phiên chỉ đọc (SCRUM-554 AC-03, BR-STA-05). Không có tạm dừng / huỷ / rút bid / đình chỉ bidder:
- * Đặc tả v0.7 đã bỏ can thiệp phiên từ trang giám sát (Sprint 5 mục 3).
+ * Giám sát phiên chỉ đọc (SCRUM-554 AC-03, BR-STA-05). Không có tạm dừng / rút bid / đình chỉ bidder.
+ * Hủy phiên là thao tác riêng theo ngưỡng Reserve (mục 6.8 v0.8), xem AuctionCancelService.
  * Người đặt giá chỉ hiện bí danh theo thứ tự tham gia, không lộ danh tính.
  */
 @Service

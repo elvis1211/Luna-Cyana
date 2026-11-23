@@ -99,7 +99,7 @@ Bảng này gộp toàn bộ mã BR của v0.7 (kể cả nhóm mã bổ sung) v
 | BR-FEE-02 | Online và Premium đều có bước Seller thanh toán phí sau khi chấp nhận báo giá | 5.1 | Giữ |
 | BR-FEE-03 | Mức phí cụ thể: Online 99.000/199.000/299.000đ; Premium 299.000/499.000/999.000đ; đã gồm thuế | 5.2 | Đóng |
 | BR-FEE-05 | Phí ký gửi không hoàn khi UNSOLD; hoàn khi Winner bùng hoặc UNSOLD mà Seller từ chối tái đấu giá (một lần) | 5.2, 6.7 | Mới |
-| BR-CON-02 | Rút dịch vụ: chưa thanh toán không phí; Premium đã trả phí: hàng chưa về kho hoàn 100%, đã về kho trước lịch giữ 20%, Seller trả phí gửi trả; sau SCHEDULED không được rút | 5.5 | Đổi |
+| BR-CON-02 | Rút dịch vụ: chưa thanh toán không phí; Premium đã trả phí: hàng chưa về kho hoàn 100%, đã về kho trước lịch giữ 20%, Seller trả phí gửi trả; Online đã trả phí, chưa xếp lịch: giữ 20%, hoàn 80% (bổ sung 22/11/2026); sau SCHEDULED không được rút | 5.5 | Đổi |
 | BR-CON-03 | Đấu giá lại: Staff hỏi Seller; miễn phí một lần; từ lần hai tính phí | 6.7 | Đổi |
 | BR-CON-04 | Đơn Premium gửi hàng về kho sau khi Seller chấp nhận và thanh toán | 5.4 | Giữ |
 | BR-CON-05 | Phản hồi báo giá của Seller (chấp nhận, từ chối) | 5.1 | Giữ |

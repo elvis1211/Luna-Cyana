@@ -1,5 +1,6 @@
 package com.nexus.backend.autobid.service.impl;
 
+import com.nexus.backend.auction.repository.AuctionRepository;
 import com.nexus.backend.auction.event.AuctionChangedEvent;
 import com.nexus.backend.auction.service.AuctionBidLock;
 import com.nexus.backend.auctiondeposit.repository.AuctionDepositRepository;
@@ -42,6 +43,11 @@ public class AutoBidServiceImpl implements AutoBidService {
     private final UserRepository userRepository;
     private final AutoBidEngine engine;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuctionRepository auctionRepository;
+
+    /** BR-REP-02: chặn thao tác mới khi điểm uy tín ở mức Hạn chế/Khoá (null trong unit test dựng tay) */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.reputation.ReputationService reputation;
 
     public AutoBidServiceImpl(AuctionBidLock auctionBidLock,
                               AuctionDepositRepository depositRepository,
@@ -49,7 +55,8 @@ public class AutoBidServiceImpl implements AutoBidService {
                               BidRepository bidRepository,
                               UserRepository userRepository,
                               AutoBidEngine engine,
-                              ApplicationEventPublisher eventPublisher) {
+                              ApplicationEventPublisher eventPublisher,
+                              AuctionRepository auctionRepository) {
         this.auctionBidLock = auctionBidLock;
         this.depositRepository = depositRepository;
         this.autoBidRepository = autoBidRepository;
@@ -57,6 +64,7 @@ public class AutoBidServiceImpl implements AutoBidService {
         this.userRepository = userRepository;
         this.engine = engine;
         this.eventPublisher = eventPublisher;
+        this.auctionRepository = auctionRepository;
     }
 
     @Override
@@ -76,10 +84,16 @@ public class AutoBidServiceImpl implements AutoBidService {
             throw new ApiException(HttpStatus.GONE, "Auction has not started or has already ended");
         }
 
+        if (auctionRepository.countInventoryByProductAndUser(auction.getProduct().getProductId(), userId) > 0) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Seller cannot bid on own auction");
+        }
         AuctionDeposit deposit = depositRepository
                 .findByUser_UserIdAndAuction_AuctionId(userId, auctionId).orElse(null);
         if (deposit == null || !DEPOSIT_LOCKED.equals(deposit.getStatus())) {
             throw new ApiException(HttpStatus.CONFLICT, "Deposit not registered for this auction");
+        }
+        if (reputation != null) {
+            reputation.requireNotRestricted(userId, com.nexus.backend.reputation.ReputationRole.BUYER, "set up auto-bids");
         }
 
         BigDecimal max = request.maxBidAmount().setScale(2, RoundingMode.HALF_UP);
@@ -92,9 +106,18 @@ public class AutoBidServiceImpl implements AutoBidService {
         if (max.compareTo(nextMinimum) < 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "max_bid_amount is lower than the next minimum bid");
         }
+        // Trần không được chạm giá Mua ngay: chạm giá Mua ngay thì Buyer phải bấm Mua ngay (BR-BID-05, mục 6.5 luật 6-7)
+        BigDecimal spot = auction.getSpotPrice();
+        if (spot != null && spot.signum() > 0 && max.compareTo(spot) >= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "max_bid_amount must be lower than the buy now price");
+        }
         HighBidGuard.requireConfirmation(max, topAmount == null ? auction.getStartPrice() : topAmount, request.confirmHighAmount());
 
         AutoBid autoBid = autoBidRepository.findByUser_UserIdAndAuction_AuctionId(userId, auctionId).orElse(null);
+        // Trần chỉ được tăng, không hạ thấp hơn mức đang giữ (BR-BID-05, AT-07)
+        if (autoBid != null && autoBid.isActive() && max.compareTo(autoBid.getMaxBidAmount()) < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "max_bid_amount cannot be lower than the current maximum");
+        }
         boolean created = autoBid == null;
         if (created) {
             autoBid = new AutoBid();

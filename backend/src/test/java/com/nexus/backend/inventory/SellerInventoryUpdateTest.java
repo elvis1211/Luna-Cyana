@@ -104,16 +104,16 @@ class SellerInventoryUpdateTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {25, 250})
-    @DisplayName("Mô tả đúng 25 hoặc 250 ký tự: hợp lệ")
+    @ValueSource(ints = {25, 2000})
+    @DisplayName("Mô tả đúng 25 hoặc 2000 ký tự: hợp lệ")
     void acceptsBoundaryLengths(int length) {
         service.updateProduct(SELLER, "6", update("A".repeat(length), 5));
         assertEquals(length, product.getDescription().length());
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {24, 251})
-    @DisplayName("Bản nháp có thể lưu mô tả ngoài 25-250 ký tự")
+    @ValueSource(ints = {24, 2001})
+    @DisplayName("Bản nháp có thể lưu mô tả ngoài 25-2000 ký tự")
     void savesDraftDescriptionBeforeSubmission(int length) {
         String description = "A".repeat(length);
         product.setSalesChannel(SalesChannel.DIRECT_SALE);

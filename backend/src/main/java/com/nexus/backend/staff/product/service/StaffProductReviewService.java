@@ -223,9 +223,19 @@ public class StaffProductReviewService {
                 field(revision, "product_branch", "productBranch", current.get("product_branch")),
                 field(revision, "serial_number", "serialNumber", current.get("serial_number")),
                 field(revision, "price", "price", current.get("price")), id);
+        // Bản sửa v0.8 không còn giá/số lượng (đã áp dụng ngay khi Seller sửa); bản sửa cũ còn thì vẫn áp như trước
         String quantity = field(revision, "total_quantity", "totalQuantity", null);
         if (quantity != null) {
             updateQuantity(id, quantity);
+        }
+        // Đổi bộ ảnh (BR-MOD-04): thay toàn bộ theo thứ tự, ảnh đầu là ảnh bìa. File ảnh cũ giữ lại làm chứng cứ đơn đã đặt.
+        tools.jackson.databind.JsonNode images = revision.path("imageUrls");
+        if (images.isArray() && !images.isEmpty()) {
+            jdbc.update("delete from catalog.product_image where product_id = ?", id);
+            for (int i = 0; i < images.size(); i++) {
+                jdbc.update("insert into catalog.product_image (product_id, image_url, is_primary, display_order) values (?, ?, ?, ?)",
+                        id, images.get(i).asString(), i == 0, i + 1);
+            }
         }
     }
 

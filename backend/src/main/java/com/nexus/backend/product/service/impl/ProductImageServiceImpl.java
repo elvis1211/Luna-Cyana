@@ -93,7 +93,12 @@ public class ProductImageServiceImpl implements ProductImageService {
             types.add(validate(file));
         }
 
-        // Bước 2: ghi file ra đĩa. Nếu transaction rollback (hoặc commit lỗi) thì xoá các file đã ghi.
+        List<String> urls = store(productId, uploads, types);
+        return persistUploaded(product, productId, urls);
+    }
+
+    /** Ghi file ra đĩa (tên do server sinh). Nếu transaction rollback (hoặc commit lỗi) thì xoá các file đã ghi. */
+    private List<String> store(Long productId, List<MultipartFile> uploads, List<ImageType> types) {
         List<Path> written = new ArrayList<>(uploads.size());
         registerCleanupOnRollback(written);
         Path dir = Paths.get(storage.imageDir()).toAbsolutePath().normalize();
@@ -114,7 +119,10 @@ public class ProductImageServiceImpl implements ProductImageService {
             log.error("Could not store images for product {}", productId, ex);
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not store images");
         }
+        return urls;
+    }
 
+    private UploadProductImagesResponse persistUploaded(Product product, Long productId, List<String> urls) {
         // Bước 3: ghi DB. Sản phẩm chưa có ảnh chính -> ảnh đầu tiên của lần upload này là ảnh chính.
         boolean hasPrimary = productImageRepository.hasPrimaryImage(productId);
         int lastOrder = productImageRepository.findMaxDisplayOrder(productId);
@@ -138,6 +146,65 @@ public class ProductImageServiceImpl implements ProductImageService {
                         img.getDisplayOrder()))
                 .toList();
         return new UploadProductImagesResponse("Images uploaded", data);
+    }
+
+    @Override
+    @Transactional
+    public List<String> stageRevisionImages(Long userId, Long productId, List<MultipartFile> files) {
+        Product product = productRepository.findByIdForUpdate(productId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
+        if (!inventoryRepository.existsByUserUserIdAndProductProductId(userId, productId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "You do not own this product");
+        }
+        if (product.getReviewStatus() != ReviewStatus.APPROVED) {
+            throw new ApiException(HttpStatus.CONFLICT, "Only approved products take revision images; edit images directly instead");
+        }
+        if (productRepository.hasActiveConsignment(productId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Product has a consignment request in progress; withdraw it before editing");
+        }
+        List<MultipartFile> uploads = files == null ? List.of() : files.stream().filter(f -> f != null && !f.isEmpty()).toList();
+        if (uploads.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "No file");
+        }
+        if (uploads.size() > MAX_FILES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Too many files (max " + MAX_FILES + " photos per product)");
+        }
+        List<ImageType> types = new ArrayList<>(uploads.size());
+        for (MultipartFile file : uploads) {
+            types.add(validate(file));
+        }
+        return store(productId, uploads, types);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> currentImageUrls(Long productId) {
+        return productImageRepository.findByProductIds(List.of(productId)).stream()
+                .sorted(java.util.Comparator.comparing((ProductImage i) -> !Boolean.TRUE.equals(i.getIsPrimary()))
+                        .thenComparing(i -> i.getDisplayOrder() == null ? Integer.MAX_VALUE : i.getDisplayOrder())
+                        .thenComparing(ProductImage::getImageId))
+                .map(ProductImage::getImageUrl).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> validateRevisionImages(Long productId, List<String> urls) {
+        List<String> clean = urls.stream().map(u -> u == null ? "" : u.trim()).toList();
+        if (clean.stream().anyMatch(String::isEmpty) || new java.util.HashSet<>(clean).size() != clean.size()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "imageUrls must not contain blanks or duplicates");
+        }
+        if (clean.size() < ProductImageRules.MIN_IMAGES || clean.size() > ProductImageRules.MAX_IMAGES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Product must have " + ProductImageRules.MIN_IMAGES + " to "
+                    + ProductImageRules.MAX_IMAGES + " images");
+        }
+        List<String> current = currentImageUrls(productId);
+        String staged = storage.imageUrl("product-" + productId + "-");
+        for (String url : clean) {
+            if (!current.contains(url) && !url.startsWith(staged)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Image " + url + " does not belong to this product");
+            }
+        }
+        return clean;
     }
 
     @Override
@@ -209,7 +276,7 @@ public class ProductImageServiceImpl implements ProductImageService {
                 header = in.readNBytes(ImageType.HEADER_BYTES);
             }
             if (ImageType.detect(header) == null) {
-                return "Image " + fileName + " has an unsupported format (jpg, png, webp or tiff only)";
+                return "Image " + fileName + " has an unsupported format (jpg, png or webp only)";
             }
         } catch (IOException | IllegalArgumentException ex) {
             return "Image could not be read from Nexus storage";
@@ -230,7 +297,7 @@ public class ProductImageServiceImpl implements ProductImageService {
         }
         ImageType type = ImageType.detect(header);
         if (type == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid file type (jpg, png, webp or tiff only)");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid file type (jpg, png or webp only)");
         }
         return type;
     }

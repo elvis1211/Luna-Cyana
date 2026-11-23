@@ -25,7 +25,23 @@ public interface ProductImageService {
 
     /**
      * Kiểm tra ảnh của sản phẩm trước khi nộp duyệt: 3-10 ảnh; ảnh lưu trên server phải còn file, <= 2 MB và đúng
-     * định dạng (JPEG/PNG/WebP/TIFF). Ảnh là URL ngoài hệ thống chỉ được đếm. Trả danh sách thông báo lỗi (rỗng = hợp lệ).
+     * định dạng (JPEG/PNG/WebP). Ảnh là URL ngoài hệ thống chỉ được đếm. Trả danh sách thông báo lỗi (rỗng = hợp lệ).
      */
     List<String> checkImagesForSubmit(Long productId);
+
+    /**
+     * v0.8 BR-MOD-04: tải ảnh cho bản chỉnh sửa của sản phẩm ĐÃ DUYỆT. Chỉ lưu file và trả URL, không đổi bộ ảnh đang bán;
+     * Seller gửi các URL này trong imageUrls của PUT /product/{id}, bộ ảnh mới chỉ áp dụng khi REVIEW duyệt bản chỉnh sửa.
+     * Lỗi: 400/413 như upload thường, 403 không phải chủ, 404 không có sản phẩm, 409 sản phẩm chưa duyệt hoặc đang bị khoá.
+     */
+    List<String> stageRevisionImages(Long userId, Long productId, List<MultipartFile> files);
+
+    /** URL ảnh hiện tại theo thứ tự hiển thị (ảnh bìa trước) */
+    List<String> currentImageUrls(Long productId);
+
+    /**
+     * Kiểm tra bộ ảnh đề xuất cho bản chỉnh sửa: 3-10 ảnh, không trùng, mỗi URL là ảnh hiện có của sản phẩm hoặc ảnh
+     * vừa tải cho sản phẩm này (không nhận URL ngoài). Trả danh sách đã chuẩn hoá; sai thì 400.
+     */
+    List<String> validateRevisionImages(Long productId, List<String> urls);
 }

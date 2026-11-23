@@ -158,6 +158,57 @@ class StaffOperationsIntegrationTest {
                 where p.code = ?""", String.class, code), code));
     }
 
+    // ------------------------------------------------------------------ rút Online sau khi trả phí (quyết định 22/11/2026)
+
+    @Test
+    @DisplayName("Online đã trả phí, chưa xếp lịch: rút được, giữ 20% phí, hoàn 80% vào ví; Starting dưới 100.000đ bị chặn")
+    void onlineWithdrawAfterFeeKeepsTwentyPercent() throws Exception {
+        long seller = user("SELLER");
+        long appraiser = user("STAFF", "AUCTION");
+        long product = product(seller, "CONSIGNMENT", new BigDecimal("10000000"));
+        String body = mvc.perform(post("/api/v1/seller/consignments").cookie(token(seller, "SELLER")).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"product_id\":\"PRD-" + product + "\",\"service_type\":\"ONLINE\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String consignment = body.replaceAll(".*\"consignment_id\":\"(CSG-\\d+)\".*", "$1");
+        tasks.claim(activeTask("CONSIGNMENT", idOf(consignment)), appraiser);
+        Cookie auction = staffToken(appraiser, "AUCTION");
+        // BR-AUC-01: Starting tối thiểu 100.000đ
+        mvc.perform(post("/api/v1/staff/auction/consignments/" + consignment + "/proposal").cookie(auction).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"opening_bid\":90000,\"estimate_low\":8000000,\"estimate_high\":12000000,\"reserve_price\":9000000,\"bid_increment\":10000}"))
+                .andExpect(status().isBadRequest());
+        // BR-BID-03: Mua ngay phải cao hơn Reserve
+        mvc.perform(post("/api/v1/staff/auction/consignments/" + consignment + "/proposal").cookie(auction).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"opening_bid\":6000000,\"estimate_low\":8000000,\"estimate_high\":12000000,\"reserve_price\":9000000,\"bid_increment\":300000,\"buy_now_price\":9000000}"))
+                .andExpect(status().isBadRequest());
+        // Giá thị trường 10 triệu: tier 2, phí Online 199.000đ
+        mvc.perform(post("/api/v1/staff/auction/consignments/" + consignment + "/proposal").cookie(auction).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"opening_bid\":6000000,\"estimate_low\":8000000,\"estimate_high\":12000000,\"reserve_price\":9000000,\"bid_increment\":300000,\"buy_now_price\":15000000}"))
+                .andExpect(status().isOk());
+        String detail = mvc.perform(get("/api/v1/consignments/" + consignment).cookie(token(seller, "SELLER")))
+                .andExpect(jsonPath("$.proposals[0].service_fee").value(199000))
+                .andExpect(jsonPath("$.proposals[0].buy_now_price").value(15000000))
+                .andReturn().getResponse().getContentAsString();
+        String proposalId = detail.replaceAll(".*\"proposal_id\":\"(PRP-\\d+)\".*", "$1");
+        mvc.perform(post("/api/v1/consignments/" + consignment + "/proposals/" + proposalId + "/accept").cookie(token(seller, "SELLER")))
+                .andExpect(jsonPath("$.status").value("ACCEPTED"));
+        jdbc.update("insert into commerce.wallet (user_id, balance) select ?, 0 where not exists (select 1 from commerce.wallet where user_id = ?)", seller, seller);
+        jdbc.update("update commerce.wallet set balance = 199000 where user_id = ?", seller);
+        mvc.perform(post("/api/v1/consignments/" + consignment + "/fee-payments").cookie(token(seller, "SELLER"))
+                        .header("Idempotency-Key", UUID.randomUUID().toString()))
+                .andExpect(jsonPath("$.consignment.status").value("FEE_PAID"))
+                .andExpect(jsonPath("$.consignment.withdraw_policy.allowed").value(true))
+                .andExpect(jsonPath("$.consignment.withdraw_policy.refund_amount").value(159200));
+        mvc.perform(post("/api/v1/consignments/" + consignment + "/withdraw").cookie(token(seller, "SELLER")))
+                .andExpect(jsonPath("$.status").value("WITHDRAWN"))
+                .andExpect(jsonPath("$.fee_refund_amount").value(159200))
+                .andExpect(jsonPath("$.fee_retained_amount").value(39800));
+        assertEquals(0, new BigDecimal("159200").compareTo(
+                jdbc.queryForObject("select balance from commerce.wallet where user_id = ?", BigDecimal.class, seller)));
+        assertEquals(1, jdbc.queryForObject("""
+                select count(*) from commerce.wallet_transaction t join commerce.wallet w on w.wallet_id = t.wallet_id
+                where w.user_id = ? and t.transaction_type = 'CONSIGNMENT_FEE_REFUND' and t.amount = 159200""", Integer.class, seller));
+    }
+
     // ------------------------------------------------------------------ ký gửi → lên lịch phiên (SCRUM-553 AC-01, 554 AC-01/02)
 
     @Test
@@ -194,9 +245,16 @@ class StaffOperationsIntegrationTest {
         String proposalId = detail.replaceAll(".*\"proposal_id\":\"(PRP-\\d+)\".*", "$1");
         mvc.perform(post("/api/v1/consignments/" + consignment + "/proposals/" + proposalId + "/accept").cookie(token(seller, "SELLER")))
                 .andExpect(jsonPath("$.status").value("ACCEPTED"));
+        // v0.8 BR-FEE-03: giá thị trường 5 triệu là tier 2, phí Online 199.000đ trừ vào ví Seller
+        jdbc.update("""
+                insert into commerce.wallet (user_id, balance) select ?, 500000
+                where not exists (select 1 from commerce.wallet where user_id = ?)""", seller, seller);
+        jdbc.update("update commerce.wallet set balance = 500000 where user_id = ?", seller);
         mvc.perform(post("/api/v1/consignments/" + consignment + "/fee-payments").cookie(token(seller, "SELLER"))
                         .header("Idempotency-Key", UUID.randomUUID().toString()))
                 .andExpect(jsonPath("$.consignment.status").value("FEE_PAID"));
+        assertEquals(0, new BigDecimal("301000").compareTo(
+                jdbc.queryForObject("select balance from commerce.wallet where user_id = ?", BigDecimal.class, seller)));
         // Lô đủ điều kiện, xuất bản phiên
         mvc.perform(get("/api/v1/staff/auction/sessions/setup").cookie(auction))
                 .andExpect(jsonPath("$.eligible_lots[?(@.consignment_id == '" + consignment + "')]").exists());
@@ -287,7 +345,7 @@ class StaffOperationsIntegrationTest {
         Cookie sup = staffToken(support, "SUPPORT");
         tasks.claim(task, support);
         mvc.perform(post("/api/v1/staff/complaints/CMP-" + cid + "/accept").cookie(sup).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"note\":\"Ảnh cho thấy hư hỏng khi vận chuyển\"}"))
+                        .content("{\"note\":\"Ảnh cho thấy hư hỏng khi vận chuyển\",\"damage_cause\":\"TRANSPORT\"}"))
                 .andExpect(jsonPath("$.status").value("AWAITING_RETURN")).andExpect(jsonPath("$.shipment.tracking_code").exists());
         Cookie ops = staffToken(keeper, "OPERATIONS");
         String tag = jdbc.queryForObject("select expected_tag from ops.return_package where complaint_id = ?", String.class, cid);

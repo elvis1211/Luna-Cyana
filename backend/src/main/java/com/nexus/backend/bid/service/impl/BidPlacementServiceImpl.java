@@ -49,6 +49,10 @@ public class BidPlacementServiceImpl implements BidPlacementService {
     private final AuctionRepository auctionRepository;
     private final AuctionBidLock auctionBidLock;
     private final AuctionAntiSniping antiSniping;
+
+    /** BR-REP-02: chặn thao tác mới khi điểm uy tín ở mức Hạn chế/Khoá (null trong unit test dựng tay) */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.reputation.ReputationService reputation;
     private final AuctionDepositRepository depositRepository;
     private final BidRepository bidRepository;
     private final UserRepository userRepository;
@@ -124,6 +128,9 @@ public class BidPlacementServiceImpl implements BidPlacementService {
         if (deposit == null || !DEPOSIT_LOCKED.equals(deposit.getStatus())) {
             throw new ApiException(HttpStatus.CONFLICT, "Deposit not registered");
         }
+        if (reputation != null) {
+            reputation.requireNotRestricted(userId, com.nexus.backend.reputation.ReputationRole.BUYER, "place new bids");
+        }
 
         Bid top = topBid(auctionId);
         BigDecimal amount = request.bidAmount().setScale(2, RoundingMode.HALF_UP);
@@ -158,7 +165,7 @@ public class BidPlacementServiceImpl implements BidPlacementService {
         boolean extended = antiSniping.extend(auction, userId, now);
 
         // Auto-bid của người khác phản ứng ngay (có thể vượt giá vừa đặt)
-        autoBidEngine.resolve(auction);
+        autoBidEngine.resolve(auction, !extended);
         bidRepository.flush();
         eventPublisher.publishEvent(new AuctionChangedEvent(auctionId));
 

@@ -8,6 +8,7 @@ import com.nexus.backend.auction.dto.response.SellerAuctionListResponse;
 import com.nexus.backend.auction.dto.response.SellerAuctionResponse;
 import com.nexus.backend.auction.dto.response.SellerAuctionSummaryResponse;
 import com.nexus.backend.auction.service.SellerAuctionService;
+import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.response.PaginationResponse;
 import com.nexus.backend.common.security.AuthenticatedUser;
 import java.math.BigDecimal;
@@ -22,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -37,6 +39,10 @@ class SellerAuctionControllerTest {
     private SellerAuctionController sellerAuctionController;
 
     private final AuthenticatedUser USER = new AuthenticatedUser(100L);
+
+    private void enableLegacyWrite() {
+        ReflectionTestUtils.setField(sellerAuctionController, "legacyWriteEnabled", true);
+    }
 
     @Test
     @DisplayName("Act-01 & Act-02: Controller myAuctions trả về SellerAuctionListResponse")
@@ -78,8 +84,28 @@ class SellerAuctionControllerTest {
     }
 
     @Test
-    @DisplayName("Act-03: Controller createAuction trả về 201 Created và auction đã tạo")
+    @DisplayName("v0.8: Seller không tự tạo/sửa/hủy phiên - mặc định trả 410 và không gọi service")
+    void legacyWritesDisabledByDefault() {
+        CreateAuctionRequest create = new CreateAuctionRequest(
+                "10", null, null, null, 1, null, "TIMED", null,
+                OffsetDateTime.now().plusDays(1), OffsetDateTime.now().plusDays(2),
+                null, null, true, null, "SCHEDULED"
+        );
+        UpdateAuctionRequest update = new UpdateAuctionRequest(
+                null, null, null, null, 1, null, null, null,
+                null, null, null, null, null, null, null
+        );
+        assertEquals(HttpStatus.GONE, assertThrows(ApiException.class, () -> sellerAuctionController.createAuction(USER, create)).getStatus());
+        assertEquals(HttpStatus.GONE, assertThrows(ApiException.class, () -> sellerAuctionController.updateAuction(USER, "5", update)).getStatus());
+        assertEquals(HttpStatus.GONE, assertThrows(ApiException.class,
+                () -> sellerAuctionController.cancelAuction(USER, "5", new CancelAuctionRequest("r", null))).getStatus());
+        verifyNoInteractions(sellerAuctionService);
+    }
+
+    @Test
+    @DisplayName("Act-03: Controller createAuction trả về 201 Created và auction đã tạo (khi bật lại cờ)")
     void testCreateAuction() {
+        enableLegacyWrite();
         CreateAuctionRequest request = new CreateAuctionRequest(
                 "10", null, null, null, 1, null, "TIMED", null,
                 OffsetDateTime.now().plusDays(1), OffsetDateTime.now().plusDays(2),
@@ -122,6 +148,7 @@ class SellerAuctionControllerTest {
     @Test
     @DisplayName("Controller updateAuction gọi service update với auctionId đã parse")
     void testUpdateAuction() {
+        enableLegacyWrite();
         UpdateAuctionRequest req = new UpdateAuctionRequest(
                 null, null, null, null, 1, null, null, null,
                 null, null, null, null, null, null, null
@@ -142,6 +169,7 @@ class SellerAuctionControllerTest {
     @Test
     @DisplayName("Controller cancelAuction gọi service cancel và trả về auction đã cancel")
     void testCancelAuction() {
+        enableLegacyWrite();
         SellerAuctionResponse cancelled = SellerAuctionResponse.builder()
                 .auctionId("5")
                 .status("CANCELLED")

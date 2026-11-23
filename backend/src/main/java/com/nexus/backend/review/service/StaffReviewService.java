@@ -232,10 +232,15 @@ public class StaffReviewService {
         List<String> changed = List.of();
         if (edit) {
             Map<?, ?> payload = readPayload(reviewRepository.revisionPayload(row.refId()));
+            // v0.8 BR-MOD-04: bản sửa chỉ chứa nội dung; giá và số lượng đã áp dụng ngay nên lấy giá trị đang bán.
+            // Bản sửa cũ (trước v0.8) còn giá/số lượng thì vẫn hiện như trước.
+            List<String> proposedImages = payload.get("imageUrls") instanceof List<?> urls
+                    ? urls.stream().map(String::valueOf).toList() : images;
             proposed = new ProductSnapshotResponse(text(payload, "productName"), row.categoryName(),
                     text(payload, "productBranch"), text(payload, "serialNumber"),
-                    number(payload, "totalQuantity").intValue(), text(payload, "productCondition"),
-                    text(payload, "description"), images, number(payload, "price"));
+                    payload.containsKey("totalQuantity") || live == null ? number(payload, "totalQuantity").intValue() : live.quantity(),
+                    text(payload, "productCondition"), text(payload, "description"), proposedImages,
+                    payload.containsKey("price") || live == null ? number(payload, "price") : live.price());
             current = liveSnapshot;
             changed = changedFields(current, proposed);
         }
@@ -314,6 +319,7 @@ public class StaffReviewService {
         if (live.quantity() != proposed.quantity()) changed.add("quantity");
         if (!Objects.equals(live.condition(), proposed.condition())) changed.add("condition");
         if (!Objects.equals(live.description(), proposed.description())) changed.add("description");
+        if (!Objects.equals(live.imageUrls(), proposed.imageUrls())) changed.add("images");
         if (live.price() == null ? proposed.price() != null
                 : proposed.price() == null || live.price().compareTo(proposed.price()) != 0) changed.add("price");
         return changed;

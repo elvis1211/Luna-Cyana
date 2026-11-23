@@ -1,0 +1,250 @@
+package com.nexus.backend.staffops;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.util.PublicId;
+import com.nexus.backend.staffops.common.OpsJdbc;
+import com.nexus.backend.staffops.common.OpsSettings;
+import com.nexus.backend.staffops.common.OpsTasks;
+import com.nexus.backend.staffops.consignment.ConsignmentService;
+import com.nexus.backend.staffops.consignment.StaffConsignmentService;
+import com.nexus.backend.staffops.warehouse.StaffWarehouseService;
+import com.nexus.backend.task.config.TaskLeaseProperties;
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.multipart.MultipartFile;
+
+/**
+ * Ký gửi Premium v0.8 (mục 5.2, 5.4-5.6, 6.7; AT-16, AT-17, AT-21..27). Chạy trong transaction của test và rollback.
+ * Phí Premium tier 2 (giá thị trường 5-20 triệu) = 499.000đ, tier 1 = 299.000đ.
+ */
+@SpringBootTest(properties = "app.ops.generator.enabled=true")
+@Transactional
+class ConsignmentPremiumV08IntegrationTest {
+
+    @Autowired ConsignmentService consignments;
+    @Autowired StaffConsignmentService staffConsignments;
+    @Autowired StaffWarehouseService warehouse;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired OpsJdbc opsJdbc;
+    @Autowired OpsTasks opsTasks;
+    @Autowired OpsSettings settings;
+    @Autowired TransactionTemplate tx;
+    @Autowired TaskLeaseProperties taskProperties;
+
+    long seller;
+    long auction;
+    long ops;
+
+    @BeforeEach
+    void users() {
+        for (String role : List.of("BUYER", "SELLER")) {
+            jdbc.update("insert into identity.role (role_name) values (?) on conflict (role_name) do nothing", role);
+        }
+        seller = user("SELLER");
+        auction = user("STAFF", "AUCTION");
+        ops = user("STAFF", "OPERATIONS");
+        jdbc.update("insert into commerce.wallet (user_id, balance) values (?, 1000000)", seller);
+    }
+
+    private long user(String role, String... groups) {
+        String name = "zq-cp-" + UUID.randomUUID().toString().substring(0, 12);
+        long id = jdbc.queryForObject("insert into identity.users (user_name, password, user_mail, is_verified) values (?, 'x', ?, true) returning user_id",
+                Long.class, name, name + "@example.test");
+        jdbc.update("insert into identity.role_user (role_id, user_id) select role_id, ? from identity.role where role_name = ?", id, role);
+        for (String g : groups) {
+            jdbc.update("insert into identity.staff_group_member (user_id, group_code) values (?, ?)", id, g);
+        }
+        return id;
+    }
+
+    private BigDecimal wallet() {
+        return jdbc.queryForObject("select balance from commerce.wallet where user_id = ?", BigDecimal.class, seller);
+    }
+
+    private void hold(String taskType, long refId, long staff) {
+        int n = jdbc.update("""
+                update ops.staff_task set status = 'IN_PROGRESS', assignee_id = ?, claimed_at = now()
+                where task_type = ? and ref_id = ? and status = 'OPEN'""", staff, taskType, refId);
+        assertEquals(1, n, "open task " + taskType);
+    }
+
+    private String status(String consignment) {
+        return jdbc.queryForObject("select status from ops.consignment where consignment_id = ?", String.class, id(consignment));
+    }
+
+    private static long id(String consignment) {
+        return PublicId.parse("CSG", consignment);
+    }
+
+    /** Hồ sơ Premium đã đồng ý báo giá tier 2 (giá thị trường ~10 triệu) và đã trả phí 499.000đ */
+    private String paidPremium() {
+        long category = jdbc.queryForObject("select min(category_id) from catalog.category", Long.class);
+        long wh = jdbc.queryForObject("insert into catalog.warehouse (warehouse_name, warehouse_address) values (?, 'Test') returning warehouse_id",
+                Long.class, "cp-" + UUID.randomUUID());
+        long product = jdbc.queryForObject("""
+                insert into catalog.product (category_id, product_name, price, status, review_status, sales_channel, product_condition, description)
+                values (?, ?, 10000000, 'ACTIVE', 'APPROVED', 'CONSIGNMENT', 'Like new', 'A premium watch in very good condition') returning product_id""",
+                Long.class, category, "cp-" + UUID.randomUUID());
+        jdbc.update("insert into catalog.inventory (user_id, warehouse_id, product_id, total_quantity) values (?, ?, ?, 1)", seller, wh, product);
+        String c = (String) consignments.create(seller, PublicId.format(PublicId.PRODUCT, product), "PREMIUM", null).get("consignment_id");
+        hold("CONSIGNMENT_REQUEST", id(c), auction);
+        staffConsignments.propose(auction, c, new HashMap<>(Map.of("opening_bid", 6000000, "estimate_low", 8000000,
+                "estimate_high", 12000000, "reserve_price", 9000000, "bid_increment", 300000)));
+        String proposal = jdbc.queryForObject("select 'PRP-' || lpad(proposal_id::text, greatest(3, length(proposal_id::text)), '0') from ops.consignment_proposal where consignment_id = ? and status = 'ACTIVE'",
+                String.class, id(c));
+        consignments.accept(seller, c, proposal);
+        consignments.payFee(seller, c);
+        assertEquals(0, new BigDecimal("501000").compareTo(wallet()));
+        return c;
+    }
+
+    private String inbound(String consignment) {
+        return "INB-" + jdbc.queryForObject("select lpad(inbound_id::text, 3, '0') from ops.inbound_order where consignment_id = ?",
+                String.class, id(consignment));
+    }
+
+    private void receive(String consignment, Map<String, Boolean> checklist, String note) {
+        String inb = inbound(consignment);
+        hold("INBOUND_RECEIVE", PublicId.parse("INB", inb), ops);
+        Map<String, MultipartFile> photos = new HashMap<>();
+        for (String slot : List.of("front", "seal", "back", "item")) {
+            photos.put("photo_" + slot, new MockMultipartFile("photo_" + slot, slot + ".jpg", "image/jpeg", new byte[]{1, 2, 3}));
+        }
+        warehouse.receive(ops, inb, new BigDecimal("1.0"), true, true, null, note, photos, checklist);
+    }
+
+    @Test
+    void cleanReceiptOpensOneWorkingDayCheckAndMatchMakesItSchedulable() {
+        String c = paidPremium();
+        assertEquals("INBOUND_CREATED", status(c));
+        receive(c, Map.of(), null); // không cần nhập vị trí kho
+        assertEquals("RECEIVED", status(c));
+        var due = jdbc.queryForObject("""
+                select sla_due_at - created_at from ops.staff_task where task_type = 'PREMIUM_CHECK' and ref_id = ? and status = 'OPEN'""",
+                org.postgresql.util.PGInterval.class, id(c));
+        assertTrue(due.getDays() >= 1 && due.getDays() <= 3, "1 working day (3 across a weekend)");
+        hold("PREMIUM_CHECK", id(c), auction);
+        staffConsignments.premiumCheck(auction, c, "MATCH", null, null);
+        assertEquals("VERIFIED", status(c));
+        // Ảnh Operations hiện trên phiên kèm nhãn "đã kiểm tra tại kho" (mục 5.4)
+        long auctionId = jdbc.queryForObject("""
+                insert into auction.auction (product_id, start_time, end_time, bid_increment, start_price, reserve_price, status)
+                select product_id, now() + interval '1 day', now() + interval '2 days', 300000, 6000000, 9000000, 'SCHEDULED'
+                from ops.consignment where consignment_id = ? returning auction_id""", Long.class, id(c));
+        jdbc.update("update ops.consignment set auction_id = ? where consignment_id = ?", auctionId, id(c));
+        var detail = auctionQueries.auctionDetail(PublicId.format(PublicId.AUCTION, auctionId));
+        assertTrue(detail.warehouseVerified());
+        assertEquals(4, detail.warehousePhotos().size());
+    }
+
+    @Autowired com.nexus.backend.auction.service.AuctionQueryService auctionQueries;
+
+    @Test
+    void withdrawBeforeArrivalRefundsInFullAndCancelsInbound() {
+        String c = paidPremium();
+        consignments.withdraw(seller, c); // AT-22
+        assertEquals("WITHDRAWN", status(c));
+        assertEquals(0, new BigDecimal("1000000").compareTo(wallet()));
+        assertEquals("CANCELLED", jdbc.queryForObject("select status from ops.inbound_order where consignment_id = ?", String.class, id(c)));
+    }
+
+    @Test
+    void withdrawAfterArrivalKeepsTwentyPercentAndReturnsGoods() {
+        String c = paidPremium();
+        receive(c, Map.of(), null);
+        consignments.withdraw(seller, c); // AT-23
+        assertEquals(0, new BigDecimal("900200").compareTo(wallet())); // 501.000 + 80% x 499.000
+        assertEquals("SELLER", jdbc.queryForObject("select shipping_paid_by from ops.consignment_return where consignment_id = ?", String.class, id(c)));
+        assertEquals(1, jdbc.queryForObject("select count(*) from ops.staff_task where task_type = 'CONSIGNMENT_RETURN' and status = 'OPEN'"
+                + " and ref_id = (select return_id from ops.consignment_return where consignment_id = ?)", Integer.class, id(c)));
+    }
+
+    @Test
+    void scheduledCannotBeWithdrawn() {
+        String c = paidPremium();
+        jdbc.update("update ops.consignment set status = 'SCHEDULED' where consignment_id = ?", id(c));
+        assertThrows(ApiException.class, () -> consignments.withdraw(seller, c)); // AT-24
+    }
+
+    @Test
+    void counterfeitSuspicionIsRejectedWithoutRefundAndThirtyPoints() {
+        String c = paidPremium();
+        assertThrows(ApiException.class, () -> receive(c, Map.of("suspected_counterfeit", true), " ")); // ghi chú bắt buộc
+        jdbc.update("update ops.staff_task set status = 'OPEN', assignee_id = null, claimed_at = null where task_type = 'INBOUND_RECEIVE' and status = 'IN_PROGRESS' and assignee_id = ?", ops);
+        receive(c, Map.of("suspected_counterfeit", true), "Serial engraving looks fake");
+        assertEquals("DISCREPANCY", status(c)); // AT-25
+        hold("PREMIUM_CHECK", id(c), auction);
+        staffConsignments.premiumCheck(auction, c, "REJECT", "Counterfeit confirmed", null); // AT-27
+        assertEquals("REJECTED", status(c));
+        assertEquals(0, new BigDecimal("501000").compareTo(wallet()));
+        assertEquals(0, new BigDecimal("70").compareTo(jdbc.queryForObject(
+                "select score from identity.reputation_score where user_id = ? and role = 'SELLER'", BigDecimal.class, seller)));
+        assertEquals("REJECTED", jdbc.queryForObject("select reason from ops.consignment_return where consignment_id = ?", String.class, id(c)));
+    }
+
+    @Test
+    void adjustToLowerTierRefundsDifferenceWhenSellerAgreesAgain() {
+        String c = paidPremium();
+        receive(c, Map.of("missing_accessories", true), "Box and papers missing");
+        hold("PREMIUM_CHECK", id(c), auction);
+        staffConsignments.premiumCheck(auction, c, "ADJUST", "Value lower without papers",
+                new HashMap<>(Map.of("opening_bid", 2000000, "estimate_low", 3000000, "estimate_high", 4000000,
+                        "reserve_price", 3000000, "bid_increment", 100000)));
+        assertEquals("PROPOSED", status(c)); // AT-26
+        String proposal = jdbc.queryForObject("select 'PRP-' || lpad(proposal_id::text, greatest(3, length(proposal_id::text)), '0') from ops.consignment_proposal where consignment_id = ? and status = 'ACTIVE'",
+                String.class, id(c));
+        consignments.accept(seller, c, proposal);
+        assertEquals("VERIFIED", status(c)); // không phải trả phí lần nữa
+        assertEquals(0, new BigDecimal("701000").compareTo(wallet())); // hoàn 499.000 - 299.000
+    }
+
+    @Test
+    void afterUnsoldFirstRelistIsFreeSecondIsChargedAndDeclineRefundsOnce() {
+        String c = paidPremium();
+        jdbc.update("update ops.consignment set status = 'UNSOLD' where consignment_id = ?", id(c));
+        consignments.relist(seller, c, Map.of()); // AT-16 lần đầu miễn phí
+        assertEquals(0, new BigDecimal("501000").compareTo(wallet()));
+        jdbc.update("update ops.consignment set status = 'UNSOLD', relist_request = null where consignment_id = ?", id(c));
+        consignments.relist(seller, c, Map.of()); // lần hai tính phí
+        assertEquals(0, new BigDecimal("2000").compareTo(wallet()));
+        // Đã dùng quyền lợi một lần nên không tái đấu giá nữa thì không được hoàn
+        jdbc.update("update ops.consignment set status = 'UNSOLD', relist_request = null where consignment_id = ?", id(c));
+        consignments.declineRelist(seller, c);
+        assertEquals("CLOSED", status(c));
+        assertEquals(0, new BigDecimal("2000").compareTo(wallet()));
+    }
+
+    @Test
+    void winnerDefaultLetsSellerDeclineAndGetFeeBackOnce() {
+        String c = paidPremium();
+        long auctionId = jdbc.queryForObject("""
+                insert into auction.auction (product_id, start_time, end_time, bid_increment, start_price, reserve_price, status, winner_id, settlement_status)
+                select product_id, now() - interval '2 days', now() - interval '1 day', 300000, 6000000, 9000000, 'ENDED', ?, 'NOT_COMPLETED'
+                from ops.consignment where consignment_id = ? returning auction_id""", Long.class, user("BUYER"), id(c));
+        jdbc.update("update ops.consignment set status = 'SCHEDULED', auction_id = ? where consignment_id = ?", auctionId, id(c));
+        new StaffWorkGenerator(opsJdbc, opsTasks, settings, tx, taskProperties).unsold();
+        assertEquals("NOT_COMPLETED", status(c));
+        assertEquals(1, jdbc.queryForObject("select count(*) from ops.staff_task where task_type = 'RELIST_INQUIRY' and ref_id = ? and status = 'OPEN'",
+                Integer.class, id(c)));
+        consignments.declineRelist(seller, c); // AT-17: hoàn phí một lần; Premium giữ 20% phí kiểm định
+        assertEquals(0, new BigDecimal("900200").compareTo(wallet()));
+        assertEquals("CLOSED", status(c));
+        assertEquals(0, jdbc.queryForObject("select count(*) from ops.staff_task where task_type = 'RELIST_INQUIRY' and ref_id = ? and status = 'OPEN'",
+                Integer.class, id(c)));
+    }
+}

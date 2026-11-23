@@ -12,13 +12,43 @@ import org.springframework.stereotype.Component;
 @Component
 public class OpsSettings {
 
-    /** Phí dịch vụ ký gửi (BR-FEE-03 chưa chốt biểu phí theo tier): mặc định 0 = chưa thu */
-    @Value("${app.ops.consignment.fee.online:0}")
-    public BigDecimal feeOnline;
-    @Value("${app.ops.consignment.fee.premium:0}")
-    public BigDecimal feePremium;
-    /** Hoa hồng trên giá gõ búa khi bán thành công (hiện trong đề xuất ký gửi và giải ngân) */
-    @Value("${app.ops.commission.auction:0.10}")
+    /**
+     * Biểu phí ký gửi cố định theo 3 tier giá trị thị trường thẩm định (BR-FEE-01, BR-FEE-03 v0.8), đã gồm thuế.
+     * Để cấu hình được (OPEN-C: mức phí có thể đổi sau demo). Đề xuất lưu lại phí lúc gửi nên sửa biểu phí không đổi hồ sơ cũ.
+     */
+    @Value("${app.ops.consignment.tier.tier2-from:5000000}")
+    public BigDecimal tier2From;
+    @Value("${app.ops.consignment.tier.tier3-from:20000000}")
+    public BigDecimal tier3From;
+    @Value("${app.ops.consignment.fee.online.tier1:99000}")
+    public BigDecimal feeOnlineTier1;
+    @Value("${app.ops.consignment.fee.online.tier2:199000}")
+    public BigDecimal feeOnlineTier2;
+    @Value("${app.ops.consignment.fee.online.tier3:299000}")
+    public BigDecimal feeOnlineTier3;
+    @Value("${app.ops.consignment.fee.premium.tier1:299000}")
+    public BigDecimal feePremiumTier1;
+    @Value("${app.ops.consignment.fee.premium.tier2:499000}")
+    public BigDecimal feePremiumTier2;
+    @Value("${app.ops.consignment.fee.premium.tier3:999000}")
+    public BigDecimal feePremiumTier3;
+    /** Starting tối thiểu của một phiên (BR-AUC-01 v0.8) */
+    @Value("${app.ops.auction.min-starting-price:100000}")
+    public BigDecimal minStartingPrice;
+    /** Phần phí ký gửi Online giữ lại khi Seller rút sau khi đã trả phí, chưa xếp lịch (mặc định 20%, hoàn 80%) */
+    @Value("${app.ops.consignment.online-withdraw-retain-rate:0.20}")
+    public BigDecimal onlineWithdrawRetainRate;
+    /** Premium: hàng đã tới kho mà Seller rút / không tái đấu giá thì giữ phần này làm phí kiểm định (mục 5.5: 20%, hoàn 80%) */
+    @Value("${app.ops.consignment.premium-inspection-retain-rate:0.20}")
+    public BigDecimal premiumInspectionRetainRate;
+    /** Auction kiểm tra hàng Premium trong số ngày làm việc này kể từ khi Operations nhận hàng (mục 5.4) */
+    @Value("${app.ops.sla.premium-check-working-days:1}")
+    public int premiumCheckWorkingDays;
+    /** Điểm trừ Seller khi hàng Premium bị từ chối do sai khác nghiêm trọng / nghi giả (mục 5.6, 8.3) */
+    @Value("${app.ops.consignment.premium-reject-penalty:30}")
+    public int premiumRejectPenalty;
+    /** Hoa hồng đấu giá trên giá chốt hoặc giá Mua ngay (BR-FEE-04 v0.8: 6%) */
+    @Value("${app.ops.commission.auction:0.06}")
     public BigDecimal commissionAuction;
     /** Phí sàn của đơn bán trực tiếp */
     @Value("${app.ops.commission.direct-sale:0.06}")
@@ -35,6 +65,12 @@ public class OpsSettings {
     /** Cửa sổ khiếu nại tính từ lúc giao hàng */
     @Value("${app.ops.complaint.window:7d}")
     public Duration complaintWindow;
+    /** Buyer phải gửi hàng trả trong thời gian này sau khi Support chấp nhận; quá hạn khiếu nại tự đóng (mục 7.2) */
+    @Value("${app.ops.complaint.ship-back-window:7d}")
+    public Duration shipBackWindow = Duration.ofDays(7);
+    /** Phí cố định của mỗi đơn Mua trên sàn, giữ lại khi trả một phần (mục 4.6) */
+    @Value("${app.order.direct-sale.platform-fee-fixed:3000}")
+    public BigDecimal directFixedFee = new BigDecimal("3000");
     /** SLA của task theo loại (sla_due_at = lúc mở + thời lượng) */
     @Value("${app.ops.sla.consignment:48h}")
     public Duration slaConsignment;
@@ -46,6 +82,9 @@ public class OpsSettings {
     public Duration slaPayout;
     @Value("${app.ops.sla.support:24h}")
     public Duration slaSupport;
+    /** Báo Staff trước khi task sắp quá hạn SLA (đặc tả v0.8 mục 9.4) */
+    @Value("${app.ops.notification.sla-warning:2h}")
+    public Duration slaWarning;
     /** Báo trước khi task sắp hết hạn giữ */
     @Value("${app.ops.notification.lease-warning:15m}")
     public Duration leaseWarning;
@@ -55,19 +94,28 @@ public class OpsSettings {
     /** Sai số cho phép của bàn cân khi nhận kiện */
     @Value("${app.ops.inbound.weight-tolerance-kg:0.2}")
     public BigDecimal weightTolerance;
+    /** Hủy phiên (mục 6.8, BR-STA-05): Reserve dưới ngưỡng Auction tự quyết, từ ngưỡng trở lên trình Admin duyệt */
+    @Value("${app.ops.auction.cancel-admin-threshold:50000000}")
+    public BigDecimal cancelAdminThreshold = new BigDecimal("50000000");
 
-    /** Tier giá trị thị trường làm căn cứ phí (BR-FEE-01); ngưỡng chưa chốt nên chỉ dùng để hiển thị */
+    /** Tier theo giá trị thị trường thẩm định: dưới 5 triệu, 5 đến dưới 20 triệu, từ 20 triệu (BR-FEE-01) */
     public String tierOf(BigDecimal marketValue) {
-        if (marketValue.compareTo(new BigDecimal("100000000")) >= 0) {
+        if (marketValue.compareTo(tier3From) >= 0) {
             return "TIER_3";
         }
-        if (marketValue.compareTo(new BigDecimal("20000000")) >= 0) {
+        if (marketValue.compareTo(tier2From) >= 0) {
             return "TIER_2";
         }
         return "TIER_1";
     }
 
-    public BigDecimal serviceFee(String serviceType) {
-        return "PREMIUM".equals(serviceType) ? feePremium : feeOnline;
+    /** Phí ký gửi theo loại dịch vụ và tier (BR-FEE-03) */
+    public BigDecimal serviceFee(String serviceType, String tier) {
+        boolean premium = "PREMIUM".equals(serviceType);
+        return switch (tier) {
+            case "TIER_3" -> premium ? feePremiumTier3 : feeOnlineTier3;
+            case "TIER_2" -> premium ? feePremiumTier2 : feeOnlineTier2;
+            default -> premium ? feePremiumTier1 : feeOnlineTier1;
+        };
     }
 }

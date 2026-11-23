@@ -68,13 +68,22 @@ public class StaffWarehouseController {
                                        @RequestPart(name = "photo_front", required = false) MultipartFile front,
                                        @RequestPart(name = "photo_seal", required = false) MultipartFile seal,
                                        @RequestPart(name = "photo_back", required = false) MultipartFile back,
-                                       @RequestPart(name = "photo_item", required = false) MultipartFile item) {
+                                       @RequestPart(name = "photo_item", required = false) MultipartFile item,
+                                       @RequestParam(name = "wrong_product", required = false) Boolean wrongProduct,
+                                       @RequestParam(name = "missing_accessories", required = false) Boolean missingAccessories,
+                                       @RequestParam(name = "undisclosed_damage", required = false) Boolean undisclosedDamage,
+                                       @RequestParam(name = "suspected_counterfeit", required = false) Boolean suspectedCounterfeit) {
         java.util.Map<String, MultipartFile> photos = new java.util.HashMap<>();
         photos.put("photo_front", front);
         photos.put("photo_seal", seal);
         photos.put("photo_back", back);
         photos.put("photo_item", item);
-        return service.receive(user.userId(), orderId, measuredWeight, boxIntact, sealIntact, locationId, note, photos);
+        java.util.Map<String, Boolean> checklist = new java.util.HashMap<>();
+        checklist.put("wrong_product", wrongProduct);
+        checklist.put("missing_accessories", missingAccessories);
+        checklist.put("undisclosed_damage", undisclosedDamage);
+        checklist.put("suspected_counterfeit", suspectedCounterfeit);
+        return service.receive(user.userId(), orderId, measuredWeight, boxIntact, sealIntact, locationId, note, photos, checklist);
     }
 
     public record IssueRequest(String type, String reason, BigDecimal measured_weight_kg) {
@@ -85,6 +94,26 @@ public class StaffWarehouseController {
     public Map<String, Object> issue(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String orderId,
                                      @RequestBody IssueRequest body) {
         return service.reportIssue(user.userId(), orderId, body.type(), body.reason(), body.measured_weight_kg());
+    }
+
+    // ------------------------------------------------------------------ trả hàng Premium về Seller
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "Phiếu trả hàng ký gửi về Seller (status: PENDING, HANDED_OVER)")
+    @GetMapping("/consignment-returns")
+    @PreAuthorize("hasAuthority('OUTBOUND.VIEW')")
+    public Map<String, Object> consignmentReturns(@RequestParam(required = false) String status) {
+        return service.consignmentReturns(status);
+    }
+
+    public record ReturnHandover(String tracking_code, String note) {
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "Bàn giao hàng trả về Seller cho GHN (phải giữ task CONSIGNMENT_RETURN); Seller chịu phí ship")
+    @PostMapping("/consignment-returns/{returnId}/handover")
+    @PreAuthorize("hasAuthority('OUTBOUND.DISPATCH')")
+    public Map<String, Object> handOverReturn(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String returnId,
+                                              @RequestBody(required = false) ReturnHandover body) {
+        return service.handOverReturn(user.userId(), returnId, body == null ? null : body.tracking_code(), body == null ? null : body.note());
     }
 
     // ------------------------------------------------------------------ xuất kho

@@ -37,15 +37,18 @@ public class StaffTaskController {
         this.staffTaskService = staffTaskService;
     }
 
-    @Operation(summary = "Danh sách task, cũ nhất trước. Staff: task OPEN của nhóm mình + task của mình; Admin: tất cả")
+    @Operation(summary = "Danh sách task: hạn SLA gần nhất trước, bằng nhau thì cũ hơn trước",
+            description = "scope: UNCLAIMED (Chưa ai nhận), MINE (Của tôi), COLLEAGUES (Của đồng nghiệp, chỉ đọc), ALL (Tất cả). "
+                    + "Không truyền scope: task OPEN của nhóm mình + task của mình. Admin: mọi hàng.")
     @GetMapping
     @PreAuthorize("hasAuthority('TASK.VIEW')")
     public StaffTaskListResponse list(@AuthenticationPrincipal AuthenticatedUser user,
                                       @RequestParam(required = false) String queue,
                                       @RequestParam(required = false) String status,
+                                      @RequestParam(required = false) String scope,
                                       @RequestParam(required = false) Integer page,
                                       @RequestParam(required = false) Integer size) {
-        return StaffTaskListResponse.of(staffTaskService.list(user.userId(), allScope(), queue, status, page, size));
+        return StaffTaskListResponse.of(staffTaskService.list(user.userId(), allScope(), queue, status, scope, page, size));
     }
 
     @Operation(summary = "Task IN_PROGRESS của chính mình, cũ nhất trước")

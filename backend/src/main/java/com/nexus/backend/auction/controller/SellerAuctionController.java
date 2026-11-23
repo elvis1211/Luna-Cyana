@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -39,10 +40,26 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Seller Auction", description = "Quản lý và thống kê phiên đấu giá của seller")
 public class SellerAuctionController {
 
+    static final String LEGACY_DISABLED =
+            "Sellers no longer create, edit or cancel auctions directly. Submit a consignment request instead";
+
     private final SellerAuctionService sellerAuctionService;
+
+    /**
+     * v0.8 (mục 2, 5): Seller không tự lập phiên; phiên do AUCTION tạo sau khi Seller đồng ý báo giá và trả phí ký gửi.
+     * Các API tạo/sửa/hủy phiên của Seller tắt mặc định (quyết định 22/11/2026), bật lại bằng cấu hình nếu cần.
+     */
+    @Value("${app.auction.seller-legacy-write-enabled:false}")
+    private boolean legacyWriteEnabled;
 
     public SellerAuctionController(SellerAuctionService sellerAuctionService) {
         this.sellerAuctionService = sellerAuctionService;
+    }
+
+    private void requireLegacyWrite() {
+        if (!legacyWriteEnabled) {
+            throw new ApiException(HttpStatus.GONE, LEGACY_DISABLED);
+        }
     }
 
     @Operation(summary = "Act-01 & Act-02: Danh sách auction của seller — tìm kiếm, lọc theo tab/status, sắp xếp, phân trang",
@@ -73,7 +90,7 @@ public class SellerAuctionController {
         return sellerAuctionService.getMyAuctionSummary(user.userId());
     }
 
-    @Operation(summary = "Act-03: Tạo auction mới cho sản phẩm trong inventory của seller",
+    @Operation(summary = "[Đã tắt theo v0.8] Act-03: Tạo auction mới cho sản phẩm trong inventory của seller",
             description = "Trạng thái khởi tạo: DRAFT (Lưu nháp) hoặc SCHEDULED (Lên lịch xuất bản). Yêu cầu sản phẩm thuộc kho của seller.")
     @PostMapping({"/create_auction", "/auction_create"})
     public ResponseEntity<SellerAuctionResponse> createAuction(
@@ -82,6 +99,7 @@ public class SellerAuctionController {
         if (user == null) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Not authenticated");
         }
+        requireLegacyWrite();
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(sellerAuctionService.createAuction(user.userId(), body));
     }
@@ -95,7 +113,7 @@ public class SellerAuctionController {
         return sellerAuctionService.getAuctionDetail(user != null ? user.userId() : null, parseAuctionId(auctionId));
     }
 
-    @Operation(summary = "Cập nhật auction của seller",
+    @Operation(summary = "[Đã tắt theo v0.8] Cập nhật auction của seller",
             description = "Chỉ cho phép cập nhật khi auction còn ở trạng thái DRAFT hoặc SCHEDULED (chưa bắt đầu).")
     @PutMapping({"/update_auction/{auctionId}", "/auction_update/{auctionId}"})
     public SellerAuctionResponse updateAuction(
@@ -105,10 +123,11 @@ public class SellerAuctionController {
         if (user == null) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Not authenticated");
         }
+        requireLegacyWrite();
         return sellerAuctionService.updateAuction(user.userId(), parseAuctionId(auctionId), body);
     }
 
-    @Operation(summary = "Hủy auction của seller",
+    @Operation(summary = "[Đã tắt theo v0.8] Hủy auction của seller",
             description = "Hủy phiên đấu giá khi còn ở trạng thái DRAFT hoặc SCHEDULED, hoặc chưa có bid hợp lệ nào. "
                     + "Body { reason (bắt buộc, ≤ 500 ký tự), evidence (tuỳ chọn, ≤ 10 URL) }; thiếu reason trả 400. Ghi audit AUCTION_CANCELLED.")
     @PatchMapping({"/cancel_auction/{auctionId}", "/auction_cancel/{auctionId}"})
@@ -119,6 +138,7 @@ public class SellerAuctionController {
         if (user == null) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Not authenticated");
         }
+        requireLegacyWrite();
         String reason = body != null ? body.reason() : null;
         List<String> evidence = body != null ? body.evidence() : null;
         return sellerAuctionService.cancelAuction(user.userId(), parseAuctionId(auctionId), reason, evidence);

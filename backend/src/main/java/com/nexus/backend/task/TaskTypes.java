@@ -26,6 +26,18 @@ public final class TaskTypes {
     public static final String OUTBOUND_DISPATCH = "OUTBOUND_DISPATCH";
     public static final String SUPPORT_REQUEST = "SUPPORT_REQUEST";
     public static final String PAYOUT_APPROVAL = "PAYOUT_APPROVAL";
+    /** Khiếu nại điểm uy tín: SUPPORT đề xuất, ADMIN duyệt (BR-REP-03 v0.8) */
+    public static final String REPUTATION_APPEAL = "REPUTATION_APPEAL";
+    /** Đơn Mua trên sàn: GHN 4 ngày chưa lấy hàng, OPERATIONS xử lý (BR-SHIP-01 v0.8) */
+    public static final String ORDER_PICKUP_DELAY = "ORDER_PICKUP_DELAY";
+    /** Seller huỷ ở giờ 24-48 kèm lý do bất khả kháng: SUPPORT xác minh trước khi trừ điểm (BR-SEL-01 v0.8) */
+    public static final String ORDER_CANCEL_REVIEW = "ORDER_CANCEL_REVIEW";
+    /** Auction kiểm tra hàng Premium sau khi Operations nhận hàng, trong 1 ngày làm việc (BR-APP-01 v0.8) */
+    public static final String PREMIUM_CHECK = "PREMIUM_CHECK";
+    /** Sau UNSOLD / Winner bùng: Auction hỏi Seller có tái đấu giá không (BR-CON-03 v0.8) */
+    public static final String RELIST_INQUIRY = "RELIST_INQUIRY";
+    /** Operations trả hàng Premium về Seller (rút sau khi tới kho, bị từ chối, không tái đấu giá) */
+    public static final String CONSIGNMENT_RETURN = "CONSIGNMENT_RETURN";
 
     private static final Map<String, String> QUEUE_BY_TYPE = new LinkedHashMap<>();
 
@@ -38,6 +50,12 @@ public final class TaskTypes {
         QUEUE_BY_TYPE.put(OUTBOUND_DISPATCH, OPERATIONS);
         QUEUE_BY_TYPE.put(SUPPORT_REQUEST, SUPPORT);
         QUEUE_BY_TYPE.put(PAYOUT_APPROVAL, FINANCE);
+        QUEUE_BY_TYPE.put(REPUTATION_APPEAL, SUPPORT);
+        QUEUE_BY_TYPE.put(ORDER_PICKUP_DELAY, OPERATIONS);
+        QUEUE_BY_TYPE.put(ORDER_CANCEL_REVIEW, SUPPORT);
+        QUEUE_BY_TYPE.put(PREMIUM_CHECK, AUCTION);
+        QUEUE_BY_TYPE.put(RELIST_INQUIRY, AUCTION);
+        QUEUE_BY_TYPE.put(CONSIGNMENT_RETURN, OPERATIONS);
     }
 
     public static final List<String> QUEUES = List.of(SUPPORT, REVIEW, AUCTION, OPERATIONS, FINANCE);

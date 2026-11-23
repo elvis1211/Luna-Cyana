@@ -18,5 +18,17 @@ public record AuctionDetailResponse(
         @JsonProperty("lot_number") String lotNumber,
         @JsonProperty("auction_name") String auctionName,
         @JsonProperty("vault_location") String vaultLocation,
-        @JsonProperty("extended_minutes") int extendedMinutes) {
+        @JsonProperty("extended_minutes") int extendedMinutes,
+        /** Premium đã được Operations nhận và Auction kiểm tra (v0.8 mục 5.4): hiện nhãn "đã kiểm tra tại kho Luna Cyana" */
+        @JsonProperty("warehouse_verified") boolean warehouseVerified,
+        @JsonProperty("warehouse_verified_label") String warehouseVerifiedLabel,
+        /** Ảnh Operations chụp lúc nhận hàng; ảnh và mô tả của Seller vẫn giữ nguyên */
+        @JsonProperty("warehouse_photos") java.util.List<String> warehousePhotos) {
+
+    public AuctionDetailResponse(String auctionId, String productId, String sellerId, BigDecimal startingPrice, BigDecimal currentPrice,
+                                 BigDecimal bidIncrement, String status, Instant startTime, Instant endTime, String lotNumber,
+                                 String auctionName, String vaultLocation, int extendedMinutes) {
+        this(auctionId, productId, sellerId, startingPrice, currentPrice, bidIncrement, status, startTime, endTime, lotNumber,
+                auctionName, vaultLocation, extendedMinutes, false, null, java.util.List.of());
+    }
 }

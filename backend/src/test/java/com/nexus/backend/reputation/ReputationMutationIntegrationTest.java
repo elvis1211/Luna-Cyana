@@ -135,14 +135,16 @@ class ReputationMutationIntegrationTest {
     }
 
     @Test
-    void readdingRoleNeverResetsTheScoreAndNoUnapprovedCapIsApplied() {
+    void readdingRoleNeverResetsTheScoreAndScoreStaysWithinZeroAndHundred() {
         long id = user();
+        // v0.8 BR-REP-01: trần 100, sàn 0; delta ghi vào sổ cái là phần điểm thực sự thay đổi
         change(id, ReputationRole.BUYER, -120, "below-zero");
-        change(id, ReputationRole.SELLER, 5, "above-hundred");
+        assertFalse(change(id, ReputationRole.SELLER, 5, "above-hundred").created());
         jdbc.update("delete from identity.role_user where user_id=? and role_id=(select role_id from identity.role where role_name='SELLER')", id);
         jdbc.update("insert into identity.role_user(user_id,role_id) select ?,role_id from identity.role where role_name='SELLER'", id);
-        assertEquals(0, score(id, "BUYER").compareTo(new BigDecimal("-20")));
-        assertEquals(0, score(id, "SELLER").compareTo(new BigDecimal("105")));
+        assertEquals(0, score(id, "BUYER").compareTo(BigDecimal.ZERO));
+        assertEquals(0, score(id, "SELLER").compareTo(new BigDecimal("100")));
+        assertEquals(-100, jdbc.queryForObject("select delta from identity.reputation_history where user_id=? and role='BUYER'", Integer.class, id));
         assertEquals(0, jdbc.queryForObject("select rating from identity.users where user_id=?", BigDecimal.class, id).compareTo(new BigDecimal("4.75")));
     }
 
@@ -152,7 +154,7 @@ class ReputationMutationIntegrationTest {
         long other = user();
         change(id, ReputationRole.BUYER, -20, "own-first");
         change(id, ReputationRole.BUYER, -10, "own-second");
-        change(id, ReputationRole.SELLER, 5, "own-third");
+        change(id, ReputationRole.SELLER, -5, "own-third"); // v0.8: trần 100 nên dùng điểm trừ
         change(other, ReputationRole.BUYER, -30, "other-private");
         var mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
         Cookie mine = new Cookie(AuthCookieFactory.ACCESS_COOKIE, jwt.createAccessToken(id, List.of("BUYER", "SELLER"), List.of()));
@@ -163,7 +165,7 @@ class ReputationMutationIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.history[0].reason").value("own-second"));
         mvc.perform(get("/api/v1/reputation/me").cookie(mine).param("role", "SELLER"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.scores.length()").value(1))
-                .andExpect(jsonPath("$.scores[0].score").value(105)).andExpect(jsonPath("$.pagination.total_items").value(1));
+                .andExpect(jsonPath("$.scores[0].score").value(95)).andExpect(jsonPath("$.pagination.total_items").value(1));
     }
 
     @Test

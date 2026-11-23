@@ -174,7 +174,7 @@ public class StaffConsignmentService {
         }, id).stream().findFirst().orElse(map("task_id", null, "task_status", "DONE", "assignee", null, "claimed_at", null, "lease_expires_at", null));
         BigDecimal listed = (BigDecimal) r.get("product_price");
         BigDecimal target = r.get("desired_reserve") != null ? (BigDecimal) r.get("desired_reserve") : listed;
-        BigDecimal opening = target.multiply(new BigDecimal("0.60")).setScale(-3, RoundingMode.FLOOR).max(new BigDecimal("1000"));
+        BigDecimal opening = target.multiply(new BigDecimal("0.60")).setScale(-3, RoundingMode.FLOOR).max(settings.minStartingPrice);
         Map<String, Object> suggestion = map(
                 "opening_bid", opening,
                 "estimate_low", target.multiply(new BigDecimal("0.80")).setScale(-3, RoundingMode.FLOOR),
@@ -228,6 +228,10 @@ public class StaffConsignmentService {
         d.put("service_type", r.get("service_type"));
         d.put("status", r.get("status"));
         d.put("inspection_note", r.get("inspection_note"));
+        // Premium: ảnh, checklist của Operations và kết luận kiểm tra hàng
+        Map<String, Object> full = consignments.detail(id);
+        d.put("inbound", full.get("inbound"));
+        d.put("premium_check", full.get("premium_check"));
         return d;
     }
 
@@ -243,7 +247,8 @@ public class StaffConsignmentService {
             return map("type", "PROPOSED", "at", p.get("created_at"), "note", p.get("note"), "proposal", map(
                     "opening_bid", p.get("starting_price"), "estimate_low", p.get("estimate_low"),
                     "estimate_high", p.get("estimate_high"), "reserve_price", p.get("reserve_price"),
-                    "bid_increment", p.get("bid_increment"),
+                    "bid_increment", p.get("bid_increment"), "buy_now_price", p.get("buy_now_price"),
+                    "market_value_tier", p.get("market_value_tier"), "service_fee", p.get("service_fee"),
                     "session_id", session == null ? null : Ops.id(Ops.SESSION, ((Number) session).longValue()),
                     "appraisal_note", p.get("note")));
         }
@@ -263,13 +268,31 @@ public class StaffConsignmentService {
         jdbc.queryForList("select consignment_id from ops.consignment where consignment_id = ? for update", Long.class, id);
         long taskId = tasks.requireHeld(TaskTypes.CONSIGNMENT_REQUEST, ConsignmentService.REF_TYPE, id, staffId);
         consignments.requireStatus(id, APPRAISABLE);
+        createProposal(staffId, id, body, false);
+        tasks.complete(taskId, staffId, "PROPOSED");
+        return appraisal(Ops.id(Ops.CONSIGNMENT, id));
+    }
+
+    /**
+     * Tạo phiên bản báo giá mới (bản trước SUPERSEDED), chuyển hồ sơ sang PROPOSED và ghi audit.
+     * feeAlreadyPaid = true: báo giá điều chỉnh sau kiểm tra hàng Premium (phí đã trả, Seller đồng ý thì không trả lại).
+     */
+    private long createProposal(long staffId, long id, Map<String, Object> body, boolean feeAlreadyPaid) {
         BigDecimal opening = positive(body, "opening_bid");
         BigDecimal low = positive(body, "estimate_low");
         BigDecimal high = positive(body, "estimate_high");
         BigDecimal reserve = positive(body, "reserve_price");
         BigDecimal increment = positive(body, "bid_increment");
+        if (opening.compareTo(settings.minStartingPrice) < 0) {
+            throw Ops.badRequest("opening_bid must be at least " + settings.minStartingPrice.toPlainString());
+        }
         if (reserve.compareTo(opening) < 0) {
             throw Ops.badRequest("reserve_price must be at least opening_bid");
+        }
+        // Mua ngay tùy chọn, phải cao hơn Reserve (BR-BID-03)
+        BigDecimal buyNow = optionalPositive(body, "buy_now_price");
+        if (buyNow != null && buyNow.compareTo(reserve) <= 0) {
+            throw Ops.badRequest("buy_now_price must be greater than reserve_price");
         }
         if (high.compareTo(low) < 0) {
             throw Ops.badRequest("estimate_high must be at least estimate_low");
@@ -289,23 +312,81 @@ public class StaffConsignmentService {
         String note = Ops.blankToNull(body.get("appraisal_note") == null ? null : body.get("appraisal_note").toString());
         String serviceType = (String) consignments.row(id).get("service_type");
         BigDecimal market = low.add(high).divide(new BigDecimal("2"), 0, RoundingMode.HALF_UP);
+        // Biểu phí Admin đang áp dụng (chưa có thì mức cấu hình); lưu phiên bản vào báo giá (mục 5.3)
+        com.nexus.backend.admin.FeeScheduleService.Quote fee = feeSchedules != null ? feeSchedules.quote(serviceType, market)
+                : new com.nexus.backend.admin.FeeScheduleService.Quote(settings.tierOf(market),
+                        settings.serviceFee(serviceType, settings.tierOf(market)), null);
+        String tier = fee.tier();
         jdbc.update("update ops.consignment_proposal set status = 'SUPERSEDED' where consignment_id = ? and status = 'ACTIVE'", id);
         int version = jdbc.queryForObject("select coalesce(max(version), 0) + 1 from ops.consignment_proposal where consignment_id = ?", Integer.class, id);
         long proposalId = jdbc.queryForObject("""
                 insert into ops.consignment_proposal (consignment_id, version, market_value_tier, assessed_market_value, starting_price,
-                    reserve_price, estimate_low, estimate_high, bid_increment, service_fee, commission_rate, session_id, note, status,
-                    created_by, respond_by)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, now() + ? * interval '1 second') returning proposal_id""",
-                Long.class, id, version, settings.tierOf(market), market, opening, reserve, low, high, increment,
-                settings.serviceFee(serviceType), settings.commissionAuction, sessionId, note, staffId, settings.respondWithin.toSeconds());
+                    reserve_price, estimate_low, estimate_high, bid_increment, buy_now_price, service_fee, commission_rate, session_id, note,
+                    status, created_by, respond_by, fee_already_paid, fee_schedule_version)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, now() + ? * interval '1 second', ?, ?) returning proposal_id""",
+                Long.class, id, version, tier, market, opening, reserve, low, high, increment, buyNow,
+                fee.fee(), settings.commissionAuction, sessionId, note, staffId, settings.respondWithin.toSeconds(),
+                feeAlreadyPaid, fee.version());
         jdbc.update("update ops.consignment set status = 'PROPOSED', updated_at = now() where consignment_id = ?", id);
-        tasks.complete(taskId, staffId, "PROPOSED");
         audit.record(staffId, "PROPOSAL_CREATED", "CONSIGNMENT", Ops.id(Ops.CONSIGNMENT, id), note, null, null, map(
                 "proposal_id", Ops.id(Ops.PROPOSAL, proposalId), "version", version, "opening_bid", opening,
                 "reserve_price", reserve, "estimate_low", low, "estimate_high", high, "bid_increment", increment,
-                "deposit", DepositAmounts.of(opening)));
+                "buy_now_price", buyNow, "market_value_tier", tier,
+                "service_fee", fee.fee(), "fee_schedule_version", fee.version(), "deposit", DepositAmounts.of(opening)));
+        return proposalId;
+    }
+
+    /**
+     * POST /staff/auction/consignments/{id}/premium-check: AUCTION kết luận kiểm tra hàng Premium (BR-APP-01, BR-APP-02, mục 5.6)
+     * dựa trên ảnh và checklist của Operations. Phải giữ task PREMIUM_CHECK.
+     * <ul>
+     *   <li>MATCH: khớp hồ sơ, hồ sơ VERIFIED, đủ điều kiện xếp lịch.</li>
+     *   <li>ADJUST: gửi báo giá điều chỉnh (proposal); Seller đồng ý lại, tier thấp hơn hoàn chênh lệch, cao hơn không thu thêm.</li>
+     *   <li>WITHDRAW: rút, giữ 20% phí kiểm định, hoàn 80%, trả hàng cho Seller (Seller chịu ship).</li>
+     *   <li>REJECT: từ chối (nghi hàng giả / khai sai cố ý): không hoàn phí, trả hàng (Seller chịu ship), trừ 30 điểm Seller.</li>
+     * </ul>
+     */
+    @Transactional
+    public Map<String, Object> premiumCheck(long staffId, String consignmentId, String decision, String note, Map<String, Object> proposal) {
+        long id = Ops.parse(Ops.CONSIGNMENT, consignmentId);
+        jdbc.queryForList("select consignment_id from ops.consignment where consignment_id = ? for update", Long.class, id);
+        long taskId = tasks.requireHeld(TaskTypes.PREMIUM_CHECK, ConsignmentService.REF_TYPE, id, staffId);
+        consignments.requireStatus(id, Set.of("RECEIVED", "DISCREPANCY"));
+        String d = Ops.oneOf(Ops.required(decision, "decision"), "decision", List.of("MATCH", "ADJUST", "WITHDRAW", "REJECT"));
+        String why = "MATCH".equals(d) ? Ops.blankToNull(note) : Ops.required(note, "note");
+        String before = consignments.status(id);
+        // Đóng task trước: các bước rút/từ chối huỷ mọi task còn mở của hồ sơ
+        tasks.complete(taskId, staffId, d);
+        jdbc.update("""
+                update ops.consignment set premium_check_decision = ?, premium_check_note = ?, premium_checked_at = now(),
+                       premium_checked_by = ?, updated_at = now() where consignment_id = ?""", d, why, staffId, id);
+        switch (d) {
+            case "MATCH" -> consignments.setStatus(id, "VERIFIED");
+            case "ADJUST" -> {
+                if (proposal == null || proposal.isEmpty()) {
+                    throw Ops.badRequest("proposal is required for ADJUST");
+                }
+                createProposal(staffId, id, proposal, true);
+            }
+            case "WITHDRAW" -> consignments.withdrawAfterCheck(id);
+            default -> {
+                consignments.rejectAfterCheck(id, why);
+                if (reputation != null) {
+                    long seller = ((Number) consignments.row(id).get("seller_id")).longValue();
+                    reputation.changeScore(seller, com.nexus.backend.reputation.ReputationRole.SELLER, -settings.premiumRejectPenalty,
+                            "Hàng Premium bị từ chối: " + why, "CONSIGNMENT", Ops.id(Ops.CONSIGNMENT, id), "premium-reject:" + id);
+                }
+            }
+        }
+        audit.record(staffId, "PREMIUM_CHECK_" + d, "CONSIGNMENT", Ops.id(Ops.CONSIGNMENT, id), why, null,
+                map("status", before), map("status", consignments.status(id), "decision", d));
         return appraisal(Ops.id(Ops.CONSIGNMENT, id));
     }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.reputation.ReputationService reputation;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.admin.FeeScheduleService feeSchedules;
 
     /** POST /staff/auction/consignments/{id}/inspection: ghi yêu cầu kiểm định tại kho, task vẫn do người gọi giữ */
     @Transactional
@@ -350,6 +431,11 @@ public class StaffConsignmentService {
             throw Ops.badRequest(field + " must be positive");
         }
         return n;
+    }
+
+    private static BigDecimal optionalPositive(Map<String, Object> body, String field) {
+        Object v = body == null ? null : body.get(field);
+        return v == null || v.toString().isBlank() ? null : positive(body, field);
     }
 
     private static Map<String, Object> clean(Map<String, Object> m) {

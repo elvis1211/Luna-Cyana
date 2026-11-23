@@ -37,12 +37,15 @@ public class StaffWorkGenerator {
     private final OpsTasks tasks;
     private final OpsSettings settings;
     private final TransactionTemplate tx;
+    private final com.nexus.backend.task.config.TaskLeaseProperties taskProperties;
 
-    public StaffWorkGenerator(com.nexus.backend.staffops.common.OpsJdbc opsJdbc, OpsTasks tasks, OpsSettings settings, TransactionTemplate tx) {
+    public StaffWorkGenerator(com.nexus.backend.staffops.common.OpsJdbc opsJdbc, OpsTasks tasks, OpsSettings settings, TransactionTemplate tx,
+                              com.nexus.backend.task.config.TaskLeaseProperties taskProperties) {
         this.jdbc = opsJdbc.template();
         this.tasks = tasks;
         this.settings = settings;
         this.tx = tx;
+        this.taskProperties = taskProperties;
     }
 
     @Scheduled(fixedDelayString = "${app.ops.generator.interval:60s}", initialDelayString = "${app.ops.generator.initial-delay:30s}")
@@ -52,6 +55,83 @@ public class StaffWorkGenerator {
         step("unsold", this::unsold);
         step("incidents", this::incidents);
         step("notifications", this::notifications);
+        step("taskAlerts", this::taskAlerts);
+        step("returns", this::returns);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.staffops.support.ComplaintService complaints;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.staffops.support.ReturnSettlementService returnSettlement;
+
+    /** Return quá hạn gửi trả tự đóng (mục 7.2 bước 3); trừ các khoản Seller phải chịu còn OPEN vào khoản giải ngân mới */
+    void returns() {
+        if (complaints != null) {
+            complaints.closeExpired();
+        }
+        if (returnSettlement != null) {
+            returnSettlement.settleCharges(null);
+        }
+    }
+
+    /**
+     * Thông báo hàng đợi task theo đặc tả v0.8 mục 9.3, 9.4 (BR-TASK-02):
+     * task mới trong nhóm và task sắp quá SLA cho Staff; task ở hàng không có lease mà 24 giờ không có thao tác thì báo Admin.
+     * source_key giữ mỗi sự kiện chỉ báo một lần dù job chạy lặp.
+     */
+    void taskAlerts() {
+        // Task mới trong nhóm → thành viên nhóm có quyền nhận task, tài khoản không bị khoá
+        jdbc.update("""
+                insert into ops.staff_notification (user_id, kind, title, body, link, source_key)
+                select m.user_id, 'TASK_NEW', 'Có task mới trong nhóm',
+                       'Task TSK-' || lpad(t.task_id::text, greatest(3, length(t.task_id::text)), '0') || ' (' || t.task_type || ') vừa vào hàng ' || t.queue || '.',
+                       '/staff/home', 'task-new:' || t.task_id || ':' || m.user_id
+                from ops.staff_task t
+                join identity.staff_group_member m on m.group_code = t.queue
+                join identity.users u on u.user_id = m.user_id and not u.is_locked
+                where t.status = 'OPEN' and t.created_at >= now() - interval '1 day'
+                  and exists (select 1 from identity.group_permission gp join identity.permission p on p.permission_id = gp.permission_id
+                              where gp.group_code = m.group_code and p.code = 'TASK.CLAIM')
+                on conflict (source_key) do nothing""");
+        // Task sắp quá SLA → người đang giữ; task chưa ai nhận → cả nhóm
+        jdbc.update("""
+                insert into ops.staff_notification (user_id, kind, title, body, link, source_key)
+                select x.user_id, 'TASK_SLA_WARNING', 'Task sắp quá hạn xử lý',
+                       'Task TSK-' || lpad(x.task_id::text, greatest(3, length(x.task_id::text)), '0') || ' hết hạn SLA lúc '
+                           || to_char(x.sla_due_at at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI DD/MM') || '.',
+                       '/staff/home', 'sla:' || x.task_id || ':' || x.user_id || ':' || extract(epoch from x.sla_due_at)::bigint
+                from (
+                    select t.task_id, t.sla_due_at, t.assignee_id as user_id from ops.staff_task t
+                    where t.status = 'IN_PROGRESS'
+                      and t.sla_due_at > now() and t.sla_due_at <= now() + ? * interval '1 second'
+                    union
+                    select t.task_id, t.sla_due_at, m.user_id from ops.staff_task t
+                    join identity.staff_group_member m on m.group_code = t.queue
+                    join identity.users u on u.user_id = m.user_id and not u.is_locked
+                    where t.status = 'OPEN'
+                      and t.sla_due_at > now() and t.sla_due_at <= now() + ? * interval '1 second'
+                ) x
+                on conflict (source_key) do nothing""", settings.slaWarning.toSeconds(), settings.slaWarning.toSeconds());
+        // Task ở hàng có giới hạn (không lease) mà không có thao tác quá idleAlertAfter → mọi Admin; mỗi đợt im lặng báo một lần
+        List<String> unlimited = taskProperties.getUnlimitedQueues().stream().map(q -> q.toUpperCase(java.util.Locale.ROOT)).toList();
+        jdbc.update("""
+                insert into ops.staff_notification (user_id, kind, title, body, link, source_key)
+                select a.user_id, 'TASK_IDLE', 'Task không có thao tác quá 24 giờ',
+                       'Task TSK-' || lpad(t.task_id::text, greatest(3, length(t.task_id::text)), '0') || ' (' || t.queue || ') do '
+                           || coalesce(p.full_name, s.user_name) || ' giữ, không có thao tác từ '
+                           || to_char(coalesce(t.last_activity_at, t.claimed_at) at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI DD/MM')
+                           || '. Thu hồi hoặc giao lại nếu cần.',
+                       '/admin/tasks', 'task-idle:' || t.task_id || ':' || extract(epoch from coalesce(t.last_activity_at, t.claimed_at))::bigint
+                           || ':' || a.user_id
+                from ops.staff_task t
+                join identity.users s on s.user_id = t.assignee_id left join identity.profile p on p.user_id = t.assignee_id
+                cross join (select ru.user_id from identity.role_user ru join identity.role r using (role_id)
+                            where upper(r.role_name) = 'ADMIN') a
+                where t.status = 'IN_PROGRESS' and t.lease_expires_at is null
+                  and upper(t.queue) <> all (?::text[])
+                  and coalesce(t.last_activity_at, t.claimed_at) <= now() - ? * interval '1 second'
+                on conflict (source_key) do nothing""",
+                unlimited.toArray(new String[0]), taskProperties.getIdleAlertAfter().toSeconds());
     }
 
     /** Mỗi bước một transaction: lỗi một bước không chặn các bước khác, lần chạy sau thử lại */
@@ -85,26 +165,34 @@ public class StaffWorkGenerator {
         jdbc.update("""
                 insert into commerce.payout (order_id, seller_id, source, product_name, gross_amount, commission_rate, platform_fee, net_amount,
                                              payment_method, delivered_at, eligible_at, status)
-                select x.order_id, x.seller_id, x.source, x.product_name, x.gross, x.rate, round(x.gross * x.rate, 0),
-                       x.gross - round(x.gross * x.rate, 0), x.method, x.delivered_at, x.delivered_at + ? * interval '1 second', 'NOT_ELIGIBLE'
+                select x.order_id, x.seller_id, x.source, x.product_name, x.gross, x.rate, x.fee,
+                       greatest(x.gross - x.fee, 0), x.method, x.delivered_at, x.delivered_at + ? * interval '1 second', 'NOT_ELIGIBLE'
                 from (
+                  select y.*,
+                         -- Mua trên sàn: phí 6% + 3.000đ đã chốt trên đơn lúc đặt (BR-FP-02); đấu giá: hoa hồng 6% giá chốt (BR-FEE-04)
+                         case when y.source = 'DIRECT_SALE' and y.order_fee > 0 then y.order_fee else round(y.gross * y.rate, 0) end as fee
+                  from (
                     select o.order_id, i.user_id as seller_id,
                            case when bool_or(s.auction_id is not null) then 'AUCTION' else 'DIRECT_SALE' end as source,
                            min(p.product_name) || case when count(*) > 1 then ' (+' || (count(*) - 1) || ')' else '' end as product_name,
-                           sum(op.unit_price * coalesce(op.quantity, 1)) as gross,
+                           -- Trừ phần đã hoàn cho Buyer theo Return (mục 7.6)
+                           sum(op.unit_price * greatest(coalesce(op.quantity, 1) - coalesce((select sum(c.quantity) from ops.complaint c
+                               where c.order_id = op.order_id and c.product_id = op.product_id and c.status = 'REFUNDED'), 0), 0)) as gross,
                            case when bool_or(s.auction_id is not null) then ?::numeric else ?::numeric end as rate,
                            case when exists (select 1 from commerce.payment pm join commerce.payment_method mt on mt.method_id = pm.method_id
                                              where pm.order_id = o.order_id and mt.provider_code = 'COD') then 'COD' else 'WALLET' end as method,
-                           (select max(sh.delivered_at) from logistics.shipment sh where sh.order_id = o.order_id) as delivered_at
+                           (select max(sh.delivered_at) from logistics.shipment sh where sh.order_id = o.order_id) as delivered_at,
+                           max(o.platform_fee) as order_fee
                     from commerce.orders o
                     join trading.order_product op on op.order_id = o.order_id
                     join catalog.product p on p.product_id = op.product_id
                     join catalog.inventory i on i.inventory_id = coalesce(op.inventory_id,
                          (select min(ii.inventory_id) from catalog.inventory ii where ii.product_id = op.product_id))
                     left join commerce.auction_settlement s on s.order_id = o.order_id and s.product_id = op.product_id
-                    where o.order_status in ('DELIVERED', 'COMPLETED')
+                    where o.order_status in ('DELIVERED', 'COMPLETED', 'RETURN_REQUESTED')
                       and exists (select 1 from logistics.shipment sh where sh.order_id = o.order_id and sh.delivered_at is not null)
                     group by o.order_id, i.user_id
+                  ) y
                 ) x
                 on conflict (order_id, seller_id) do nothing""",
                 settings.payoutHold.toSeconds(), settings.commissionAuction, settings.commissionDirect);
@@ -120,12 +208,26 @@ public class StaffWorkGenerator {
         }
     }
 
+    /**
+     * Phiên kết thúc không bán được (UNSOLD) hoặc Winner bùng (NOT_COMPLETED, v0.8 mục 6.7): hồ sơ chờ Seller quyết định
+     * tái đấu giá hay đóng; mở task AUCTION "hỏi Seller" (RELIST_INQUIRY) cho mỗi hồ sơ vừa chuyển trạng thái.
+     */
     void unsold() {
-        jdbc.update("""
+        List<Long> changed = new java.util.ArrayList<>(jdbc.queryForList("""
                 update ops.consignment c set status = 'UNSOLD', updated_at = now()
                 from auction.auction a
                 where a.auction_id = c.auction_id and c.status = 'SCHEDULED'
-                  and ((a.status = 'ENDED' and a.winner_id is null) or a.status = 'CANCELLED')""");
+                  and ((a.status = 'ENDED' and a.winner_id is null) or a.status = 'CANCELLED')
+                returning c.consignment_id""", Long.class));
+        changed.addAll(jdbc.queryForList("""
+                update ops.consignment c set status = 'NOT_COMPLETED', updated_at = now()
+                from auction.auction a
+                where a.auction_id = c.auction_id and c.status = 'SCHEDULED'
+                  and a.status = 'ENDED' and a.winner_id is not null and a.settlement_status = 'NOT_COMPLETED'
+                returning c.consignment_id""", Long.class));
+        for (Long id : changed) {
+            tasks.open(TaskTypes.RELIST_INQUIRY, "CONSIGNMENT", id, settings.slaConsignment);
+        }
     }
 
     void incidents() {
@@ -147,7 +249,7 @@ public class StaffWorkGenerator {
                 select u.user_id, 'TASK_ASSIGNED', 'Bạn được giao một task', 'Admin giao cho bạn task ' || l.target_id || coalesce('. Lý do: ' || l.reason, ''),
                        '/staff/home', 'audit:' || l.audit_id
                 from audit.audit_log l
-                join identity.users u on 'USR-' || lpad(u.user_id::text, 3, '0') = l.after_data ->> 'assignee_id'
+                join identity.users u on 'USR-' || lpad(u.user_id::text, greatest(3, length(u.user_id::text)), '0') = l.after_data ->> 'assignee_id'
                                       or u.user_id::text = l.after_data ->> 'assignee_id'
                 where l.action = 'TASK_REASSIGNED' and l.created_at >= ?
                 on conflict (source_key) do nothing""", since);
@@ -161,7 +263,7 @@ public class StaffWorkGenerator {
                                                       else ' đã được Admin trả về hàng đợi' || coalesce('. Lý do: ' || l.reason, '.') end,
                        '/staff/home', 'audit:' || l.audit_id
                 from audit.audit_log l
-                join identity.users u on 'USR-' || lpad(u.user_id::text, 3, '0') = l.before_data ->> 'assignee_id'
+                join identity.users u on 'USR-' || lpad(u.user_id::text, greatest(3, length(u.user_id::text)), '0') = l.before_data ->> 'assignee_id'
                                       or u.user_id::text = l.before_data ->> 'assignee_id'
                 where l.created_at >= ?
                   and (l.action = 'TASK_LEASE_EXPIRED' or (l.action = 'TASK_RELEASED' and l.after_data ->> 'released_by' = 'ADMIN'))
@@ -170,7 +272,7 @@ public class StaffWorkGenerator {
         jdbc.update("""
                 insert into ops.staff_notification (user_id, kind, title, body, link, source_key)
                 select t.assignee_id, 'TASK_LEASE_EXPIRING', 'Task sắp hết hạn giữ',
-                       'Task TSK-' || lpad(t.task_id::text, 3, '0') || ' sẽ hết hạn giữ lúc '
+                       'Task TSK-' || lpad(t.task_id::text, greatest(3, length(t.task_id::text)), '0') || ' sẽ hết hạn giữ lúc '
                            || to_char(t.lease_expires_at at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI DD/MM') || '. Hoàn tất hoặc trả task trước khi hết hạn.',
                        '/staff/home', 'lease:' || t.task_id || ':' || extract(epoch from t.lease_expires_at)::bigint
                 from ops.staff_task t
