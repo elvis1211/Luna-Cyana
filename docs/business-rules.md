@@ -67,7 +67,7 @@ Bảng này gộp toàn bộ mã BR của v0.7 (kể cả nhóm mã bổ sung) v
 | BR-INV-04 | Hàng vào kho ký gửi phải khai tình trạng | 3, 5 | Giữ |
 | BR-INV-05 | Kho vật lý Luna Cyana tách biệt kho ký gửi trên hệ thống | 3 | Giữ (đổi tên) |
 | BR-INV-06 | Luồng Seller thêm vào kho ký gửi trước khi tạo yêu cầu | 3, 5 | Giữ |
-| BR-INV-07 | Brand/Serial tùy chọn; khai thì ảnh phải thấy rõ; không có khu chứng từ riêng | 3 | Đổi |
+| BR-INV-07 | Brand bắt buộc, chọn 1 trong 5 lựa chọn của danh mục hoặc "Khác", không nhập tự do (v0.8.1); Serial tùy chọn; luôn cần ảnh thấy rõ nhãn hiệu (kể cả "Khác"), khai Serial thì ảnh phải thấy rõ serial; không có khu chứng từ riêng | 3 | Đổi |
 | BR-INV-08 | Một form Add Product cho 2 kho | 3 | Giữ |
 | BR-INV-09 | Tồn kho tự trừ/hoàn: VNPAY giữ 15 phút rồi trừ, COD trừ khi đặt; hủy trước lấy hàng hoàn một lần; Return không tự hoàn; không giảm dưới số đang giữ | 4.4 | Mới |
 | BR-MOD-01 | Mọi sản phẩm mới phải qua REVIEW | 3 | Giữ |
