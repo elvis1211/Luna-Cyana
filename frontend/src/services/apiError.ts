@@ -35,6 +35,8 @@ export const CODE_MESSAGES: Record<string, string> = {
 /** Câu tiếng Anh cố định của backend (không có mã lỗi riêng) đổi sang tiếng Việt */
 const TEXT_MESSAGES: Record<string, string> = {
   'Queue is empty': 'Hàng đợi đang trống, chưa có việc mới để nhận.',
+  'productBranch is required': 'Chọn thương hiệu, hoặc chọn "Khác" nếu không có trong danh sách.',
+  "productBranch must be one of the category brands or 'Khác'": 'Thương hiệu phải chọn trong danh sách của danh mục hoặc chọn "Khác".',
 }
 
 /** Lấy câu thông báo hiển thị cho người dùng từ một lỗi bất kỳ. */

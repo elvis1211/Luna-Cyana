@@ -1,6 +1,6 @@
 // MOCK API — Category (dùng khi VITE_USE_MOCK_API=true)
 // Id là số như cột BIGINT ở DB.
-import type { Category, CategoryListParams, CategoryListResponse } from '../../types/category'
+import type { Category, CategoryBrands, CategoryListParams, CategoryListResponse } from '../../types/category'
 import { mockDelay } from './mockUtils'
 
 /** 15 danh mục chuẩn (BR-CAT-01), cùng thứ tự với V23_1__categories_15.sql nên id khớp backend */
@@ -32,4 +32,10 @@ export async function list(params: CategoryListParams = {}): Promise<CategoryLis
   ).sort((a, b) => Number(a.categoryId) - Number(b.categoryId))
   const start = (page - 1) * size
   return { page, size, total: filtered.length, items: filtered.slice(start, start + size) }
+}
+
+/** Mock: danh sách thật nằm ở DB (catalog.category_brand); mock chỉ có lựa chọn "Khác" */
+export async function brands(categoryId: string): Promise<CategoryBrands> {
+  await mockDelay()
+  return { categoryId, brands: [], otherLabel: 'Khác' }
 }
