@@ -157,6 +157,13 @@ public class CheckoutRepository {
         for (var item:items) jdbc.update("delete from trading.cart_product cp using commerce.cart c where cp.cart_id=c.cart_id and c.user_id=? and cp.cart_product_id=?",
             user,com.nexus.backend.cart.service.CartService.parseId("CP",item.get("cart_product_id").toString()));
     }
+    /** Đơn thắng đấu giá đã thanh toán xong (ví hoặc VNPay thành công): đánh dấu phiên đã tất toán để Seller / Staff thấy "Đã thanh toán". */
+    public void markSettled(long order) {
+        jdbc.update("""
+            update auction.auction a set settlement_status='COMPLETED'
+            from commerce.auction_settlement s where s.auction_id=a.auction_id and s.order_id=?
+            """,order);
+    }
     public void releaseInventory(long order) {
         jdbc.update("update catalog.inventory i set reserved_quantity=reserved_quantity-op.quantity from trading.order_product op where op.inventory_id=i.inventory_id and op.order_id=?",order);
         jdbc.update("delete from commerce.auction_settlement where order_id=?",order);
