@@ -174,6 +174,15 @@ class OrderQueryIntegrationTest {
         assertEquals("AUCTION", checkout.orderSource(List.of(buyNowAuction, timedAuction)));
     }
 
+    @Test
+    @DisplayName("Đơn thắng đấu giá thanh toán xong: phiên được đánh dấu settlement_status COMPLETED (Seller thấy Đã thanh toán)")
+    void paidAuctionOrderMarksAuctionSettled() {
+        long lot = jdbc.queryForObject("select auction_id from commerce.auction_settlement where order_id=?", Long.class, auctionOrder);
+        jdbc.update("update auction.auction set settlement_status=null where auction_id=?", lot);
+        checkout.markSettled(auctionOrder);
+        assertEquals("COMPLETED", text("select settlement_status from auction.auction where auction_id=?", lot));
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private long mixedOrder() {

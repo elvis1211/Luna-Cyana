@@ -196,6 +196,7 @@ public class CheckoutService {
         repository.debit(wallet,total,credit,payment,deposits);
         for (var item : items) repository.orderItem(user,order,product(item),auction(item),cartItem(item),
             inventory.get(product(item)),amount(item),item);
+        repository.markSettled(order);
         Session paid=new Session(session.id(),session.items(),session.subtotal(),session.discount(),session.voucher(),session.tax(),credit,
             session.createdAt(),session.expiresAt(),"paid",PublicId.format("ORD",order),new Delivery(address,delivery.id()),
             new Receipt(total,delivery.fee(),"wallet",now(),PublicId.format("PAY",payment),credit));
@@ -245,6 +246,7 @@ public class CheckoutService {
             repository.clearCart(attempt.user(),session.items());
         } else repository.releaseInventory(attempt.order());
         repository.finishAttempt(attempt,success,transaction,code);
+        if (success) repository.markSettled(attempt.order());
         vouchers.finish(session.id(),success);
         BigDecimal fee=attempt.amount().subtract(session.subtotal()).add(session.discount()).subtract(session.tax()).add(session.depositCredit());
         Session result=new Session(session.id(),session.items(),session.subtotal(),session.discount(),session.voucher(),session.tax(),session.depositCredit(),
