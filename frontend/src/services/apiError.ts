@@ -35,6 +35,11 @@ export const CODE_MESSAGES: Record<string, string> = {
 /** Câu tiếng Anh cố định của backend (không có mã lỗi riêng) đổi sang tiếng Việt */
 const TEXT_MESSAGES: Record<string, string> = {
   'Queue is empty': 'Hàng đợi đang trống, chưa có việc mới để nhận.',
+  'GHN rejected the request. Check the shop, delivery address and parcel information':
+    'GHN từ chối tạo vận đơn. Kiểm tra lại địa chỉ giao và thông tin kiện hàng rồi thử lại.',
+  'GHN did not respond. Please try again later': 'GHN chưa phản hồi. Vui lòng thử lại sau.',
+  'GHTK did not respond. Please try again later': 'GHTK chưa phản hồi. Vui lòng thử lại sau.',
+  'VNPay is not configured': 'Cổng VNPay chưa sẵn sàng. Vui lòng chọn ví Nexus.',
   'productBranch is required': 'Chọn thương hiệu, hoặc chọn "Khác" nếu không có trong danh sách.',
   "productBranch must be one of the category brands or 'Khác'": 'Thương hiệu phải chọn trong danh sách của danh mục hoặc chọn "Khác".',
 }

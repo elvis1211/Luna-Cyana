@@ -129,6 +129,7 @@ export function SellerLayout({ title, children }: { title: string; children: Rea
   const name = profile?.full_name || user?.full_name || user?.user_name || 'Người bán'
   const active = (n: (typeof NAV)[number]) => pathname === n.to || pathname.startsWith(`${n.to}/`) || (!!n.also && pathname.startsWith(n.also))
 
+  // Menu ngang 8 mục cần ~1.500px: dưới 2xl (1536px) dùng nút menu để không đè menu tài khoản
   return (
     <div className="luna min-h-screen antialiased" lang="vi">
       <header className="fixed inset-x-0 top-0 z-40 h-16 border-b border-luna-line/60 bg-luna-surface/90 backdrop-blur-md">
@@ -138,13 +139,13 @@ export function SellerLayout({ title, children }: { title: string; children: Rea
             onClick={() => setDrawerAt(drawerOpen ? null : pathname)}
             aria-label={drawerOpen ? 'Đóng menu' : 'Mở menu'}
             aria-expanded={drawerOpen}
-            className="grid size-9 place-items-center rounded-full border border-luna-line text-luna-body hover:text-luna-primary xl:hidden"
+            className="grid size-9 place-items-center rounded-full border border-luna-line text-luna-body hover:text-luna-primary 2xl:hidden"
           >
             <Icon name={drawerOpen ? 'close' : 'menu'} className="text-xl" />
           </button>
           <LunaLogo />
           <span className="hidden whitespace-nowrap rounded-full border border-luna-primary/30 bg-luna-primary/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.2em] text-luna-primary sm:inline">KÊNH NGƯỜI BÁN</span>
-          <nav aria-label="Kênh người bán" className="ml-4 hidden items-center gap-1 xl:flex">
+          <nav aria-label="Kênh người bán" className="ml-4 hidden min-w-0 items-center gap-1 overflow-x-auto 2xl:flex">
             {NAV.map((n) => (
               <NavLink
                 key={n.to}
@@ -156,14 +157,14 @@ export function SellerLayout({ title, children }: { title: string; children: Rea
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <UserMenu name={name} email={user?.user_mail ?? ''} profile={profile} onLogout={onLogout} />
           </div>
         </div>
       </header>
 
       {drawerOpen && (
-        <div className="fixed inset-0 top-16 z-30 xl:hidden">
+        <div className="fixed inset-0 top-16 z-30 2xl:hidden">
           <button type="button" aria-label="Đóng menu" onClick={() => setDrawerAt(null)} className="absolute inset-0 bg-luna-bg/70 backdrop-blur-sm" />
           <nav aria-label="Kênh người bán" className="relative flex h-full w-[280px] max-w-[85vw] flex-col gap-1 border-r border-luna-line bg-luna-card p-4 shadow-2xl">
             {NAV.map((n) => (

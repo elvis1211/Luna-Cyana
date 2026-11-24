@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '../config'
 import { ApiError, defaultMessage } from '../apiError'
 
-/** Sự kiện phát ra khi API trả 503 */
+/** Sự kiện phát ra khi máy chủ bảo trì (503 không phải lỗi nghiệp vụ của API) */
 export const MAINTENANCE_EVENT = 'nexus:maintenance'
 
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -52,6 +52,13 @@ export function codeFrom(data: unknown): string | null {
   return null
 }
 
+/** 503 là bảo trì khi có Retry-After hoặc không phải body lỗi JSON của API (trang lỗi của proxy / máy chủ dừng) */
+export function isMaintenance(res: Response, data: unknown): boolean {
+  if (res.headers.get('Retry-After')) return true
+  const apiError = !!data && typeof data === 'object' && (codeFrom(data) !== null || messageFrom(data) !== null)
+  return !apiError
+}
+
 let refreshing: Promise<boolean> | null = null
 
 export function refreshOnce(): Promise<boolean> {
@@ -92,13 +99,14 @@ export async function request<T>(
     if (await refreshOnce()) return request<T>(method, path, body, headers, true)
   }
 
-  // Máy chủ bảo trì: báo cho App hiển thị trang bảo trì (kèm Retry-After nếu có)
-  if (res.status === 503) {
+  const data = await parseBody(res)
+
+  // Máy chủ bảo trì: báo cho App hiển thị trang bảo trì (kèm Retry-After nếu có).
+  // 503 kèm lỗi JSON của API (GHN, VNPay... tạm lỗi) là lỗi nghiệp vụ của riêng thao tác đó, để trang tự báo lỗi.
+  if (res.status === 503 && isMaintenance(res, data)) {
     const retry = Number(res.headers.get('Retry-After'))
     window.dispatchEvent(new CustomEvent(MAINTENANCE_EVENT, { detail: { retryAfterSeconds: Number.isFinite(retry) && retry > 0 ? retry : null } }))
   }
-
-  const data = await parseBody(res)
   if (!res.ok) throw new ApiError(res.status, messageFrom(data) ?? defaultMessage(res.status), codeFrom(data))
   return data as T
 }
