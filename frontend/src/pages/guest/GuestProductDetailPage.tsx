@@ -27,7 +27,7 @@ export function GuestProductDetailPage() {
   )
   const [shot, setShot] = useState(0)
   const [tab, setTab] = useState<'desc' | 'cond' | 'spec'>('desc')
-  const [pay, setPay] = useState<'vnpay' | 'cod'>('vnpay')
+  const [pay, setPay] = useState<'vnpay' | 'wallet' | 'cod'>('vnpay')
 
   if (data.loading) {
     return (
@@ -160,6 +160,7 @@ export function GuestProductDetailPage() {
             <legend className="mb-2 font-sans text-xs font-semibold uppercase tracking-wider text-luna-body">Phương thức giao dịch đề xuất</legend>
             {([
               ['vnpay', 'Cổng VNPAY (Bảo lưu 15 phút)', 'Sản phẩm được tạm khóa giữ giỏ hàng cho bạn trong 15 phút để hoàn tất thủ tục ngân hàng, không gia hạn thêm nếu quá hạn.', true],
+              ['wallet', 'Ví Luna Cyana', 'Trừ số dư ví ngay khi đặt, không cần đăng nhập VNPay. Nạp ví một lần bằng VNPay rồi mua nhanh các lần sau.', false],
               ['cod', 'Thanh toán khi nhận hàng (COD) — GHN', 'Bưu tá bàn giao đặc biệt, cho phép kiểm tra vật lý đồng kiểm tại nhà trước khi thanh toán.', false],
             ] as const).map(([k, t, d, rec]) => (
               <label key={k} className={`flex cursor-pointer gap-3 rounded-luna-sm border p-4 transition-colors ${pay === k ? 'border-luna-primary bg-luna-primary/5 shadow-[0_0_16px_rgb(116_220_229/0.15)]' : 'border-luna-line bg-luna-card'}`}>

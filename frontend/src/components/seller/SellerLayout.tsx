@@ -8,19 +8,45 @@ import { Icon } from '../common/Icon'
 import { LunaLogo } from '../guest/LunaUi'
 import { LunaFooter } from '../guest/LunaInfoSections'
 import { initials } from '../buyer/buyerShell'
+import { formatReputation, reputationScore } from '../../utils/reputation'
 
 const SITE = 'LUNA CYANA'
 
-/** Menu chính của Kênh người bán (theo Tổng_quan_seller.html) */
-const NAV = [
-  { label: 'Tổng quan', to: '/seller/dashboard', icon: 'dashboard' },
-  { label: 'Kho', to: '/seller/inventory', icon: 'inventory_2' },
-  { label: 'Ký gửi đấu giá', to: '/seller/consignments', icon: 'move_to_inbox' },
-  { label: 'Phiên đấu giá', to: '/seller/auctions', icon: 'gavel', also: '/seller/auction/' },
-  { label: 'Đơn đấu giá', to: '/seller/orders', icon: 'receipt_long' },
-  { label: 'Đơn Mua trên sàn', to: '/seller/don-mua-tren-san', icon: 'shopping_bag' },
-  { label: 'Trả hàng', to: '/seller/tra-hang', icon: 'assignment_return' },
-  { label: 'Doanh thu', to: '/seller/revenue', icon: 'payments' },
+type SideItem = { label: string; icon: string; to: string; also?: string }
+
+/** Menu dọc Kênh người bán, chia nhóm giống sidebar Buyer */
+const GROUPS: { title: string | null; items: SideItem[] }[] = [
+  {
+    title: null,
+    items: [
+      { label: 'Tổng quan', to: '/seller/dashboard', icon: 'dashboard' },
+      { label: 'Kho', to: '/seller/inventory', icon: 'inventory_2' },
+      { label: 'Ký gửi đấu giá', to: '/seller/consignments', icon: 'move_to_inbox' },
+      { label: 'Phiên đấu giá', to: '/seller/auctions', icon: 'gavel', also: '/seller/auction/' },
+    ],
+  },
+  {
+    title: 'Đơn hàng & doanh thu',
+    items: [
+      { label: 'Đơn đấu giá', to: '/seller/orders', icon: 'receipt_long' },
+      { label: 'Đơn Mua trên sàn', to: '/seller/don-mua-tren-san', icon: 'shopping_bag' },
+      { label: 'Trả hàng', to: '/seller/tra-hang', icon: 'assignment_return' },
+      { label: 'Doanh thu', to: '/seller/revenue', icon: 'payments' },
+    ],
+  },
+  {
+    title: 'Gian hàng',
+    items: [
+      { label: 'Hồ sơ người bán', to: '/seller/profile', icon: 'account_circle' },
+      { label: 'Điểm uy tín', to: '/seller/trust', icon: 'workspace_premium' },
+    ],
+  },
+  {
+    title: 'Trợ giúp',
+    items: [
+      { label: 'Hướng dẫn người bán', to: '/huong-dan/nguoi-ban', icon: 'menu_book' },
+    ],
+  },
 ]
 
 function Avatar({ name, src, size = 'md' }: { name: string; src?: string | null; size?: 'md' | 'lg' }) {
@@ -74,9 +100,9 @@ function UserMenu({ name, email, profile, onLogout }: { name: string; email: str
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-luna-text">{name}</p>
               <p className="truncate text-xs text-luna-body">{email}</p>
-              {profile?.rating != null && (
+              {reputationScore(profile, 'SELLER') != null && (
                 <p className="mt-1 flex items-center gap-1 text-xs text-luna-primary">
-                  <Icon name="star" className="text-sm" />Điểm uy tín <span className="luna-num font-semibold">{profile.rating}</span>
+                  <Icon name="star" className="text-sm" />Điểm uy tín <span className="luna-num font-semibold">{formatReputation(reputationScore(profile, 'SELLER') ?? 0)}</span>
                 </p>
               )}
             </div>
@@ -96,9 +122,26 @@ function UserMenu({ name, email, profile, onLogout }: { name: string; email: str
   )
 }
 
+function SideLink({ item, active, onNavigate }: { item: SideItem; active: boolean; onNavigate: () => void }) {
+  return (
+    <NavLink
+      to={item.to}
+      onClick={onNavigate}
+      aria-current={active ? 'page' : undefined}
+      className={`relative flex items-center gap-3 rounded-luna-sm px-3.5 py-2.5 text-sm transition-colors ${
+        active
+          ? 'bg-luna-primary/10 font-semibold text-luna-primary before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-luna-primary'
+          : 'text-luna-body hover:bg-luna-elevated hover:text-luna-text'
+      }`}
+    >
+      <Icon name={item.icon} className="shrink-0 text-xl" /><span className="leading-snug">{item.label}</span>
+    </NavLink>
+  )
+}
+
 /**
- * Khung chung các trang Seller theo thiết kế Luna Cyana: header có menu ngang "Kênh người bán" + footer.
- * Màn hẹp: menu chuyển vào ngăn kéo.
+ * Khung chung các trang Seller, cùng bố cục với khu Buyer: header gọn (logo, nhãn Kênh người bán, menu tài khoản)
+ * + menu dọc bên trái 260px chia nhóm + footer. Màn hẹp: menu dọc chuyển vào ngăn kéo.
  */
 export function SellerLayout({ title, children }: { title: string; children: ReactNode }) {
   const { user, logout } = useAuth()
@@ -127,62 +170,79 @@ export function SellerLayout({ title, children }: { title: string; children: Rea
   }, [logout, navigate])
 
   const name = profile?.full_name || user?.full_name || user?.user_name || 'Người bán'
-  const active = (n: (typeof NAV)[number]) => pathname === n.to || pathname.startsWith(`${n.to}/`) || (!!n.also && pathname.startsWith(n.also))
+  const reputation = reputationScore(profile, 'SELLER')
+  const active = (n: SideItem) => pathname === n.to || pathname.startsWith(`${n.to}/`) || (!!n.also && pathname.startsWith(n.also))
+  const closeDrawer = () => setDrawerAt(null)
 
-  // Menu ngang 8 mục cần ~1.500px: dưới 2xl (1536px) dùng nút menu để không đè menu tài khoản
+  const sidebar = (
+    <div className="flex h-full flex-col justify-between">
+      <div className="flex-1 overflow-y-auto px-4 py-5">
+        <div className="mb-5 rounded-luna border border-luna-line bg-luna-elevated/60 p-4 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)]">
+          <div className="flex items-center gap-3">
+            <Avatar name={name} src={profile?.avatar_url} size="lg" />
+            <div className="min-w-0">
+              <h3 className="truncate text-base font-semibold text-luna-text">{name}</h3>
+              <span className="mt-0.5 inline-block rounded-full bg-luna-elevated px-2 py-0.5 text-[10px] font-semibold tracking-wider text-luna-primary">NGƯỜI BÁN</span>
+            </div>
+          </div>
+          {reputation != null && (
+            <div className="mt-3 flex items-center justify-between rounded-luna-sm bg-luna-surface/60 px-3 py-2 text-xs">
+              <span className="text-luna-body">Điểm uy tín</span>
+              <span className="luna-num flex items-center gap-1 font-semibold text-luna-primary"><Icon name="star" className="text-sm" />{formatReputation(reputation)}</span>
+            </div>
+          )}
+        </div>
+        <nav aria-label="Kênh người bán" className="flex flex-col gap-1">
+          {GROUPS.map((g) => (
+            <div key={g.title ?? 'main'} className="flex flex-col gap-1">
+              {g.title && <p className="mt-4 px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-luna-muted">{g.title}</p>}
+              {g.items.map((i) => <SideLink key={i.to} item={i} active={active(i)} onNavigate={closeDrawer} />)}
+            </div>
+          ))}
+        </nav>
+      </div>
+      <div className="border-t border-luna-line bg-luna-bg/70 p-3">
+        <button type="button" onClick={onLogout} className="flex w-full items-center gap-3 rounded-luna-sm px-3.5 py-2.5 text-sm text-luna-danger transition-colors hover:bg-luna-danger-fill">
+          <Icon name="logout" className="text-xl" />Đăng xuất
+        </button>
+      </div>
+    </div>
+  )
+
   return (
     <div className="luna min-h-screen antialiased" lang="vi">
       <header className="fixed inset-x-0 top-0 z-40 h-16 border-b border-luna-line/60 bg-luna-surface/90 backdrop-blur-md">
-        <div className="mx-auto flex h-full max-w-[1440px] items-center gap-3 px-4 lg:px-8">
+        <div className="flex h-full items-center gap-3 px-4 lg:px-6">
           <button
             type="button"
             onClick={() => setDrawerAt(drawerOpen ? null : pathname)}
             aria-label={drawerOpen ? 'Đóng menu' : 'Mở menu'}
             aria-expanded={drawerOpen}
-            className="grid size-9 place-items-center rounded-full border border-luna-line text-luna-body hover:text-luna-primary 2xl:hidden"
+            className="grid size-9 place-items-center rounded-full border border-luna-line text-luna-body hover:text-luna-primary lg:hidden"
           >
             <Icon name={drawerOpen ? 'close' : 'menu'} className="text-xl" />
           </button>
           <LunaLogo />
           <span className="hidden whitespace-nowrap rounded-full border border-luna-primary/30 bg-luna-primary/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.2em] text-luna-primary sm:inline">KÊNH NGƯỜI BÁN</span>
-          <nav aria-label="Kênh người bán" className="ml-4 hidden min-w-0 items-center gap-1 overflow-x-auto 2xl:flex">
-            {NAV.map((n) => (
-              <NavLink
-                key={n.to}
-                to={n.to}
-                aria-current={active(n) ? 'page' : undefined}
-                className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${active(n) ? 'bg-luna-primary/10 text-luna-primary' : 'text-luna-body hover:text-luna-text'}`}
-              >
-                {n.label}
-              </NavLink>
-            ))}
-          </nav>
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <UserMenu name={name} email={user?.user_mail ?? ''} profile={profile} onLogout={onLogout} />
           </div>
         </div>
       </header>
 
+      {/* Menu dọc desktop */}
+      <aside className="fixed bottom-0 left-0 top-16 z-30 hidden w-[260px] border-r border-luna-line/60 bg-luna-card/95 lg:block">{sidebar}</aside>
+
+      {/* Menu dọc mobile (ngăn kéo) */}
       {drawerOpen && (
-        <div className="fixed inset-0 top-16 z-30 2xl:hidden">
-          <button type="button" aria-label="Đóng menu" onClick={() => setDrawerAt(null)} className="absolute inset-0 bg-luna-bg/70 backdrop-blur-sm" />
-          <nav aria-label="Kênh người bán" className="relative flex h-full w-[280px] max-w-[85vw] flex-col gap-1 border-r border-luna-line bg-luna-card p-4 shadow-2xl">
-            {NAV.map((n) => (
-              <NavLink
-                key={n.to}
-                to={n.to}
-                onClick={() => setDrawerAt(null)}
-                className={`flex items-center gap-3 rounded-luna-sm px-3.5 py-2.5 text-sm ${active(n) ? 'bg-luna-primary/10 font-semibold text-luna-primary' : 'text-luna-body hover:bg-luna-elevated hover:text-luna-text'}`}
-              >
-                <Icon name={n.icon} className="text-xl" />{n.label}
-              </NavLink>
-            ))}
-          </nav>
+        <div className="fixed inset-0 top-16 z-30 lg:hidden">
+          <button type="button" aria-label="Đóng menu" onClick={closeDrawer} className="absolute inset-0 bg-luna-bg/70 backdrop-blur-sm" />
+          <aside className="relative h-full w-[280px] max-w-[85vw] border-r border-luna-line bg-luna-card shadow-2xl">{sidebar}</aside>
         </div>
       )}
 
-      <div className="pt-16">
-        <main className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">{children}</main>
+      <div className="pt-16 lg:pl-[260px]">
+        <main className="mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-6 lg:px-10">{children}</main>
         <LunaFooter />
       </div>
     </div>

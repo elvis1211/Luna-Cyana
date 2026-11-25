@@ -59,6 +59,15 @@ export function isMaintenance(res: Response, data: unknown): boolean {
   return !apiError
 }
 
+/** details của body lỗi chuẩn {code, message, details} */
+export function detailsFrom(data: unknown): Record<string, unknown> | null {
+  if (data && typeof data === 'object') {
+    const details = (data as Record<string, unknown>).details
+    if (details && typeof details === 'object' && !Array.isArray(details)) return details as Record<string, unknown>
+  }
+  return null
+}
+
 let refreshing: Promise<boolean> | null = null
 
 export function refreshOnce(): Promise<boolean> {
@@ -107,6 +116,6 @@ export async function request<T>(
     const retry = Number(res.headers.get('Retry-After'))
     window.dispatchEvent(new CustomEvent(MAINTENANCE_EVENT, { detail: { retryAfterSeconds: Number.isFinite(retry) && retry > 0 ? retry : null } }))
   }
-  if (!res.ok) throw new ApiError(res.status, messageFrom(data) ?? defaultMessage(res.status), codeFrom(data))
+  if (!res.ok) throw new ApiError(res.status, messageFrom(data) ?? defaultMessage(res.status), codeFrom(data), detailsFrom(data))
   return data as T
 }

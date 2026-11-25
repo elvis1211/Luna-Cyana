@@ -18,6 +18,7 @@ import { money } from '../guest/lunaFormat'
 import { BuyerShellContext, initials } from './buyerShell'
 import { useSeenBadge } from './useSeenBadge'
 import { CART_CHANGED } from './cart/cartData'
+import { formatReputation, reputationScore } from '../../utils/reputation'
 
 const SITE = 'LUNA CYANA'
 
@@ -88,7 +89,7 @@ function UserMenu({ name, email, rating, onLogout }: { name: string; email: stri
             <p className="truncate text-xs text-luna-body">{email}</p>
             {rating != null && (
               <p className="mt-1 flex items-center gap-1 text-xs text-luna-primary">
-                <Icon name="star" className="text-sm" /> Điểm uy tín <span className="luna-num font-semibold">{rating}</span>
+                <Icon name="star" className="text-sm" /> Điểm uy tín <span className="luna-num font-semibold">{formatReputation(rating)}</span>
               </p>
             )}
           </div>
@@ -198,6 +199,7 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
 
   const name = profile?.full_name || user?.full_name || user?.user_name || 'Tài khoản'
   const seller = getPrimaryRole(user?.roles) === 'SELLER'
+  const reputation = reputationScore(profile, seller ? 'SELLER' : 'BUYER')
   const live = summary?.active ?? 0
   // Badge "Đơn mua": tắt sau khi đã mở trang Đơn mua, chỉ hiện lại khi có thêm đơn chờ thanh toán
   const ordersBadge = useSeenBadge(
@@ -257,10 +259,10 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
               </span>
             </div>
           </div>
-          {profile?.rating != null && (
+          {reputation != null && (
             <div className="mt-3 flex items-center justify-between rounded-luna-sm bg-luna-surface/60 px-3 py-2 text-xs">
               <span className="text-luna-body">Điểm uy tín</span>
-              <span className="luna-num flex items-center gap-1 font-semibold text-luna-primary"><Icon name="star" className="text-sm" />{profile.rating}</span>
+              <span className="luna-num flex items-center gap-1 font-semibold text-luna-primary"><Icon name="star" className="text-sm" />{formatReputation(reputation)}</span>
             </div>
           )}
         </div>
@@ -329,7 +331,7 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
                   <span className="luna-num absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-luna-primary px-1 text-[10px] font-bold leading-4 text-luna-on-primary">{cartCount > 99 ? '99+' : cartCount}</span>
                 )}
               </Link>
-              <UserMenu name={name} email={user?.user_mail ?? ''} rating={profile?.rating ?? null} onLogout={onLogout} />
+              <UserMenu name={name} email={user?.user_mail ?? ''} rating={reputation} onLogout={onLogout} />
             </div>
           </div>
         </header>

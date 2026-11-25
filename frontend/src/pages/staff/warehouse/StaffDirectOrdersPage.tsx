@@ -80,7 +80,7 @@ export function StaffDirectOrdersPage() {
                   <span className="min-w-0">
                     <span className="block font-semibold text-luna-text">{o.product_name}{o.line_count > 1 ? ` (+${o.line_count - 1})` : ''} <span className="font-mono text-xs font-normal text-luna-muted">{o.order_id}</span></span>
                     <span className="block text-xs text-luna-muted">Vận đơn {o.waybill_code} · tạo {o.waybill_created_at ? formatViDateTime(o.waybill_created_at) : '—'} · {o.seller_name ?? '—'} → {o.buyer_name}</span>
-                    <span className="block text-xs text-luna-body">{o.payment_method === 'COD' ? `COD ${vnd(o.total_amount)}` : 'Đã thanh toán VNPAY'}</span>
+                    <span className="block text-xs text-luna-body">{o.payment_method === 'COD' ? `COD ${vnd(o.total_amount)}` : o.payment_method === 'NEXUS_WALLET' ? 'Đã thanh toán bằng Ví Luna Cyana' : 'Đã thanh toán VNPAY'}</span>
                   </span>
                   <span className="flex items-center gap-2">
                     {o.pickup_delayed && <span className="rounded-full border border-luna-danger/40 px-2 py-0.5 text-[10px] font-bold text-luna-danger">QUÁ 4 NGÀY</span>}

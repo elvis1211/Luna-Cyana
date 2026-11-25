@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BuyerLayout } from '../../components/buyer/BuyerLayout'
 import { Banner, PageHeader, Pill } from '../../components/buyer/BuyerUi'
-import { btnGhost, btnPrimary } from '../../components/buyer/buyerStyles'
+import { btnPrimary } from '../../components/buyer/buyerStyles'
 import { ShipAddressPicker } from '../../components/buyer/ShipAddressPicker'
 import { newKey } from '../../components/buyer/room/roomUtils'
 import { FallbackImg } from '../../components/guest/LunaCards'
@@ -10,7 +10,10 @@ import { EmptyBlock } from '../../components/guest/LunaUi'
 import { money } from '../../components/guest/lunaFormat'
 import { Icon } from '../../components/common/Icon'
 import { directOrderService } from '../../services/directOrderService'
-import { getErrorMessage } from '../../services/apiError'
+import { ApiError, getErrorMessage } from '../../services/apiError'
+import { notifyWalletChanged } from '../../components/buyer/buyerShell'
+import { PayMethodPicker, PendingHoldNotice } from '../../components/buyer/DirectPayParts'
+import { isPendingHold, useWalletBalance, walletShort } from '../../components/buyer/directPay'
 import { buyerDirectOrderHref } from '../../utils/directOrderPaths'
 import type { CartQuote, CheckoutGroup, DirectCart, PayMethod, ShipAddress } from '../../types/directOrder'
 
@@ -33,7 +36,11 @@ function Cart() {
   const [cart, setCart] = useState<DirectCart | null>(null)
   const [address, setAddress] = useState<ShipAddress | null>(null)
   const [method, setMethod] = useState<PayMethod>('VNPAY')
-  const [quote, setQuote] = useState<CartQuote | null>(null)
+  // Phí ship tự báo khi có địa chỉ (không cần bấm "Tính phí"); gắn với địa chỉ + giỏ đã dùng để báo giá
+  const [quoted, setQuoted] = useState<{ key: string; quote?: CartQuote; error?: unknown } | null>(null)
+  const [retry, setRetry] = useState(0)
+  const [hold, setHold] = useState<ApiError | null>(null)
+  const balance = useWalletBalance()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [placed, setPlaced] = useState<CheckoutGroup | null>(null)
@@ -44,27 +51,29 @@ function Cart() {
   }, [])
 
   const blocked = cart?.sellers.some((s) => s.items.some((i) => !i.purchasable)) ?? false
+  const hasItems = cart?.sellers.some((s) => s.items.length > 0) ?? false
+  const quoteKey = address && cart && hasItems && !blocked ? JSON.stringify([address, cart]) : null
+  const quote = quoted?.key === quoteKey ? (quoted?.quote ?? null) : null
+  const quoteFailure = quoted?.key === quoteKey ? quoted?.error : undefined
+  const quoteHold = isPendingHold(quoteFailure) ? quoteFailure : null
+  const quoteError = quoteFailure !== undefined && !quoteHold ? getErrorMessage(quoteFailure) : undefined
+  const shownHold = hold ?? quoteHold
+  const quoting = quoteKey !== null && quoted?.key !== quoteKey
+
+  useEffect(() => {
+    if (!quoteKey || !address) return
+    let alive = true
+    directOrderService.cartQuote([], address)
+      .then((q) => { if (alive) { setQuoted({ key: quoteKey, quote: q }); setKey(newKey()) } })
+      .catch((e) => { if (alive) setQuoted({ key: quoteKey, error: e }) })
+    return () => { alive = false }
+  }, [quoteKey, address, retry])
 
   const mutate = async (fn: () => Promise<DirectCart>) => {
     setBusy(true)
     setError('')
     try {
       setCart(await fn())
-      setQuote(null)
-      setKey(newKey())
-    } catch (e) {
-      setError(getErrorMessage(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const getQuote = async () => {
-    if (!address) return
-    setBusy(true)
-    setError('')
-    try {
-      setQuote(await directOrderService.cartQuote([], address))
       setKey(newKey())
     } catch (e) {
       setError(getErrorMessage(e))
@@ -83,9 +92,13 @@ function Cart() {
         window.location.assign(g.payment_url)
         return
       }
+      if (method === 'WALLET') notifyWalletChanged()
       setPlaced(g)
     } catch (e) {
-      setError(getErrorMessage(e))
+      if (isPendingHold(e)) setHold(e)
+      else setError(getErrorMessage(e))
+      // Hết hàng / tổng tiền đổi: báo giá lại thay vì giữ con số cũ
+      if (e instanceof ApiError && e.status === 409) setRetry((n) => n + 1)
     } finally {
       setBusy(false)
     }
@@ -95,7 +108,8 @@ function Cart() {
     return (
       <div className="flex flex-col gap-4">
         <Banner tone="ok" icon="task_alt" title={`Đã đặt ${placed.orders.length} đơn`}>
-          Mỗi người bán xác nhận đơn của mình trong 1 giờ. Bạn thanh toán từng đơn khi nhận hàng (COD).
+          Mỗi người bán xác nhận đơn của mình trong 1 giờ.{' '}
+          {placed.payment_method === 'WALLET' ? 'Đã trừ Ví Luna Cyana; huỷ đơn nào thì tiền đơn đó hoàn về ví.' : 'Bạn thanh toán từng đơn khi nhận hàng (COD).'}
         </Banner>
         <ul className="flex flex-col gap-2">
           {placed.orders.map((o) => (
@@ -163,17 +177,17 @@ function Cart() {
       <aside className="flex flex-col gap-4 rounded-luna border border-luna-primary/30 bg-luna-elevated/60 p-5 lg:sticky lg:top-24 lg:col-span-5">
         <div className="flex flex-col gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">Giao tới</span>
-          <ShipAddressPicker value={address} onChange={(a) => { setAddress(a); setQuote(null) }} />
+          <ShipAddressPicker value={address} onChange={setAddress} />
         </div>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-luna-body">Thanh toán</legend>
-          {([['VNPAY', 'VNPAY: trả một lần cho cả giỏ'], ['COD', 'COD: trả riêng từng đơn khi nhận']] as const).map(([k, t]) => (
-            <label key={k} className={`flex cursor-pointer items-center gap-3 rounded-luna-sm border p-3 text-sm ${method === k ? 'border-luna-primary bg-luna-primary/5' : 'border-luna-line'}`}>
-              <input type="radio" name="cart-pay" checked={method === k} onChange={() => { setMethod(k); setKey(newKey()) }} className="size-4 accent-luna-primary" />
-              <span className="font-semibold text-luna-text">{t}</span>
-            </label>
-          ))}
-        </fieldset>
+        <PayMethodPicker
+          name="cart-pay"
+          value={method}
+          onChange={(m) => { setMethod(m); setKey(newKey()) }}
+          balance={balance}
+          total={quote?.total_amount ?? null}
+          vnpayHint="Trả một lần cho cả giỏ; hàng được giữ 15 phút trong lúc thanh toán."
+          codHint="Trả riêng từng đơn cho nhân viên GHN khi nhận."
+        />
         {blocked && <Banner tone="alert" icon="error">Có sản phẩm ngừng bán hoặc không đủ hàng. Bỏ hoặc giảm số lượng trước khi thanh toán.</Banner>}
         {quote ? (
           <div className="flex flex-col gap-1.5 rounded-luna-sm border border-luna-line bg-luna-surface/60 p-4 text-sm">
@@ -182,12 +196,22 @@ function Cart() {
             {quote.outstanding_debt > 0 && <div className="flex justify-between"><span className="text-luna-body">Nợ phí ship hoàn lần trước</span><span className="luna-num font-semibold text-luna-danger">{money(quote.outstanding_debt)}</span></div>}
             <div className="flex justify-between border-t border-luna-line/60 pt-1.5"><span className="font-semibold text-luna-text">Tổng thanh toán</span><span className="luna-num text-lg font-bold text-luna-primary">{money(quote.total_amount)}</span></div>
           </div>
-        ) : (
-          <button type="button" onClick={() => void getQuote()} disabled={!address || busy || blocked} className={`${btnGhost} w-full`}><Icon name="calculate" className="text-base" />Tính phí vận chuyển</button>
-        )}
-        <button type="button" onClick={() => void checkout()} disabled={!quote || busy || blocked} className={`${btnPrimary} w-full !py-3.5 !text-sm`}>
+        ) : quoting ? (
+          <p role="status" className="flex items-center gap-2 rounded-luna-sm border border-luna-line bg-luna-surface/60 p-4 text-sm text-luna-body">
+            <Icon name="progress_activity" className="animate-spin text-base" />Đang tính phí vận chuyển…
+          </p>
+        ) : quoteError ? (
+          <div role="alert" className="flex flex-col gap-2 rounded-luna-sm border border-luna-danger/40 bg-luna-danger-fill/50 p-3 text-xs text-luna-danger">
+            <p>{quoteError}</p>
+            <button type="button" onClick={() => setRetry((n) => n + 1)} className="self-start font-semibold underline">Thử lại</button>
+          </div>
+        ) : !address && hasItems ? (
+          <p className="rounded-luna-sm border border-luna-line bg-luna-surface/60 p-4 text-sm text-luna-body">Chọn địa chỉ giao hàng để xem phí vận chuyển.</p>
+        ) : null}
+        {shownHold && <PendingHoldNotice error={shownHold} onCancelled={() => { setHold(null); setKey(newKey()); setRetry((n) => n + 1) }} />}
+        <button type="button" onClick={() => void checkout()} disabled={!quote || busy || blocked || walletShort(method, balance, quote?.total_amount)} className={`${btnPrimary} w-full !py-3.5 !text-sm`}>
           {busy ? <Icon name="progress_activity" className="animate-spin text-lg" /> : <Icon name="shopping_bag" className="text-lg" />}
-          {method === 'VNPAY' ? 'Thanh toán VNPAY' : 'Đặt hàng (COD)'}
+          {method === 'VNPAY' ? 'Thanh toán VNPAY' : method === 'WALLET' ? 'Thanh toán bằng Ví Luna Cyana' : 'Đặt hàng (COD)'}
         </button>
         <p className="text-xs leading-relaxed text-luna-body">VNPAY giữ hàng 15 phút. Mỗi người bán xác nhận đơn trong 1 giờ; huỷ hoặc hoàn tiền được tính riêng theo từng đơn.</p>
         {error && <p role="alert" className="rounded-luna-sm border border-luna-danger/40 bg-luna-danger-fill/50 p-3 text-xs text-luna-danger">{error}</p>}
