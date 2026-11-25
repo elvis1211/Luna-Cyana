@@ -14,6 +14,7 @@ import { useNow } from '../../hooks/useNow'
 import { getErrorMessage } from '../../services/apiError'
 import { sellerAuctionService } from '../../services/sellerAuctionService'
 import { pad2 } from '../../utils/format'
+import { PremiumBadge } from '../../components/guest/AuctionKind'
 import type { SellerAuction, SellerAuctionListResponse, SellerAuctionSort, SellerAuctionSummary, SellerAuctionTab } from '../../types/sellerAuction'
 
 const PAGE_SIZE = 10
@@ -151,9 +152,10 @@ function AuctionRow({ a, now }: { a: SellerAuction; now: number }) {
   const outcome = auctionOutcome(a)
   const price = live ? a.current_bid ?? a.starting_price ?? null : a.status === 'ENDED' ? a.hammer_price : a.starting_price ?? null
   const priceLabel = live ? 'Giá hiện tại' : a.status === 'ENDED' ? 'Giá gõ búa' : 'Giá khởi điểm'
+  const premium = a.service_type === 'PREMIUM'
   return (
     <li>
-      <Link to={sellerAuctionHref(a.auction_id)} className={`grid grid-cols-[80px_minmax(0,1fr)] gap-4 rounded-luna border p-4 transition-colors hover:border-luna-primary/40 md:grid-cols-[96px_minmax(0,1fr)_200px_170px] md:items-center ${live ? 'border-luna-danger/30 bg-luna-elevated/60' : 'border-luna-line bg-luna-elevated/40'}`}>
+      <Link to={sellerAuctionHref(a.auction_id)} className={`grid grid-cols-[80px_minmax(0,1fr)] gap-4 rounded-luna border p-4 transition-colors hover:border-luna-primary/40 md:grid-cols-[96px_minmax(0,1fr)_200px_170px] md:items-center ${live ? 'border-luna-danger/30 bg-luna-elevated/60' : premium ? 'border-luna-warning/40 bg-luna-elevated/50' : 'border-luna-line bg-luna-elevated/40'}`}>
         <div className="relative size-20 overflow-hidden rounded-luna-sm bg-luna-elevated md:size-24">
           <FallbackImg src={a.image_url} categoryName={a.category} alt="" />
           {live && <span className="absolute left-1 top-1 flex items-center gap-1 rounded-full bg-luna-danger px-1.5 py-0.5 text-[9px] font-bold text-luna-on-primary"><span className="size-1.5 rounded-full bg-luna-surface motion-safe:animate-pulse" />LIVE</span>}
@@ -162,6 +164,7 @@ function AuctionRow({ a, now }: { a: SellerAuction; now: number }) {
           <p className="luna-num text-xs text-luna-body">#{a.auction_id} · {a.category}</p>
           <h3 className="mt-0.5 line-clamp-2 font-semibold text-luna-text">{a.product_name}</h3>
           <div className="mt-2 flex flex-wrap gap-1.5">
+            {premium ? <PremiumBadge /> : <Pill tone="mute" icon="storefront">Online · Bạn tự giữ hàng</Pill>}
             <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>
             {outcome && <Pill tone={outcome.tone}>{outcome.label}</Pill>}
           </div>

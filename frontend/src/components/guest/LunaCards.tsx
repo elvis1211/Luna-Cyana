@@ -5,7 +5,8 @@ import type { LiveAuctionItem } from '../../types/liveAuction'
 import type { Product } from '../../types/product'
 import { categoryArt } from './lunaHomeData'
 import { auctionHref, conditionText, depositFor, hmsLeft, lotCode, money, productHref, startText } from './lunaFormat'
-import { FavoriteLink, LotCode, StatusPill } from './LunaUi'
+import { FavoriteLink, StatusPill } from './LunaUi'
+import { PremiumBadge } from './AuctionKind'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -40,6 +41,8 @@ export function AuctionCard({ lot, now, href, watch }: {
   const urgent = live && !c.done && c.minutes < 10
   const sold = ended && lot.hammer_price != null
   const hasBids = lot.bid_count > 0
+  // Phiên Premium: hàng đã về kho Luna Cyana và được kiểm tra, hiện nổi bật khác phiên Online
+  const premium = lot.service_type === 'PREMIUM'
 
   let bar: { cls: string; icon: string; label: string; value?: string }
   if (urgent) bar = { cls: 'bg-luna-danger-fill/90 text-luna-danger', icon: 'timer', label: 'Khẩn cấp: < 10 phút', value: c.text }
@@ -53,7 +56,10 @@ export function AuctionCard({ lot, now, href, watch }: {
   const priceValue = sold ? lot.hammer_price : ended ? (hasBids ? lot.current_price : null) : live ? lot.current_price : lot.starting_price
 
   return (
-    <article className={`group flex flex-col overflow-hidden rounded-luna border bg-luna-elevated/70 shadow-xl transition-colors duration-300 ${urgent ? 'border-luna-danger/50 hover:border-luna-danger' : 'border-luna-line hover:border-luna-primary/60'}`}>
+    <article className={`group flex flex-col overflow-hidden rounded-luna border bg-luna-elevated/70 shadow-xl transition-colors duration-300 ${
+      urgent ? 'border-luna-danger/50 hover:border-luna-danger'
+        : premium ? 'border-luna-warning/50 ring-1 ring-luna-warning/20 hover:border-luna-warning'
+          : 'border-luna-line hover:border-luna-primary/60'}`}>
       <div className={`flex items-center justify-between gap-2 px-4 py-2 text-[11px] font-bold uppercase tracking-wider ${bar.cls}`}>
         <span className="flex items-center gap-1.5"><Icon name={bar.icon} className="text-base" />{bar.label}</span>
         {bar.value && <span className="luna-num text-sm normal-case tracking-normal" role={live ? 'timer' : undefined}>{bar.value}</span>}
@@ -61,15 +67,8 @@ export function AuctionCard({ lot, now, href, watch }: {
       <div className="relative h-56 w-full overflow-hidden bg-luna-card">
         <FallbackImg src={lot.image_url} categoryName={lot.category_name} alt={lot.product_name}
           className={`transition-transform duration-500 motion-safe:group-hover:scale-105 ${ended ? 'opacity-70 grayscale-[.4]' : ''}`} />
-        <div className="absolute left-3 top-3"><LotCode>{lotCode(lot)}</LotCode></div>
+        {/* Trên ảnh chỉ giữ nút theo dõi; trạng thái và nhãn nằm ở phần thông tin bên dưới để không bị ảnh sáng che */}
         <div className="absolute right-3 top-3 flex items-center gap-2">
-          {ended ? (
-            <span className="rounded-full border border-luna-body/50 bg-luna-surface/80 px-2.5 py-1 text-[11px] font-semibold text-luna-body">
-              {sold ? 'Đã bán' : lot.status === 'CANCELLED' ? 'Đã huỷ' : 'Không khớp lệnh'}
-            </span>
-          ) : (
-            <StatusPill live={live}>{live ? 'Đang diễn ra' : 'Sắp diễn ra'}</StatusPill>
-          )}
           {!ended && (watch ? (
             <button
               type="button"
@@ -85,6 +84,16 @@ export function AuctionCard({ lot, now, href, watch }: {
       </div>
       <div className="flex flex-1 flex-col justify-between gap-4 p-5">
         <div>
+          <div className="mb-2 flex flex-wrap items-center gap-1.5">
+            {ended ? (
+              <span className="rounded-full border border-luna-body/50 bg-luna-surface px-2.5 py-1 text-[11px] font-semibold text-luna-body">
+                {sold ? 'Đã bán' : lot.status === 'CANCELLED' ? 'Đã huỷ' : 'Không khớp lệnh'}
+              </span>
+            ) : (
+              <StatusPill live={live}>{live ? 'Đang diễn ra' : 'Sắp diễn ra'}</StatusPill>
+            )}
+            {premium && <PremiumBadge />}
+          </div>
           <span className="text-[11px] uppercase tracking-wider text-luna-body">{lot.category_name} • Mã: {lotCode(lot)}</span>
           <h3 className="mt-0.5 line-clamp-1 text-lg font-semibold text-luna-text transition-colors group-hover:text-luna-primary">{lot.product_name}</h3>
           <p className="mt-1 text-xs text-luna-body">Tình trạng: {conditionText(lot.condition)}</p>

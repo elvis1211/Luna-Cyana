@@ -16,6 +16,7 @@ import { getPrimaryRole } from '../../utils/roles'
 import type { AuctionDetail } from '../../types/auction'
 import type { ProductDetail } from '../../types/product'
 import { ShopCard } from '../../components/shop/ShopCard'
+import { PremiumBadge } from '../../components/guest/AuctionKind'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -137,6 +138,7 @@ export function GuestAuctionDetailPage() {
           ]} />
           <div className="flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-wider">
             <span className="luna-num rounded-full border border-luna-line bg-luna-card px-3 py-1 text-luna-body">Mã lô: {lot}</span>
+            {auction.service_type === 'PREMIUM' && <PremiumBadge size="md" />}
             {auction.vault_location && <span className="rounded-full border border-luna-primary/40 px-3 py-1 text-luna-primary"><Icon name="workspace_premium" className="mr-1 align-[-3px] text-sm" />{auction.vault_location}</span>}
             <span className={`rounded-full px-3 py-1 ${live ? 'bg-luna-danger/20 text-luna-danger' : 'bg-luna-elevated text-luna-body'}`}>{STATUS_LABEL[auction.status] ?? auction.status}</span>
           </div>

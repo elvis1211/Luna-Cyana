@@ -9,6 +9,7 @@ import { useAuth } from '../../../state/authStore'
 import type { RefundClaim, RefundRecord } from '../../../types/finance'
 import { formatCount, formatDong } from '../../../utils/format'
 import { hasPermission } from '../../../utils/permissions'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const MAX_NOTE = 500
 
@@ -77,6 +78,7 @@ export function StaffFinanceRefundsPage() {
       setRecord(result)
       setClaims((prev) => prev?.filter((c) => c.claim_id !== selected.claim_id) ?? prev)
       setSelectedId(null)
+      backToMyTasks(`Đã ghi nhận hoàn tiền cho yêu cầu ${selected.claim_id}.`)
     } catch (cause) {
       setSubmitError(getErrorMessage(cause))
     } finally {

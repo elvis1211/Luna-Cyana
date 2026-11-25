@@ -3,13 +3,14 @@ import type { FormEvent, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { SellerLayout } from '../../components/seller/SellerLayout'
 import { SellerAccountTabs } from '../../components/seller/SellerAccountTabs'
-import { initials } from '../../components/buyer/buyerShell'
 import { Banner, PageHeader } from '../../components/buyer/BuyerUi'
 import { btnGhost, btnPrimary, inputCls, labelCls, relativeDay } from '../../components/buyer/buyerStyles'
 import { BuyerAddressBook } from '../../components/buyer/BuyerAddressBook'
 import { Icon } from '../../components/common/Icon'
 import { getErrorMessage } from '../../services/apiError'
 import { getMyProfile, updateMyProfile } from '../../services/api/profileApi'
+import { publishProfile } from '../../state/profileStore'
+import { AvatarEditor } from '../../components/profile/AvatarEditor'
 import { addressService } from '../../services/addressService'
 import { sellerAuctionService } from '../../services/sellerAuctionService'
 import { sellerProductService } from '../../services/sellerProductService'
@@ -108,6 +109,7 @@ function Profile() {
       const updated = await updateMyProfile(toPayload(draft))
       setProfile(updated)
       setDraft(toDraft(updated))
+      publishProfile(updated) // navbar / sidebar cập nhật tên ngay
       setNotice('Đã lưu thông tin người bán.')
     } catch (err) {
       setSaveError(getErrorMessage(err))
@@ -148,11 +150,7 @@ function Profile() {
           <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-luna-primary/10 blur-3xl" aria-hidden="true" />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="relative shrink-0">
-              {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="size-20 rounded-full object-cover ring-2 ring-luna-primary/60 ring-offset-4 ring-offset-luna-card" />
-              ) : (
-                <span className="grid size-20 place-items-center rounded-full bg-luna-elevated text-2xl font-semibold text-luna-primary ring-2 ring-luna-primary/60 ring-offset-4 ring-offset-luna-card" aria-hidden="true">{name === '—' ? '—' : initials(name)}</span>
-              )}
+              <AvatarEditor name={name} profile={profile} onChanged={setProfile} />
               {profile?.email_verified && <span className="absolute -bottom-1 -right-1 grid size-7 place-items-center rounded-full border-2 border-luna-card bg-luna-primary text-luna-on-primary" title="Email đã xác thực"><Icon name="verified" className="text-base" /></span>}
             </div>
             <div className="min-w-0">

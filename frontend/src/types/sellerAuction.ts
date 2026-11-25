@@ -41,6 +41,8 @@ export type SellerAuctionSort = 'UPCOMING_TIME' | 'ADDED_TIME'
 
 /** Một dòng của GET /auction/my_auction_list */
 export interface SellerAuction {
+  /** PREMIUM: hàng ký gửi đã về kho Luna Cyana và được kiểm tra; ONLINE: Seller tự giữ hàng */
+  service_type?: 'PREMIUM' | 'ONLINE'
   auction_id: string
   product_id: string
   product_name: string

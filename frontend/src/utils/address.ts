@@ -22,7 +22,7 @@ export const emptyAddressForm: AddressForm = {
 
 export const savedToForm = (a: SavedAddress): AddressForm => ({
   receiverName: a.receiver_name, receiverPhone: a.receiver_phone, province: a.province, district: a.district,
-  ward: a.ward, streetDetail: a.street_detail, addressType: a.address_type ?? 'Residential', isDefault: a.is_default,
+  ward: a.ward, streetDetail: a.street_detail, addressType: !a.address_type || a.address_type === 'Giao tới kho' ? 'Residential' : a.address_type, isDefault: a.is_default, // "Giao tới kho" đã bỏ: sửa địa chỉ cũ thì về Nhà riêng
 })
 
 export const formToPayload = (f: AddressForm): AddressPayload => ({

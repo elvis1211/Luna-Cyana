@@ -10,6 +10,7 @@ import type { FailedPaymentAttempt, GatewayCase, GatewayCaseStatus, GatewayVerdi
 import { formatVnDateTime } from '../../../utils/finance'
 import { pad2 } from '../../../utils/format'
 import { hasPermission } from '../../../utils/permissions'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 /** Còn dưới mức này thì coi là khẩn cấp */
 const URGENT_MS = 2 * 3_600_000
@@ -236,6 +237,7 @@ export function StaffFinanceIncidentsPage() {
           ? `Đã xác nhận lỗi hệ thống: không tịch thu cọc, không trừ uy tín, người thắng được gia hạn ${extension} giờ.`
           : 'Đã xác minh không phải lỗi hệ thống: tiếp tục áp dụng quy trình quá hạn thanh toán.',
       )
+      backToMyTasks(`Đã xác minh sự cố ${next.case_id}.`)
     } catch (cause) {
       setFormError(getErrorMessage(cause))
     } finally {

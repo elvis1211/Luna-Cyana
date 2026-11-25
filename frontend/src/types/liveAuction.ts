@@ -22,6 +22,8 @@ export interface LiveAuctionFilters {
   min_price?: number
   max_price?: number
   condition?: LotCondition
+  /** Loại phiên: PREMIUM / ONLINE; bỏ trống = mọi loại */
+  service_type?: 'PREMIUM' | 'ONLINE'
 }
 
 export interface LiveAuctionListParams extends LiveAuctionFilters {
@@ -58,6 +60,8 @@ export interface LiveAuctionItem extends AuctionSummary {
   /** Giá Mua ngay (tuỳ chọn, BR-AUC-01); null nếu phiên không có */
   buy_now_price?: number | null
   is_watchlisted: boolean
+  /** PREMIUM: hàng đã về kho Luna Cyana và được kiểm tra; ONLINE: người bán tự giữ hàng */
+  service_type?: 'PREMIUM' | 'ONLINE'
 }
 
 export interface LiveAuctionListResponse {

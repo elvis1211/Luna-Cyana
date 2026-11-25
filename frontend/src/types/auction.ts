@@ -47,6 +47,8 @@ export interface AuctionDetail extends AuctionSummary {
   vault_location?: string
   /** Số phút đã gia hạn anti-sniping */
   extended_minutes?: number
+  /** PREMIUM: hàng đã về kho Luna Cyana và được kiểm tra; ONLINE: người bán tự giữ hàng */
+  service_type?: 'PREMIUM' | 'ONLINE'
 }
 
 export interface AuctionListResponse {

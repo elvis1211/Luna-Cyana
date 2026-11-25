@@ -20,6 +20,7 @@ import { formatVnDateTime } from '../../../utils/finance'
 import { formatDong } from '../../../utils/format'
 import { hasPermission } from '../../../utils/permissions'
 import { STAFF_FINANCE_PATHS } from '../../../utils/staffPaths'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 /** Ngưỡng duyệt kép hiển thị ở tiêu đề khối "Duyệt" (khớp quy tắc phía server) */
 const DUAL_APPROVAL_THRESHOLD = 50_000_000
@@ -86,7 +87,10 @@ export function StaffFinancePayoutDetailPage() {
       setPayout(next)
       setConfirm(null)
       setHolding(false)
-      setNotice(action === 'hold' ? `Đã tạm giữ khoản giải ngân của ${next.seller_name}.` : DONE_MESSAGE[action](next))
+      const done = action === 'hold' ? `Đã tạm giữ khoản giải ngân của ${next.seller_name}.` : DONE_MESSAGE[action](next)
+      setNotice(done)
+      // Tạm giữ chưa phải xong việc; đề xuất / duyệt / giải ngân thì về hàng đợi task của mình
+      if (action !== 'hold') backToMyTasks(done)
     } catch (cause) {
       setActionError(getErrorMessage(cause))
     } finally {

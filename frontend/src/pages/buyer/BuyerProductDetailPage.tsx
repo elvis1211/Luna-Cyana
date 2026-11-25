@@ -63,7 +63,7 @@ function Detail({ productId }: { productId: string }) {
     ['Danh mục', p.categoryName],
     ['Thương hiệu', p.brand || '—'],
     ['Mã sản phẩm', p.productId],
-    ['Còn lại', stock != null ? `${stock} sản phẩm` : 'Có sẵn'],
+    ['Còn lại', stock == null ? 'Có sẵn' : stock > 0 ? `${stock} sản phẩm` : 'Hết hàng'],
     ['Ngày niêm yết', date(p.createdAt)],
     ...((p.attributes ?? []).map((a) => [a.label, a.value]) as [string, string][]),
   ]
@@ -106,7 +106,7 @@ function Detail({ productId }: { productId: string }) {
 
         <aside className="flex flex-col gap-5 rounded-luna border border-luna-primary/30 bg-luna-elevated/60 p-6 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] lg:sticky lg:top-24 lg:col-span-5">
           <div className="flex flex-wrap gap-2">
-            <Pill tone="cyan">Mua trên sàn{stock != null ? ` • còn ${stock}` : ''}</Pill>
+            <Pill tone="cyan">Mua trên sàn{stock == null ? '' : stock > 0 ? ` • còn ${stock}` : ' • hết hàng'}</Pill>
             <Pill tone="ok" icon="verified_user">Đã kiểm duyệt</Pill>
           </div>
           <div>

@@ -15,6 +15,7 @@ import type { ConsignmentAppraisal, ConsignmentQueueItem, PricingProposal } from
 import { formatDong, pad2 } from '../../../utils/format'
 import { MISSING_CONSIGNMENT_MESSAGE, STAFF_AUCTION_PATHS, pricingPathAfterClaim, staffAuctionPricingPath } from '../../../utils/staffPaths'
 import { sameUser } from '../../../utils/sameUser'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const decimal1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
 const grouped = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
@@ -89,6 +90,7 @@ function AppraisalDetail({ consignmentId }: { consignmentId: string }) {
         buy_now_price: form.buy_now_price && form.buy_now_price > 0 ? form.buy_now_price : null,
       } as PricingProposal))
       window.scrollTo({ top: 0, behavior: 'smooth' })
+      backToMyTasks(`Đã gửi đề xuất giá cho hồ sơ ${consignmentId}.`)
     } catch (cause) {
       setActionError(getErrorMessage(cause))
     } finally {
@@ -104,6 +106,7 @@ function AppraisalDetail({ consignmentId }: { consignmentId: string }) {
       setData(next)
       setDialog(null)
       window.scrollTo({ top: 0, behavior: 'smooth' })
+      backToMyTasks(`Đã xử lý hồ sơ ${consignmentId}.`)
     } catch (cause) {
       setActionError(getErrorMessage(cause))
     } finally {

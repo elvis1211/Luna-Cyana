@@ -18,18 +18,45 @@ export function ProductImagePicker({
   disabled?: boolean
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
+  /** Mã băm nội dung theo id ảnh, để phát hiện ảnh trùng (đổi tên file vẫn trùng) */
+  const hashes = useRef(new Map<string, string>())
   const [rejected, setRejected] = useState<string[]>([])
   const [dragging, setDragging] = useState(false)
   const full = images.length >= IMAGE_MAX
 
-  function add(files: File[]) {
+  /** Mã băm của ảnh đang có (file mới chọn hoặc ảnh đã tải lên máy chủ); null nếu không đọc được */
+  async function hashOf(img: PickedImage): Promise<string | null> {
+    const cached = hashes.current.get(img.id)
+    if (cached) return cached
+    try {
+      const buf = img.file ? await img.file.arrayBuffer() : img.remoteUrl ? await (await fetch(img.remoteUrl, { credentials: 'include' })).arrayBuffer() : null
+      if (!buf) return null
+      const h = await sha256(buf)
+      hashes.current.set(img.id, h)
+      return h
+    } catch {
+      return null
+    }
+  }
+
+  // Một sản phẩm không được có hai ảnh giống hệt (backend cũng chặn); báo ngay khi chọn
+  async function add(files: File[]) {
     const problems: string[] = []
     const accepted: PickedImage[] = []
+    const seen = new Set((await Promise.all(images.map(hashOf))).filter((h): h is string => !!h))
     for (const file of files) {
       const problem = imageFileProblem(file)
-      if (problem) problems.push(problem)
-      else if (images.length + accepted.length >= IMAGE_MAX) problems.push(`${file.name}: đã đủ ${IMAGE_MAX} ảnh.`)
-      else accepted.push(fromFile(file))
+      if (problem) { problems.push(problem); continue }
+      if (images.length + accepted.length >= IMAGE_MAX) { problems.push(`${file.name}: đã đủ ${IMAGE_MAX} ảnh.`); continue }
+      const picked = fromFile(file)
+      const h = await hashOf(picked)
+      if (h && seen.has(h)) {
+        releaseImage(picked)
+        problems.push(`${file.name}: trùng với một ảnh đã có của sản phẩm. Mỗi ảnh chỉ được đăng một lần.`)
+        continue
+      }
+      if (h) seen.add(h)
+      accepted.push(picked)
     }
     setRejected(problems)
     if (accepted.length) onChange([...images, ...accepted])
@@ -57,7 +84,7 @@ export function ProductImagePicker({
         onDrop={(e) => {
           e.preventDefault()
           setDragging(false)
-          if (!disabled && !full) add(Array.from(e.dataTransfer.files))
+          if (!disabled && !full) void add(Array.from(e.dataTransfer.files))
         }}
         className={`flex flex-col items-center gap-2 rounded-luna-sm border-2 border-dashed px-4 py-8 text-center transition ${
           dragging ? 'border-luna-primary bg-luna-primary/5' : error ? 'border-luna-danger/70' : 'border-luna-line bg-luna-surface/50'
@@ -85,7 +112,7 @@ export function ProductImagePicker({
           multiple
           hidden
           onChange={(e) => {
-            add(Array.from(e.target.files ?? []))
+            void add(Array.from(e.target.files ?? []))
             e.target.value = ''
           }}
         />
@@ -142,4 +169,9 @@ export function ProductImagePicker({
       )}
     </div>
   )
+}
+
+async function sha256(buf: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', buf)
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }

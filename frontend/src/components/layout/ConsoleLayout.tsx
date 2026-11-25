@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../common/Icon'
 import { Logo } from '../common/Logo'
 import { StaffNotificationBell } from '../staff/common/StaffNotificationBell'
+import { BackToMyTasksBanner } from '../staff/common/BackToMyTasksBanner'
 import { useAuth } from '../../state/authStore'
 import { getPrimaryRole } from '../../utils/roles'
 import { useNow } from '../../hooks/useNow'
@@ -325,6 +326,8 @@ export function ConsoleLayout() {
       <main className={`mx-auto flex w-full flex-col gap-8 px-4 py-8 sm:px-8 ${width}`}>
         <Outlet />
       </main>
+      {/* Làm xong task / xuất bản phiên: tự chuyển về hàng đợi task của mình sau 2 giây */}
+      <BackToMyTasksBanner />
     </div>
   )
 }

@@ -8,6 +8,7 @@ import { warehouseService } from '../../../services/warehouseService'
 import { useAuth } from '../../../state/authStore'
 import type { OutboundCarrier, OutboundListResponse, OutboundOrder, OutboundStatus, OutboundTruck } from '../../../types/warehouse'
 import { formatDong } from '../../../utils/format'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const PAGE_SIZE = 6
 const POLL_MS = 30_000
@@ -410,6 +411,7 @@ export function StaffOutboundPage() {
             setSelected(new Map())
             setNotice(`Đã ký biên bản bàn giao ${count} kiện. Kiện đã chuyển sang trạng thái "Đã bàn giao".`)
             setTick((t) => t + 1)
+            backToMyTasks(`Đã bàn giao ${count} kiện cho GHN.`)
           }}
         />
       )}

@@ -91,10 +91,21 @@ export function DirectBuyPanel({ productId, stock }: { productId: string; stock:
     }
   }
 
+  // Hết hàng (vd. mở lại từ đơn cũ): không cho đặt
+  if (stock === 0) {
+    return (
+      <p role="status" className="flex items-center gap-2 rounded-luna-sm border border-luna-line bg-luna-surface/60 p-4 text-sm font-semibold text-luna-body">
+        <Icon name="remove_shopping_cart" className="text-lg text-luna-danger" />Sản phẩm đã hết hàng.
+      </p>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <label htmlFor="buy-qty" className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">Số lượng</label>
+        <label htmlFor="buy-qty" className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">
+          Số lượng{stock != null && <span className="ml-2 normal-case tracking-normal text-luna-primary">còn {stock} sản phẩm</span>}
+        </label>
         <div className="flex items-center rounded-full border border-luna-line">
           <button type="button" aria-label="Giảm" disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} className="px-3 py-1.5 text-luna-body disabled:opacity-40"><Icon name="remove" className="text-base" /></button>
           <input id="buy-qty" inputMode="numeric" value={qty} onChange={(e) => setQty(Math.min(max, Math.max(1, Number(e.target.value.replace(/\D/g, '')) || 1)))}

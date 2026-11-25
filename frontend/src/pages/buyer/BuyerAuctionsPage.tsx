@@ -14,6 +14,8 @@ import { useNow } from '../../hooks/useNow'
 import { liveAuctionService } from '../../services/liveAuctionService'
 import { getErrorMessage } from '../../services/apiError'
 import type { AuctionSort, AuctionTab, AuctionTabCounts, LiveAuctionFilters, LotCondition } from '../../types/liveAuction'
+import { AuctionKindToggle } from '../../components/guest/AuctionKind'
+import { KIND_PARAM } from '../../components/guest/auctionKindData'
 
 const PAGE_SIZE = 12
 
@@ -74,6 +76,7 @@ function Auctions() {
   const condition = (CONDITIONS.find(([k]) => k === params.get('tinh-trang'))?.[0] ?? '') as LotCondition | ''
   const sort = (SORTS.find((s) => s.value === params.get('sap-xep'))?.value ?? 'ENDING_SOONEST') as AuctionSort
   const page = Math.max(1, Number(params.get('trang')) || 1)
+  const kind = KIND_PARAM[params.get('loai') ?? ''] ? (params.get('loai') as string) : ''
 
   const [draft, setDraft] = useState(keyword)
   const [customOpen, setCustomOpen] = useState(false)
@@ -115,6 +118,7 @@ function Auctions() {
     min_price: price.min,
     max_price: price.max,
     condition: condition || undefined,
+    service_type: kind ? KIND_PARAM[kind] : undefined,
   }
   const filtersKey = JSON.stringify(filters)
   const list = useAsync(() => liveAuctionService.list({ ...filters, tab: tabDef.tab, sort, page, page_size: PAGE_SIZE }), `${filtersKey}|${tabDef.tab}|${sort}|${page}|${tick}`)
@@ -169,7 +173,7 @@ function Auctions() {
     ...(priceParam ? [{ key: 'p', label: priceText(price), clear: () => update({ gia: null }) }] : []),
     ...(condition ? [{ key: 't', label: `Tình trạng: ${CONDITION_LABEL[condition]}`, clear: () => update({ 'tinh-trang': null }) }] : []),
   ]
-  const resetAll = () => { setDraft(''); update({ q: null, 'danh-muc': null, gia: null, 'tinh-trang': null }) }
+  const resetAll = () => { setDraft(''); update({ q: null, 'danh-muc': null, gia: null, 'tinh-trang': null, loai: null }) }
   const isPreset = PRICE_PRESETS.some((p) => p.value === priceParam)
   const grid = 'grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'
 
@@ -239,6 +243,8 @@ function Auctions() {
             {CONDITIONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
           </Select>
         </div>
+
+        <AuctionKindToggle value={kind} onChange={(k) => update({ loai: k || null })} />
 
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
           <div role="tablist" aria-label="Trạng thái phiên" className="flex gap-1 overflow-x-auto rounded-full border border-luna-line bg-luna-surface/70 p-1">

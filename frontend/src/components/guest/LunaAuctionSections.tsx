@@ -9,6 +9,7 @@ import { auctionHref } from './lunaFormat'
 import { hmsLeft, lotCode, money, startText, timeLeftText } from './lunaFormat'
 import type { Slice } from './useGuestHomeData'
 import { FavoriteLink, LotCode, LunaSection, SectionHeading, SliceState, StatusPill } from './LunaUi'
+import { PremiumBadge } from './AuctionKind'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -53,15 +54,16 @@ function FeaturedCard({ lot, now }: { lot: LiveAuctionItem; now: number }) {
     <article className={`${cardCls} hover:border-luna-primary/60`}>
       <div className="relative h-60 w-full overflow-hidden bg-luna-card">
         <LotImage lot={lot} className="transition-transform duration-500 motion-safe:group-hover:scale-105" />
-        <div className="absolute left-3 top-3"><LotCode>{lotCode(lot)}</LotCode></div>
-        <div className="absolute right-3 top-3 flex items-center gap-2">
-          <StatusPill live={live}>{live ? 'Đang diễn ra' : 'Sắp diễn ra'}</StatusPill>
-          <FavoriteLink name={lot.product_name} />
-        </div>
+        {/* Trên ảnh chỉ giữ nút theo dõi; trạng thái và mã lô ở phần thông tin để không bị ảnh sáng che */}
+        <div className="absolute right-3 top-3"><FavoriteLink name={lot.product_name} /></div>
       </div>
       <div className="flex flex-1 flex-col justify-between gap-4 p-5">
         <div>
-          <span className="text-[11px] uppercase tracking-wider text-luna-body">{lot.category_name}</span>
+          <div className="mb-2 flex flex-wrap items-center gap-1.5">
+            <StatusPill live={live}>{live ? 'Đang diễn ra' : 'Sắp diễn ra'}</StatusPill>
+            {lot.service_type === 'PREMIUM' && <PremiumBadge />}
+          </div>
+          <span className="text-[11px] uppercase tracking-wider text-luna-body">{lot.category_name} • Mã: {lotCode(lot)}</span>
           <h3 className="mt-0.5 line-clamp-1 text-lg font-semibold text-luna-text transition-colors group-hover:text-luna-primary">{lot.product_name}</h3>
         </div>
         <div className="space-y-1.5 rounded-luna-sm border border-luna-line/50 bg-luna-elevated/50 p-3 text-xs">
@@ -137,15 +139,7 @@ function LiveAuctionCard({ lot, now }: { lot: LiveAuctionItem; now: number }) {
     <article className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-luna border border-luna-line bg-luna-elevated/80 p-6 shadow-2xl">
       <div className="relative h-72 w-full overflow-hidden rounded-luna-sm bg-luna-card sm:h-80">
         <LotImage lot={lot} />
-        <div className="absolute left-3 top-3 flex items-center gap-2">
-          <span className="flex items-center gap-1.5 rounded-full bg-luna-teal px-3 py-1 text-xs font-bold uppercase tracking-wider text-luna-text shadow-md">
-            <span className="size-2 rounded-full bg-luna-primary motion-safe:animate-pulse" aria-hidden="true" /> Đang đấu giá
-          </span>
-          <LotCode size="md">{lotCode(lot)}</LotCode>
-        </div>
-        <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full border border-luna-line bg-luna-surface/80 px-3 py-1 text-xs text-luna-primary">
-          <Icon name="gavel" className="text-base" /> {lot.bid_count} lượt
-        </span>
+
         <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-luna-sm border border-luna-line bg-luna-surface/90 p-3 backdrop-blur-md">
           <span className="flex items-center gap-1 text-xs uppercase tracking-wider text-luna-body">
             <Icon name="timer" className="text-lg text-luna-primary" /> Đếm ngược kết thúc:
@@ -161,6 +155,17 @@ function LiveAuctionCard({ lot, now }: { lot: LiveAuctionItem; now: number }) {
       </div>
       <div className="flex flex-col gap-4">
         <div>
+          {/* Trạng thái, mã lô, lượt trả giá đặt ngoài ảnh để không bị ảnh sáng che */}
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <span className="flex items-center gap-1.5 rounded-full bg-luna-teal px-3 py-1 text-xs font-bold uppercase tracking-wider text-luna-text">
+              <span className="size-2 rounded-full bg-luna-primary motion-safe:animate-pulse" aria-hidden="true" /> Đang đấu giá
+            </span>
+            {lot.service_type === 'PREMIUM' && <PremiumBadge size="md" />}
+            <LotCode size="md">{lotCode(lot)}</LotCode>
+            <span className="flex items-center gap-1 rounded-full border border-luna-line bg-luna-surface px-3 py-1 text-xs text-luna-primary">
+              <Icon name="gavel" className="text-base" /> {lot.bid_count} lượt
+            </span>
+          </div>
           <span className="luna-num text-xs uppercase tracking-wider text-luna-primary">
             {lot.category_name} • {CONDITION_LABEL[lot.condition] ?? lot.condition}
           </span>
@@ -249,15 +254,15 @@ export function LunaUpcomingAuctions({ slice }: { slice: Slice<LiveAuctionItem[]
               <article key={lot.auction_id} className={`${cardCls} hover:border-luna-body/50`}>
                 <div className="relative h-64 w-full overflow-hidden bg-luna-card">
                   <LotImage lot={lot} className="transition-transform duration-500 motion-safe:group-hover:scale-105" />
-                  <div className="absolute left-3 top-3"><LotCode>{lotCode(lot)}</LotCode></div>
-                  <div className="absolute right-3 top-3 flex items-center gap-2">
-                    <span className="rounded-full border border-luna-line bg-luna-elevated px-2.5 py-1 text-[11px] font-medium text-luna-body">Sắp mở</span>
-                    <FavoriteLink name={lot.product_name} />
-                  </div>
+                  <div className="absolute right-3 top-3"><FavoriteLink name={lot.product_name} /></div>
                 </div>
                 <div className="flex flex-1 flex-col justify-between gap-4 p-5">
                   <div>
-                    <span className="text-[11px] uppercase tracking-wider text-luna-body">{lot.category_name}</span>
+                    <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-full border border-luna-line bg-luna-elevated px-2.5 py-1 text-[11px] font-medium text-luna-body">Sắp mở</span>
+                      {lot.service_type === 'PREMIUM' && <PremiumBadge />}
+                    </div>
+                    <span className="text-[11px] uppercase tracking-wider text-luna-body">{lot.category_name} • Mã: {lotCode(lot)}</span>
                     <h3 className="mt-0.5 line-clamp-1 text-lg font-semibold text-luna-text transition-colors group-hover:text-luna-primary">{lot.product_name}</h3>
                   </div>
                   <div className="space-y-2 rounded-luna-sm border border-luna-line/50 bg-luna-elevated/50 p-3 text-xs">

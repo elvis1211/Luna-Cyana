@@ -5,6 +5,7 @@ import type { ConsignmentReturn, StaffTask } from '../../../services/api/staffV0
 import { useAuth } from '../../../state/authStore'
 import { formatViDateTime } from '../../../utils/format'
 import { sameUser } from '../../../utils/sameUser'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const card = 'rounded-2xl border border-white/5 bg-luna-surface'
 const idNum = (v: unknown) => Number(String(v ?? '').replace(/\D/g, '')) || -1
@@ -81,7 +82,8 @@ export function StaffConsignmentReturnsPage() {
                       <input aria-label="Mã vận đơn GHN" placeholder="Mã vận đơn GHN" value={codes[r.return_id] ?? ''} onChange={(e) => setCodes((c) => ({ ...c, [r.return_id]: e.target.value }))}
                         className="w-44 rounded-lg border border-luna-line bg-luna-bg px-2.5 py-1.5 text-sm text-luna-text" />
                       <button type="button" disabled={busy === r.return_id || !(codes[r.return_id] ?? '').trim()}
-                        onClick={() => void run(r.return_id, () => staffV08Service.handOverReturn(r.return_id, codes[r.return_id].trim(), ''))}
+                        onClick={() => void run(r.return_id, () => staffV08Service.handOverReturn(r.return_id, codes[r.return_id].trim(), '')
+                          .then((x) => { backToMyTasks(`Đã bàn giao trả hàng ${r.return_id} cho người bán.`); return x }))}
                         className="nx-gold inline-flex min-h-9 items-center px-3 text-sm disabled:opacity-50">Bàn giao</button>
                     </span>
                   ) : t?.status === 'OPEN' ? (
