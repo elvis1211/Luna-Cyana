@@ -29,3 +29,8 @@ export function walletShort(method: PayMethod, balance: number | null, total: nu
 export function isPendingHold(err: unknown): err is ApiError {
   return err instanceof ApiError && err.code === PENDING_HOLD_CODE
 }
+
+/** Giỏ Mua trên sàn đổi (thêm, sửa, đặt hàng): header cập nhật số sản phẩm; detail = số mới, không có thì tải lại */
+export const DIRECT_CART_CHANGED = 'nexus:direct-cart-changed'
+export const notifyDirectCartChanged = (count?: number) =>
+  window.dispatchEvent(new CustomEvent(DIRECT_CART_CHANGED, { detail: count }))

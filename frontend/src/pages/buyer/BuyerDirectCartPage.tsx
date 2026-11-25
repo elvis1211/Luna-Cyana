@@ -13,7 +13,7 @@ import { directOrderService } from '../../services/directOrderService'
 import { ApiError, getErrorMessage } from '../../services/apiError'
 import { notifyWalletChanged } from '../../components/buyer/buyerShell'
 import { PayMethodPicker, PendingHoldNotice } from '../../components/buyer/DirectPayParts'
-import { isPendingHold, useWalletBalance, walletShort } from '../../components/buyer/directPay'
+import { isPendingHold, notifyDirectCartChanged, useWalletBalance, walletShort } from '../../components/buyer/directPay'
 import { buyerDirectOrderHref } from '../../utils/directOrderPaths'
 import type { CartQuote, CheckoutGroup, DirectCart, PayMethod, ShipAddress } from '../../types/directOrder'
 
@@ -73,7 +73,9 @@ function Cart() {
     setBusy(true)
     setError('')
     try {
-      setCart(await fn())
+      const next = await fn()
+      setCart(next)
+      notifyDirectCartChanged(next.item_count)
       setKey(newKey())
     } catch (e) {
       setError(getErrorMessage(e))
@@ -93,6 +95,7 @@ function Cart() {
         return
       }
       if (method === 'WALLET') notifyWalletChanged()
+      notifyDirectCartChanged() // các sản phẩm đã đặt rời khỏi giỏ: header tải lại số
       setPlaced(g)
     } catch (e) {
       if (isPendingHold(e)) setHold(e)
