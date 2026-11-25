@@ -25,12 +25,14 @@ public record AuctionListItemResponse(
         @JsonProperty("estimate_high") BigDecimal estimateHigh,
         @JsonProperty("pre_registrations") long preRegistrations,
         @JsonProperty("hammer_price") BigDecimal hammerPrice,
-        @JsonProperty("is_watchlisted") boolean isWatchlisted) {
+        @JsonProperty("is_watchlisted") boolean isWatchlisted,
+        /* PREMIUM: hàng đã về kho Luna Cyana và được kiểm tra; ONLINE: Seller tự giữ hàng */
+        @JsonProperty("service_type") String serviceType) {
 
     /** Bản sao với cờ "đang theo dõi" của người xem */
     public AuctionListItemResponse withWatchlisted(boolean watched) {
         return watched == isWatchlisted ? this : new AuctionListItemResponse(auctionId, productId, lotNumber, productName,
                 categoryId, categoryName, imageUrl, condition, status, currentPrice, startingPrice, startTime, endTime,
-                bidCount, extendedMinutes, estimateLow, estimateHigh, preRegistrations, hammerPrice, watched);
+                bidCount, extendedMinutes, estimateLow, estimateHigh, preRegistrations, hammerPrice, watched, serviceType);
     }
 }

@@ -134,11 +134,35 @@ class ProductListSalesChannelIntegrationTest {
         return ids.iterator().next();
     }
 
+    /** Sản phẩm còn 1 món trong kho (danh sách Mua trên sàn chỉ hiện hàng còn) */
     private long createProduct(String name, ReviewStatus reviewStatus, String salesChannel) {
-        return jdbc.queryForObject("""
+        long id = jdbc.queryForObject("""
                 insert into catalog.product (category_id, product_name, price, status, review_status, sales_channel)
                 select min(category_id), ?, 1000, 'ACTIVE', ?, ? from catalog.category
                 returning product_id
                 """, Long.class, name, reviewStatus.name(), salesChannel);
+        jdbc.update("""
+                insert into catalog.inventory (user_id, warehouse_id, product_id, total_quantity)
+                values ((select min(user_id) from identity.users), (select min(warehouse_id) from catalog.warehouse), ?, 1)""", id);
+        return id;
+    }
+
+    @Test
+    @DisplayName("Hết hàng thì không hiện ở Mua trên sàn; còn hàng thì trả số còn mua được (trừ phần đang giữ cho đơn)")
+    void outOfStockIsHiddenAndStockIsReported() throws Exception {
+        String name = "stock-" + UUID.randomUUID();
+        long inStock = createProduct(name + "-in", ReviewStatus.APPROVED, "DIRECT_SALE");
+        long soldOut = createProduct(name + "-out", ReviewStatus.APPROVED, "DIRECT_SALE");
+        jdbc.update("update catalog.inventory set total_quantity = 5, reserved_quantity = 2 where product_id = ?", inStock);
+        jdbc.update("update catalog.inventory set total_quantity = 3, reserved_quantity = 1, unavailable_quantity = 2 where product_id = ?", soldOut);
+        mvc.perform(get(PRODUCT_LIST).param("keyword", name))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].productId").value(PublicId.format(PublicId.PRODUCT, inStock)))
+                .andExpect(jsonPath("$.items[0].stockQuantity").value(3));
+        // Chi tiết vẫn mở được (vd. từ đơn cũ) và cho biết đã hết
+        mvc.perform(get("/api/v1/product/" + PublicId.format(PublicId.PRODUCT, soldOut)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stockQuantity").value(0));
     }
 }

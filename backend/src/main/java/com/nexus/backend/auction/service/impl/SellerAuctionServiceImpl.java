@@ -736,6 +736,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 .lotCount(1)
                 .items(List.of(new SellerAuctionItemResponse(String.valueOf(p.getProductId()), 1)))
                 .format("TIMED")
+                .serviceType(a.isPremium() ? "PREMIUM" : "ONLINE")
                 .imageUrl(primaryImage)
                 .imageUrls(images)
                 .status(a.getStatus())

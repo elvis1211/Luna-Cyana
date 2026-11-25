@@ -64,6 +64,10 @@ class ProductPublicEndpointsIntegrationTest {
         long approved = 0;
         for (ReviewStatus reviewStatus : ReviewStatus.values()) {
             long product = createProduct(name + "-" + reviewStatus, reviewStatus);
+            // Còn hàng (danh sách Mua trên sàn ẩn sản phẩm hết hàng)
+            jdbc.update("""
+                    insert into catalog.inventory (user_id, warehouse_id, product_id, total_quantity)
+                    values ((select min(user_id) from identity.users), (select min(warehouse_id) from catalog.warehouse), ?, 1)""", product);
             if (reviewStatus == ReviewStatus.APPROVED) {
                 approved = product;
             }
@@ -123,6 +127,42 @@ class ProductPublicEndpointsIntegrationTest {
             } finally {
                 Files.deleteIfExists(file);
             }
+        }
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("Ảnh mới trong yêu cầu sửa đang chờ duyệt: chủ sản phẩm và người duyệt đang giữ task xem được, người khác thì không")
+    void pendingRevisionImageIsVisibleToOwnerAndReviewer() throws Exception {
+        long owner = createUser();
+        long reviewer = createUser();
+        long other = createUser();
+        long product = createProduct("revision-image-test", ReviewStatus.APPROVED);
+        jdbc.update("""
+                insert into catalog.inventory (user_id, warehouse_id, product_id, total_quantity)
+                values (?, (select min(warehouse_id) from catalog.warehouse), ?, 1)""", owner, product);
+        String fileName = "product-" + product + "-" + UUID.randomUUID() + ".png";
+        String urlPath = storage.imageUrlPath() + "/" + fileName;
+        Path file = Path.of(storage.imageDir()).resolve(fileName);
+        Files.write(file, new byte[] {1, 2, 3});
+        try {
+            long revision = jdbc.queryForObject("""
+                    insert into catalog.product_revision (product_id, payload) values (?, cast(? as jsonb)) returning revision_id""",
+                    Long.class, product, "{\"imageUrls\": [\"http://localhost:5000" + urlPath + "\"]}");
+            jdbc.update("""
+                    insert into ops.staff_task (queue, task_type, ref_type, ref_id, status, assignee_id, claimed_at, lease_expires_at)
+                    values ('REVIEW', 'PRODUCT_REVISION_REVIEW', 'PRODUCT_REVISION', ?, 'IN_PROGRESS', ?, now(), now() + interval '1 hour')""",
+                    revision, reviewer);
+            Cookie reviewerCookie = new Cookie(AuthCookieFactory.ACCESS_COOKIE,
+                    jwt.createAccessToken(reviewer, List.of("STAFF"), List.of("PRODUCT.REVIEW")));
+            mvc.perform(get(urlPath).cookie(accessCookie(owner, "SELLER"))).andExpect(status().isOk());
+            mvc.perform(get(urlPath).cookie(reviewerCookie)).andExpect(status().isOk());
+            mvc.perform(get(urlPath).cookie(accessCookie(other, "BUYER"))).andExpect(status().isNotFound());
+            mvc.perform(get(urlPath)).andExpect(status().isNotFound());
+            // Yêu cầu đã xử lý xong (không còn chờ duyệt) mà ảnh chưa vào sản phẩm: không phục vụ nữa
+            jdbc.update("update catalog.product_revision set status = 'REJECTED' where revision_id = ?", revision);
+            mvc.perform(get(urlPath).cookie(reviewerCookie)).andExpect(status().isNotFound());
+        } finally {
+            Files.deleteIfExists(file);
         }
     }
 

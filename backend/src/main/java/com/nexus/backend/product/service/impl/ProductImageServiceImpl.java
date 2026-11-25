@@ -92,6 +92,7 @@ public class ProductImageServiceImpl implements ProductImageService {
         for (MultipartFile file : uploads) {
             types.add(validate(file));
         }
+        rejectDuplicates(uploads, currentImageUrls(productId));
 
         List<String> urls = store(productId, uploads, types);
         return persistUploaded(product, productId, urls);
@@ -173,6 +174,7 @@ public class ProductImageServiceImpl implements ProductImageService {
         for (MultipartFile file : uploads) {
             types.add(validate(file));
         }
+        rejectDuplicates(uploads, currentImageUrls(productId));
         return store(productId, uploads, types);
     }
 
@@ -203,6 +205,9 @@ public class ProductImageServiceImpl implements ProductImageService {
             if (!current.contains(url) && !url.startsWith(staged)) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Image " + url + " does not belong to this product");
             }
+        }
+        if (hasDuplicateContent(clean)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, DUPLICATE_MESSAGE);
         }
         return clean;
     }
@@ -246,6 +251,9 @@ public class ProductImageServiceImpl implements ProductImageService {
                 errors.add(problem);
             }
         }
+        if (hasDuplicateContent(images.stream().map(ProductImage::getImageUrl).toList())) {
+            errors.add(DUPLICATE_MESSAGE);
+        }
         return errors;
     }
 
@@ -282,6 +290,86 @@ public class ProductImageServiceImpl implements ProductImageService {
             return "Image could not be read from Nexus storage";
         }
         return null;
+    }
+
+    // ------------------------------------------------------------------ ảnh trùng trong cùng sản phẩm
+
+    /** Một sản phẩm không được có hai ảnh giống hệt nhau (so nội dung file, đổi tên file vẫn bị phát hiện) */
+    static final String DUPLICATE_MESSAGE = "Duplicate image: a product cannot have the same photo twice";
+
+    /** Chặn file trùng nhau trong cùng lần tải, hoặc trùng một ảnh sản phẩm đang có */
+    private void rejectDuplicates(List<MultipartFile> uploads, List<String> existingUrls) {
+        Path dir = Paths.get(storage.imageDir()).toAbsolutePath().normalize();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String url : existingUrls) {
+            String h = hashOfStored(dir, url);
+            if (h != null) {
+                seen.add(h);
+            }
+        }
+        for (MultipartFile file : uploads) {
+            String h;
+            try (InputStream in = file.getInputStream()) {
+                h = sha256(in);
+            } catch (IOException ex) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Could not read the uploaded file");
+            }
+            if (!seen.add(h)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, DUPLICATE_MESSAGE);
+            }
+        }
+    }
+
+    private boolean hasDuplicateContent(List<String> urls) {
+        Path dir = Paths.get(storage.imageDir()).toAbsolutePath().normalize();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String url : urls) {
+            String h = hashOfStored(dir, url);
+            if (h != null && !seen.add(h)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Mã băm của file ảnh đã lưu trên máy chủ; null nếu URL không trỏ tới file của Nexus hoặc không đọc được */
+    private String hashOfStored(Path dir, String imageUrl) {
+        try {
+            URI image = URI.create(imageUrl == null ? "" : imageUrl);
+            URI base = URI.create(storage.publicBaseUrl());
+            // Chỉ so ảnh nằm trong kho ảnh của Nexus (cùng host với backend hoặc đường dẫn tương đối); ảnh host ngoài bỏ qua
+            if (image.isAbsolute() && !base.getRawAuthority().equalsIgnoreCase(image.getRawAuthority())) {
+                return null;
+            }
+            String path = image.getPath();
+            String prefix = storage.imageUrlPath() + "/";
+            int at = path == null ? -1 : path.indexOf(prefix);
+            if (at < 0) {
+                return null;
+            }
+            Path file = dir.resolve(path.substring(at + prefix.length())).normalize();
+            if (!file.startsWith(dir) || !Files.isRegularFile(file)) {
+                return null;
+            }
+            try (InputStream in = Files.newInputStream(file)) {
+                return sha256(in);
+            }
+        } catch (IOException | IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    private static String sha256(InputStream in) throws IOException {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) > 0; ) {
+                md.update(buf, 0, n);
+            }
+            return java.util.HexFormat.of().formatHex(md.digest());
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     /** Kiểm tra dung lượng + định dạng thật của file; trả về định dạng đã nhận diện. */

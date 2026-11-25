@@ -115,12 +115,24 @@ public class ProductServiceImpl implements ProductService {
                 covers.putIfAbsent(image.getProduct().getProductId(), image.getImageUrl());
             }
         }
+        java.util.Map<Long, Long> stock = available(result.stream().map(Product::getProductId).toList());
         List<ProductListResponse.Item> items = result.stream().map(p -> new ProductListResponse.Item(
                 PublicId.format(PublicId.PRODUCT, p.getProductId()),
                 PublicId.format(PublicId.CATEGORY, p.getCategory().getCategoryId()),
                 null, p.getProductName(), p.getDescription(), p.getPrice(), CURRENCY, p.getStatus(),
-                p.getCreatedAt().toInstant(), covers.get(p.getProductId()))).toList();
+                p.getCreatedAt().toInstant(), covers.get(p.getProductId()), stock.getOrDefault(p.getProductId(), 0L))).toList();
         return new ProductListResponse(page, size, result.getTotalElements(), items);
+    }
+
+    /** Số còn bán được theo sản phẩm (cùng công thức với lúc đặt mua: DirectOrderRepository.available) */
+    private java.util.Map<Long, Long> available(List<Long> ids) {
+        java.util.Map<Long, Long> out = new java.util.HashMap<>();
+        if (!ids.isEmpty()) {
+            for (Object[] row : productRepository.availableQuantities(ids)) {
+                out.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
+            }
+        }
+        return out;
     }
 
     private static ApiException badListFilter(String message) {
@@ -201,7 +213,8 @@ public class ProductServiceImpl implements ProductService {
                 rejectReason,
                 salesChannel,
                 serialNumber,
-                sellerId);
+                sellerId,
+                available(List.of(id)).getOrDefault(id, 0L));
     }
 
     private static String blankToNull(String s) {

@@ -60,8 +60,12 @@ public class ProductImageResourceResolver extends PathResourceResolver {
         String encodedPath = UriUtils.encodePath(path, StandardCharsets.UTF_8);
         var products = images.findProductsByStoredImagePath(pathSuffix(path), pathSuffix(encodedPath));
         if (products.isEmpty()) {
-            // Preserve shared static assets, but never serve an unregistered product upload.
-            return !UPLOADED_PRODUCT_IMAGE.matcher(resource.getFilename()).matches();
+            if (!UPLOADED_PRODUCT_IMAGE.matcher(resource.getFilename()).matches()) {
+                return true; // ảnh dùng chung / ảnh đại diện
+            }
+            // Ảnh mới của yêu cầu sửa đang chờ duyệt: chỉ chủ sản phẩm và người duyệt đang giữ task đó xem được.
+            // Ảnh product-* không thuộc sản phẩm hay yêu cầu sửa nào thì không phục vụ.
+            return canReadPendingRevisionImage(pathSuffix(path), pathSuffix(encodedPath));
         }
         if (products.stream().anyMatch(product -> ReviewStatus.APPROVED.name().equals(product.getReviewStatus()))) {
             return true;
@@ -75,6 +79,28 @@ public class ProductImageResourceResolver extends PathResourceResolver {
         return products.stream().anyMatch(product ->
                 inventory.existsByUserUserIdAndProductProductId(user.userId(), product.getProductId())
                 || (canReview && images.hasActiveProductReviewLease(user.userId(), product.getProductId())));
+    }
+
+    private boolean canReadPendingRevisionImage(String suffix, String encodedSuffix) {
+        var revisions = images.findPendingRevisionsByImagePath(suffix, encodedSuffix);
+        if (revisions.isEmpty()) {
+            return false;
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof AuthenticatedUser user)) {
+            return false;
+        }
+        boolean canReview = auth.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("PRODUCT.REVIEW"));
+        for (Object[] r : revisions) {
+            long revisionId = ((Number) r[0]).longValue();
+            long productId = ((Number) r[1]).longValue();
+            if (inventory.existsByUserUserIdAndProductProductId(user.userId(), productId)
+                    || (canReview && images.hasActiveRevisionReviewLease(user.userId(), revisionId))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String pathSuffix(String path) {

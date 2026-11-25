@@ -317,10 +317,11 @@ public class StaffSessionService {
         BigDecimal increment = (BigDecimal) lot.get("bid_increment");
         long auctionId = jdbc.queryForObject("""
                 insert into auction.auction (product_id, start_time, end_time, bid_increment, start_price, bid_increment_percent,
-                    reserve_price, spot_price, status, extended_bidding, submitted_at, reviewed_by, reviewed_at, session_id)
-                values (?, ?, ?, ?, ?, ?, ?, ?, 'SCHEDULED', ?, now(), ?, now(), ?) returning auction_id""", Long.class,
+                    reserve_price, spot_price, status, extended_bidding, submitted_at, reviewed_by, reviewed_at, session_id, service_type)
+                values (?, ?, ?, ?, ?, ?, ?, ?, 'SCHEDULED', ?, now(), ?, now(), ?,
+                        (select service_type from ops.consignment where consignment_id = ?)) returning auction_id""", Long.class,
                 lot.get("_product_id"), d.startsAt(), d.endsAt(), increment, start, percent, lot.get("reserve_price"),
-                lot.get("_buy_now"), antiSnipe, staffId, sessionId);
+                lot.get("_buy_now"), antiSnipe, staffId, sessionId, id);
         jdbc.update("""
                 update ops.consignment set scheduled_from_status = status, scheduled_from_relist = relist_request,
                        status = 'SCHEDULED', auction_id = ?, relist_request = null, updated_at = now() where consignment_id = ?""",

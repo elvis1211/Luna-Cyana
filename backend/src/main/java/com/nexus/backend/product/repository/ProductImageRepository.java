@@ -24,6 +24,30 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, Long
             """, nativeQuery = true)
     boolean hasActiveProductReviewLease(@Param("userId") Long userId, @Param("productId") Long productId);
 
+    /**
+     * Ảnh mới chỉ có trong một yêu cầu sửa sản phẩm đang chờ duyệt (catalog.product_revision.payload.imageUrls),
+     * chưa vào product_image vì chưa duyệt. Trả [revision_id, product_id] để kiểm tra quyền xem.
+     */
+    @Query(value = """
+            select r.revision_id, r.product_id from catalog.product_revision r
+            where r.status = 'PENDING_REVIEW'
+              and exists (select 1 from jsonb_array_elements_text(coalesce(r.payload -> 'imageUrls', '[]'::jsonb)) u
+                          where lower(split_part(split_part(u, '?', 1), '#', 1)) like :pathSuffix escape '!'
+                             or lower(split_part(split_part(u, '?', 1), '#', 1)) like :encodedSuffix escape '!')
+            """, nativeQuery = true)
+    List<Object[]> findPendingRevisionsByImagePath(@Param("pathSuffix") String pathSuffix, @Param("encodedSuffix") String encodedSuffix);
+
+    /** Người duyệt đang giữ task duyệt yêu cầu sửa này (còn hạn giữ) */
+    @Query(value = """
+            select exists (
+                select 1 from ops.staff_task
+                where queue = 'REVIEW' and task_type = 'PRODUCT_REVISION_REVIEW' and ref_type = 'PRODUCT_REVISION'
+                    and ref_id = :revisionId and assignee_id = :userId and status = 'IN_PROGRESS'
+                    and lease_expires_at > clock_timestamp()
+            )
+            """, nativeQuery = true)
+    boolean hasActiveRevisionReviewLease(@Param("userId") Long userId, @Param("revisionId") Long revisionId);
+
     @Query(value = """
             select distinct p.product_id as "productId", p.review_status as "reviewStatus"
             from catalog.product_image i join catalog.product p on p.product_id = i.product_id

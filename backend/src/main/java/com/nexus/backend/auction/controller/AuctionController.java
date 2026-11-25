@@ -47,9 +47,10 @@ public class AuctionController {
                                     @RequestParam(name = "sort", required = false) String sort,
                                     @RequestParam(name = "page", defaultValue = "1") int page,
                                     @RequestParam(name = "page_size", defaultValue = "12") int pageSize,
-                                    @RequestParam(name = "seller_id", required = false) String sellerId) {
+                                    @RequestParam(name = "seller_id", required = false) String sellerId,
+                                    @RequestParam(name = "service_type", required = false) String serviceType) {
         return auctionQueryService.markWatched(
-                auctionQueryService.listAuctions(tab, keyword, categoryId, minPrice, maxPrice, condition, sort, page, pageSize, sellerId),
+                auctionQueryService.listAuctions(tab, keyword, categoryId, minPrice, maxPrice, condition, sort, page, pageSize, sellerId, serviceType),
                 viewer == null ? null : viewer.userId());
     }
 
@@ -61,8 +62,9 @@ public class AuctionController {
                                          @RequestParam(name = "category_id", required = false) String categoryId,
                                          @RequestParam(name = "min_price", required = false) BigDecimal minPrice,
                                          @RequestParam(name = "max_price", required = false) BigDecimal maxPrice,
-                                         @RequestParam(name = "condition", required = false) String condition) {
-        return auctionQueryService.countTabs(keyword, categoryId, minPrice, maxPrice, condition);
+                                         @RequestParam(name = "condition", required = false) String condition,
+                                         @RequestParam(name = "service_type", required = false) String serviceType) {
+        return auctionQueryService.countTabs(keyword, categoryId, minPrice, maxPrice, condition, serviceType);
     }
 
     @Operation(summary = "Phạm vi giá có thể đấu (giá hiện tại thấp nhất / cao nhất) theo tab + bộ lọc (không cần đăng nhập)",
