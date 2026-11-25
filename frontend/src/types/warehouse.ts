@@ -128,7 +128,8 @@ export type InboundIssueType = 'DAMAGED' | 'SEAL_BROKEN' | 'WEIGHT_MISMATCH' | '
 
 export interface InboundReceiveDetail {
   order: InboundOrder
-  declared_weight_kg: number
+  /** null (hoặc 0) = đơn chưa có khối lượng khai báo: Operations ghi theo số cân, không so khớp */
+  declared_weight_kg: number | null
   /** Số seal in trên tem niêm phong của người gửi */
   seal_code: string
   sender_tier: string | null

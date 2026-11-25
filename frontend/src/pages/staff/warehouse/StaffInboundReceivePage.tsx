@@ -134,8 +134,10 @@ function ReceiveForm({ detail, back, onChange }: { detail: InboundReceiveDetail;
 
   const measured = weight.trim() === '' ? null : Number(weight.replace(',', '.'))
   const weightValid = measured != null && Number.isFinite(measured) && measured > 0
-  const weightDiff = weightValid ? measured - detail.declared_weight_kg : null
-  const weightMatch = weightDiff != null && Math.abs(weightDiff) <= detail.weight_tolerance_kg + 1e-9
+  // Chưa có khối lượng khai báo (đơn ký gửi không bắt khai cân nặng): ghi đúng số Operations cân, không so khớp
+  const declared = detail.declared_weight_kg != null && detail.declared_weight_kg > 0 ? detail.declared_weight_kg : null
+  const weightDiff = weightValid && declared != null ? measured - declared : null
+  const weightMatch = weightValid && (declared == null || Math.abs(weightDiff!) <= detail.weight_tolerance_kg + 1e-9)
   const photoCount = PHOTO_SLOTS.filter((p) => photos[p.slot]).length
   const chosenLocation = detail.locations.find((l) => l.location_id === locationId)
 
@@ -233,7 +235,7 @@ function ReceiveForm({ detail, back, onChange }: { detail: InboundReceiveDetail;
                   <span className="text-sm text-luna-muted">{order.tracking_code ? order.handling_note : order.method_note}</span>
                 </Fact>
                 <Fact label="Khối lượng khai báo">
-                  <span className="text-lg font-bold tabular-nums text-luna-text">{kg.format(detail.declared_weight_kg)} kg</span>
+                  <span className="text-lg font-bold tabular-nums text-luna-text">{declared != null ? `${kg.format(declared)} kg` : 'Chưa khai báo'}</span>
                 </Fact>
                 <Fact label="Số seal trên tem">
                   <span className="font-mono text-lg font-bold tracking-wide text-luna-danger">{detail.seal_code}</span>
@@ -272,7 +274,9 @@ function ReceiveForm({ detail, back, onChange }: { detail: InboundReceiveDetail;
                     <label htmlFor="measured-weight" className="min-w-0">
                       <span className="block font-semibold text-luna-text">Khối lượng cân thực tế</span>
                       <span className="block text-sm text-luna-muted">
-                        Khai báo {kg.format(detail.declared_weight_kg)} kg · sai số cho phép ±{kg.format(detail.weight_tolerance_kg)} kg
+                        {declared != null
+                          ? `Khai báo ${kg.format(declared)} kg · sai số cho phép ±${kg.format(detail.weight_tolerance_kg)} kg`
+                          : 'Đơn chưa có khối lượng khai báo: ghi theo số cân thực tế'}
                       </span>
                     </label>
                     <div className="relative w-full sm:w-40">
@@ -294,7 +298,7 @@ function ReceiveForm({ detail, back, onChange }: { detail: InboundReceiveDetail;
                       <span className="text-luna-muted">Đặt kiện lên bàn cân rồi nhập số hiển thị.</span>
                     ) : weightMatch ? (
                       <span className="flex items-center gap-1.5 font-semibold text-luna-success">
-                        <Icon name="check_circle" className="text-base!" /> Khớp khai báo
+                        <Icon name="check_circle" className="text-base!" /> {declared != null ? 'Khớp khai báo' : `Ghi nhận ${kg.format(measured!)} kg theo số cân`}
                       </span>
                     ) : (
                       <span className="flex items-center gap-1.5 font-semibold text-luna-danger">

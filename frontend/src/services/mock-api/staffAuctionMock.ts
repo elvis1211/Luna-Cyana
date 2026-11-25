@@ -190,7 +190,7 @@ export async function getAuctionOpsDashboard({ range }: { range: AuctionOpsRange
     appraisal_total: 19,
     urgent_appraisals: appraisals,
     anomaly: anomaly && { ...anomaly },
-    anti_snipe: { window_seconds: 30, extend_minutes: 3 },
+    anti_snipe: { window_seconds: 600, extend_minutes: 3 },
     guard_engine: { name: 'GuardV4', healthy: true, socket_latency_ms: 0 },
   }
 }
@@ -198,5 +198,5 @@ export async function getAuctionOpsDashboard({ range }: { range: AuctionOpsRange
 export { claimConsignment, claimNextConsignment, listConsignmentQueue, releaseConsignment } from './consignmentQueueMock'
 export { getConsignmentAppraisal, rejectConsignment, submitPricingProposal } from './appraisalMock'
 export { getAuctionMonitor } from './monitorMock'
-export { getSessionSetup, publishSession, saveSessionDraft } from './sessionSetupMock'
+export { deleteSessionDraft, getSessionSetup, publishSession, saveSessionDraft, updateSession } from './sessionSetupMock'
 export { listSessions } from './sessionListMock'

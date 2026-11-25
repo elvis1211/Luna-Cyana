@@ -112,6 +112,7 @@ const TAB_STATUSES: Record<SessionTab, SessionStatus[]> = {
   LIVE: ['LIVE'],
   UPCOMING: ['LOCKED', 'PREPARING'],
   ENDED: ['CLOSED', 'SETTLED'],
+  DRAFT: ['DRAFT'],
 }
 
 export async function listSessions(params: SessionListParams): Promise<SessionListResponse> {
@@ -133,7 +134,7 @@ export async function listSessions(params: SessionListParams): Promise<SessionLi
   const counts = Object.fromEntries(
     (Object.keys(TAB_STATUSES) as SessionTab[]).map((t) => [t, matches.filter((s) => TAB_STATUSES[t].includes(s.status)).length]),
   ) as Record<SessionTab, number>
-  const rank: Record<SessionStatus, number> = { LIVE: 0, LOCKED: 1, PREPARING: 1, CLOSED: 2, SETTLED: 2 }
+  const rank: Record<SessionStatus, number> = { LIVE: 0, LOCKED: 1, PREPARING: 1, CLOSED: 2, SETTLED: 2, DRAFT: 3 }
   const rows = matches
     .filter((s) => TAB_STATUSES[params.tab].includes(s.status))
     .sort((a, b) =>

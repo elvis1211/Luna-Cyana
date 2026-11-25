@@ -353,6 +353,17 @@ export interface SessionSetup {
   deposit_rate_options: number[]
   /** Chỉ tiêu số lô cho một phiên */
   lot_target: number
+  /** Có khi mở sửa một phiên đã lên lịch (?session=): draft là thông tin của chính phiên đó */
+  editing?: SessionEditing | null
+}
+
+export interface SessionEditing {
+  session_id: string
+  status: SessionStatus
+  /** false khi phiên đã khóa (mở trong 24 giờ) hoặc đã bắt đầu */
+  editable: boolean
+  /** Có người đặt cọc thì không đổi giờ và không gỡ lô có cọc */
+  registered_bidders: number
 }
 
 export interface SessionSaveResult {
@@ -367,8 +378,9 @@ export interface SessionSaveResult {
 // ---------------------------------------------------------------------------
 
 /** LIVE: đang diễn ra · LOCKED: đã chốt danh mục, sắp mở · PREPARING: đang chuẩn bị · CLOSED: đã đóng, đang đối soát · SETTLED: hoàn tất */
-export type SessionStatus = 'LIVE' | 'LOCKED' | 'PREPARING' | 'CLOSED' | 'SETTLED'
-export type SessionTab = 'ALL' | 'LIVE' | 'UPCOMING' | 'ENDED'
+export type SessionStatus = 'LIVE' | 'LOCKED' | 'PREPARING' | 'CLOSED' | 'SETTLED' | 'DRAFT'
+/** DRAFT: bản nháp chưa công khai, chỉ người soạn thấy */
+export type SessionTab = 'ALL' | 'LIVE' | 'UPCOMING' | 'ENDED' | 'DRAFT'
 export type SessionKind = 'REGULAR' | 'SPECIAL'
 export type SessionSort = 'RECENT' | 'VALUE_DESC'
 

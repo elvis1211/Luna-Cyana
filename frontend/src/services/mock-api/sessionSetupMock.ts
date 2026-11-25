@@ -60,7 +60,7 @@ const DEFAULTS: SessionDraft = {
   foreword: '',
   starts_at: vnAt(7, 19, 30),
   ends_at: vnAt(7, 22, 30),
-  anti_snipe: { enabled: true, window_seconds: 60, extend_minutes: 3, max_extensions: 10 },
+  anti_snipe: { enabled: true, window_seconds: 600, extend_minutes: 3, max_extensions: 0 },
   deposit_rate: 0.1,
   lot_ids: [],
 }
@@ -86,7 +86,8 @@ function check(d: SessionDraft, strict: boolean) {
   if (Date.parse(d.ends_at) <= Date.parse(d.starts_at)) throw new ApiError(400, 'Thời gian đóng phiên phải sau thời gian mở')
 }
 
-export async function getSessionSetup(): Promise<SessionSetup> {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function getSessionSetup(_sessionId?: string, _draftId?: string): Promise<SessionSetup> {
   await mockDelay()
   return {
     draft: draft && { ...draft, lot_ids: [...draft.lot_ids], categories: [...draft.categories] },
@@ -100,12 +101,24 @@ export async function getSessionSetup(): Promise<SessionSetup> {
   }
 }
 
+export async function deleteSessionDraft(): Promise<void> {
+  await mockDelay()
+  draft = null
+  savedAt = null
+}
+
 export async function saveSessionDraft(next: SessionDraft): Promise<SessionSaveResult> {
   await mockDelay()
   check(next, false)
   draft = structuredClone(next)
   savedAt = new Date().toISOString()
   return { draft_id: 'draft-031', saved_at: savedAt, status: 'DRAFT', session_id: null }
+}
+
+export async function updateSession(sessionId: string, next: SessionDraft): Promise<SessionSaveResult> {
+  await mockDelay()
+  check(next, true)
+  return { draft_id: sessionId, saved_at: new Date().toISOString(), status: 'SCHEDULED', session_id: sessionId }
 }
 
 export async function publishSession(next: SessionDraft): Promise<SessionSaveResult> {

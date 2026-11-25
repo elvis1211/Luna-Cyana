@@ -397,7 +397,7 @@ export async function receiveInboundOrder(orderId: string, payload: InboundRecei
   if (order.status !== 'ARRIVED') throw new ApiError(409, 'Kiện này không còn ở trạng thái chờ tiếp nhận. Tải lại trang để xem trạng thái mới.')
   const detail = receiveDetail(order)
   if (!payload.box_intact || !payload.seal_intact) throw new ApiError(422, 'Kiện chưa đạt kiểm tra ngoại quan. Hãy báo cáo sai lệch thay vì nhập kho.')
-  if (Math.abs(payload.measured_weight_kg - detail.declared_weight_kg) > WEIGHT_TOLERANCE_KG + 1e-9) {
+  if (detail.declared_weight_kg && Math.abs(payload.measured_weight_kg - detail.declared_weight_kg) > WEIGHT_TOLERANCE_KG + 1e-9) {
     throw new ApiError(422, 'Khối lượng cân thực tế lệch so với khai báo. Hãy báo cáo sai lệch.')
   }
   if (Object.keys(payload.photos).length < 4) throw new ApiError(422, 'Cần đủ 4 ảnh khui kiện.')

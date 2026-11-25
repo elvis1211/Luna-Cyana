@@ -58,13 +58,24 @@ export const getAuctionMonitor = (auctionId: string) =>
   request<AuctionMonitor>('GET', `/staff/auctions/${encodeURIComponent(auctionId)}/monitor`)
 
 /** GET /staff/auction/sessions/setup — dữ liệu khởi tạo phiên: bản nháp, mặc định quy chế, hiện vật đã duyệt giá (đề xuất, AUCTION.SETUP) */
-export const getSessionSetup = () => request<SessionSetup>('GET', '/staff/auction/sessions/setup')
+/** sessionId: sửa phiên đã lên lịch; draftId: mở lại một bản nháp của mình; không có cả hai: phiên mới trống */
+export const getSessionSetup = (sessionId?: string, draftId?: string) =>
+  request<SessionSetup>('GET', `/staff/auction/sessions/setup${toQuery({ session: sessionId, draft: draftId })}`)
 
 /** PUT /staff/auction/sessions/draft — lưu nháp nội bộ, chưa công khai (đề xuất, AUCTION.SETUP) */
-export const saveSessionDraft = (draft: SessionDraft) => request<SessionSaveResult>('PUT', '/staff/auction/sessions/draft', draft)
+export const saveSessionDraft = (draft: SessionDraft, draftId?: string | null) =>
+  request<SessionSaveResult>('PUT', '/staff/auction/sessions/draft', { ...draft, draft_id: draftId ?? null })
+
+/** DELETE /staff/auction/sessions/drafts/{id} — xoá một bản nháp của mình */
+export const deleteSessionDraft = (draftId: string) => request<void>('DELETE', `/staff/auction/sessions/drafts/${encodeURIComponent(draftId)}`)
 
 /** POST /staff/auction/sessions — xuất bản & lên lịch phiên (đề xuất, AUCTION.SCHEDULE, audit AUCTION_SCHEDULED) */
-export const publishSession = (draft: SessionDraft) => request<SessionSaveResult>('POST', '/staff/auction/sessions', draft)
+export const publishSession = (draft: SessionDraft, draftId?: string | null) =>
+  request<SessionSaveResult>('POST', '/staff/auction/sessions', { ...draft, draft_id: draftId ?? null })
+
+/** PUT /staff/auction/sessions/{id} — sửa phiên đã lên lịch khi còn hơn 24 giờ trước giờ mở (AUCTION.SCHEDULE) */
+export const updateSession = (sessionId: string, draft: SessionDraft) =>
+  request<SessionSaveResult>('PUT', `/staff/auction/sessions/${encodeURIComponent(sessionId)}`, draft)
 
 /** GET /staff/auction/sessions — danh sách phiên theo trạng thái, kèm KPI chu kỳ (đề xuất, AUCTION.VIEW) */
 export const listSessions = (params: SessionListParams) =>
