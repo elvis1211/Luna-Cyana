@@ -107,11 +107,19 @@ public class ProductServiceImpl implements ProductService {
         Page<Product> result = productRepository.searchPublicProducts(
                 pattern, anyCategory, categoryIds, sellerId, status == null ? "" : status, minPrice, maxPrice,
                 PageRequest.of(page - 1, size, sort));
+        var covers = new java.util.HashMap<Long, String>();
+        if (!result.isEmpty()) {
+            // Repository orders primary images first; fetch the whole page in one query.
+            var productIds = result.stream().map(Product::getProductId).toList();
+            for (var image : productImageRepository.findByProductIds(productIds)) {
+                covers.putIfAbsent(image.getProduct().getProductId(), image.getImageUrl());
+            }
+        }
         List<ProductListResponse.Item> items = result.stream().map(p -> new ProductListResponse.Item(
                 PublicId.format(PublicId.PRODUCT, p.getProductId()),
                 PublicId.format(PublicId.CATEGORY, p.getCategory().getCategoryId()),
                 null, p.getProductName(), p.getDescription(), p.getPrice(), CURRENCY, p.getStatus(),
-                p.getCreatedAt().toInstant())).toList();
+                p.getCreatedAt().toInstant(), covers.get(p.getProductId()))).toList();
         return new ProductListResponse(page, size, result.getTotalElements(), items);
     }
 
