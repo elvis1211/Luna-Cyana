@@ -84,7 +84,7 @@ public class AuctionForfeitureService {
                 Map.of("deposit_status",deposit.status(),"amount",deposit.amount()),
                 Map.of("deposit_status","FORFEITED","settlement_status","NOT_COMPLETED","seller_id",seller,
                         "seller_share",sellerShare,"platform_share",platformShare,"penalty_points",penalty,
-                        "triggered_by",expiredOnly?"SYSTEM":"BUYER","allocation_status","RECORDED"));
+                        "triggered_by",expiredOnly?"SYSTEM":"BUYER","allocation_status","SELLER_CREDITED"));
         return deposit.amount();
     }
 

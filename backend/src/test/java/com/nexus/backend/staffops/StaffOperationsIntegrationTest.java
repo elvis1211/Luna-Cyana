@@ -55,6 +55,7 @@ class StaffOperationsIntegrationTest {
     @Autowired StaffTaskService tasks;
     @Autowired StaffWorkGenerator generator;
     @Autowired com.nexus.backend.staffops.warehouse.StaffWarehouseService warehouse;
+    @Autowired com.nexus.backend.staffops.finance.StaffFinanceService finance;
     MockMvc mvc;
 
     @BeforeEach
@@ -446,5 +447,31 @@ class StaffOperationsIntegrationTest {
         assertEquals("DELIVERED", jdbc.queryForObject("select order_status from commerce.orders where order_id = ?", String.class, order));
         assertEquals(1, jdbc.queryForObject("select count(*) from logistics.shipment where order_id = ? and delivered_at is not null", Integer.class, order));
         assertThrows(com.nexus.backend.common.exception.ApiException.class, () -> warehouse.outboundDelivered(ops, pid), "đã giao rồi");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void payoutDetailListsSoldItemsAndSplitsDirectSaleFee() {
+        long fin = user("STAFF", "FINANCE");
+        long buyer = user("BUYER");
+        long seller = user("SELLER");
+        long product = product(seller, "DIRECT_SALE", new BigDecimal("500000"));
+        long order = deliveredOrder(buyer, product, new BigDecimal("500000"));
+        long payout = jdbc.queryForObject("""
+                insert into commerce.payout (order_id, seller_id, source, product_name, gross_amount, commission_rate, platform_fee, net_amount,
+                    payment_method, delivered_at, eligible_at, status)
+                values (?, ?, 'DIRECT_SALE', 'QA ops lot', 500000, 0.06, 33000, 467000, 'WALLET', now() - interval '1 day', now() + interval '6 days',
+                        'NOT_ELIGIBLE') returning payout_id""", Long.class, order, seller);
+
+        Map<String, Object> d = finance.payout(fin, com.nexus.backend.staffops.common.Ops.id(com.nexus.backend.staffops.common.Ops.PAYOUT, payout));
+
+        List<Map<String, Object>> lines = (List<Map<String, Object>>) d.get("lines");
+        assertEquals(1, lines.size());
+        assertEquals("Giá niêm yết", lines.get(0).get("price_kind"));
+        assertEquals(0, new BigDecimal("500000").compareTo((BigDecimal) lines.get(0).get("amount")));
+        List<Map<String, Object>> fees = (List<Map<String, Object>>) d.get("fees");
+        assertEquals(2, fees.size(), "6% tiền hàng + phí cố định mỗi đơn, không gộp thành 'hoa hồng 6%'");
+        assertEquals(0, new BigDecimal("30000").compareTo((BigDecimal) fees.get(0).get("amount")));
+        assertEquals(0, new BigDecimal("3000").compareTo((BigDecimal) fees.get(1).get("amount")));
     }
 }

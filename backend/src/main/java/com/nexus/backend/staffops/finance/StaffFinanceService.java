@@ -35,6 +35,8 @@ public class StaffFinanceService {
     private final JdbcTemplate jdbc;
     @org.springframework.beans.factory.annotation.Autowired
     private com.nexus.backend.staffops.support.ReturnSettlementService returns;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.nexus.backend.staffops.common.OpsSettings settings;
     private final OpsTasks tasks;
     private final StaffTaskService taskService;
     private final AuditService audit;
@@ -89,6 +91,8 @@ public class StaffFinanceService {
             m.put("_cod_reconciled", rs.getBoolean("cod_reconciled"));
             m.put("_disputed", rs.getBoolean("disputed"));
             m.put("_id", rs.getLong("payout_id"));
+            m.put("_order_id", rs.getLong("order_id"));
+            m.put("_seller_id", rs.getLong("seller_id"));
             return m;
         });
     }
@@ -161,6 +165,9 @@ public class StaffFinanceService {
         d.put("commission_rate", m.get("_commission_rate"));
         d.put("commission", m.get("platform_fee"));
         d.put("infra_fee", BigDecimal.ZERO);
+        d.put("order_id", Ops.id(Ops.ORDER, (Long) m.get("_order_id")));
+        d.put("lines", payoutLines((Long) m.get("_order_id"), (Long) m.get("_seller_id")));
+        d.put("fees", feeBreakdown(m));
         d.put("payee_account", "Ví Luna Cyana của người bán");
         d.put("debit_account", "Tài khoản tạm giữ Nexus");
         d.put("ledger", map("from", "Tạm giữ tiền bán hàng", "to", "Ví người bán"));
@@ -170,6 +177,60 @@ public class StaffFinanceService {
         d.put("hold_reason", m.get("_hold_reason"));
         d.put("released_at", m.get("_released_at"));
         return d;
+    }
+
+    /**
+     * Từng món của người bán trong đơn được tính vào khoản giải ngân: số lượng x đơn giá (giá chốt phiên / giá Mua ngay /
+     * giá niêm yết), trừ phần đã hoàn cho Buyer theo Return. Cùng công thức gross của StaffWorkGenerator.payouts().
+     */
+    private List<Map<String, Object>> payoutLines(long orderId, long sellerId) {
+        return jdbc.query("""
+                select p.product_name, coalesce(op.quantity, 1) as quantity, op.unit_price, op.auction_id, op.source_type,
+                       coalesce((select sum(c.quantity) from ops.complaint c where c.order_id = op.order_id and c.product_id = op.product_id
+                                 and c.status = 'REFUNDED'), 0) as refunded_qty
+                from trading.order_product op
+                join catalog.product p on p.product_id = op.product_id
+                join catalog.inventory i on i.inventory_id = coalesce(op.inventory_id,
+                     (select min(ii.inventory_id) from catalog.inventory ii where ii.product_id = op.product_id))
+                where op.order_id = ? and i.user_id = ?
+                order by op.order_product_id""", (rs, i) -> {
+            int qty = rs.getInt("quantity");
+            int refunded = Math.min(qty, rs.getInt("refunded_qty"));
+            BigDecimal unit = rs.getBigDecimal("unit_price");
+            long auction = rs.getLong("auction_id");
+            boolean isAuction = !rs.wasNull();
+            String kind = !isAuction ? "Giá niêm yết" : "BUY_NOW".equals(rs.getString("source_type")) ? "Giá Mua ngay" : "Giá chốt phiên";
+            Map<String, Object> line = new LinkedHashMap<>();
+            line.put("product_name", rs.getString("product_name"));
+            line.put("price_kind", kind);
+            line.put("auction_id", isAuction ? PublicId.format(PublicId.AUCTION, auction) : null);
+            line.put("quantity", qty);
+            line.put("unit_price", unit);
+            line.put("refunded_quantity", refunded);
+            line.put("amount", unit.multiply(BigDecimal.valueOf(qty - refunded)));
+            return line;
+        }, orderId, sellerId);
+    }
+
+    /**
+     * Các khoản trừ trước khi trả Seller, tách đúng như cách tính: đấu giá = hoa hồng % giá chốt (BR-FEE-04);
+     * Mua trên sàn = phần % tiền hàng + phí cố định mỗi đơn (BR-FP-02). Tổng luôn bằng platform_fee đã chốt.
+     */
+    private List<Map<String, Object>> feeBreakdown(Map<String, Object> m) {
+        BigDecimal fee = (BigDecimal) m.get("platform_fee");
+        BigDecimal rate = (BigDecimal) m.get("_commission_rate");
+        String pct = rate.movePointRight(2).stripTrailingZeros().toPlainString() + "%";
+        if (!"DIRECT_SALE".equals(m.get("source"))) {
+            return List.of(map("label", "Hoa hồng đấu giá " + pct + " giá chốt", "amount", fee));
+        }
+        // Phí cố định lấy từ cấu hình (app.order.direct-sale.platform-fee-fixed); phần còn lại là phần % đã chốt trên đơn
+        BigDecimal fixed = settings.directFixedFee.min(fee);
+        BigDecimal ratePart = fee.subtract(fixed);
+        if (fixed.signum() <= 0) {
+            return List.of(map("label", "Phí nền tảng " + pct + " tiền hàng", "amount", fee));
+        }
+        return List.of(map("label", "Phí nền tảng " + pct + " tiền hàng", "amount", ratePart),
+                map("label", "Phí cố định mỗi đơn", "amount", fixed));
     }
 
     /**

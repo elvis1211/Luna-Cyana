@@ -324,7 +324,11 @@ class ForfeitureIntegrationTest {
         assertEquals(1, count("select count(*) from identity.reputation_history where user_id=? and role='BUYER'", lot.buyer()));
         assertEquals(1, count("select count(*) from audit.audit_log where action='DEPOSIT_FORFEITED' and target_id=?", "AUC-%03d".formatted(lot.auction())));
         assertEquals(0, count("select count(*) from trading.cart_product where auction_id=?", lot.auction()));
-        assertEquals(0, count("select count(*) from commerce.wallet where user_id=?", lot.seller()));
+        // 70% về ví Seller ngay khi tịch thu (AT-15), đúng một bút toán FORFEIT_SHARE
+        assertMoney(sellerShare, jdbc.queryForObject("select coalesce(sum(balance),0) from commerce.wallet where user_id=?", BigDecimal.class, lot.seller()));
+        assertEquals(new BigDecimal(sellerShare).signum() > 0 ? 1 : 0, count("""
+                select count(*) from commerce.wallet_transaction t join commerce.wallet w on w.wallet_id=t.wallet_id
+                where w.user_id=? and t.auction_id=? and t.transaction_type='FORFEIT_SHARE'""", lot.seller(), lot.auction()));
     }
     private void assertUntouched(Lot lot) {
         assertEquals("HELD", depositStatus(lot));
