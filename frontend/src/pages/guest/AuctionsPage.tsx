@@ -11,6 +11,8 @@ import { useNow } from '../../hooks/useNow'
 import { liveAuctionService } from '../../services/liveAuctionService'
 import { formatCount } from '../../utils/format'
 import type { AuctionSort, AuctionTab } from '../../types/liveAuction'
+import { AuctionKindToggle } from '../../components/guest/AuctionKind'
+import { KIND_PARAM } from '../../components/guest/auctionKindData'
 
 const PAGE_SIZE = 9
 
@@ -52,6 +54,7 @@ export function AuctionsPage() {
   const keyword = params.get('q') ?? ''
   const sort = (SORTS.find((s) => s.value === params.get('sap-xep'))?.value ?? 'ENDING_SOONEST') as AuctionSort
   const page = Math.max(1, Number(params.get('trang')) || 1)
+  const kind = KIND_PARAM[params.get('loai') ?? ''] ? (params.get('loai') as string) : ''
   const [draft, setDraft] = useState(keyword)
   const now = useNow(1000)
 
@@ -66,7 +69,7 @@ export function AuctionsPage() {
     setParams(next, { replace: true })
   }
 
-  const filters = { keyword: keyword || undefined, category_id: category || undefined }
+  const filters = { keyword: keyword || undefined, category_id: category || undefined, service_type: kind ? KIND_PARAM[kind] : undefined }
   const listKey = JSON.stringify({ t: tabDef.tab, ...filters, sort, page })
   const list = useAsync(
     () => liveAuctionService.list({ tab: tabDef.tab, ...filters, sort, page, page_size: PAGE_SIZE }),
@@ -102,6 +105,7 @@ export function AuctionsPage() {
       {/* Thanh lọc */}
       <section aria-label="Bộ lọc phiên đấu giá" className="sticky top-20 z-30 w-full border-y border-luna-line/60 bg-luna-surface/90 px-6 py-4 backdrop-blur-md lg:px-12">
         <div className="mx-auto flex max-w-7xl flex-col gap-3">
+          <AuctionKindToggle value={kind} onChange={(k) => update({ loai: k || null })} />
           <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
             <div role="tablist" aria-label="Trạng thái phiên" className="flex gap-1 overflow-x-auto rounded-full border border-luna-line bg-luna-card p-1">
               {TABS.map((t) => {

@@ -28,6 +28,7 @@ import {
   criteriaFor,
 } from '../../../utils/reviewCriteria'
 import { STAFF_REVIEW_PATH } from '../../../utils/staffPaths'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 import { sameUser } from '../../../utils/sameUser'
 
 const STATUS_LABEL: Record<ReviewRequestDetail['status'], string> = {
@@ -217,6 +218,7 @@ function StaffReviewDetail({ requestId }: { requestId: string }) {
           const result = await reviewTaskService.approveReview(request.request_id)
           setBusy(null)
           setApproved(result)
+          backToMyTasks(`Đã phê duyệt "${request.product.name}".`)
         })
       }
       onOpenReject={() => {
@@ -234,9 +236,8 @@ function StaffReviewDetail({ requestId }: { requestId: string }) {
               setDialogError(null)
               try {
                 await reviewTaskService.rejectReview(request.request_id, reason)
-                navigate(queueTarget, {
-                  state: { notice: `Đã trả "${request.product.name}" về người bán kèm phản hồi. Seller có thể sửa và gửi lại.` },
-                })
+                setRejectOpen(false)
+                backToMyTasks(`Đã trả "${request.product.name}" về người bán kèm phản hồi.`)
               } catch (cause) {
                 handleFailure(cause, true)
               }

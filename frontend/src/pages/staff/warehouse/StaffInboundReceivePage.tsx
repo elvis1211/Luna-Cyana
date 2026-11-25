@@ -9,6 +9,7 @@ import { useAuth } from '../../../state/authStore'
 import type { InboundIssueType, InboundReceiveDetail, ReceiveChecklistItem, ReceivePhotoSlot } from '../../../types/warehouse'
 import { formatDong } from '../../../utils/format'
 import { STAFF_WAREHOUSE_PATHS } from '../../../utils/staffPaths'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const TZ = 'Asia/Ho_Chi_Minh'
 const hm = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false })
@@ -180,6 +181,7 @@ function ReceiveForm({ detail, back, onChange }: { detail: InboundReceiveDetail;
         photos: Object.fromEntries(PHOTO_SLOTS.map((p) => [p.slot, photos[p.slot]!.file])) as Record<ReceivePhotoSlot, File>,
       })
       onChange(next)
+      backToMyTasks(`Đã nhập kho ${order.order_id}.`)
     } catch (cause) {
       setError(getErrorMessage(cause))
     } finally {
@@ -504,6 +506,7 @@ function ReceiveForm({ detail, back, onChange }: { detail: InboundReceiveDetail;
           onDone={(next) => {
             setReporting(false)
             onChange(next)
+            backToMyTasks(`Đã báo cáo sai lệch cho ${order.order_id}.`)
           }}
         />
       )}

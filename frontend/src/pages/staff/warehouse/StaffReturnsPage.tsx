@@ -8,6 +8,7 @@ import type { EvidenceFile } from '../../../components/staff/warehouse/EvidenceC
 import { getErrorMessage } from '../../../services/apiError'
 import { warehouseService } from '../../../services/warehouseService'
 import type { ReturnCheck, ReturnItem, ReturnListResponse, ReturnReason, ReturnResolution } from '../../../types/warehouse'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const PAGE_SIZE = 5
 const POLL_MS = 30_000
@@ -263,6 +264,8 @@ export function StaffReturnsPage() {
               setSelected(next.stage === 'INSPECTING' ? next : null)
               setNotice(message)
               setTick((t) => t + 1)
+              // Kiểm định xong (kiện rời bước kiểm định): về hàng đợi task của mình
+              if (next.stage !== 'INSPECTING') backToMyTasks(message)
             }}
           />
         ) : (

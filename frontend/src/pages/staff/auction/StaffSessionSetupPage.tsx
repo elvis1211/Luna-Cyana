@@ -10,6 +10,7 @@ import { useAuth } from '../../../state/authStore'
 import type { EligibleLot, SessionDraft, SessionSaveResult, SessionSetup } from '../../../types/staffAuction'
 import { formatDong, pad2 } from '../../../utils/format'
 import { STAFF_AUCTION_PATHS } from '../../../utils/staffPaths'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const savedTime = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hour12: false })
 const longTime = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
@@ -188,6 +189,7 @@ function SessionSetup({ sessionId, draftParam }: { sessionId?: string; draftPara
       setDirty(false)
       setDone({ result, draft: draft! })
       window.scrollTo({ top: 0 })
+      backToMyTasks(`Đã xuất bản và lên lịch phiên "${draft!.name}".`)
     } catch (cause) {
       setMessage({ ok: false, text: getErrorMessage(cause) })
     } finally {

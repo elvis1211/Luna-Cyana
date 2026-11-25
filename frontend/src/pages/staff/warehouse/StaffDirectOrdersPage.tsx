@@ -6,6 +6,7 @@ import type { GhnEvent, StaffDirectOrder, StaffTask } from '../../../services/ap
 import { useAuth } from '../../../state/authStore'
 import { formatViDateTime } from '../../../utils/format'
 import { sameUser } from '../../../utils/sameUser'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const card = 'rounded-2xl border border-white/5 bg-luna-surface'
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')} đ`
@@ -100,7 +101,8 @@ export function StaffDirectOrdersPage() {
                       <input aria-label="Lý do huỷ" placeholder="Lý do huỷ (bắt buộc)" value={reason[o.order_id] ?? ''} onChange={(e) => setReason((r) => ({ ...r, [o.order_id]: e.target.value }))}
                         className="min-w-60 flex-1 rounded-lg border border-luna-line bg-luna-bg px-2.5 py-1.5 text-sm text-luna-text" />
                       <button type="button" disabled={busy === o.order_id || !(reason[o.order_id] ?? '').trim()}
-                        onClick={() => void run(o.order_id, () => staffV08Service.cancelForPickupDelay(o.order_id, reason[o.order_id].trim()), `Đã huỷ ${o.order_id}, hoàn 100% cho người mua.`)}
+                        onClick={() => void run(o.order_id, () => staffV08Service.cancelForPickupDelay(o.order_id, reason[o.order_id].trim())
+                        .then((r) => { backToMyTasks(`Đã huỷ ${o.order_id}, hoàn 100% cho người mua.`); return r }), `Đã huỷ ${o.order_id}, hoàn 100% cho người mua.`)}
                         className="rounded-lg border border-luna-danger/50 px-3 py-1.5 text-sm font-semibold text-luna-danger disabled:opacity-50">Huỷ đơn (không phạt người bán)</button>
                     </div>
                   ) : t?.status === 'OPEN' ? (

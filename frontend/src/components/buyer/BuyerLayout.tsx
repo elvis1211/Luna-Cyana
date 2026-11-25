@@ -6,9 +6,8 @@ import { getWallet } from '../../services/walletService'
 import type { BuyerWallet } from '../../services/walletService'
 import { bidService } from '../../services/bidService'
 import { cartService } from '../../services/cartService'
-import { getMyProfile } from '../../services/api/profileApi'
+import { reloadProfile, useMyProfile } from '../../state/profileStore'
 import type { BidSummary } from '../../types/bid'
-import type { UserProfile } from '../../types/profile'
 import { useBalanceHidden, MASKED_AMOUNT } from '../../hooks/useBalanceHidden'
 import { getPrimaryRole } from '../../utils/roles'
 import { Icon } from '../common/Icon'
@@ -148,7 +147,8 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
   const { pathname } = useLocation()
   const [wallet, setWallet] = useState<BuyerWallet | null>(null)
   const [summary, setSummary] = useState<BidSummary | null>(null)
-  const [profile, setProfile] = useState<UserProfile | null>(null)
+  // Hồ sơ dùng chung với trang Hồ sơ: sửa tên / đổi ảnh xong header và sidebar cập nhật ngay
+  const profile = useMyProfile(user?.user_id)
   const [cartCount, setCartCount] = useState(0)
   const [directCount, setDirectCount] = useState(0)
   const [drawerAt, setDrawerAt] = useState<string | null>(null)
@@ -161,7 +161,7 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
   // refresh() của trang con: tải lại cả hồ sơ (vd. sau khi sửa tên, sidebar cập nhật ngay)
   const refresh = useCallback(() => {
     load()
-    getMyProfile().then(setProfile, () => {})
+    void reloadProfile()
   }, [load])
 
   // Số lô trong giỏ: tải khi mở trang, cập nhật ngay khi trang Giỏ đồ báo thay đổi
@@ -200,7 +200,6 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
 
   useEffect(() => {
     load()
-    getMyProfile().then(setProfile, () => setProfile(null))
     window.addEventListener('nexus:wallet-changed', load)
     window.addEventListener('focus', load)
     return () => {

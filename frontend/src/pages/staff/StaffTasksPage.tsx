@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../../components/common/Icon'
 import { useAuth } from '../../state/authStore'
 import { ApiError, getErrorMessage } from '../../services/apiError'
@@ -28,7 +28,15 @@ export function StaffTasksPage() {
   const { user } = useAuth()
   const queues = (user?.staff_groups ?? []).filter((g) => g !== 'REVIEW')
   const [queue, setQueue] = useState<string>(queues[0] ?? '')
-  const [scope, setScope] = useState<TaskScope>('UNCLAIMED')
+  // ?scope=MINE: mở thẳng tab "Của tôi" (sau khi làm xong một task)
+  const [params] = useSearchParams()
+  const [scope, setScope] = useState<TaskScope>(() => (params.get('scope') === 'MINE' ? 'MINE' : 'UNCLAIMED'))
+  const scopeParam = params.get('scope')
+  // Được chuyển tới khi đang ở trang này (vd. vừa làm xong task): theo tab trên URL
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- đồng bộ tab với ?scope=
+    if (scopeParam === 'MINE') setScope('MINE')
+  }, [scopeParam])
   const [rows, setRows] = useState<StaffTask[] | null>(null)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)

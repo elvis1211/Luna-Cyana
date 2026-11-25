@@ -13,6 +13,7 @@ import { ReturnV08Panel } from '../../../components/staff/support/ReturnV08Panel
 import { formatViDateTime } from '../../../utils/format'
 import { hasPermission } from '../../../utils/permissions'
 import { STAFF_SUPPORT_PATHS } from '../../../utils/staffPaths'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')} đ`
 const MIN_NOTE = 20
@@ -101,6 +102,8 @@ export function StaffSupportComplaintDetailPage() {
       setD(await action())
       setNotice(message)
       setRejecting(false)
+      // Ra quyết định khiếu nại xong: về hàng đợi task của mình (làm mới trang thì ở lại)
+      if (kind !== 'refresh') backToMyTasks(message)
       return true
     } catch (c) {
       setActionError(getErrorMessage(c))

@@ -2,13 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { BuyerLayout } from '../../components/buyer/BuyerLayout'
-import { initials, useBuyerShell } from '../../components/buyer/buyerShell'
+import { useBuyerShell } from '../../components/buyer/buyerShell'
 import { Banner, PageHeader, Panel, SectionTitle } from '../../components/buyer/BuyerUi'
 import { btnGhost, btnPrimary, inputCls, labelCls } from '../../components/buyer/buyerStyles'
 import { BuyerAddressBook } from '../../components/buyer/BuyerAddressBook'
 import { Icon } from '../../components/common/Icon'
 import { getErrorMessage } from '../../services/apiError'
 import { getMyProfile, updateMyProfile } from '../../services/api/profileApi'
+import { publishProfile } from '../../state/profileStore'
+import { AvatarEditor } from '../../components/profile/AvatarEditor'
 import { addressService } from '../../services/addressService'
 import type { SavedAddress } from '../../types/address'
 import type { UpdateProfilePayload, UserProfile } from '../../types/profile'
@@ -89,6 +91,7 @@ function Profile() {
       const updated = await updateMyProfile(toPayload(draft))
       setProfile(updated)
       setDraft(toDraft(updated))
+      publishProfile(updated) // header / sidebar cập nhật tên ngay
       setNotice('Đã lưu thông tin hồ sơ.')
       refreshShell()
     } catch (err) {
@@ -128,13 +131,7 @@ function Profile() {
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="flex min-w-0 items-center gap-5">
             <div className="relative shrink-0">
-              {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="size-20 rounded-full object-cover ring-2 ring-luna-primary/60 ring-offset-4 ring-offset-luna-card" />
-              ) : (
-                <span className="grid size-20 place-items-center rounded-full bg-luna-elevated text-2xl font-semibold text-luna-primary ring-2 ring-luna-primary/60 ring-offset-4 ring-offset-luna-card" aria-hidden="true">
-                  {name === '—' ? '—' : initials(name)}
-                </span>
-              )}
+              <AvatarEditor name={name} profile={profile} onChanged={setProfile} />
               {profile?.email_verified && (
                 <span className="absolute -bottom-1 -right-1 grid size-7 place-items-center rounded-full border-2 border-luna-card bg-luna-primary text-luna-on-primary" title="Email đã xác thực">
                   <Icon name="verified" className="text-base" />

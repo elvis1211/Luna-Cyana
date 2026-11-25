@@ -13,7 +13,9 @@ import { btnGhost, btnPrimary, inputCls, labelCls } from './buyerStyles'
 
 /** Giá trị address_type đang lưu ở backend → nhãn tiếng Việt */
 const TYPE_LABEL: Record<string, string> = { Residential: 'Nhà riêng', Business: 'Văn phòng', 'Giao tới kho': 'Giao tới kho' }
-const TYPES = Object.keys(TYPE_LABEL)
+/** Loại chọn được khi thêm/sửa: bỏ "Giao tới kho" (Buyer nhận hàng tại nhà hoặc văn phòng); nhãn cũ vẫn giữ để hiện địa chỉ đã lưu */
+const TYPES = ['Residential', 'Business']
+const RETIRED_TYPES = ['Giao tới kho']
 const typeLabel = (t: string | null) => (t ? TYPE_LABEL[t] ?? t : '')
 
 type Editing = { mode: 'create' } | { mode: 'edit'; id: string } | null
@@ -73,7 +75,8 @@ export function BuyerAddressBook({ addresses, loading, error, onChanged, index =
   }
 
   const set = <K extends keyof AddressForm>(k: K) => (v: AddressForm[K]) => setForm((f) => ({ ...f, [k]: v }))
-  const typeOptions = form.addressType && !TYPES.includes(form.addressType) ? [...TYPES, form.addressType] : TYPES
+  // Giá trị lạ (không phải loại đã bỏ) vẫn giữ để không mất dữ liệu khi sửa
+  const typeOptions = form.addressType && !TYPES.includes(form.addressType) && !RETIRED_TYPES.includes(form.addressType) ? [...TYPES, form.addressType] : TYPES
 
   return (
     <Panel>

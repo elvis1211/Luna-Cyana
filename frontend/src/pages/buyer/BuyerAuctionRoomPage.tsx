@@ -26,6 +26,7 @@ import type { AuctionDetail } from '../../types/auction'
 import type { AuctionRoomUpdate } from '../../types/auctionRoom'
 import type { AuctionBid } from '../../types/bid'
 import type { ProductDetail } from '../../types/product'
+import { PremiumBadge } from '../../components/guest/AuctionKind'
 
 const EMPTY_LIVE: LotLiveData = { bids: null, next: null, deposit: null }
 
@@ -162,6 +163,7 @@ function Room({ auctionId }: { auctionId: string }) {
             {isActive && !closed ? <Pill tone="alert" dot>Đang diễn ra</Pill> : auction.status === 'SCHEDULED' ? <Pill tone="warn" icon="event">Sắp diễn ra</Pill> : <Pill tone="mute" icon="gavel">{auction.status === 'CANCELLED' ? 'Đã huỷ' : 'Đã kết thúc'}</Pill>}
             {live.bids && <Pill tone="mute" icon="gavel"><span className="luna-num">{live.bids.total_bids}</span> lượt trả giá</Pill>}
             {auction.seller?.verified && <Pill tone="ok" icon="verified">Người bán đã xác minh</Pill>}
+            {auction.service_type === 'PREMIUM' && <PremiumBadge size="md" />}
           </div>
           <h1 className="mt-3 text-2xl font-semibold leading-tight text-luna-text sm:text-3xl">{product.productName}</h1>
           <p className="mt-1 text-sm text-luna-body">{[product.categoryName, product.brand, auction.auction_name].filter(Boolean).join(' • ')}</p>

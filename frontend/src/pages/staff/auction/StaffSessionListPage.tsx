@@ -193,7 +193,7 @@ export function StaffSessionListPage() {
                 }`}
               >
                 {t.label}
-                <span className="rounded-full bg-white/5 px-2 py-0.5 text-xs tabular-nums">{data ? pad2(data.counts[t.value]) : '–'}</span>
+                <span className="rounded-full bg-white/5 px-2 py-0.5 text-xs tabular-nums">{data ? pad2(data.counts[t.value] ?? 0) : '–'}</span>
               </button>
             ))}
           </div>

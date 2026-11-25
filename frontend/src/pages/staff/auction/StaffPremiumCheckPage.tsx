@@ -9,6 +9,7 @@ import type { PremiumDecision, ProposalInput, StaffTask } from '../../../service
 import { formatViDateTime } from '../../../utils/format'
 import { sameUser } from '../../../utils/sameUser'
 import { PremiumCheckQueue } from '../../../components/staff/auction/PremiumCheckQueue'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const card = 'rounded-2xl border border-white/5 bg-luna-surface'
 const vnd = (n: unknown) => (typeof n === 'number' ? `${n.toLocaleString('vi-VN')} đ` : '—')
@@ -99,6 +100,7 @@ export function StaffPremiumCheckPage() {
       await staffV08Service.premiumCheck(id, decision, note.trim(), decision === 'ADJUST' ? proposal : null)
       setDone(DECISIONS.find((d) => d.key === decision)!.label)
       setTick((t) => t + 1)
+      backToMyTasks(`Đã kết luận kiểm tra hàng Premium ${id}: ${DECISIONS.find((d) => d.key === decision)!.label}.`)
     } catch (e) {
       setError(getErrorMessage(e))
     } finally {

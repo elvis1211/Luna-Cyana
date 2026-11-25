@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../state/authStore'
-import { getMyProfile } from '../../services/api/profileApi'
+import { useMyProfile } from '../../state/profileStore'
 import type { UserProfile } from '../../types/profile'
 import { Icon } from '../common/Icon'
 import { LunaLogo } from '../guest/LunaUi'
@@ -147,15 +147,10 @@ export function SellerLayout({ title, children }: { title: string; children: Rea
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const [profile, setProfile] = useState<UserProfile | null>(null)
+  // Hồ sơ dùng chung với trang Hồ sơ người bán: sửa tên / đổi ảnh xong navbar và sidebar cập nhật ngay
+  const profile = useMyProfile(user?.user_id)
   const [drawerAt, setDrawerAt] = useState<string | null>(null)
   const drawerOpen = drawerAt === pathname
-
-  useEffect(() => {
-    let alive = true
-    getMyProfile().then((p) => alive && setProfile(p), () => {})
-    return () => { alive = false }
-  }, [])
 
   useEffect(() => {
     const prev = document.title

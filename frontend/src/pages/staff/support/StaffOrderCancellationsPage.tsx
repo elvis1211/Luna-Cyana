@@ -6,6 +6,7 @@ import type { StaffTask } from '../../../services/api/staffV08Api'
 import { useAuth } from '../../../state/authStore'
 import { formatViDateTime } from '../../../utils/format'
 import { sameUser } from '../../../utils/sameUser'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const card = 'rounded-2xl border border-white/5 bg-luna-surface'
 const orderId = (t: StaffTask) => `ORD-${String(t.ref_id).padStart(3, '0')}`
@@ -71,8 +72,8 @@ export function StaffOrderCancellationsPage() {
                     <textarea aria-label="Ghi chú xác minh" rows={2} placeholder="Kết quả xác minh (bắt buộc)" value={note} onChange={(e) => setNotes((n) => ({ ...n, [t.task_id]: e.target.value }))}
                       className="rounded-lg border border-luna-line bg-luna-bg px-3 py-2 text-sm text-luna-text" />
                     <div className="flex gap-2">
-                      <button type="button" disabled={busy === t.task_id || !note.trim()} onClick={() => void run(t.task_id, () => staffV08Service.decideOrderCancellation(oid, true, note.trim()), `Đã miễn trừ điểm cho người bán của ${oid}.`)} className="nx-gold inline-flex min-h-9 items-center px-3 text-sm disabled:opacity-50">Bất khả kháng: miễn trừ</button>
-                      <button type="button" disabled={busy === t.task_id || !note.trim()} onClick={() => void run(t.task_id, () => staffV08Service.decideOrderCancellation(oid, false, note.trim()), `Đã áp dụng trừ điểm cho người bán của ${oid}.`)} className="rounded-lg border border-luna-danger/50 px-3 py-1.5 text-sm text-luna-danger disabled:opacity-50">Không hợp lệ: trừ điểm</button>
+                      <button type="button" disabled={busy === t.task_id || !note.trim()} onClick={() => void run(t.task_id, () => staffV08Service.decideOrderCancellation(oid, true, note.trim()).then((x) => { backToMyTasks(`Đã miễn trừ điểm cho người bán của ${oid}.`); return x }), `Đã miễn trừ điểm cho người bán của ${oid}.`)} className="nx-gold inline-flex min-h-9 items-center px-3 text-sm disabled:opacity-50">Bất khả kháng: miễn trừ</button>
+                      <button type="button" disabled={busy === t.task_id || !note.trim()} onClick={() => void run(t.task_id, () => staffV08Service.decideOrderCancellation(oid, false, note.trim()).then((x) => { backToMyTasks(`Đã áp dụng trừ điểm cho người bán của ${oid}.`); return x }), `Đã áp dụng trừ điểm cho người bán của ${oid}.`)} className="rounded-lg border border-luna-danger/50 px-3 py-1.5 text-sm text-luna-danger disabled:opacity-50">Không hợp lệ: trừ điểm</button>
                     </div>
                   </div>
                 ) : t.status === 'OPEN' ? (

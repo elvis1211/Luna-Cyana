@@ -61,7 +61,7 @@ export function GuestProductDetailPage() {
     ['Danh mục', p.categoryName],
     ['Thương hiệu', p.brand || '—'],
     ['Mã sản phẩm', p.productId],
-    ['Còn lại', stock != null ? `${stock} sản phẩm` : 'Có sẵn'],
+    ['Còn lại', stock == null ? 'Có sẵn' : stock > 0 ? `${stock} sản phẩm` : 'Hết hàng'],
     ['Ngày niêm yết', formatDate(p.createdAt)],
     ['Tình trạng', p.conditionNote ? 'Có báo cáo thẩm định' : 'Đã kiểm duyệt'],
   ]
@@ -84,7 +84,7 @@ export function GuestProductDetailPage() {
             <FallbackImg src={current.url || null} categoryName={p.categoryName} alt={current.caption || p.productName} />
             <div className="absolute left-4 top-4 flex flex-wrap gap-2">
               <span className="rounded-full bg-luna-teal/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-luna-text">
-                Mua trên sàn{stock != null ? ` • còn ${stock}` : ''}
+                Mua trên sàn{stock == null ? '' : stock > 0 ? ` • còn ${stock}` : ' • hết hàng'}
               </span>
               <span className="flex items-center gap-1 rounded-full border border-luna-primary/50 bg-luna-surface/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-luna-primary">
                 <Icon name="verified_user" className="text-sm" />Đã kiểm định

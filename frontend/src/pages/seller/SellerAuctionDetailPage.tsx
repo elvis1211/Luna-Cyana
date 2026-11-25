@@ -18,6 +18,7 @@ import { sellerAuctionService } from '../../services/sellerAuctionService'
 import { pad2 } from '../../utils/format'
 import type { AuctionBidsResponse } from '../../types/bid'
 import type { SellerAuction } from '../../types/sellerAuction'
+import { PremiumBadge } from '../../components/guest/AuctionKind'
 
 /** Chi tiết phiên đấu giá dưới góc nhìn người bán (Chi_tiết_đấu_giá_seller.html) */
 export function SellerAuctionDetailPage() {
@@ -133,6 +134,7 @@ function Content({ auction: a }: { auction: SellerAuction }) {
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
           <div className="flex flex-wrap items-center gap-2">
             <span className="luna-num rounded-full bg-luna-elevated px-2.5 py-1 text-[11px] font-semibold text-luna-text">Phiên #{a.auction_id}</span>
+            {a.service_type === 'PREMIUM' ? <PremiumBadge size="md" /> : <Pill tone="mute" icon="storefront">Online · Bạn tự giữ hàng</Pill>}
             <Pill tone="mute" icon="cloud">{FORMAT_LABEL[a.format]}</Pill>
             <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>
             {reserve != null && (live || ended) && <Pill tone={reserveMet ? 'ok' : 'warn'} icon={reserveMet ? 'check_circle' : 'lock'}>{reserveMet ? 'Đã đạt giá sàn' : 'Chưa đạt giá sàn'}</Pill>}

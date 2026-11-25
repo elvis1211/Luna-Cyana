@@ -5,6 +5,7 @@ import type { ReputationAppeal, StaffTask } from '../../../services/api/staffV08
 import { useAuth } from '../../../state/authStore'
 import { formatViDateTime } from '../../../utils/format'
 import { sameUser } from '../../../utils/sameUser'
+import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const card = 'rounded-2xl border border-white/5 bg-luna-surface'
 const idNum = (v: unknown) => Number(String(v ?? '').replace(/\D/g, '')) || -1
@@ -81,8 +82,8 @@ export function StaffReputationAppealsPage() {
                     <textarea aria-label="Ghi chú đề xuất" rows={2} placeholder="Căn cứ đề xuất (bắt buộc)" value={note} onChange={(e) => setNotes((n) => ({ ...n, [a.appeal_id]: e.target.value }))}
                       className="rounded-lg border border-luna-line bg-luna-bg px-3 py-2 text-sm text-luna-text" />
                     <div className="flex gap-2">
-                      <button type="button" disabled={busy === a.appeal_id || !note.trim()} onClick={() => void run(a.appeal_id, () => staffV08Service.proposeAppeal(a.appeal_id, 'ACCEPT', note.trim()))} className="nx-gold inline-flex min-h-9 items-center px-3 text-sm disabled:opacity-50">Đề xuất chấp nhận</button>
-                      <button type="button" disabled={busy === a.appeal_id || !note.trim()} onClick={() => void run(a.appeal_id, () => staffV08Service.proposeAppeal(a.appeal_id, 'REJECT', note.trim()))} className="rounded-lg border border-luna-danger/50 px-3 py-1.5 text-sm text-luna-danger disabled:opacity-50">Đề xuất từ chối</button>
+                      <button type="button" disabled={busy === a.appeal_id || !note.trim()} onClick={() => void run(a.appeal_id, () => staffV08Service.proposeAppeal(a.appeal_id, 'ACCEPT', note.trim()).then((x) => { backToMyTasks(`Đã đề xuất chấp nhận khiếu nại ${a.appeal_id}.`); return x }))} className="nx-gold inline-flex min-h-9 items-center px-3 text-sm disabled:opacity-50">Đề xuất chấp nhận</button>
+                      <button type="button" disabled={busy === a.appeal_id || !note.trim()} onClick={() => void run(a.appeal_id, () => staffV08Service.proposeAppeal(a.appeal_id, 'REJECT', note.trim()).then((x) => { backToMyTasks(`Đã đề xuất từ chối khiếu nại ${a.appeal_id}.`); return x }))} className="rounded-lg border border-luna-danger/50 px-3 py-1.5 text-sm text-luna-danger disabled:opacity-50">Đề xuất từ chối</button>
                     </div>
                   </div>
                 ) : t?.status === 'OPEN' ? (
