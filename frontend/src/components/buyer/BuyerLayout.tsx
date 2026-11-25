@@ -18,6 +18,8 @@ import { money } from '../guest/lunaFormat'
 import { BuyerShellContext, initials } from './buyerShell'
 import { useSeenBadge } from './useSeenBadge'
 import { CART_CHANGED } from './cart/cartData'
+import { DIRECT_CART_CHANGED } from './directPay'
+import { directOrderService } from '../../services/directOrderService'
 import { formatReputation, reputationScore } from '../../utils/reputation'
 
 const SITE = 'LUNA CYANA'
@@ -148,6 +150,7 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
   const [summary, setSummary] = useState<BidSummary | null>(null)
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [cartCount, setCartCount] = useState(0)
+  const [directCount, setDirectCount] = useState(0)
   const [drawerAt, setDrawerAt] = useState<string | null>(null)
   const drawerOpen = drawerAt === pathname
 
@@ -175,6 +178,23 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
     return () => {
       window.removeEventListener(CART_CHANGED, onChanged)
       window.removeEventListener('focus', fetchCount)
+    }
+  }, [])
+
+  // Số sản phẩm trong giỏ Mua trên sàn: tải khi mở trang, cập nhật khi thêm vào giỏ / sửa giỏ / đặt hàng
+  useEffect(() => {
+    const fetchDirect = () => { directOrderService.cart().then((c) => setDirectCount(c.item_count), () => {}) }
+    const onChanged = (e: Event) => {
+      const n = (e as CustomEvent<number | undefined>).detail
+      if (typeof n === 'number') setDirectCount(n)
+      else fetchDirect()
+    }
+    fetchDirect()
+    window.addEventListener(DIRECT_CART_CHANGED, onChanged)
+    window.addEventListener('focus', fetchDirect)
+    return () => {
+      window.removeEventListener(DIRECT_CART_CHANGED, onChanged)
+      window.removeEventListener('focus', fetchDirect)
     }
   }, [])
 
@@ -236,7 +256,10 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
       label: 'Đơn đấu giá', icon: 'local_mall', to: '/buyer/orders',
       badge: ordersBadge > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-danger px-1.5 text-[11px] font-bold text-luna-on-primary">{ordersBadge}</span> : undefined,
     },
-    { label: 'Giỏ Mua trên sàn', icon: 'shopping_cart', to: '/buyer/gio-hang' },
+    {
+      label: 'Giỏ Mua trên sàn', icon: 'shopping_cart', to: '/buyer/gio-hang',
+      badge: directCount > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-primary px-1.5 text-[11px] font-bold text-luna-on-primary">{directCount}</span> : undefined,
+    },
     { label: 'Đơn Mua trên sàn', icon: 'receipt_long', to: '/buyer/don-mua-tren-san' },
     { label: 'Yêu cầu trả hàng', icon: 'assignment_return', to: '/buyer/returns' },
   ]
@@ -322,13 +345,24 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
               <BalanceEye />
               <Link
                 to="/buyer/cart"
-                title="Giỏ đồ"
-                aria-label={cartCount > 0 ? `Giỏ đồ, ${cartCount} lô` : 'Giỏ đồ'}
+                title="Giỏ lô đấu giá"
+                aria-label={cartCount > 0 ? `Giỏ lô đấu giá, ${cartCount} lô` : 'Giỏ lô đấu giá'}
                 className="relative grid size-9 place-items-center rounded-full text-luna-body transition-colors hover:bg-luna-elevated hover:text-luna-primary"
               >
                 <Icon name="shopping_bag" className="text-xl" />
                 {cartCount > 0 && (
                   <span className="luna-num absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-luna-primary px-1 text-[10px] font-bold leading-4 text-luna-on-primary">{cartCount > 99 ? '99+' : cartCount}</span>
+                )}
+              </Link>
+              <Link
+                to="/buyer/gio-hang"
+                title="Giỏ Mua trên sàn"
+                aria-label={directCount > 0 ? `Giỏ Mua trên sàn, ${directCount} sản phẩm` : 'Giỏ Mua trên sàn'}
+                className="relative grid size-9 place-items-center rounded-full text-luna-body transition-colors hover:bg-luna-elevated hover:text-luna-primary"
+              >
+                <Icon name="shopping_cart" className="text-xl" />
+                {directCount > 0 && (
+                  <span className="luna-num absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-luna-primary px-1 text-[10px] font-bold leading-4 text-luna-on-primary">{directCount > 99 ? '99+' : directCount}</span>
                 )}
               </Link>
               <UserMenu name={name} email={user?.user_mail ?? ''} rating={reputation} onLogout={onLogout} />

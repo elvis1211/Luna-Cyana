@@ -9,7 +9,7 @@ import { ShipAddressPicker } from './ShipAddressPicker'
 import { newKey } from './room/roomUtils'
 import { notifyWalletChanged } from './buyerShell'
 import { PayMethodPicker, PendingHoldNotice } from './DirectPayParts'
-import { isPendingHold, useWalletBalance, walletShort } from './directPay'
+import { isPendingHold, notifyDirectCartChanged, useWalletBalance, walletShort } from './directPay'
 import { BUYER_DIRECT_CART_PATH, buyerDirectOrderHref } from '../../utils/directOrderPaths'
 import type { DirectQuote, PayMethod, ShipAddress } from '../../types/directOrder'
 
@@ -82,6 +82,7 @@ export function DirectBuyPanel({ productId, stock }: { productId: string; stock:
     setNotice('')
     try {
       const c = await directOrderService.addToCart(productId, qty)
+      notifyDirectCartChanged(c.item_count)
       setNotice(`Đã thêm vào giỏ (${c.item_count} sản phẩm).`)
     } catch (e) {
       setError(getErrorMessage(e))
