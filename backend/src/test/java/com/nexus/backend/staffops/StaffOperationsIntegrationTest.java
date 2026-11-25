@@ -1,5 +1,6 @@
 package com.nexus.backend.staffops;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -53,6 +54,7 @@ class StaffOperationsIntegrationTest {
     @Autowired JwtService jwt;
     @Autowired StaffTaskService tasks;
     @Autowired StaffWorkGenerator generator;
+    @Autowired com.nexus.backend.staffops.warehouse.StaffWarehouseService warehouse;
     MockMvc mvc;
 
     @BeforeEach
@@ -421,5 +423,28 @@ class StaffOperationsIntegrationTest {
         mvc.perform(post("/api/v1/staff/notifications/" + id + "/read").cookie(staffToken(staff, "REVIEW")))
                 .andExpect(jsonPath("$.unread_count").value(0));
         mvc.perform(get("/api/v1/staff/notifications").cookie(token(user("BUYER"), "BUYER"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void ghnDemoDeliveredMovesHandedOverAuctionOrderToDeliveredWithShipmentDate() {
+        long ops = user("STAFF", "OPERATIONS");
+        long buyer = user("BUYER");
+        long seller = user("SELLER");
+        long product = product(seller, "CONSIGNMENT", new BigDecimal("500000"));
+        long order = deliveredOrder(buyer, product, new BigDecimal("500000"));
+        jdbc.update("update commerce.orders set order_status = 'SHIPPING' where order_id = ?", order);
+        jdbc.update("delete from logistics.shipment where order_id = ?", order); // đơn đặt khi GHN chưa cấu hình: chưa có dòng vận chuyển
+        long outbound = jdbc.queryForObject("insert into ops.outbound_package (order_id, status, seal_code) values (?, 'READY', 'SL-T1') returning outbound_id",
+                Long.class, order);
+        String pid = com.nexus.backend.staffops.common.Ops.id(com.nexus.backend.staffops.common.Ops.OUTBOUND, outbound);
+
+        assertThrows(com.nexus.backend.common.exception.ApiException.class, () -> warehouse.outboundDelivered(ops, pid), "chưa bàn giao GHN");
+        jdbc.update("update ops.outbound_package set status = 'HANDED_OVER', handed_over_at = now() where outbound_id = ?", outbound);
+
+        warehouse.outboundDelivered(ops, pid);
+
+        assertEquals("DELIVERED", jdbc.queryForObject("select order_status from commerce.orders where order_id = ?", String.class, order));
+        assertEquals(1, jdbc.queryForObject("select count(*) from logistics.shipment where order_id = ? and delivered_at is not null", Integer.class, order));
+        assertThrows(com.nexus.backend.common.exception.ApiException.class, () -> warehouse.outboundDelivered(ops, pid), "đã giao rồi");
     }
 }

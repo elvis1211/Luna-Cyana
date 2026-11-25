@@ -232,14 +232,12 @@ public class StaffWarehouseService {
     static final List<String> WAITING = List.of("IN_TRANSIT", "ARRIVED");
 
     /**
-     * GHN demo (chưa cấu hình GHN, đặc tả v0.8 mục 7.1): Operations ghi nhận GHN đã lấy hàng và giao kiện tới kho.
-     * Không cần giữ task; chỉ chuyển IN_TRANSIT sang ARRIVED. Khi GHN thật đã bật thì từ chối.
+     * GHN demo (đặc tả v0.8 mục 7.1): Operations ghi nhận GHN đã lấy hàng và giao kiện ký gửi tới kho.
+     * Không cần giữ task; chỉ chuyển IN_TRANSIT sang ARRIVED. Dùng được cả khi đã cấu hình token GHN: chiều gửi hàng
+     * về kho chưa tạo vận đơn GHN thật và chưa có webhook GHN, nên không có nguồn nào khác báo hàng đã tới kho.
      */
     @Transactional
     public Map<String, Object> ghnDemoArrived(long staffId, String orderId) {
-        if (ghn != null && ghn.enabled()) {
-            throw Ops.conflict("GHN is configured: arrival comes from GHN, not from a demo event");
-        }
         long id = Ops.parse(Ops.INBOUND, orderId);
         Map<String, Object> o = lockInbound(id);
         if (!"IN_TRANSIT".equals(o.get("status"))) {
@@ -252,9 +250,6 @@ public class StaffWarehouseService {
                 map("status", "IN_TRANSIT"), map("status", "ARRIVED"));
         return receiveDetail(Ops.id(Ops.INBOUND, id));
     }
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.nexus.backend.payment.service.GhnService ghn;
 
     /** Checklist 4 mục khi nhận hàng Premium (đặc tả v0.8 mục 5.6): chỉ cần một mục là sai khác đáng kể */
     public static final List<String> CHECKLIST = List.of("wrong_product", "missing_accessories", "undisclosed_damage", "suspected_counterfeit");
@@ -408,7 +403,8 @@ public class StaffWarehouseService {
 
     private List<Map<String, Object>> outboundRows() {
         return jdbc.query("""
-                select ob.*, o.total_amount, a.receiver_name, a.receiver_phone,
+                select ob.*, o.total_amount, o.order_status, a.receiver_name, a.receiver_phone,
+                       (select max(s.delivered_at) from logistics.shipment s where s.order_id = ob.order_id) as delivered_at,
                        concat_ws(', ', a.street_detail, a.ward, a.district, a.province) as address,
                        coalesce(ob.tracking_code, (select s.tracking_number from logistics.shipment s where s.order_id = ob.order_id
                                                    order by s.shipment_id desc limit 1)) as tracking,
@@ -440,6 +436,9 @@ public class StaffWarehouseService {
             m.put("seal_verified", !"PACKING".equals(rs.getString("status")));
             m.put("status", rs.getString("status"));
             m.put("handed_over_at", rs.getObject("handed_over_at", OffsetDateTime.class));
+            // GHN đã giao (sự kiện demo hoặc GHN thật): kiện vẫn HANDED_OVER, đơn DELIVERED
+            m.put("delivered_at", rs.getObject("delivered_at", OffsetDateTime.class));
+            m.put("delivered", "DELIVERED".equals(rs.getString("order_status")) || "COMPLETED".equals(rs.getString("order_status")));
             m.put("_order_id", rs.getLong("order_id"));
             m.put("_outbound_id", rs.getLong("outbound_id"));
             return m;
@@ -470,6 +469,50 @@ public class StaffWarehouseService {
                         "line_name", "Khu xuất kho", "carrier_connected", true, "ready_count", ready,
                         "seal_ok_percent", base.isEmpty() ? 100 : 100, "packing_count", counts.get("PACKING"),
                         "trucks", List.of(), "synced_at", Ops.now()));
+    }
+
+    /**
+     * GHN demo (chưa có webhook GHN): Operations ghi nhận GHN đã giao thành công kiện đơn thắng đấu giá đã bàn giao.
+     * Đơn SHIPPING chuyển DELIVERED, vận chuyển ghi delivered_at: từ mốc này Buyer gửi được yêu cầu trả hàng, Finance tính
+     * 7 ngày giữ tiền và job uy tín cộng điểm. Giao thất bại chưa làm (đặc tả chưa chốt cách xử lý).
+     */
+    @Transactional
+    public Map<String, Object> outboundDelivered(long staffId, String outboundId) {
+        long id = Ops.parse(Ops.OUTBOUND, Ops.required(outboundId, "order_id"));
+        List<Map<String, Object>> rows = jdbc.queryForList("select * from ops.outbound_package where outbound_id = ? for update", id);
+        if (rows.isEmpty()) {
+            throw Ops.notFound();
+        }
+        Map<String, Object> pkg = rows.get(0);
+        if (!"HANDED_OVER".equals(pkg.get("status"))) {
+            throw Ops.conflict("Package " + Ops.id(Ops.OUTBOUND, id) + " has not been handed over to the carrier");
+        }
+        long order = ((Number) pkg.get("order_id")).longValue();
+        int moved = jdbc.update("update commerce.orders set order_status = 'DELIVERED' where order_id = ? and order_status = 'SHIPPING'", order);
+        if (moved == 0) {
+            throw Ops.conflict("Order is not being shipped");
+        }
+        OffsetDateTime at = Ops.now();
+        int shipments = jdbc.update("""
+                update logistics.shipment set status = 'DELIVERED', delivered_at = ?, updated_at = now()
+                where order_id = ? and delivered_at is null""", at, order);
+        if (shipments == 0) {
+            // Đơn chưa có dòng vận chuyển (đặt khi GHN chưa cấu hình): tạo một dòng để các mốc sau giao đọc được
+            jdbc.update("""
+                    insert into logistics.shipment (order_id, warehouse_id, carrier_name, tracking_number, shipping_fee, status, delivered_at)
+                    select o.order_id,
+                           coalesce((select i.warehouse_id from trading.order_product op join catalog.inventory i on i.inventory_id = op.inventory_id
+                                     where op.order_id = o.order_id order by op.order_product_id limit 1),
+                                    (select min(warehouse_id) from catalog.warehouse)),
+                           ?, ?, coalesce(o.shipping_fee, 0), 'DELIVERED', ?
+                    from commerce.orders o where o.order_id = ?""",
+                    pkg.get("carrier"), pkg.get("tracking_code"), at, order);
+        }
+        jdbc.update("insert into commerce.order_status_history (order_id, status, actor_type, actor_id, reason) values (?, 'DELIVERED', 'STAFF', ?, ?)",
+                order, staffId, "GHN delivered the parcel (demo event)");
+        audit.record(staffId, "OUTBOUND_DELIVERED", "OUTBOUND", Ops.id(Ops.OUTBOUND, id), null, null,
+                map("order_status", "SHIPPING"), map("order_status", "DELIVERED", "delivered_at", at));
+        return map("order_id", Ops.id(Ops.OUTBOUND, id), "order_status", "DELIVERED", "delivered_at", at);
     }
 
     /**

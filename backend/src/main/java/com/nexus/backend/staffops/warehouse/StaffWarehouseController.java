@@ -86,7 +86,7 @@ public class StaffWarehouseController {
         return service.receive(user.userId(), orderId, measuredWeight, boxIntact, sealIntact, locationId, note, photos, checklist);
     }
 
-    @Operation(summary = "GHN demo: ghi nhận GHN đã lấy hàng và giao kiện tới kho (chỉ khi chưa cấu hình GHN)")
+    @Operation(summary = "GHN demo: ghi nhận GHN đã lấy hàng và giao kiện ký gửi tới kho (chưa có webhook GHN)")
     @PostMapping("/inbound-orders/{orderId}/ghn-demo/arrived")
     @PreAuthorize("hasAuthority('INBOUND.RECEIVE')")
     public Map<String, Object> ghnDemoArrived(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String orderId) {
@@ -140,6 +140,13 @@ public class StaffWarehouseController {
     @PreAuthorize("hasAuthority('OUTBOUND.DISPATCH')")
     public Map<String, Object> handover(@AuthenticationPrincipal AuthenticatedUser user, @RequestBody HandoverRequest body) {
         return service.handover(user.userId(), body.order_ids());
+    }
+
+    @Operation(summary = "GHN demo: ghi nhận GHN đã giao thành công kiện đơn thắng đấu giá đã bàn giao (đơn chuyển DELIVERED)")
+    @PostMapping("/outbound-orders/{orderId}/ghn-demo/delivered")
+    @PreAuthorize("hasAuthority('OUTBOUND.DISPATCH')")
+    public Map<String, Object> outboundDelivered(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String orderId) {
+        return service.outboundDelivered(user.userId(), orderId);
     }
 
     // ------------------------------------------------------------------ hàng hoàn
