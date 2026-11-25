@@ -37,6 +37,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import com.nexus.backend.common.exception.CodedApiException;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -72,6 +74,7 @@ class DirectOrderIntegrationTest {
     private JdbcTemplate jdbc;
     @Autowired private com.nexus.backend.order.repository.DirectOrderRepository repository;
     @Autowired private com.nexus.backend.order.service.OrderService orderReads;
+    @Autowired private com.nexus.backend.order.service.DirectOrderLifecycleService lifecycle;
     @MockitoBean
     private GhnService ghn;
 
@@ -91,6 +94,10 @@ class DirectOrderIntegrationTest {
                     Long.class, p);
             for (Long o : orders) {
                 jdbc.update("delete from commerce.direct_payment_attempt where order_id = ?", o);
+                jdbc.update("delete from commerce.wallet_transaction where payment_id in "
+                        + "(select payment_id from commerce.payment where order_id = ?)", o);
+                jdbc.update("delete from commerce.refund where payment_id in "
+                        + "(select payment_id from commerce.payment where order_id = ?)", o);
                 jdbc.update("delete from commerce.payment_transaction where payment_id in "
                         + "(select payment_id from commerce.payment where order_id = ?)", o);
                 jdbc.update("delete from commerce.payment where order_id = ?", o);
@@ -107,6 +114,8 @@ class DirectOrderIntegrationTest {
             jdbc.update("delete from catalog.warehouse where warehouse_id = ?", w);
         }
         for (Long u : users) {
+            jdbc.update("delete from commerce.wallet_transaction where wallet_id in (select wallet_id from commerce.wallet where user_id = ?)", u);
+            jdbc.update("delete from commerce.wallet where user_id = ?", u);
             jdbc.update("delete from identity.role_user where user_id = ?", u);
             jdbc.update("delete from identity.users where user_id = ?", u);
         }
@@ -518,5 +527,98 @@ class DirectOrderIntegrationTest {
         boolean released = tx.execute(status -> expiry.expireHold(id));
         assertTrue(released);
         assertEquals(0, reserved(item));
+    }
+
+    // ------------------------------------------------------------------ v0.8.2: Ví Luna Cyana, đơn VNPAY đang giữ hàng
+
+    private void wallet(long user, String balance) {
+        jdbc.update("insert into commerce.wallet (user_id, balance, held_balance) values (?, ?, 0)", user, new BigDecimal(balance));
+    }
+
+    private BigDecimal balance(long user) {
+        return jdbc.queryForObject("select balance from commerce.wallet where user_id = ?", BigDecimal.class, user);
+    }
+
+    @Test
+    @DisplayName("v0.8.2: trả bằng Ví Luna Cyana trừ số dư ngay, đơn chờ Seller xác nhận, payment PAID; Seller từ chối thì hoàn về ví")
+    void walletOrderPaysImmediatelyAndRefundsToWallet() {
+        Item item = product(2);
+        long b = buyer();
+        wallet(b, "200000");
+
+        DirectOrderPlacedResponse placed = place(b, item, 1, "WALLET");
+
+        long id = orderId(placed);
+        Map<String, Object> row = order(id);
+        assertEquals("PENDING_CONFIRMATION", row.get("order_status"));
+        assertEquals("PAID", row.get("payment_status"));
+        assertEquals("NEXUS_WALLET", row.get("payment_method_code"));
+        assertNull(placed.paymentUrl());
+        assertEquals(1, reserved(item));
+        assertEquals(0, new BigDecimal("70000").compareTo(balance(b)), "200.000 - (100.000 + ship 30.000)");
+        assertEquals(0, new BigDecimal("130000").compareTo(jdbc.queryForObject("""
+                select t.amount from commerce.wallet_transaction t join commerce.payment p on p.payment_id = t.payment_id
+                where p.order_id = ? and t.transaction_type = 'PAYMENT'""", BigDecimal.class, id)));
+
+        lifecycle.reject(item.sellerId(), placed.order().orderId(), "Hết hàng thật");
+
+        assertEquals("CANCELLED", order(id).get("order_status"));
+        assertEquals("REFUNDED", order(id).get("payment_status"));
+        assertEquals(0, new BigDecimal("200000").compareTo(balance(b)), "hoàn đủ 130.000 về ví");
+        assertEquals(0, reserved(item));
+    }
+
+    @Test
+    @DisplayName("v0.8.2: ví không đủ tiền thì 402, không giữ hàng, không trừ ví")
+    void walletInsufficientBalance() {
+        Item item = product(1);
+        long b = buyer();
+        wallet(b, "129999");
+
+        ApiException ex = assertThrows(ApiException.class, () -> place(b, item, 1, "WALLET"));
+
+        assertStatus(HttpStatus.PAYMENT_REQUIRED, ex);
+        assertEquals(0, reserved(item));
+        assertEquals(0, new BigDecimal("129999").compareTo(balance(b)));
+    }
+
+    @Test
+    @DisplayName("v0.8.2: hết hàng vì chính Buyer đang có đơn VNPAY chờ thanh toán → 409 PENDING_VNPAY_HOLD; Buyer khác chỉ thấy hết hàng")
+    void ownPendingVnpayHoldIsReported() {
+        Item item = product(1);
+        long b = buyer();
+        DirectOrderPlacedResponse pending = place(b, item, 1, "VNPAY");
+
+        ApiException own = assertThrows(ApiException.class, () -> place(b, item, 1, "COD"));
+        assertStatus(HttpStatus.CONFLICT, own);
+        CodedApiException coded = assertInstanceOf(CodedApiException.class, own);
+        assertEquals(DirectOrderService.CODE_PENDING_HOLD, coded.getCode());
+        assertEquals(pending.order().orderId(), coded.getDetails().get("order_id"));
+        assertNotNull(coded.getDetails().get("hold_expires_at"));
+
+        ApiException other = assertThrows(ApiException.class, () -> place(buyer(), item, 1, "COD"));
+        assertStatus(HttpStatus.CONFLICT, other);
+        assertFalse(other instanceof CodedApiException, "Buyer khác không được biết đơn của người khác");
+    }
+
+    @Test
+    @DisplayName("v0.8.2: Buyer huỷ đơn VNPAY đang chờ thì hàng về kho ngay và đặt lại bằng COD được; đơn đã huỷ không huỷ lần hai")
+    void buyerCancelsPendingVnpayThenPlacesCod() {
+        Item item = product(1);
+        long b = buyer();
+        DirectOrderPlacedResponse pending = place(b, item, 1, "VNPAY");
+        assertEquals(1, reserved(item));
+
+        assertThrows(ApiException.class, () -> service.cancelPendingPayment(buyer(), pending.order().orderId()), "không phải đơn của mình");
+        Map<String, Object> result = service.cancelPendingPayment(b, pending.order().orderId());
+
+        assertEquals("CANCELLED", result.get("status"));
+        assertEquals("CANCELLED", order(orderId(pending)).get("order_status"));
+        assertEquals(0, reserved(item));
+        assertStatus(HttpStatus.CONFLICT, assertThrows(ApiException.class, () -> service.cancelPendingPayment(b, pending.order().orderId())));
+
+        DirectOrderPlacedResponse cod = place(b, item, 1, "COD");
+        assertEquals("PENDING_CONFIRMATION", order(orderId(cod)).get("order_status"));
+        assertEquals(1, reserved(item));
     }
 }

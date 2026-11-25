@@ -10,6 +10,8 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.text.Normalizer;
 import java.util.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,6 +23,9 @@ import tools.jackson.databind.node.ObjectNode;
 
 @Service
 public class GhnService {
+    private static final Logger log=LoggerFactory.getLogger(GhnService.class);
+    /** GHN service_type_id: 2 = hàng nhẹ (chuẩn), 5 = hàng nặng (từ 20 kg, GHN từ chối kiện nhẹ hơn: "Cân nặng không hợp lệ") */
+    static final int SERVICE_LIGHT=2, SERVICE_HEAVY=5, HEAVY_FROM_GRAMS=20000;
     private final Environment env;
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
@@ -50,8 +55,13 @@ public class GhnService {
         try {
             var response=http.send(request.build(),HttpResponse.BodyHandlers.ofString());
             JsonNode root=json.readTree(response.body());
-            if (response.statusCode()!=200 || root.path("code").asInt()!=200)
-                throw unavailable("GHN rejected the request. Check the shop, delivery address and parcel information");
+            if (response.statusCode()!=200 || root.path("code").asInt()!=200) {
+                // Giữ câu báo lỗi gốc của GHN (trước đây bị bỏ, chỉ còn câu chung) để Buyer / Seller và log biết lý do thật
+                String reason=root.path("message").asText("").trim();
+                log.warn("GHN {} {} rejected (HTTP {}, code {}): {}",method,path.split("[?]",2)[0],response.statusCode(),root.path("code").asText(),reason);
+                throw unavailable(reason.isBlank()?"GHN rejected the request. Check the shop, delivery address and parcel information"
+                        :"GHN rejected the request: "+reason);
+            }
             return root.path("data");
         } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw unavailable("GHN request interrupted"); }
         catch (java.io.IOException e) { throw unavailable("GHN did not respond. Please try again later"); }
@@ -224,9 +234,30 @@ public class GhnService {
         order.put("to_province_name",to.provinceName()); order.put("to_district_name",to.districtName()); order.put("to_ward_name",to.wardName());
         order.put("is_new_from_address",false); order.put("is_new_to_address",false);
         order.put("insurance_value",insured(value).setScale(0,java.math.RoundingMode.HALF_UP).longValueExact()); order.put("cod_amount",0); order.put("payment_type_id",1);
-        order.put("required_note","CHOXEMHANGKHONGTHU"); order.put("service_type_id",items.size()>1 || weight>=20000?5:2);
+        order.put("required_note","CHOXEMHANGKHONGTHU");
+        // Dịch vụ theo tuyến và cân nặng thật của kiện (trước đây chọn hàng nặng khi kiện có từ 2 món nên GHN từ chối đơn số lượng 2)
+        JsonNode service=serviceFor(availableServices(from.district(),to.district()),weight);
+        order.put("service_id",service.path("service_id").asInt()); order.put("service_type_id",service.path("service_type_id").asInt());
         order.put("weight",weight); order.put("length",length); order.put("width",width); order.put("height",height); order.put("items",items);
         return Map.of("warehouseId",warehouse,"warehouseName",vault,"inventory",inventory,"request",order);
+    }
+    private JsonNode availableServices(int fromDistrict,int toDistrict) {
+        long shop;
+        try { shop=Long.parseLong(setting("GHN_SHOP_ID").trim()); }
+        catch (NumberFormatException e) { throw unavailable("GHN shop id is not a number. Check GHN_SHOP_ID"); }
+        return call("POST","/v2/shipping-order/available-services",Map.of("shop_id",shop,"from_district",fromDistrict,"to_district",toDistrict));
+    }
+    /**
+     * Chọn dịch vụ GHN cho kiện: tuyến không có dịch vụ nào → 422 (GHN chưa giao tới khu vực, Buyer đổi địa chỉ);
+     * kiện dưới 20 kg ưu tiên hàng nhẹ, từ 20 kg ưu tiên hàng nặng; tuyến chỉ có một loại thì dùng loại đó.
+     */
+    static JsonNode serviceFor(JsonNode services,int weightGrams) {
+        var list=new ArrayList<JsonNode>();
+        if (services!=null && services.isArray()) for (JsonNode s:services) if (s.path("service_id").asInt()>0) list.add(s);
+        if (list.isEmpty()) throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT,
+                "GHN does not deliver to this area yet. Choose another delivery address");
+        int preferred=weightGrams>=HEAVY_FROM_GRAMS?SERVICE_HEAVY:SERVICE_LIGHT;
+        return list.stream().filter(s -> s.path("service_type_id").asInt()==preferred).findFirst().orElse(list.getFirst());
     }
     // Quotes stored before multi-vault shipping hold a single parcel at the payload root.
     private JsonNode parcels(JsonNode payload) {
@@ -314,8 +345,13 @@ public class GhnService {
         try {
             response=call("POST","/v2/shipping-order/create",request);
         } catch (ApiException e) {
-            // Lần gọi trước có thể đã tạo xong ở GHN: hỏi lại theo mã khách hàng thay vì tạo vận đơn thứ hai
-            response=call("GET","/v2/shipping-order/detail-by-client-code?client_order_code="+VnpayGateway.encode(clientCode),null);
+            // Lần gọi trước có thể đã tạo xong ở GHN: hỏi lại theo mã khách hàng thay vì tạo vận đơn thứ hai.
+            // Không tìm thấy thì báo lỗi gốc của lần tạo (trước đây lỗi tra cứu đè mất lý do GHN từ chối)
+            try {
+                response=call("GET","/v2/shipping-order/detail-by-client-code?client_order_code="+VnpayGateway.encode(clientCode),null);
+            } catch (ApiException lookup) {
+                throw e;
+            }
         }
         String tracking=response.path("order_code").asText("");
         if (tracking.isBlank()) throw unavailable("GHN did not return a tracking code; try again later");
@@ -364,6 +400,7 @@ public class GhnService {
                 jdbc.update("update logistics.shipment set tracking_number=?,status='CREATED',updated_at=now() where order_id=? and warehouse_id=? and carrier_name='GHN'",
                     tracking,order,payload.path("warehouseId").asLong());
             } catch (Exception e) {
+                log.warn("GHN dispatch {} will retry: {}",partner,e.getMessage());
                 jdbc.update("update logistics.ghn_dispatch set status='UNKNOWN',last_error=?,next_attempt_at=now()+interval '5 minutes' where client_order_code=?",
                     "Awaiting GHN confirmation. Do not create another shipment; contact support if this persists.",partner);
             }

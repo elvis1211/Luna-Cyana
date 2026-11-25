@@ -58,7 +58,7 @@ public class CheckoutService {
         return new Options(balance,shipping,List.of(
             new Method("card",false,"Visa / Stripe is not configured yet"),
             new Method("paypal",false,"PayPal is not configured yet"),
-            new Method("wallet",true,"Pay securely with your Nexus wallet"),
+            new Method("wallet",true,"Pay securely with your Luna Cyana wallet"),
             new Method("vnpay",vnpay.enabled(),vnpay.enabled()?"Continue to VNPay for secure payment":"VNPay is not configured yet")),repository.address(user));
     }
     public Session current(long user) { buyer(user); return repository.current(user).map(this::refreshPricing).orElse(null); }
@@ -155,7 +155,7 @@ public class CheckoutService {
             throw conflict("VAT has been updated. Reload checkout to review your total");
         boolean external="vnpay".equals(request.method());
         if (!"wallet".equals(request.method()) && !external)
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"This payment provider is not configured. Please choose Nexus wallet");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"This payment provider is not configured. Please choose Luna Cyana wallet");
         if (external && !vnpay.enabled()) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"VNPay is not configured");
         if (!"ghn".equals(request.shippingId())) throw new ApiException(HttpStatus.BAD_REQUEST,"Choose GHN and request a fresh delivery quote");
         Shipping delivery=ghn.validatedQuote(session,address);

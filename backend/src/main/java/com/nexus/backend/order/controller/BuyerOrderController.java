@@ -53,6 +53,8 @@ public class BuyerOrderController {
     @Operation(summary = "Đặt mua sản phẩm giá cố định (VNPAY hoặc COD)",
             description = "Header Idempotency-Key (UUID) bắt buộc; gửi lại cùng key trả đúng đơn đã tạo. "
                     + "VNPAY: giữ hàng 15 phút, trả payment_url và hold_expires_at. COD: đơn chờ Seller xác nhận, payment_status UNPAID. "
+                    + "WALLET: trừ Ví Luna Cyana ngay, đơn chờ Seller xác nhận, payment_status PAID; thiếu số dư 402. "
+                    + "409 PENDING_VNPAY_HOLD khi hết hàng vì chính Buyer đang có đơn VNPAY chờ thanh toán giữ sản phẩm. "
                     + "409 hết hàng / sản phẩm không bán trực tiếp / tổng tiền đã đổi; 403 Seller tự mua.")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -68,6 +70,14 @@ public class BuyerOrderController {
     public DirectOrderPlacedResponse retryPayment(@AuthenticationPrincipal AuthenticatedUser user,
                                                   @PathVariable String orderId, HttpServletRequest http) {
         return directOrders.retryPayment(user.userId(), orderId, http.getRemoteAddr());
+    }
+
+    @Operation(summary = "Huỷ đơn VNPAY đang chờ thanh toán",
+            description = "Trả hàng đang giữ về kho ngay (vd. để đổi sang COD hoặc Ví Luna Cyana). Đơn đặt từ giỏ thì huỷ cả nhóm. "
+                    + "409 khi đơn không còn chờ thanh toán hoặc VNPAY báo đã trả.")
+    @PostMapping("/{orderId}/cancel-pending-payment")
+    public java.util.Map<String, Object> cancelPendingPayment(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String orderId) {
+        return directOrders.cancelPendingPayment(user.userId(), orderId);
     }
 
     @Operation(summary = "Danh sách đơn mua của tôi",

@@ -251,4 +251,54 @@ class DirectCartIntegrationTest {
         assertEquals(1, quote.get("order_count"));
         assertEquals(0, new BigDecimal("1030000").compareTo((BigDecimal) quote.get("total_amount")));
     }
+
+    @Test
+    void walletCheckoutPaysEveryOrderFromTheWalletAtOnce() {
+        fillCart();
+        jdbc.update("insert into commerce.wallet (user_id, balance, held_balance) values (?, ?, 0)", buyer, new BigDecimal("1859999"));
+        ApiException poor = assertThrows(ApiException.class,
+                () -> cart.checkout(buyer, UUID.randomUUID(), List.of(), ADDRESS, "WALLET", TOTAL, "127.0.0.1"));
+        assertEquals(HttpStatus.PAYMENT_REQUIRED, poor.getStatus());
+        assertEquals(0, reserved(a1));
+
+        jdbc.update("update commerce.wallet set balance = 2000000 where user_id = ?", buyer);
+        Map<String, Object> placed = cart.checkout(buyer, UUID.randomUUID(), List.of(), ADDRESS, "WALLET", TOTAL, "127.0.0.1");
+
+        assertEquals("PAID", placed.get("status"));
+        assertNull(placed.get("payment_url"));
+        List<Map<String, Object>> orders = groupOrders((String) placed.get("checkout_id"));
+        assertEquals(2, orders.size());
+        orders.forEach(o -> {
+            assertEquals("PENDING_CONFIRMATION", o.get("order_status"));
+            assertEquals("PAID", o.get("payment_status"));
+        });
+        assertEquals(0, new BigDecimal("140000").compareTo(
+                jdbc.queryForObject("select balance from commerce.wallet where user_id = ?", BigDecimal.class, buyer)));
+        assertEquals(2L, jdbc.queryForObject("""
+                select count(*) from commerce.wallet_transaction t join commerce.payment p on p.payment_id = t.payment_id
+                join commerce.orders o on o.order_id = p.order_id
+                where o.checkout_group_id = ? and t.transaction_type = 'PAYMENT'""", Long.class,
+                PublicId.parse(DirectCartService.GROUP_ID_PREFIX, (String) placed.get("checkout_id"))), "mỗi đơn một bút toán trừ ví");
+    }
+
+    @Test
+    void buyerCancelsPendingVnpayGroupAndStockReturnsAtOnce() {
+        fillCart();
+        Map<String, Object> placed = cart.checkout(buyer, UUID.randomUUID(), List.of(), ADDRESS, "VNPAY", TOTAL, "127.0.0.1");
+        String checkout = (String) placed.get("checkout_id");
+        String anyOrder = PublicId.format("ORD", ((Number) groupOrders(checkout).get(0).get("order_id")).longValue());
+        assertEquals(1, reserved(b1));
+
+        ApiException held = assertThrows(ApiException.class, () -> directOrders.place(buyer, UUID.randomUUID(),
+                new com.nexus.backend.order.dto.request.DirectOrderRequest(b1, 1, ADDRESS, "COD", new BigDecimal("1030000")), "127.0.0.1"));
+        assertEquals(DirectOrderService.CODE_PENDING_HOLD, ((com.nexus.backend.common.exception.CodedApiException) held).getCode());
+
+        directOrders.cancelPendingPayment(buyer, anyOrder);
+
+        groupOrders(checkout).forEach(o -> assertEquals("CANCELLED", o.get("order_status")));
+        assertEquals(0, reserved(a1));
+        assertEquals(0, reserved(b1));
+        assertEquals(HttpStatus.GONE, assertThrows(ApiException.class, () -> cart.retryPayment(buyer, checkout, "127.0.0.1")).getStatus(),
+                "nhóm đã huỷ không mở lại link VNPAY");
+    }
 }
