@@ -129,6 +129,12 @@ export function StaffOutboundPage() {
   const allOnPage = pageSelectable.length > 0 && pageSelectable.every((o) => selected.has(o.order_id))
   const someOnPage = pageSelectable.some((o) => selected.has(o.order_id))
 
+  // GHN demo giao thành công một kiện: báo lại và tải lại danh sách
+  function delivered(orderId: string) {
+    setNotice(`Đã ghi nhận GHN giao thành công kiện ${orderId}.`)
+    setTick((t) => t + 1)
+  }
+
   function toggle(o: OutboundOrder) {
     setSelected((prev) => {
       const next = new Map(prev)
@@ -311,13 +317,13 @@ export function StaffOutboundPage() {
               </thead>
               <tbody className="divide-y divide-white/5">
                 {data.data.map((o) => (
-                  <OutboundRow key={o.order_id} order={o} checked={selected.has(o.order_id)} selectable={selectable(o)} onToggle={() => toggle(o)} />
+                  <OutboundRow key={o.order_id} order={o} checked={selected.has(o.order_id)} selectable={selectable(o)} onToggle={() => toggle(o)} onDelivered={delivered} />
                 ))}
               </tbody>
             </table>
             <ul className={`divide-y divide-white/5 lg:hidden ${loading ? 'opacity-60' : ''}`}>
               {data.data.map((o) => (
-                <OutboundCard key={o.order_id} order={o} checked={selected.has(o.order_id)} selectable={selectable(o)} onToggle={() => toggle(o)} />
+                <OutboundCard key={o.order_id} order={o} checked={selected.has(o.order_id)} selectable={selectable(o)} onToggle={() => toggle(o)} onDelivered={delivered} />
               ))}
             </ul>
           </>
@@ -507,6 +513,8 @@ interface RowProps {
   checked: boolean
   selectable: boolean
   onToggle: () => void
+  /** Sau khi ghi nhận GHN giao thành công: tải lại danh sách */
+  onDelivered: (orderId: string) => void
 }
 
 /** Lý do không chọn được kiện (hiện thay cho ô chọn) */
@@ -516,7 +524,49 @@ function lockedReason(o: OutboundOrder) {
   return 'Seal chưa đối chiếu'
 }
 
-function ItemCell({ order }: { order: OutboundOrder }) {
+/**
+ * GHN demo (chưa có webhook GHN): Operations ghi nhận GHN đã giao thành công kiện đã bàn giao. Đơn đấu giá chuyển "Đã giao",
+ * từ đó người thắng gửi được yêu cầu trả hàng và Finance tính 7 ngày giữ tiền.
+ */
+function DeliveredAction({ order, onDelivered }: { order: OutboundOrder; onDelivered: (orderId: string) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  if (order.status !== 'HANDED_OVER') return null
+  if (order.delivered) {
+    return (
+      <p className="mt-1 flex items-center gap-1 text-xs text-luna-success">
+        <Icon name="task_alt" className="text-sm!" />GHN đã giao{order.delivered_at ? ` lúc ${hm.format(new Date(order.delivered_at))}` : ''}
+      </p>
+    )
+  }
+  async function deliver() {
+    setBusy(true)
+    setError(null)
+    try {
+      await warehouseService.ghnDemoDelivered(order.order_id)
+      onDelivered(order.order_id)
+    } catch (cause) {
+      setError(getErrorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void deliver()}
+        className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-luna-primary/40 px-2.5 text-xs font-semibold text-luna-primary transition hover:bg-luna-primary/10 disabled:opacity-50"
+      >
+        <Icon name="local_shipping" className="text-sm!" /> {busy ? 'Đang ghi nhận…' : 'GHN giao thành công (demo)'}
+      </button>
+      {error && <span role="alert" className="text-xs text-luna-danger">{error}</span>}
+    </div>
+  )
+}
+
+function ItemCell({ order, onDelivered }: { order: OutboundOrder; onDelivered: (orderId: string) => void }) {
   const done = order.status === 'HANDED_OVER'
   return (
     <div className="flex min-w-0 items-center gap-3">
@@ -532,6 +582,7 @@ function ItemCell({ order }: { order: OutboundOrder }) {
         <p className="mt-0.5 text-xs tabular-nums text-luna-muted">
           {done && order.handed_over_at ? `Bàn giao lúc ${hm.format(new Date(order.handed_over_at))}` : `Đóng gói lúc ${hm.format(new Date(order.packed_at))}`}
         </p>
+        <DeliveredAction order={order} onDelivered={onDelivered} />
       </div>
     </div>
   )
@@ -598,7 +649,7 @@ function OutboundRow(props: RowProps) {
         <SelectBox {...props} />
       </td>
       <td className="px-3 py-4">
-        <ItemCell order={order} />
+        <ItemCell order={order} onDelivered={props.onDelivered} />
       </td>
       <td className="px-3 py-4">
         <p className={`font-medium ${done ? 'text-luna-muted' : 'text-luna-text'}`}>{order.recipient_name}</p>
@@ -629,7 +680,7 @@ function OutboundCard(props: RowProps) {
         <SelectBox {...props} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <ItemCell order={order} />
+        <ItemCell order={order} onDelivered={props.onDelivered} />
         <div className="text-sm">
           <p className="font-medium text-luna-text">
             {order.recipient_name} <span className="text-xs font-normal tabular-nums text-luna-muted">· {order.recipient_phone_masked}</span>

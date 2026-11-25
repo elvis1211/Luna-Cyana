@@ -187,6 +187,9 @@ export interface OutboundOrder {
   seal_verified: boolean
   status: OutboundStatus
   handed_over_at: string | null
+  /** GHN đã giao thành công (sự kiện demo hoặc GHN thật): đơn chuyển DELIVERED */
+  delivered?: boolean
+  delivered_at?: string | null
 }
 
 export interface OutboundListParams {
