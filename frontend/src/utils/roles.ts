@@ -1,3 +1,6 @@
+import type { User } from '../types/auth'
+import { canOpenStaffPath } from './staffAreas'
+
 // Quy tắc role dùng chung cho điều hướng: role chính, trang chủ theo role, khu vực được phép vào
 export type AppRole = 'ADMIN' | 'STAFF' | 'SELLER' | 'BUYER'
 
@@ -47,9 +50,16 @@ function canOpenPath(role: AppRole, path: string): boolean {
   return area === role || (role === 'SELLER' && SELLER_SHARED_PATH.test(pathname))
 }
 
-/** Trang đích sau đăng nhập: chỉ dùng `from` đã lưu nếu nó thuộc khu vực của role, còn lại về trang chủ của role. */
-export function resolveLoginRedirect(roles: string[] = [], from?: unknown): string {
+/**
+ * Trang đích sau đăng nhập: chỉ dùng `from` đã lưu nếu nó thuộc khu vực của role, còn lại về trang chủ của role.
+ * Với Staff còn xét nhóm: `from` là trang người đăng xuất trước đang mở (vd REVIEW) mà tài khoản mới (vd FINANCE)
+ * không thuộc nhóm đó thì về trang chủ Staff.
+ */
+export function resolveLoginRedirect(user: Pick<User, 'roles' | 'permissions' | 'staff_groups'>, from?: unknown): string {
+  const roles = user.roles ?? []
   const home = getRoleHome(roles)
   if (typeof from !== 'string' || !/^\/(?![/\\])/.test(from)) return home
-  return canOpenPath(getPrimaryRole(roles), from) ? from : home
+  const role = getPrimaryRole(roles)
+  if (!canOpenPath(role, from)) return home
+  return role === 'STAFF' && !canOpenStaffPath(user, from) ? home : from
 }

@@ -8,6 +8,7 @@ import { money } from '../../components/guest/lunaFormat'
 import { Breadcrumb, EmptyBlock, LunaSection, SectionHeading } from '../../components/guest/LunaUi'
 import { useAsync } from '../../components/guest/useAsync'
 import { productService } from '../../services/productService'
+import { ShopCard } from '../../components/shop/ShopCard'
 
 const formatDate = (iso: string) => {
   const d = new Date(iso)
@@ -185,6 +186,11 @@ export function GuestProductDetailPage() {
           </a>
         </aside>
       </section>
+
+      {/* Cửa hàng của người bán: bấm Xem shop để xem các sản phẩm khác */}
+      <div className="mx-auto max-w-7xl px-6 pb-8 lg:px-12">
+        <ShopCard sellerId={p.sellerId} buyer={false} />
+      </div>
 
       <section aria-label="Cam kết giao dịch" className="w-full border-y border-luna-line/60 bg-luna-bg px-6 py-10 lg:px-12">
         <ul className="mx-auto grid max-w-7xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">

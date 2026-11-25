@@ -15,7 +15,7 @@ import type {
   LiveAuctionListResponse,
   LotCondition,
   WatchlistMutationResponse,
-  WatchlistResponse,
+  WatchlistParams,
 } from '../../types/liveAuction'
 import { ApiError } from '../apiError'
 import { MOCK_PRODUCT_IMAGE } from './mockAssets'
@@ -273,20 +273,16 @@ export async function categories(): Promise<CategoryListResponse> {
   return { page: 1, size: 100, total: CATEGORIES.length, items: CATEGORIES }
 }
 
-export async function watchlist(params: { status?: string; page?: number; size?: number } = {}): Promise<WatchlistResponse> {
+export async function watchlist(params: WatchlistParams = {}): Promise<LiveAuctionListResponse> {
   await mockDelay()
-  const { page = 1, size = 12 } = params
-  const all = LOTS.filter((a) => WATCHLIST.has(a.auction_id))
+  const { tab, page = 1, page_size = 12 } = params
+  const status = tab === 'LIVE_NOW' ? 'ACTIVE' : tab === 'UPCOMING' ? 'SCHEDULED' : tab === 'ENDED' ? 'ENDED' : null
+  const all = LOTS.filter((a) => WATCHLIST.has(a.auction_id) && (!status || a.status === status))
   return {
-    data: all.slice((page - 1) * size, page * size).map((a) => ({
-      auction_id: a.auction_id,
-      product_name: a.product_name,
-      image_url: a.image_url,
-      current_price: a.current_price,
-      status: a.status,
-      end_time: a.end_time,
-    })),
-    pagination: { page, size, total_items: all.length, total_pages: Math.max(1, Math.ceil(all.length / size)) },
+    items: all.slice((page - 1) * page_size, page * page_size).map((a) => ({ ...a, is_watchlisted: true })),
+    page,
+    page_size,
+    total: all.length,
   }
 }
 

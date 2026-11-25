@@ -43,7 +43,7 @@ export async function list(params: ProductListParams = {}): Promise<ProductListR
     .filter(
       (p) =>
         (!kw || fold(`${p.productName} ${p.description}`).includes(kw)) &&
-        (!categoryId || p.categoryId === categoryId) &&
+        (!categoryId || categoryId.split(',').includes(p.categoryId)) &&
         (minPrice === undefined || p.price >= minPrice) &&
         (maxPrice === undefined || p.price <= maxPrice),
     )

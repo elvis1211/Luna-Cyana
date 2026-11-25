@@ -1,5 +1,4 @@
 import type { AuctionStatus, AuctionSummary } from './auction'
-import type { Pagination } from './common'
 
 /** Các tab trên trang Live Auctions (GET /auction/auction_tabs) */
 export type AuctionTab = 'LIVE_NOW' | 'ENDING_SOON' | 'UPCOMING' | 'MOST_POPULAR' | 'ENDED'
@@ -30,6 +29,8 @@ export interface LiveAuctionListParams extends LiveAuctionFilters {
   sort?: AuctionSort
   page?: number
   page_size?: number
+  /** Trang cửa hàng: chỉ lot của người bán này (USR-007) */
+  seller_id?: string
 }
 
 /**
@@ -99,16 +100,9 @@ export interface WatchlistMutationResponse {
   auction_id: string
 }
 
-export interface WatchlistItem {
-  auction_id: string
-  product_name: string
-  image_url: string | null
-  current_price: number
-  status: AuctionStatus
-  end_time: string
-}
-
-export interface WatchlistResponse {
-  data: WatchlistItem[]
-  pagination: Pagination
+/** GET /watchlist: phiên đang theo dõi, tab null = mọi trạng thái công khai */
+export interface WatchlistParams {
+  tab?: 'LIVE_NOW' | 'UPCOMING' | 'ENDED'
+  page?: number
+  page_size?: number
 }

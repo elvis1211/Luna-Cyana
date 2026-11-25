@@ -126,7 +126,6 @@ export function ProductCard({ product, categoryName, href }: { product: Product;
         <span className="absolute left-3 top-3 rounded-full bg-luna-teal px-3 py-1 text-[11px] font-semibold tracking-wider text-luna-text">
           MUA NGAY{stock != null ? ` • CÒN ${stock}` : ' - CÓ SẴN'}
         </span>
-        <FavoriteLink name={product.productName} className="absolute right-3 top-3" />
       </div>
       <div className="flex flex-1 flex-col justify-between gap-4 p-5">
         <div>

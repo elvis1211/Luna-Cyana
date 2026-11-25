@@ -12,7 +12,7 @@ const MARK_SIZE = {
 }
 
 /** Hình + chữ của logo Luna Cyana (không kèm liên kết): thiếu nữ tóc dài trên vầng trăng (ảnh gốc, đã cắt sát vầng trăng và thu về 256px). */
-export function LunaMark({ size = 'md', withTagline = false }: { size?: keyof typeof MARK_SIZE; withTagline?: boolean }) {
+export function LunaMark({ size = 'md' }: { size?: keyof typeof MARK_SIZE }) {
   const s = MARK_SIZE[size]
   return (
     <span className="flex shrink-0 items-center gap-3">
@@ -21,19 +21,16 @@ export function LunaMark({ size = 'md', withTagline = false }: { size?: keyof ty
       >
         <img src={logoImg} alt="" className="size-full object-cover object-center" />
       </span>
-      <span className="flex flex-col">
-        <span className={`whitespace-nowrap font-luna-display ${s.text} font-bold leading-none tracking-wider text-luna-primary`}>LUNA CYANA</span>
-        {withTagline && <span className="mt-1 text-[9px] uppercase tracking-[0.25em] text-luna-body">Haute Enchères</span>}
-      </span>
+      <span className={`whitespace-nowrap font-luna-display ${s.text} font-bold leading-none tracking-wider text-luna-primary`}>LUNA CYANA</span>
     </span>
   )
 }
 
 /** Logo Luna Cyana dẫn về trang chủ */
-export function LunaLogo({ withTagline = false, size = 'md', className = '' }: { withTagline?: boolean; size?: keyof typeof MARK_SIZE; className?: string }) {
+export function LunaLogo({ size = 'md', className = '' }: { size?: keyof typeof MARK_SIZE; className?: string }) {
   return (
     <Link to="/" className={`group flex shrink-0 items-center ${className}`} aria-label="Luna Cyana, về trang chủ">
-      <LunaMark size={size} withTagline={withTagline} />
+      <LunaMark size={size} />
     </Link>
   )
 }

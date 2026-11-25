@@ -12,7 +12,7 @@ import { EmptyBlock } from '../../components/guest/LunaUi'
 import { lotCode, money, startText } from '../../components/guest/lunaFormat'
 import { LotBidChart } from '../../components/lot/LotBidChart'
 import { LotGallery } from '../../components/lot/LotGallery'
-import { SellerCard } from '../../components/lot/SellerCard'
+import { ShopCard } from '../../components/shop/ShopCard'
 import { Icon } from '../../components/common/Icon'
 import { useAuctionRoomStream } from '../../hooks/useAuctionRoomStream'
 import { useCountdown } from '../../hooks/useCountdown'
@@ -209,7 +209,7 @@ function Room({ auctionId }: { auctionId: string }) {
             )}
           </div>
 
-          <div id="seller" className="max-lg:order-4 scroll-mt-24"><SellerCard seller={auction.seller} sellerId={auction.seller_id} /></div>
+          <div id="seller" className="max-lg:order-4 scroll-mt-24"><ShopCard sellerId={auction.seller_id} buyer /></div>
           <div className="nx-theme max-lg:order-5"><LotBidChart bids={live.bids} startingPrice={auction.starting_price} live={open} /></div>
         </div>
 

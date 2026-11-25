@@ -50,6 +50,15 @@ async function one(orderId: string): Promise<ApiOrder> {
   return found
 }
 
+export async function confirmReceived(orderId: string) {
+  await mockDelay()
+  const found = ORDERS.find((o) => o.order_id === orderId.toUpperCase())
+  if (!found) throw new ApiError(404, 'Order not found')
+  if (found.order_status !== 'DELIVERED') throw new ApiError(409, 'Only delivered orders can be confirmed as received')
+  found.order_status = 'COMPLETED'
+  return { order_id: found.order_id, order_status: 'COMPLETED', receipt_confirmed_at: new Date().toISOString() }
+}
+
 export const list = page
 export const get = one
 export const sellerList = page

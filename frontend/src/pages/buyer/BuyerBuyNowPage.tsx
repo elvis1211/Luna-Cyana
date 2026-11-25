@@ -11,6 +11,7 @@ import { useAsync } from '../../components/guest/useAsync'
 import { Icon } from '../../components/common/Icon'
 import { liveAuctionService } from '../../services/liveAuctionService'
 import { productService } from '../../services/productService'
+import { parseCategories, toggleCategory } from '../../utils/categoryFilter'
 import type { ProductListParams } from '../../types/product'
 
 const PAGE_SIZE = 12
@@ -42,7 +43,8 @@ export function BuyerBuyNowPage() {
 
 function BuyNow() {
   const [params, setParams] = useSearchParams()
-  const category = params.get('danh-muc') ?? ''
+  // Chọn được nhiều danh mục cùng lúc: sản phẩm thuộc bất kỳ danh mục nào đã chọn
+  const selectedCats = parseCategories(params.get('danh-muc'))
   const keyword = params.get('q') ?? ''
   const preset = PRICES.find((p) => p.key === params.get('gia'))
   const customMin = Number(params.get('tu')) || undefined
@@ -77,7 +79,7 @@ function BuyNow() {
   const categories = useAsync(() => liveAuctionService.categories().then((r) => sortByDesignOrder(r.items)), 'cats')
   const query: ProductListParams = {
     keyword: keyword || undefined,
-    categoryId: category || undefined,
+    categoryId: selectedCats.join(',') || undefined,
     minPrice: customMin ?? preset?.min,
     maxPrice: customMax ?? preset?.max,
     sortBy: sort.sortBy,
@@ -94,7 +96,7 @@ function BuyNow() {
   const priceLabel = preset?.label ?? (customMin || customMax ? `${customMin ? money(customMin) : '0 ₫'} – ${customMax ? money(customMax) : 'không giới hạn'}` : '')
   const chips = [
     ...(keyword ? [{ k: 'q', label: `“${keyword}”`, clear: () => { setDraft(''); update({ q: null }) } }] : []),
-    ...(category ? [{ k: 'c', label: catName(category) || category, clear: () => update({ 'danh-muc': null }) }] : []),
+    ...selectedCats.map((id) => ({ k: `c-${id}`, label: catName(id) || id, clear: () => update({ 'danh-muc': toggleCategory(selectedCats, id) }) })),
     ...(priceLabel ? [{ k: 'p', label: priceLabel, clear: () => { setRange({ min: '', max: '' }); update({ gia: null, tu: null, den: null }) } }] : []),
   ]
   const resetAll = () => { setDraft(''); setRange({ min: '', max: '' }); update({ q: null, 'danh-muc': null, gia: null, tu: null, den: null }) }
@@ -117,11 +119,16 @@ function BuyNow() {
       />
 
       {/* Danh mục */}
-      <div role="tablist" aria-label="Danh mục" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-        <button type="button" role="tab" aria-selected={!category} onClick={() => update({ 'danh-muc': null })} className={chip(!category)}>Tất cả</button>
-        {(categories.data ?? []).map((c) => (
-          <button key={c.categoryId} type="button" role="tab" aria-selected={category === c.categoryId} onClick={() => update({ 'danh-muc': c.categoryId })} className={chip(category === c.categoryId)}>{c.categoryName}</button>
-        ))}
+      <div role="group" aria-label="Danh mục (chọn được nhiều)" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        <button type="button" aria-pressed={!selectedCats.length} onClick={() => update({ 'danh-muc': null })} className={chip(!selectedCats.length)}>Tất cả</button>
+        {(categories.data ?? []).map((c) => {
+          const on = selectedCats.includes(c.categoryId)
+          return (
+            <button key={c.categoryId} type="button" aria-pressed={on} onClick={() => update({ 'danh-muc': toggleCategory(selectedCats, c.categoryId) })} className={chip(on)}>
+              {c.categoryName}
+            </button>
+          )
+        })}
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">

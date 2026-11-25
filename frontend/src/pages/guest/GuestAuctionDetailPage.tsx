@@ -15,6 +15,7 @@ import { useAuth } from '../../state/authStore'
 import { getPrimaryRole } from '../../utils/roles'
 import type { AuctionDetail } from '../../types/auction'
 import type { ProductDetail } from '../../types/product'
+import { ShopCard } from '../../components/shop/ShopCard'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -302,6 +303,11 @@ export function GuestAuctionDetailPage() {
           </div>
         </aside>
       </section>
+
+      {/* Cửa hàng của người bán: Buyer mở trang shop trong khung Buyer */}
+      <div className="mx-auto max-w-7xl px-6 pb-8 lg:px-12">
+        <ShopCard sellerId={auction.seller_id} buyer={isBuyer} />
+      </div>
 
       <LunaSection tone="abyss">
         <SectionHeading center eyebrow="Bộ quy chuẩn pháp lý" title="Quy định Phiên Đấu Giá Luna Cyana"

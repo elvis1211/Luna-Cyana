@@ -9,6 +9,7 @@ import { Breadcrumb, EmptyBlock, LunaSection, Pager } from '../../components/gue
 import { useAsync } from '../../components/guest/useAsync'
 import { liveAuctionService } from '../../services/liveAuctionService'
 import { productService } from '../../services/productService'
+import { parseCategories, toggleCategory } from '../../utils/categoryFilter'
 import { formatCount } from '../../utils/format'
 import type { ProductListParams } from '../../types/product'
 
@@ -53,7 +54,8 @@ export function BuyPolicyBand({ title = true }: { title?: boolean }) {
 
 export function BuyNowPage() {
   const [params, setParams] = useSearchParams()
-  const category = params.get('danh-muc') ?? ''
+  // Chọn được nhiều danh mục cùng lúc: sản phẩm thuộc bất kỳ danh mục nào đã chọn
+  const selectedCats = parseCategories(params.get('danh-muc'))
   const keyword = params.get('q') ?? ''
   const range = PRICE_RANGES.find((r) => r.key === (params.get('gia') ?? '')) ?? PRICE_RANGES[0]
   const sort = SORTS.find((s) => s.key === (params.get('sap-xep') ?? '')) ?? SORTS[0]
@@ -77,7 +79,7 @@ export function BuyNowPage() {
   const categories = useAsync(() => liveAuctionService.categories().then((r) => sortByDesignOrder(r.items)), 'cats')
   const query: ProductListParams = {
     keyword: keyword || undefined,
-    categoryId: category || undefined,
+    categoryId: selectedCats.join(',') || undefined,
     minPrice: customMin ?? range.min,
     maxPrice: customMax ?? range.max,
     sortBy: sort.sortBy,
@@ -90,7 +92,7 @@ export function BuyNowPage() {
   const items = list.data?.items ?? []
   const total = list.data?.total ?? 0
   const catName = (id: string) => categories.data?.find((c) => c.categoryId === id)?.categoryName ?? ''
-  const filtered = !!(keyword || category || range.key || customMin || customMax)
+  const filtered = !!(keyword || selectedCats.length || range.key || customMin || customMax)
   const grid = 'grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3'
 
   const chip = (active: boolean) =>
@@ -119,14 +121,17 @@ export function BuyNowPage() {
               ))}
             </ul>
           </div>
-          <div role="tablist" aria-label="Danh mục" className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1">
-            <button type="button" role="tab" aria-selected={!category} onClick={() => update({ 'danh-muc': null })} className={chip(!category)}>Tất cả</button>
-            {(categories.data ?? []).map((c) => (
-              <button key={c.categoryId} type="button" role="tab" aria-selected={category === c.categoryId}
-                onClick={() => update({ 'danh-muc': c.categoryId })} className={chip(category === c.categoryId)}>
-                {c.categoryName}
-              </button>
-            ))}
+          <div role="group" aria-label="Danh mục (chọn được nhiều)" className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1">
+            <button type="button" aria-pressed={!selectedCats.length} onClick={() => update({ 'danh-muc': null })} className={chip(!selectedCats.length)}>Tất cả</button>
+            {(categories.data ?? []).map((c) => {
+              const on = selectedCats.includes(c.categoryId)
+              return (
+                <button key={c.categoryId} type="button" aria-pressed={on}
+                  onClick={() => update({ 'danh-muc': toggleCategory(selectedCats, c.categoryId) })} className={chip(on)}>
+                  {c.categoryName}
+                </button>
+              )
+            })}
           </div>
         </div>
       </section>

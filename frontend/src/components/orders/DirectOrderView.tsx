@@ -9,6 +9,7 @@ import { OrderStatusPills } from './orderStatus'
 import { ORDER_STATUS_LABEL, shippingAddressLine } from './orderLabels'
 import { directOrderService } from '../../services/directOrderService'
 import { getErrorMessage } from '../../services/apiError'
+import { ConfirmReceivedButton } from './ConfirmReceivedButton'
 import type { ApiOrder } from '../../types/order'
 import type { LifecycleAction, OrderLifecycle } from '../../types/directOrder'
 
@@ -105,7 +106,6 @@ export function DirectOrderView({ order, role, onChanged }: { order: ApiOrder; r
 
   const can = (a: LifecycleAction) => !!life?.available_actions.includes(a)
   const vnpayWaiting = role === 'BUYER' && order.order_status === 'PAYMENT_PENDING' && order.payment_method === 'VNPAY'
-  const delivered = ['DELIVERED', 'COMPLETED'].includes(String(order.order_status))
   // Đơn kết thúc mà không bán được (huỷ, trả hàng, thất bại, hết hạn): không còn doanh thu dự kiến hay mốc 7 ngày
   const closedNoSale = NO_SALE_STATUSES.includes(String(order.order_status))
 
@@ -212,17 +212,22 @@ export function DirectOrderView({ order, role, onChanged }: { order: ApiOrder; r
             ? <ReasonForm label="Lý do muốn huỷ" confirmText="Gửi yêu cầu" busy={busy} note={<p className="text-xs text-luna-body">Người bán đồng ý thì đơn huỷ và bạn được hoàn 100%. Sau khi GHN lấy hàng thì không huỷ được, chỉ còn trả hàng.</p>}
                 onCancel={() => setOpen(null)} onSubmit={(r) => void run(() => directOrderService.requestCancel(id, r), 'Đã gửi yêu cầu huỷ.')} />
             : <button type="button" disabled={busy} onClick={() => setOpen('REQUEST_CANCEL')} className={`${btnGhost} w-full`}>Yêu cầu huỷ đơn</button>)}
-          {role === 'BUYER' && delivered && order.items[0] && (
+          {role === 'BUYER' && order.order_status === 'DELIVERED' && (
+            <ConfirmReceivedButton orderId={id} onDone={() => { setNotice('Đã xác nhận nhận hàng, đơn đã hoàn tất.'); onChanged() }} />
+          )}
+          {role === 'BUYER' && order.order_status === 'DELIVERED' && order.items[0] && (
             <Link to={`/buyer/tra-hang/moi?order=${encodeURIComponent(id)}&product=${encodeURIComponent(order.items[0].product_id)}`} className={`${btnGhost} w-full`}><Icon name="assignment_return" className="text-base" />Yêu cầu trả hàng</Link>
           )}
-          {!vnpayWaiting && (life?.available_actions.length ?? 0) === 0 && !(role === 'BUYER' && delivered) && (
+          {!vnpayWaiting && (life?.available_actions.length ?? 0) === 0 && !(role === 'BUYER' && order.order_status === 'DELIVERED') && (
             <p className="text-xs text-luna-body">Không có thao tác nào ở trạng thái hiện tại.</p>
           )}
           {notice && <p role="status" className="rounded-luna-sm border border-luna-success/40 bg-luna-success/10 p-2.5 text-xs text-luna-success">{notice}</p>}
           {error && <p role="alert" className="rounded-luna-sm border border-luna-danger/40 bg-luna-danger-fill/50 p-2.5 text-xs text-luna-danger">{error}</p>}
         </section>
         {!closedNoSale && (
-          <Pill tone="mute" icon="info">{role === 'BUYER' ? 'Trả hàng được trong 7 ngày kể từ khi giao thành công' : 'Tiền về sau 7 ngày giữ tiền nếu không có Return'}</Pill>
+          <Pill tone="mute" icon="info">{role === 'BUYER'
+            ? 'Trả hàng được trong 7 ngày kể từ khi giao thành công. Không xác nhận thì hết 7 ngày đơn tự hoàn tất'
+            : 'Tiền về sau 7 ngày giữ tiền nếu không có Return, hoặc ngay khi người mua xác nhận đã nhận hàng'}</Pill>
         )}
       </aside>
     </div>

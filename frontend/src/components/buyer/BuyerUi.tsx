@@ -153,8 +153,9 @@ export function Chip({ children, onClear }: { children: ReactNode; onClear: () =
   return (
     <span className="inline-flex items-center gap-1 rounded-full border border-luna-primary/40 bg-luna-primary/10 py-1 pl-3 pr-1 font-medium text-luna-primary">
       {children}
-      <button type="button" onClick={onClear} aria-label="Bỏ bộ lọc này" className="grid size-5 place-items-center rounded-full hover:bg-luna-primary/20">
-        <Icon name="close" className="text-sm" />
+      <button type="button" onClick={onClear} aria-label="Bỏ bộ lọc này" className="grid size-5 shrink-0 place-items-center rounded-full hover:bg-luna-primary/20">
+        {/* text-sm! + leading-none: font Material Symbols mặc định 24px sẽ tràn và lệch khỏi vòng 20px */}
+        <Icon name="close" className="block text-sm! leading-none!" />
       </button>
     </span>
   )
