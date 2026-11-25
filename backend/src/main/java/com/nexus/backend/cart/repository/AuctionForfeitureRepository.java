@@ -83,6 +83,14 @@ public class AuctionForfeitureRepository {
                 insert into commerce.deposit_forfeiture_entry(auction_id,beneficiary,beneficiary_user_id,amount)
                 values (?,'SELLER',?,?),(?,'PLATFORM',null,?)
                 """, lot.auction(),seller,sellerShare,lot.auction(),platformShare);
+        // 70% cọc tịch thu về ví Seller ngay (đặc tả v0.8 mục 6, AT-15); 30% còn lại là doanh thu nền tảng (chỉ ghi sổ)
+        if (sellerShare.signum() > 0) {
+            jdbc.update("insert into commerce.wallet(user_id,balance,held_balance) values (?,0,0) on conflict (user_id) do nothing", seller);
+            long sellerWallet = jdbc.queryForObject("select wallet_id from commerce.wallet where user_id=? for update", Long.class, seller);
+            jdbc.update("update commerce.wallet set balance=balance+? where wallet_id=?", sellerShare, sellerWallet);
+            jdbc.update("insert into commerce.wallet_transaction(wallet_id,transaction_type,amount,status,auction_id) values (?,'FORFEIT_SHARE',?,'SUCCESS',?)",
+                    sellerWallet, sellerShare, lot.auction());
+        }
         int changed = jdbc.update("update auction.auction_deposit set status='FORFEITED' where deposit_id=? and status in ('HELD','LOCKED')", deposit.id());
         if (changed != 1) throw conflict("Deposit state changed; retry the operation");
         jdbc.update("update auction.auction set settlement_status='NOT_COMPLETED' where auction_id=?", lot.auction());
