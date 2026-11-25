@@ -4,13 +4,18 @@ import com.nexus.backend.auth.repository.ProfileRepository;
 import com.nexus.backend.auth.repository.UserRepository;
 import com.nexus.backend.auth.repository.UserRatingRepository;
 import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.reputation.ReputationRole;
+import com.nexus.backend.reputation.ReputationService;
 import com.nexus.backend.user.entity.Profile;
 import com.nexus.backend.user.entity.User;
 import com.nexus.backend.user.entity.UserAddress;
 import com.nexus.backend.user.dto.ProfileResponse;
 import com.nexus.backend.user.dto.UpdateProfileRequest;
 import com.nexus.backend.user.repository.UserAddressRepository;
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,13 +25,15 @@ public class ProfileService {
     private final ProfileRepository profileRepository;
     private final UserAddressRepository addressRepository;
     private final UserRatingRepository ratingRepository;
+    private final ReputationService reputation;
 
     public ProfileService(UserRepository userRepository, ProfileRepository profileRepository,
-                          UserAddressRepository addressRepository, UserRatingRepository ratingRepository) {
+                          UserAddressRepository addressRepository, UserRatingRepository ratingRepository, ReputationService reputation) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.addressRepository = addressRepository;
         this.ratingRepository = ratingRepository;
+        this.reputation = reputation;
     }
 
     @Transactional(readOnly = true)
@@ -44,7 +51,19 @@ public class ProfileService {
                 profile != null && profile.getGender() != null ? profile.getGender() : user.getGender(),
                 profile != null && profile.getDateOfBirth() != null ? profile.getDateOfBirth() : user.getDateOfBirth(),
                 profile != null ? profile.getAvatarUrl() : null,
-                userRepository.findRoleNamesByUserId(userId), user.getRating(), reviewCount, address);
+                userRepository.findRoleNamesByUserId(userId), user.getRating(), reviewCount, address, reputationOf(userId));
+    }
+
+    /** Điểm uy tín của các vai trò Buyer / Seller tài khoản đang có (sổ identity.reputation_score) */
+    private Map<String, BigDecimal> reputationOf(long userId) {
+        Map<String, BigDecimal> scores = new LinkedHashMap<>();
+        for (ReputationRole role : ReputationRole.values()) {
+            BigDecimal score = reputation.score(userId, role);
+            if (score != null) {
+                scores.put(role.name(), score);
+            }
+        }
+        return scores;
     }
 
     @Transactional
