@@ -55,7 +55,33 @@ export interface PayoutCondition {
   met: boolean
 }
 
+/** Một món của người bán được tính vào khoản giải ngân */
+export interface PayoutLine {
+  product_name: string
+  /** "Giá chốt phiên" | "Giá Mua ngay" | "Giá niêm yết" */
+  price_kind: string
+  auction_id: string | null
+  quantity: number
+  unit_price: number
+  /** Số lượng đã hoàn tiền cho người mua (Return), không tính vào giải ngân */
+  refunded_quantity: number
+  /** (quantity - refunded_quantity) x unit_price */
+  amount: number
+}
+
+/** Một khoản trừ trước khi trả người bán (hoa hồng đấu giá; hoặc phần % và phí cố định của Mua trên sàn) */
+export interface PayoutFee {
+  label: string
+  amount: number
+}
+
 export interface PayoutDetail extends PayoutItem {
+  /** Mã đơn hàng của khoản giải ngân */
+  order_id?: string
+  /** Hàng đã bán được tính vào khoản này */
+  lines?: PayoutLine[]
+  /** Các khoản phí đã trừ, tổng bằng commission */
+  fees?: PayoutFee[]
   delivered_at: string
   payment_method: PaymentMethod
   conditions: PayoutCondition[]

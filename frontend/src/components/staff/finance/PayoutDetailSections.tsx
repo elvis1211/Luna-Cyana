@@ -123,20 +123,49 @@ function CalcRow({ label, tag, children, negative = false }: { label: string; ta
 
 const pct = (rate: number) => `${formatCount(Math.round(rate * 1000) / 10)}%`
 
-export function CalculationCard({ payout }: { payout: PayoutDetail }) {
+/** Từng món đã bán: loại giá, số lượng x đơn giá, phần đã hoàn theo Return */
+function SoldLines({ lines }: { lines: NonNullable<PayoutDetail['lines']> }) {
   return (
-    <DetailCard icon="calculate" title="Tính toán" aside="Đơn vị tiền: VND">
+    <ul className="mb-2 flex flex-col divide-y divide-white/5 rounded-lg border border-white/5 bg-luna-bg/40">
+      {lines.map((l, i) => (
+        <li key={`${l.product_name}-${i}`} className="flex items-start justify-between gap-4 px-4 py-3">
+          <div className="min-w-0">
+            <p className="font-semibold text-luna-text">{l.product_name}</p>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-luna-muted">
+              <span className="rounded bg-luna-card px-1.5 py-0.5 text-xs">{l.price_kind}{l.auction_id ? ` · ${l.auction_id}` : ''}</span>
+              <span className="font-mono">{l.quantity} × <Money value={l.unit_price} unitClassName="text-xs" /></span>
+              {l.refunded_quantity > 0 && <span className="text-luna-danger">đã hoàn {l.refunded_quantity} (Return), không tính</span>}
+            </p>
+          </div>
+          <span className="shrink-0 font-mono text-base text-luna-text"><Money value={l.amount} unitClassName="text-xs text-luna-muted" /></span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function CalculationCard({ payout }: { payout: PayoutDetail }) {
+  // Backend cũ chưa trả fees: hiện một dòng hoa hồng như trước
+  const fees = payout.fees?.length ? payout.fees : [{ label: `Hoa hồng sàn ${pct(payout.commission_rate)}`, amount: payout.commission }]
+  return (
+    <DetailCard icon="calculate" title="Tính toán" aside={payout.order_id ? `Đơn ${payout.order_id} · VND` : 'Đơn vị tiền: VND'}>
+      {payout.lines && payout.lines.length > 0 && <SoldLines lines={payout.lines} />}
       <dl>
-        <CalcRow label="Tổng giá trị">
+        <CalcRow label="Tổng tiền hàng của người bán">
           <Money value={payout.gross_amount} unitClassName="text-xs text-luna-muted" />
         </CalcRow>
-        <CalcRow label="Hoa hồng sàn" tag={`(${pct(payout.commission_rate)})`} negative>
-          −<Money value={payout.commission} unitClassName="text-xs" />
-        </CalcRow>
-        <CalcRow label="Phí hạ tầng" tag="(Cố định)" negative>
-          −<Money value={payout.infra_fee} unitClassName="text-xs" />
-        </CalcRow>
+        {fees.map((f) => (
+          <CalcRow key={f.label} label={f.label} negative>
+            −<Money value={f.amount} unitClassName="text-xs" />
+          </CalcRow>
+        ))}
+        {payout.infra_fee > 0 && (
+          <CalcRow label="Phí hạ tầng" tag="(Cố định)" negative>
+            −<Money value={payout.infra_fee} unitClassName="text-xs" />
+          </CalcRow>
+        )}
       </dl>
+      <p className="mt-1 text-xs text-luna-muted">Phí vận chuyển GHN do người mua trả cho GHN, không nằm trong khoản giải ngân.</p>
       <div className="mt-4 rounded-xl border border-luna-primary/15 bg-luna-card/70 px-5 py-4">
         <p className="text-base font-bold text-luna-text">Thực nhận</p>
         <p className="mt-2 text-right font-mono text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-tight text-luna-primary">
