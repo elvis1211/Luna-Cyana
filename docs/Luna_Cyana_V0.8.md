@@ -16,6 +16,7 @@ Bản v0.8 (21/11/2026) hợp nhất v0.6 (07/11) và v0.7 (11/11) cùng các qu
 | **v0.8** | **21/11/2026** | **Chốt các điểm còn mở của v0.7, thêm giỏ hàng, Auto-bid, hủy phiên theo ngưỡng, luồng Premium do Operations xác nhận hàng, sổ điểm uy tín và đổi tên hệ thống** |
 | v0.8.1 | 23/11/2026 | Brand bắt buộc: Seller chọn 1 trong 5 lựa chọn của danh mục hoặc "Khác", không nhập tự do (mục 3.2, BR-INV-07) |
 | v0.8.2 | 25/11/2026 | Mua trên sàn thêm thanh toán bằng **Ví Luna Cyana** bên cạnh VNPAY và COD; Buyer tự hủy được đơn VNPAY đang chờ thanh toán để trả hàng về kho ngay (mục 4.1, 4.2, 4.4, BR-CART-01, BR-INV-09) |
+| v0.8.3 | 25/11/2026 | Buyer bấm **Đã nhận được hàng** để hoàn tất đơn sớm (cả Mua trên sàn và đấu giá): mất quyền Return, payout và +2 điểm xét ngay; không bấm thì hết 7 ngày tự hoàn tất như cũ, đơn đấu giá cũng tự hoàn tất (mục 7.2, 7.6, 8.1, D07, D08, bảng trạng thái; BR-RET-01, BR-FIN-01, BR-FIN-02, BR-REP-01) |
 
 | Thuộc tính | Giá trị |
 | --- | --- |
@@ -226,8 +227,8 @@ Buyer mua qua giỏ hàng, mỗi Seller tạo một đơn riêng; Seller có 1 g
 | D04 | Payment | Callback VNPAY xử lý idempotent; thử lại trong 15 phút không gia hạn |
 | D05 | Seller, hệ thống | Seller có **1 giờ** xác nhận hoặc từ chối; quá 1 giờ đơn tự xác nhận (xem 4.3) |
 | D06 | Seller | Tạo vận đơn GHN trong 48 giờ kể từ lúc Buyer đặt. Tạo vận đơn chưa phải GHN đã nhận hàng |
-| D07 | GHN | `DELIVERED` là mốc bắt đầu cửa sổ Return/Refund 7 ngày |
-| D08 | FINANCE | Giữ tiền ít nhất 7 ngày; không còn Return hay tranh chấp mở, đã đối soát COD thì mới giải ngân |
+| D07 | GHN | `DELIVERED` là mốc bắt đầu cửa sổ Return/Refund 7 ngày; Buyer bấm **Đã nhận được hàng** thì cửa sổ đóng ngay (v0.8.3) |
+| D08 | FINANCE | Giữ tiền 7 ngày, hoặc đến khi Buyer xác nhận đã nhận hàng nếu sớm hơn (v0.8.3); không còn Return hay tranh chấp mở, đã đối soát COD thì mới giải ngân |
 
 "GHN đã quét" trong tài liệu này có nghĩa là **GHN đã đến lấy và nhận hàng thành công**.
 
@@ -454,6 +455,8 @@ Phiên đã có bid khi bị hủy thì hoàn 100% cọc, không phạt ai. Tran
 ### 7.2 Return (đổi trả)
 
 1. **Thời hạn:** Buyer yêu cầu Return trong 7 ngày kể từ khi giao thành công. Hàng đấu giá cũng có Return 7 ngày, nhưng chỉ trả nguyên cả lô.
+   - **Xác nhận sớm (v0.8.3):** Buyer thấy hàng ổn có thể bấm **Đã nhận được hàng** (cả đơn Mua trên sàn và đơn đấu giá). Đơn chuyển `COMPLETED` ngay và Buyer **không yêu cầu Return được nữa**; giao diện hỏi lại trước khi xác nhận. Không có Return đang xử lý mới xác nhận được.
+   - Buyer không bấm (muốn dùng thử hoặc quên): hết 7 ngày không Return thì hệ thống tự hoàn tất đơn, áp dụng cho cả đơn đấu giá.
 2. **Lý do hợp lệ:** hàng sai mô tả, hàng lỗi, thiếu hàng, hư hỏng trong vận chuyển. Support phân loại; Seller có thể phản hồi trước khi Support quyết định.
 3. **Gửi trả:** Buyer có 7 ngày gửi hàng về sau khi yêu cầu được chấp nhận. Quá hạn thì yêu cầu tự đóng.
 4. **Phí gửi trả:** Seller chịu khi lý do hợp lệ. Hàng hư do vận chuyển thì Seller không phải chịu phí gửi trả (xem 7.3).
@@ -491,7 +494,7 @@ Ví dụ Mua trên sàn: Buyer mua 3 sản phẩm x 300.000đ = 900.000đ, phí 
 
 ### 7.6 Payout
 
-- Payout cho Seller chỉ phát sinh sau khi giao thành công **và** hết 7 ngày Return mà không có yêu cầu nào đang xử lý.
+- Payout cho Seller chỉ phát sinh sau khi giao thành công **và** hết 7 ngày Return mà không có yêu cầu nào đang xử lý. Buyer xác nhận đã nhận hàng (mục 7.2) thì không chờ hết 7 ngày (v0.8.3).
 - Số payout = tiền hàng trừ hoa hồng, phí và các khoản Seller tạm chịu (mục 7.3), cộng các khoản bồi thường thuộc về Seller.
 - COD chỉ được payout sau khi Finance đã đối soát tiền về (mục 7.4). Đơn có sự cố thì giữ payout.
 - Finance duyệt và ghi nhận từng lần chi; mọi thay đổi số tiền cần lý do và lưu vết.
@@ -501,7 +504,7 @@ Ví dụ Mua trên sàn: Buyer mua 3 sản phẩm x 300.000đ = 900.000đ, phí 
 ### 8.1 Quy tắc chung
 
 - Mọi tài khoản Buyer và Seller **bắt đầu ở 100 điểm**, trần 100, sàn 0. Mỗi thay đổi điểm được ghi vào sổ cái (ledger) kèm lý do, thời điểm và người thực hiện.
-- **Cộng điểm:** +2 điểm cho mỗi đơn chỉ sau khi giao thành công và qua 7 ngày không có Return, áp dụng cho cả Buyer và Seller, kể cả đơn đấu giá. Tối đa 10 điểm mỗi ngày. Không có giá trị đơn tối thiểu.
+- **Cộng điểm:** +2 điểm cho mỗi đơn chỉ sau khi giao thành công và qua 7 ngày không có Return (hoặc ngay khi Buyer xác nhận đã nhận hàng, v0.8.3), áp dụng cho cả Buyer và Seller, kể cả đơn đấu giá. Tối đa 10 điểm mỗi ngày. Không có giá trị đơn tối thiểu.
 - Điểm không vượt quá 100, nên tài khoản đang đủ 100 điểm sẽ không cộng thêm.
 
 ### 8.2 Các mức điểm
@@ -595,7 +598,7 @@ Mỗi bảng liệt kê các bước chuyển hợp lệ. Chuyển trạng thái
 | SHIPPING | DELIVERED | Giao thành công |
 | SHIPPING | RETURNING | Giao thất bại hoặc Buyer từ chối COD |
 | DELIVERED | RETURN\_REQUESTED | Buyer yêu cầu trong 7 ngày |
-| DELIVERED | COMPLETED | Hết 7 ngày không Return (đủ điều kiện +2 điểm và payout) |
+| DELIVERED | COMPLETED | Hết 7 ngày không Return, hoặc Buyer bấm Đã nhận được hàng (v0.8.3); đủ điều kiện +2 điểm và payout, không Return được nữa |
 | RETURN\_REQUESTED | RETURNED | Support chấp nhận và hàng về đủ |
 | RETURN\_REQUESTED | COMPLETED | Support từ chối hoặc quá hạn gửi trả |
 

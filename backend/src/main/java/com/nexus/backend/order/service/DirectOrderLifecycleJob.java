@@ -20,9 +20,11 @@ public class DirectOrderLifecycleJob {
     private static final Logger log = LoggerFactory.getLogger(DirectOrderLifecycleJob.class);
 
     private final DirectOrderLifecycleService service;
+    private final OrderReceiptService receipts;
 
-    public DirectOrderLifecycleJob(DirectOrderLifecycleService service) {
+    public DirectOrderLifecycleJob(DirectOrderLifecycleService service, OrderReceiptService receipts) {
         this.service = service;
+        this.receipts = receipts;
     }
 
     @Scheduled(fixedDelayString = "${app.order.lifecycle-job.interval:60s}", initialDelayString = "${app.order.lifecycle-job.initial-delay:45s}")
@@ -32,6 +34,8 @@ public class DirectOrderLifecycleJob {
         step("auto-cancel", service::dueAutoCancel, service::autoCancelNoWaybill);
         step("pickup-delay", service::duePickupDelay, service::flagPickupDelay);
         step("complete", service::dueCompletion, service::complete);
+        // Đơn đấu giá: hết 7 ngày sau khi giao, không có Return thì hoàn tất (Buyer có thể xác nhận sớm hơn)
+        step("complete-auction", receipts::dueAuctionCompletion, receipts::completeAuction);
     }
 
     private void step(String name, Supplier<List<Long>> due, LongPredicate action) {

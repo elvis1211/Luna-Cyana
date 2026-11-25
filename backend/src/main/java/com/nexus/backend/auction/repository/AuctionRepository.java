@@ -84,6 +84,10 @@ public interface AuctionRepository extends JpaRepository<Auction, Long>, Auction
             nativeQuery = true)
     int addToWatchlist(@Param("userId") Long userId, @Param("auctionId") Long auctionId);
 
+    /** Các phiên người dùng đang theo dõi, theo dõi gần nhất trước. */
+    @Query(value = "select auction_id from trading.watchlist where user_id = :userId order by created_at desc", nativeQuery = true)
+    java.util.List<Long> findWatchedAuctionIds(@Param("userId") Long userId);
+
     /** Bỏ auction khỏi watchlist; trả về 1 nếu đã xoá, 0 nếu không có trong watchlist. */
     @Modifying
     @Query(value = "delete from trading.watchlist where user_id = :userId and auction_id = :auctionId", nativeQuery = true)

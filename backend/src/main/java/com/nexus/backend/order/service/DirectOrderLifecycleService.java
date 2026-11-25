@@ -523,6 +523,11 @@ public class DirectOrderLifecycleService {
             }
         } else if ("BUYER".equals(viewer) && beforePickup && !"PENDING".equals(o.cancelRequestStatus())) {
             available.add("REQUEST_CANCEL");
+        } else if ("BUYER".equals(viewer) && DELIVERED.equals(o.status()) && !Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from ops.complaint c where c.order_id = ? and c.status in ('NEW', 'AWAITING_RETURN'))""",
+                Boolean.class, o.id()))) {
+            // Hàng đã tới: Buyer xác nhận sớm (POST /orders/{id}/confirm-received) hoặc để hệ thống tự hoàn tất sau 7 ngày
+            available.add("CONFIRM_RECEIVED");
         }
         String penaltyIfCancelNow = !beforePickup || elapsed.compareTo(cfg.cancelDeadline) >= 0 ? null
                 : elapsed.compareTo(cfg.freeCancelWithin) < 0 ? "NONE" : "LATE_CANCEL_" + cfg.penaltyLateCancel;

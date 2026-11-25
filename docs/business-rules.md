@@ -134,14 +134,14 @@ Bảng này gộp toàn bộ mã BR của v0.7 (kể cả nhóm mã bổ sung) v
 | BR-SHIP-01 | SLA giao đơn: Seller tạo vận đơn theo mốc 24, 48, 72 giờ; GHN không lấy sau 4 ngày thì Staff xử lý, Seller không bị phạt | 4.3, 7.1 | Đổi |
 | BR-SHIP-02 | Khai giá bắt buộc bằng giá trị đơn, tự điền; ảnh đóng gói của Seller, video mở hàng của Buyer; GHN chịu trách nhiệm hư do vận chuyển; Seller tạm chịu | 7.3 | Mới |
 | BR-CAN-01 | Buyer hủy được trước khi GHN lấy hàng; sau đó chỉ còn Return | 4.3, 7.1 | Đổi |
-| BR-RET-01 | Return trong 7 ngày kể từ giao thành công; hàng đấu giá cũng 7 ngày, trả nguyên lô | 7.2 | Đổi |
+| BR-RET-01 | Return trong 7 ngày kể từ giao thành công; hàng đấu giá cũng 7 ngày, trả nguyên lô; Buyer bấm Đã nhận được hàng thì hoàn tất ngay và hết quyền Return, không bấm thì 7 ngày tự hoàn tất (v0.8.3) | 7.2 | Đổi |
 | BR-RET-02 | Lý do Return hợp lệ: sai hàng, sai mô tả, hàng lỗi, thiếu, hư khi vận chuyển | 7.2 | Giữ |
 | BR-RET-03 | Support thu thập bằng chứng và phân loại; Seller chịu phí gửi trả khi lý do hợp lệ; Buyer có 7 ngày gửi; không hoàn một phần mà giữ hàng | 7.2 | Đổi |
-| BR-FIN-01 | Giữ tiền 7 ngày trước khi payout | 7.6 | Giữ |
-| BR-FIN-02 | Điều kiện payout: giao thành công, hết 7 ngày, không có Return đang xử lý; COD sau đối soát | 7.6 | Đổi (thêm COD) |
+| BR-FIN-01 | Giữ tiền 7 ngày trước khi payout, hoặc đến khi Buyer xác nhận đã nhận hàng nếu sớm hơn (v0.8.3) | 7.6 | Đổi |
+| BR-FIN-02 | Điều kiện payout: giao thành công, hết 7 ngày (hoặc Buyer đã xác nhận đã nhận hàng), không có Return đang xử lý; COD sau đối soát | 7.6 | Đổi (thêm COD) |
 | BR-FIN-03 | Không áp dụng phê duyệt kép cho payout trong MVP; luôn audit | 7.6 | Giữ (ngoài MVP) |
 | BR-FIN-04 | FINANCE đủ quyền có thể giải ngân một lần | 7.6 | Giữ |
-| BR-REP-01 | Buyer và Seller có điểm uy tín độc lập; bắt đầu 100, trần 100, sàn 0; +2 mỗi đơn sau 7 ngày không Return, tối đa 10 điểm mỗi ngày | 8.1 | Đổi |
+| BR-REP-01 | Buyer và Seller có điểm uy tín độc lập; bắt đầu 100, trần 100, sàn 0; +2 mỗi đơn sau 7 ngày không Return (hoặc ngay khi Buyer xác nhận đã nhận hàng), tối đa 10 điểm mỗi ngày | 8.1 | Đổi |
 | BR-REP-02 | Ngưỡng điểm: 80 đến 100 bình thường, 50 đến 79 cảnh báo, 20 đến 49 hạn chế tự động, dưới 20 khóa và báo Admin | 8.2 | Mới |
 | BR-REP-03 | Admin mở khóa (đặt từ 20 trở lên) và điều chỉnh điểm; khiếu nại trong 7 ngày qua Support, Admin duyệt, đảo bút toán trong sổ cái | 8.4 | Mới |
 

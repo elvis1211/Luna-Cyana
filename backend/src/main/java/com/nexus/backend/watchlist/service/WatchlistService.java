@@ -1,5 +1,6 @@
 package com.nexus.backend.watchlist.service;
 
+import com.nexus.backend.auction.dto.response.AuctionListResponse;
 import com.nexus.backend.watchlist.dto.WatchlistMutationResponse;
 
 /** Theo dõi / bỏ theo dõi auction (icon bookmark trên thẻ lot). */
@@ -14,4 +15,7 @@ public interface WatchlistService {
 
     /** Bỏ theo dõi; auction không nằm trong watchlist của user -> 404. */
     WatchlistMutationResponse remove(Long userId, String auctionId);
+
+    /** Trang Đang theo dõi: các phiên đã theo dõi (cùng dạng thẻ với auction_list), tab null = mọi trạng thái công khai. */
+    AuctionListResponse list(Long userId, String tab, int page, int pageSize);
 }

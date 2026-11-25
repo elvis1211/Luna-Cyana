@@ -75,10 +75,46 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
     @Transactional(readOnly = true)
     public AuctionListResponse listAuctions(String tab, String keyword, String categoryId,
                                             BigDecimal minPrice, BigDecimal maxPrice, String condition,
-                                            String sort, int page, int pageSize) {
-        AuctionListFilter filter = toFilter(tab, keyword, categoryId, minPrice, maxPrice, condition, sort, page, pageSize);
+                                            String sort, int page, int pageSize, String sellerId) {
+        AuctionListFilter base = toFilter(tab, keyword, categoryId, minPrice, maxPrice, condition, sort, page, pageSize);
+        Long seller = null;
+        if (sellerId != null && !sellerId.isBlank()) {
+            seller = PublicId.parse(PublicId.USER, sellerId.trim());
+            if (seller == null || seller < 1) {
+                throw invalidFilter();
+            }
+        }
+        AuctionListFilter filter = new AuctionListFilter(base.tab(), base.keywords(), base.categoryId(), base.minPrice(),
+                base.maxPrice(), base.condition(), base.sort(), base.page(), base.pageSize(), seller, null);
         ListPage result = auctionRepository.searchLiveAuctions(filter, OffsetDateTime.now(ZoneOffset.UTC));
         return new AuctionListResponse(toItems(result.rows()), filter.page(), filter.pageSize(), result.total());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AuctionListResponse markWatched(AuctionListResponse response, Long viewerId) {
+        if (viewerId == null || response.items().isEmpty()) {
+            return response;
+        }
+        Set<Long> watched = new java.util.HashSet<>(auctionRepository.findWatchedAuctionIds(viewerId));
+        if (watched.isEmpty()) {
+            return response;
+        }
+        List<AuctionListItemResponse> items = response.items().stream()
+                .map(i -> i.withWatchlisted(watched.contains(PublicId.parse(PublicId.AUCTION, i.auctionId()))))
+                .toList();
+        return new AuctionListResponse(items, response.page(), response.pageSize(), response.total());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AuctionListResponse watchlist(Long userId, String tab, int page, int pageSize) {
+        AuctionListFilter base = toFilter(tab, null, null, null, null, null, null, page, pageSize);
+        AuctionListFilter filter = new AuctionListFilter(base.tab(), base.keywords(), null, null, null, null, base.sort(),
+                base.page(), base.pageSize(), null, auctionRepository.findWatchedAuctionIds(userId));
+        ListPage result = auctionRepository.searchLiveAuctions(filter, OffsetDateTime.now(ZoneOffset.UTC));
+        List<AuctionListItemResponse> items = toItems(result.rows()).stream().map(i -> i.withWatchlisted(true)).toList();
+        return new AuctionListResponse(items, filter.page(), filter.pageSize(), result.total());
     }
 
     @Override
@@ -345,7 +381,7 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
                     null,
                     scheduled ? registrations.getOrDefault(a.getAuctionId(), 0L) : 0L,
                     ended ? hammerPrice(a, row) : null,
-                    false); // chưa có bảng watchlist
+                    false); // cờ theo dõi đặt theo người xem ở markWatched
         }).toList();
     }
 

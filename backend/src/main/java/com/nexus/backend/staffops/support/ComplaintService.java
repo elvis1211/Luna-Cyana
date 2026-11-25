@@ -96,7 +96,8 @@ public class ComplaintService {
             throw Ops.badRequest("evidence is required");
         }
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                select o.order_status, (select max(s.delivered_at) from logistics.shipment s where s.order_id = o.order_id) as delivered_at,
+                select o.order_status, o.receipt_confirmed_at,
+                       (select max(s.delivered_at) from logistics.shipment s where s.order_id = o.order_id) as delivered_at,
                        (select coalesce(sum(op.quantity), 0) from trading.order_product op where op.order_id = o.order_id and op.product_id = ?) as ordered,
                        (o.source_type in ('AUCTION', 'BUY_NOW')
                         or exists (select 1 from commerce.auction_settlement s where s.order_id = o.order_id)) as auction,
@@ -114,6 +115,9 @@ public class ComplaintService {
         OffsetDateTime delivered = (OffsetDateTime) o.get("delivered_at");
         if (delivered == null || !List.of("DELIVERED", "COMPLETED", "RETURN_REQUESTED").contains(o.get("order_status"))) {
             throw Ops.conflict("Only delivered orders can be returned");
+        }
+        if (o.get("receipt_confirmed_at") != null) {
+            throw Ops.conflict("You confirmed receipt of this order, so it can no longer be returned");
         }
         if (Ops.now().isAfter(delivered.plus(settings.complaintWindow))) {
             throw Ops.conflict("The return window has closed");
