@@ -11,7 +11,7 @@ export function GuestOnly() {
   if (loading) return <Splash />
   if (user) {
     const from = (location.state as { from?: unknown } | null)?.from
-    return <Navigate to={resolveLoginRedirect(user.roles, from)} replace />
+    return <Navigate to={resolveLoginRedirect(user, from)} replace />
   }
   return <Outlet />
 }

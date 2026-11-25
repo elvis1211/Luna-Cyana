@@ -8,7 +8,7 @@ import type {
   LiveAuctionListParams,
   LiveAuctionListResponse,
   WatchlistMutationResponse,
-  WatchlistResponse,
+  WatchlistParams,
 } from '../../types/liveAuction'
 import { request, toQuery } from './httpClient'
 
@@ -33,8 +33,8 @@ export const categories = () =>
   request<CategoryListResponse>('GET', `/category/category_list${toQuery({ status: 'ACTIVE', page: 1, size: 100 })}`)
 
 /** GET /watchlist/ */
-export const watchlist = (params?: { status?: string; page?: number; size?: number }) =>
-  request<WatchlistResponse>('GET', `/watchlist/${toQuery({ ...params })}`)
+export const watchlist = (params?: WatchlistParams) =>
+  request<LiveAuctionListResponse>('GET', `/watchlist/${toQuery({ ...params })}`)
 
 /** POST /watchlist/ — icon bookmark trên thẻ lot */
 export const addToWatchlist = (auctionId: string) =>

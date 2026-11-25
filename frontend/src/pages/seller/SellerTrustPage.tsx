@@ -9,6 +9,7 @@ import { Icon } from '../../components/common/Icon'
 import { getMyProfile } from '../../services/api/profileApi'
 import { sellerPublicService } from '../../services/sellerPublicService'
 import { ReputationLedger } from '../../components/reputation/ReputationLedger'
+import { formatReputation, reputationScore } from '../../utils/reputation'
 
 const BASE = 100
 
@@ -44,7 +45,9 @@ function Trust() {
     return { me, pub }
   }, 'seller-trust')
 
-  const score = res.data?.pub?.reputation_score ?? null
+  // Điểm uy tín vai trò Seller lấy từ hồ sơ của chính mình (profile.reputation), cùng nguồn với thanh bên;
+  // hồ sơ công khai chỉ là dự phòng (endpoint đó có thể chưa có)
+  const score = reputationScore(res.data?.me, 'SELLER') ?? res.data?.pub?.reputation_score ?? null
   const diff = score != null ? score - BASE : null
 
   return (
@@ -63,7 +66,7 @@ function Trust() {
             <div className="relative flex items-center gap-6 lg:col-span-5">
               <div className="grid size-36 shrink-0 place-items-center rounded-full border-4 border-luna-primary/40 bg-luna-surface/60 shadow-[0_0_48px_rgb(116_220_229/0.2)]">
                 <div className="text-center">
-                  <p className="luna-num text-5xl font-bold text-luna-primary">{score ?? '—'}</p>
+                  <p className="luna-num text-5xl font-bold text-luna-primary">{score != null ? formatReputation(score) : '—'}</p>
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-luna-body">điểm</p>
                 </div>
               </div>
@@ -72,7 +75,7 @@ function Trust() {
                 <p className="mt-1 text-sm text-luna-body">Khởi điểm <span className="luna-num text-luna-text">{BASE}</span> điểm cho mỗi vai trò.</p>
                 {diff != null && (
                   <p className={`luna-num mt-2 flex items-center gap-1 text-sm font-semibold ${diff >= 0 ? 'text-luna-success' : 'text-luna-danger'}`}>
-                    <Icon name={diff >= 0 ? 'trending_up' : 'trending_down'} className="text-base" />{diff >= 0 ? '+' : ''}{diff} so với khởi điểm
+                    <Icon name={diff >= 0 ? 'trending_up' : 'trending_down'} className="text-base" />{diff >= 0 ? '+' : ''}{formatReputation(diff)} so với khởi điểm
                   </p>
                 )}
               </div>

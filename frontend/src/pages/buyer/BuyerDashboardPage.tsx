@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { BuyerLayout } from '../../components/buyer/BuyerLayout'
 import { useBuyerShell } from '../../components/buyer/buyerShell'
 import { useNow } from '../../hooks/useNow'
+import { useWatchToggle } from '../../components/buyer/useWatchToggle'
 import { Banner, StatTile } from '../../components/buyer/BuyerUi'
 import { relativeDay } from '../../components/buyer/buyerStyles'
 import { useAsync } from '../../components/guest/useAsync'
@@ -40,6 +41,7 @@ function Dashboard() {
   const { wallet, summary, profile } = useBuyerShell()
   const { hidden } = useBalanceHidden()
   const now = useNow()
+  const watch = useWatchToggle()
   const featured = useAsync(() => liveAuctionService.trendingLots(4).then((r) => r.items), 'trending')
   const myBids = useAsync(() => bidService.myBids({ page: 1, size: 50 }).then((r) => r.data), 'my-bids')
   const addresses = useAsync(() => addressService.listAddresses(), 'addresses')
@@ -151,7 +153,7 @@ function Dashboard() {
           </EmptyBlock>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-4">
-            {featured.data.map((lot) => <AuctionCard key={lot.auction_id} lot={lot} now={now} href={`/auction/${encodeURIComponent(lot.auction_id)}`} />)}
+            {featured.data.map((lot) => <AuctionCard key={lot.auction_id} lot={lot} now={now} href={`/auction/${encodeURIComponent(lot.auction_id)}`} watch={watch(lot)} />)}
           </div>
         )}
       </section>

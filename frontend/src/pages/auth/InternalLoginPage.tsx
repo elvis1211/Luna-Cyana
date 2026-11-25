@@ -75,9 +75,9 @@ export function InternalLoginPage() {
 
   // Mở trang khi đã đăng nhập sẵn: Staff/Admin vào thẳng console, khách hàng thấy màn sai phân vùng
   if (user && phase === 'form' && !busy) {
-    if (isConsoleRole(getPrimaryRole(user.roles))) return <Navigate to={resolveLoginRedirect(user.roles, state?.from)} replace />
+    if (isConsoleRole(getPrimaryRole(user.roles))) return <Navigate to={resolveLoginRedirect(user, state?.from)} replace />
   }
-  if (user && phase === 'success') return <SuccessPanel user={user} to={resolveLoginRedirect(user.roles, state?.from)} />
+  if (user && phase === 'success') return <SuccessPanel user={user} to={resolveLoginRedirect(user, state?.from)} />
 
   if (user && (phase === 'denied' || (phase === 'form' && !busy))) {
     return (

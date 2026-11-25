@@ -140,7 +140,7 @@ export function LunaFooter() {
       <div className="mx-auto flex max-w-7xl flex-col gap-12">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-5">
           <div className="flex flex-col gap-4 lg:col-span-2">
-            <LunaLogo withTagline />
+            <LunaLogo />
             <p className="mt-2 max-w-sm text-sm leading-relaxed text-luna-muted">
               Luna Cyana – Nơi những giá trị vượt thời gian được tỏa sáng.
             </p>

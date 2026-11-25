@@ -34,7 +34,7 @@ export interface DirectPlaced {
   hold_expires_at: string | null
 }
 
-export type LifecycleAction = 'CONFIRM' | 'REJECT' | 'CREATE_WAYBILL' | 'CANCEL' | 'RESPOND_CANCEL_REQUEST' | 'REQUEST_CANCEL'
+export type LifecycleAction = 'CONFIRM' | 'REJECT' | 'CREATE_WAYBILL' | 'CANCEL' | 'RESPOND_CANCEL_REQUEST' | 'REQUEST_CANCEL' | 'CONFIRM_RECEIVED'
 
 /** GET /orders/{id}/lifecycle và /seller/orders/{id}/lifecycle (mục 4.3) */
 export interface OrderLifecycle {

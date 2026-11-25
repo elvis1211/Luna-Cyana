@@ -1,30 +1,32 @@
-// Hồ sơ công khai của người bán (xem từ trang phiên / tìm kiếm). API đề xuất, chưa có trong API_LIST v0.6.
+// Trang cửa hàng công khai của người bán: GET /sellers/{sellerId}/profile.
+// Danh sách hàng lấy riêng: GET /product/product_list?sellerId= và GET /auction/auction_list?seller_id=
 import type { SellerReview } from './auction'
-import type { LiveAuctionItem } from './liveAuction'
-import type { Product } from './product'
 
 export interface PublicSellerProfile {
   seller_id: string
   name: string
   avatar_url: string | null
-  /** Đã xác minh danh tính (KYC) */
-  verified: boolean
-  bio: string | null
+  /** ISO, ngày tạo tài khoản */
   member_since: string
-  /** Điểm uy tín 0–100 */
+  /** Điểm uy tín vai trò Seller 0–100 (BR-REP-01) */
   reputation_score: number | null
+  /** Điểm đánh giá sao trung bình; null khi chưa có đánh giá */
   rating: number | null
   review_count: number
-  /** Số hiện vật đã ký gửi qua sàn */
-  consigned_count: number
+  /** Sản phẩm Mua trên sàn đang bán */
+  product_count: number
+  /** Phiên đấu giá đang diễn ra hoặc sắp diễn ra */
+  auction_count: number
+  /** Đơn Mua trên sàn đã giao thành công */
   completed_sales: number
-  /** Tỷ lệ phiên bán thành công, 0–1 */
-  sell_through_rate: number | null
-  /** Phiên đang diễn ra / sắp diễn ra của người bán */
-  auctions: LiveAuctionItem[]
-  /** Sản phẩm Mua ngay đang niêm yết */
-  products: Product[]
-  /** Số phiên đã kết thúc có người mua */
+  /** Phiên đã kết thúc có người thắng */
   sold_count: number
+  /** Số hồ sơ ký gửi đấu giá */
+  consigned_count: number
+  /** Tỷ lệ phiên kết thúc có người thắng, 0–1; null khi chưa có phiên kết thúc */
+  sell_through_rate: number | null
+  /** Đánh giá gần nhất (tên người mua đã che bớt) */
   reviews: SellerReview[]
+  /** Giới thiệu cửa hàng (backend chưa có, để trống) */
+  bio?: string | null
 }

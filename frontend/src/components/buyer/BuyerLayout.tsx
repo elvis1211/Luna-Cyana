@@ -240,6 +240,7 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
       label: 'Lịch sử đặt giá', icon: 'gavel', to: '/buyer/history',
       badge: live > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-primary px-1.5 text-[11px] font-bold text-luna-on-primary">{live}</span> : undefined,
     },
+    { label: 'Phiên đang theo dõi', icon: 'favorite', to: '/buyer/theo-doi' },
     {
       label: 'Ví của tôi', icon: 'account_balance_wallet', to: '/buyer/wallet',
       badge: <Balance value={wallet?.balance} className="text-xs text-luna-primary" />,
@@ -333,16 +334,15 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
               ))}
             </nav>
             <div className="ml-auto flex items-center gap-2 sm:gap-3">
-              <Link
-                to="/buyer/wallet"
-                title="Ví của tôi / Nạp tiền"
-                className="hidden items-center gap-2 rounded-full border border-luna-line bg-luna-card/80 px-3 py-1.5 shadow-[0_0_12px_rgb(116_220_229/0.12)] transition-colors hover:border-luna-primary/50 sm:flex"
-              >
-                <Icon name="account_balance_wallet" className="text-lg text-luna-primary" />
-                <span className="text-xs text-luna-body">Số dư:</span>
-                <Balance value={wallet?.balance} className="text-sm font-semibold text-luna-primary" />
-              </Link>
-              <BalanceEye />
+              {/* Khung số dư: bấm số dư mở Ví, nút con mắt ẩn/hiện nằm trong khung */}
+              <div className="hidden items-center gap-1 rounded-full border border-luna-line bg-luna-card/80 py-1 pl-3 pr-1 shadow-[0_0_12px_rgb(116_220_229/0.12)] transition-colors hover:border-luna-primary/50 sm:flex">
+                <Link to="/buyer/wallet" title="Ví của tôi / Nạp tiền" className="flex items-center gap-2 py-0.5">
+                  <Icon name="account_balance_wallet" className="text-lg text-luna-primary" />
+                  <span className="text-xs text-luna-body">Số dư:</span>
+                  <Balance value={wallet?.balance} className="text-sm font-semibold text-luna-primary" />
+                </Link>
+                <BalanceEye />
+              </div>
               <Link
                 to="/buyer/cart"
                 title="Giỏ lô đấu giá"
@@ -390,7 +390,7 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
   )
 }
 
-/** Nút ẩn/hiện số dư trên header */
+/** Nút ẩn/hiện số dư, nằm trong khung số dư trên header */
 function BalanceEye() {
   const { hidden, toggle } = useBalanceHidden()
   return (
@@ -400,9 +400,9 @@ function BalanceEye() {
       aria-pressed={hidden}
       aria-label={hidden ? 'Hiện số dư' : 'Ẩn số dư'}
       title={hidden ? 'Hiện số dư' : 'Ẩn số dư'}
-      className="hidden size-8 place-items-center rounded-full text-luna-body transition-colors hover:bg-luna-elevated hover:text-luna-primary sm:grid"
+      className="grid size-7 place-items-center rounded-full text-luna-body transition-colors hover:bg-luna-elevated hover:text-luna-primary"
     >
-      <Icon name={hidden ? 'visibility_off' : 'visibility'} className="text-lg" />
+      <Icon name={hidden ? 'visibility_off' : 'visibility'} className="text-base" />
     </button>
   )
 }

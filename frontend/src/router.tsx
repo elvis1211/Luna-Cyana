@@ -92,6 +92,8 @@ import { StaffOrderCancellationsPage } from './pages/staff/support/StaffOrderCan
 import { BuyerDirectReturnCreatePage } from './pages/buyer/BuyerDirectReturnCreatePage'
 import { SellerReturnsPage } from './pages/seller/SellerReturnsPage'
 import { BuyerBuyNowPage } from './pages/buyer/BuyerBuyNowPage'
+import { BuyerShopPage } from './pages/buyer/BuyerShopPage'
+import { BuyerWatchlistPage } from './pages/buyer/BuyerWatchlistPage'
 import { BuyerProductDetailPage } from './pages/buyer/BuyerProductDetailPage'
 import { BuyerOrdersPage } from './pages/buyer/BuyerOrdersPage'
 import { BuyerOrderDetailPage } from './pages/buyer/BuyerOrderDetailPage'
@@ -174,6 +176,8 @@ export const router = createBrowserRouter([
   { path: '/buyer/returns', element: <RoleGuard role="BUYER"><BuyerReturnsPage /></RoleGuard> },
   { path: '/buyer/tra-hang/moi', element: <RoleGuard role="BUYER"><BuyerDirectReturnCreatePage /></RoleGuard> },
   { path: '/buyer/mua-tren-san', element: <RoleGuard role="BUYER"><BuyerBuyNowPage /></RoleGuard> },
+  { path: '/buyer/cua-hang/:sellerId', element: <RoleGuard role="BUYER"><BuyerShopPage /></RoleGuard> },
+  { path: '/buyer/theo-doi', element: <RoleGuard role="BUYER"><BuyerWatchlistPage /></RoleGuard> },
   { path: '/buyer/mua-tren-san/:productId', element: <RoleGuard role="BUYER"><BuyerProductDetailPage /></RoleGuard> },
   { path: '/buyer/mua-ngay/*', element: <LegacyRedirect from="/buyer/mua-ngay" to="/buyer/mua-tren-san" /> },
   // Giỏ đồ: lô đã thắng chờ thanh toán, thanh toán nhiều lô một lần

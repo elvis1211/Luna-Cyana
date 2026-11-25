@@ -12,6 +12,7 @@ import { LotGallery } from '../../components/lot/LotGallery'
 import { Icon } from '../../components/common/Icon'
 import { productService } from '../../services/productService'
 import { DirectBuyPanel } from '../../components/buyer/DirectBuyPanel'
+import { ShopCard } from '../../components/shop/ShopCard'
 
 const date = (iso: string) => {
   const d = new Date(iso)
@@ -121,6 +122,9 @@ function Detail({ productId }: { productId: string }) {
           <Link to="/huong-dan" className={`${btnGhost} w-full`}><Icon name="support_agent" className="text-base" />Hướng dẫn mua hàng</Link>
         </aside>
       </div>
+
+      {/* Cửa hàng của người bán: bấm Xem shop để xem các sản phẩm khác */}
+      <ShopCard sellerId={p.sellerId} buyer />
 
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {BUY_POLICIES.map((b) => (

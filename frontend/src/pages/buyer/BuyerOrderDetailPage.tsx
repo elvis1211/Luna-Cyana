@@ -16,6 +16,7 @@ import { getSession, getShipment } from '../../services/paymentService'
 import type { CheckoutSession } from '../../types/payment'
 import { OrderStatusPills } from '../../components/orders/orderStatus'
 import { shippingAddressLine } from '../../components/orders/orderLabels'
+import { ConfirmReceivedButton } from '../../components/orders/ConfirmReceivedButton'
 
 type Shipment = { status: string; tracking_number: string | null; last_error: string | null; warehouse_name: string | null }
 const METHOD_LABEL: Record<string, string> = { vnpay: 'VNPAY', wallet: 'Ví Luna Cyana' }
@@ -35,7 +36,8 @@ export function BuyerOrderDetailPage() {
 }
 
 function Detail({ auctionId }: { auctionId: string }) {
-  const order = useAsync(() => loadOrder(auctionId), auctionId)
+  const [reload, setReload] = useState(0)
+  const order = useAsync(() => loadOrder(auctionId), `${auctionId}-${reload}`)
   const [session, setSession] = useState<CheckoutSession | null>(null)
   const [shipments, setShipments] = useState<Shipment[]>([])
   const o = order.data
@@ -202,7 +204,11 @@ function Detail({ auctionId }: { auctionId: string }) {
           </Card>
 
           <div className="flex flex-col gap-2">
-            {state === 'PAID' && <Link to={`/buyer/orders/${encodeURIComponent(bid.auction_id)}/tra-hang`} className={`${btnGhost} w-full`}><Icon name="assignment_return" className="text-base" />Yêu cầu trả hàng</Link>}
+            {/* Hàng đã tới: xác nhận sớm, hoặc để hệ thống tự hoàn tất sau 7 ngày */}
+            {real?.order_status === 'DELIVERED' && <ConfirmReceivedButton orderId={real.order_id} onDone={() => setReload((n) => n + 1)} />}
+            {/* Đơn đã hoàn tất (Buyer xác nhận hoặc hết 7 ngày) thì không trả hàng được nữa */}
+            {state === 'PAID' && real?.order_status !== 'COMPLETED' && <Link to={`/buyer/orders/${encodeURIComponent(bid.auction_id)}/tra-hang`} className={`${btnGhost} w-full`}><Icon name="assignment_return" className="text-base" />Yêu cầu trả hàng</Link>}
+            {real?.order_status === 'COMPLETED' && <p className="flex items-center gap-1.5 text-xs text-luna-success"><Icon name="task_alt" className="text-sm" />Đơn đã hoàn tất.</p>}
             <Link to="/huong-dan" className={`${btnGhost} w-full`}><Icon name="support_agent" className="text-base" />Liên hệ hỗ trợ</Link>
           </div>
         </aside>

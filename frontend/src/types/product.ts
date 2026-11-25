@@ -34,7 +34,10 @@ export interface ProductImagesResponse { data: ProductImage[] }
 
 export interface ProductListParams {
   keyword?: string
+  /** Một hoặc nhiều mã danh mục cách nhau dấu phẩy (CAT-001,CAT-003) */
   categoryId?: string
+  /** Trang cửa hàng: chỉ sản phẩm của người bán này (USR-007) */
+  sellerId?: string
   minPrice?: number
   maxPrice?: number
   /** Theo API_LIST_FULL: mặc định createdAt DESC */
@@ -170,6 +173,8 @@ export interface ProductDetail {
   images?: { url: string; caption: string }[]
   /** Thông số nổi bật, VD Caliber / Casemaker */
   attributes?: { label: string; value: string }[]
+  /** Người bán (USR-007): thẻ cửa hàng trên trang chi tiết */
+  sellerId?: string
   // ── Chỉ trang Item Details của Seller dùng ──
   /** Tổng số lượng trong kho (Inventory.totalQuantity) */
   totalQuantity?: number
