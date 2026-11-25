@@ -41,6 +41,10 @@ export const STAFF_SUPPORT_PATHS = {
 export const staffComplaintPath = (complaintId: string) => `${STAFF_SUPPORT_PATHS.complaints}/${encodeURIComponent(complaintId)}`
 /** Chi tiết một khoản giải ngân */
 export const staffPayoutDetailPath = (payoutId: string) => `${STAFF_FINANCE_PATHS.payouts}/${encodeURIComponent(payoutId)}`
+/** Mở lại một bản nháp phiên của mình */
+export const staffSessionDraftPath = (draftId: string) => `${STAFF_AUCTION_PATHS.schedule}?draft=${encodeURIComponent(draftId)}`
+/** Sửa một phiên đã lên lịch (nạp đúng thông tin phiên đó) */
+export const staffSessionEditPath = (sessionId: string) => `${STAFF_AUCTION_PATHS.schedule}?session=${encodeURIComponent(sessionId)}`
 /** Màn giám sát một phiên đang chạy */
 export const staffAuctionMonitorPath = (auctionId: string) => `${STAFF_AUCTION_PATHS.monitor}?auction=${encodeURIComponent(auctionId)}`
 /** Màn xét duyệt & đề xuất giá cho một hồ sơ ký gửi */

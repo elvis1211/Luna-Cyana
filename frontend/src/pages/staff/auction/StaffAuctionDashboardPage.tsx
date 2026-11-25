@@ -290,7 +290,7 @@ export function StaffAuctionDashboardPage() {
             <div className={`${auctionCard} flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between`}>
               {data.anti_snipe && <p className="flex items-start gap-3 text-sm text-luna-body">
                 <Icon name="terminal" className="mt-0.5 text-lg text-luna-primary" />
-                Hệ thống tự động gia hạn {data.anti_snipe.extend_minutes} phút khi có lượt đặt giá ở {data.anti_snipe.window_seconds} giây cuối.
+                Hệ thống tự động gia hạn {data.anti_snipe.extend_minutes} phút khi có lượt đặt giá trong {Math.round(data.anti_snipe.window_seconds / 60)} phút cuối, không giới hạn số lần.
               </p>}
               {!monitor && sessions.length > PREVIEW_SIZE && (
                 <button

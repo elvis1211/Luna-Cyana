@@ -8,6 +8,7 @@ import { staffV08Service } from '../../../services/staffV08Service'
 import type { PremiumDecision, ProposalInput, StaffTask } from '../../../services/api/staffV08Api'
 import { formatViDateTime } from '../../../utils/format'
 import { sameUser } from '../../../utils/sameUser'
+import { PremiumCheckQueue } from '../../../components/staff/auction/PremiumCheckQueue'
 
 const card = 'rounded-2xl border border-white/5 bg-luna-surface'
 const vnd = (n: unknown) => (typeof n === 'number' ? `${n.toLocaleString('vi-VN')} đ` : '—')
@@ -105,7 +106,8 @@ export function StaffPremiumCheckPage() {
     }
   }
 
-  if (!id) return <p className="text-sm text-luna-body">Mở từ <Link to="/staff/tasks" className="text-luna-primary underline">hàng đợi task</Link>.</p>
+  // Mở từ menu (không kèm mã hồ sơ): hiện danh sách kiện Premium chờ kiểm tra
+  if (!id) return <PremiumCheckQueue />
   if (!a) return error ? <p role="alert" className="text-sm text-luna-danger">{error}</p> : <div className={`${card} h-96 animate-pulse`} />
 
   const inbound = a.inbound ?? null

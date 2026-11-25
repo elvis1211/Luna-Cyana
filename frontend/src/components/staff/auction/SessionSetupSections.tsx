@@ -141,10 +141,15 @@ function DateTimePair({ id, title, tone, value, onChange }: { id: string; title:
   )
 }
 
-/** 02 — Thời gian & chống bắn tỉa giây cuối */
+/**
+ * 02 — Thời gian & chống bắn tỉa giây cuối. Staff bật/tắt cho từng phiên; nội dung quy tắc cố định
+ * (đặc tả v0.8 mục 6.2, BR-BID-02: bid hợp lệ trong 10 phút cuối cộng 3 phút, không giới hạn số lần),
+ * số phút lấy từ cấu hình backend (app.auction.anti-sniping.*), không sửa trên màn hình.
+ */
 export function ScheduleSection({ draft, onChange }: { draft: SessionDraft; onChange: Patch }) {
   const a = draft.anti_snipe
-  const setAnti = (patch: Partial<SessionDraft['anti_snipe']>) => onChange({ anti_snipe: { ...a, ...patch } })
+  const windowMinutes = Math.round(a.window_seconds / 60)
+  const toggle = () => onChange({ anti_snipe: { ...a, enabled: !a.enabled } })
   return (
     <StepCard step={2} title="Thời gian & lịch trình diễn ra" subtitle="Giờ mở/đóng phiên và cơ chế chống đặt giá giây cuối" icon="schedule">
       <div className="grid grid-cols-1 gap-4">
@@ -161,7 +166,7 @@ export function ScheduleSection({ draft, onChange }: { draft: SessionDraft; onCh
             role="switch"
             aria-checked={a.enabled}
             aria-label="Bật cơ chế bù giờ"
-            onClick={() => setAnti({ enabled: !a.enabled })}
+            onClick={toggle}
             className={`relative h-7 w-12 shrink-0 rounded-full transition ${a.enabled ? 'bg-luna-primary' : 'bg-white/15'}`}
           >
             <span className={`absolute top-1 size-5 rounded-full bg-luna-bg transition-all ${a.enabled ? 'left-6' : 'left-1'}`} />
@@ -170,37 +175,18 @@ export function ScheduleSection({ draft, onChange }: { draft: SessionDraft; onCh
         {a.enabled ? (
           <>
             <p className="mt-3 text-sm leading-6 text-luna-body">
-              Tự động gia hạn thêm{' '}
-              <NumberChip value={a.extend_minutes} min={1} max={10} unit="phút" onChange={(v) => setAnti({ extend_minutes: v })} label="Số phút gia hạn" /> nếu có lượt
-              đặt giá hợp lệ trong <NumberChip value={a.window_seconds} min={10} max={300} unit="giây cuối" onChange={(v) => setAnti({ window_seconds: v })} label="Khoảng giây cuối" /> của
-              từng lô, tối đa <NumberChip value={a.max_extensions} min={1} max={30} unit="lần" onChange={(v) => setAnti({ max_extensions: v })} label="Số lần gia hạn tối đa" /> mỗi lô.
+              Tự động gia hạn thêm <b className="tabular-nums text-luna-primary">{a.extend_minutes} phút</b> nếu có lượt đặt giá hợp lệ (kể cả Auto-bid) trong{' '}
+              <b className="tabular-nums text-luna-primary">{windowMinutes} phút cuối</b> của từng lô, <b className="text-luna-primary">không giới hạn số lần</b>.
             </p>
             <p className="mt-2 flex items-center gap-1.5 text-xs text-luna-muted">
-              <span aria-hidden className="size-1.5 rounded-full bg-luna-primary" /> Đồng hồ được đồng bộ thời gian thực tới người tham gia
+              <span aria-hidden className="size-1.5 rounded-full bg-luna-primary" /> Thời gian gia hạn theo quy định của sàn. Đồng hồ được đồng bộ thời gian thực tới người tham gia.
             </p>
           </>
         ) : (
-          <p className="mt-3 text-sm text-luna-muted">Lô sẽ đóng đúng giờ, kể cả khi có giá ở những giây cuối.</p>
+          <p className="mt-3 text-sm text-luna-muted">Lô sẽ đóng đúng giờ, kể cả khi có giá ở những phút cuối.</p>
         )}
       </div>
     </StepCard>
-  )
-}
-
-function NumberChip({ value, min, max, unit, onChange, label: aria }: { value: number; min: number; max: number; unit: string; onChange: (v: number) => void; label: string }) {
-  return (
-    <span className="inline-flex items-baseline gap-1 font-bold text-luna-primary">
-      <input
-        type="number"
-        min={min}
-        max={max}
-        value={value}
-        aria-label={aria}
-        onChange={(e) => onChange(Math.min(max, Math.max(min, Number(e.target.value) || min)))}
-        className="w-14 rounded-md border border-luna-primary/30 bg-luna-primary/10 px-1.5 py-0.5 text-center tabular-nums [color-scheme:dark] focus:outline-none"
-      />
-      {unit}
-    </span>
   )
 }
 

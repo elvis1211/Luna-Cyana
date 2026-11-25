@@ -10,7 +10,7 @@ import { getErrorMessage } from '../../../services/apiError'
 import { staffAuctionService } from '../../../services/staffAuctionService'
 import type { SessionKind, SessionListItem, SessionListResponse, SessionSort, SessionStatus, SessionTab } from '../../../types/staffAuction'
 import { formatDong, formatRate, pad2 } from '../../../utils/format'
-import { STAFF_AUCTION_PATHS, staffAuctionMonitorPath } from '../../../utils/staffPaths'
+import { STAFF_AUCTION_PATHS, staffAuctionMonitorPath, staffSessionDraftPath, staffSessionEditPath } from '../../../utils/staffPaths'
 
 const PAGE_SIZE = 5
 const POLL_MS = 15_000
@@ -24,6 +24,7 @@ const TABS: { value: SessionTab; label: string }[] = [
   { value: 'LIVE', label: 'Đang diễn ra' },
   { value: 'UPCOMING', label: 'Sắp mở' },
   { value: 'ENDED', label: 'Đã kết thúc' },
+  { value: 'DRAFT', label: 'Bản nháp' },
 ]
 
 const STATUS: Record<SessionStatus, { label: string; className: string; dot: string }> = {
@@ -32,6 +33,7 @@ const STATUS: Record<SessionStatus, { label: string; className: string; dot: str
   PREPARING: { label: 'Đang chuẩn bị', className: 'bg-white/5 text-luna-body ring-white/10', dot: 'bg-luna-muted' },
   CLOSED: { label: 'Đã đóng · đối soát', className: 'bg-luna-danger-fill text-luna-danger ring-luna-danger/30', dot: 'bg-luna-danger' },
   SETTLED: { label: 'Đã hoàn tất', className: 'bg-white/5 text-luna-muted ring-white/10', dot: 'bg-luna-muted' },
+  DRAFT: { label: 'Bản nháp · chưa công khai', className: 'bg-white/5 text-luna-body ring-white/10', dot: 'bg-luna-warning' },
 }
 
 const KIND_LABEL: Record<SessionKind, string> = { REGULAR: 'Định kỳ', SPECIAL: 'Đặc biệt' }
@@ -359,10 +361,17 @@ function SessionRow({ session: s, expanded, onToggle }: { session: SessionListIt
         <Icon name="sensors" className="text-lg!" /> Vào giám sát
       </Link>
     )
+  } else if (s.status === 'DRAFT') {
+    // Mở đúng bản nháp này (Staff giữ được nhiều bản nháp)
+    action = (
+      <Link to={staffSessionDraftPath(s.session_id)} className={`${auctionGhostButton} whitespace-nowrap`}>
+        <Icon name="edit_note" className="text-lg" /> Tiếp tục soạn
+      </Link>
+    )
   } else if (s.status === 'PREPARING') {
     action = (
-      <Link to={STAFF_AUCTION_PATHS.schedule} className={`${auctionGhostButton} whitespace-nowrap`}>
-        <Icon name="low_priority" className="text-lg" /> Sắp xếp lô
+      <Link to={staffSessionEditPath(s.session_id)} className={`${auctionGhostButton} whitespace-nowrap`}>
+        <Icon name="edit_calendar" className="text-lg" /> Cập nhật phiên
       </Link>
     )
   } else {

@@ -19,7 +19,8 @@ const STEP_LABEL: Record<StepKey, { label: string; sub: string }> = {
   transit: { label: 'Đang về kho', sub: 'Đơn gửi hàng' },
   received: { label: 'Đã nhận kho', sub: 'Kho chụp ảnh, kiểm tra' },
   inspect: { label: 'Đang kiểm tra', sub: 'Trong 1 ngày làm việc' },
-  scheduled: { label: 'Đã xếp lịch', sub: 'Bộ phận đấu giá' },
+  // Bước chờ/đã xếp lịch: nhãn trung tính, chi tiết ở dòng phụ (chờ xếp lịch hay mở lúc mấy giờ)
+  scheduled: { label: 'Xếp lịch phiên', sub: 'Bộ phận đấu giá' },
   live: { label: 'Đang đấu giá', sub: '' },
   result: { label: 'Kết thúc', sub: 'Bán được / không đạt / bùng' },
 }
@@ -41,12 +42,16 @@ function position(c: ConsignmentDetail, now: number): { key: StepKey | null; sto
       if (c.inbound?.status === 'ARRIVED') return { key: 'received', stopped: false, finished: false, sub: 'GHN đã giao tới kho, chờ kho kiểm tra' }
       return { key: c.inbound?.status === 'IN_TRANSIT' ? 'transit' : 'ship', stopped: false, finished: false }
     case 'RECEIVED': return { key: 'inspect', stopped: false, finished: false }
+    // Bộ phận đấu giá đã kiểm tra hàng Premium khớp hồ sơ: chờ xếp vào phiên
+    case 'VERIFIED': return { key: 'scheduled', stopped: false, finished: false, sub: 'Hàng đã kiểm tra khớp, chờ bộ phận đấu giá xếp lịch' }
     case 'DISCREPANCY': return { key: 'inspect', stopped: true, finished: false, sub: 'Hàng khác hồ sơ, chờ bộ phận đấu giá quyết định' }
     case 'SCHEDULED': {
       const started = c.auction_start_at != null && new Date(c.auction_start_at).getTime() <= now
-      return { key: started ? 'live' : 'scheduled', stopped: false, finished: false, sub: started ? undefined : c.auction_start_at ? `Mở lúc ${relativeDay(c.auction_start_at, true)}` : undefined }
+      return { key: started ? 'live' : 'scheduled', stopped: false, finished: false, sub: started ? undefined : c.auction_start_at ? `Đã xếp lịch, mở lúc ${relativeDay(c.auction_start_at, true)}` : 'Đã xếp lịch' }
     }
     case 'UNSOLD': return { key: 'result', stopped: true, finished: true, sub: 'Không đạt giá sàn bảo lưu' }
+    case 'NOT_COMPLETED': return { key: 'result', stopped: true, finished: true, sub: 'Người thắng không thanh toán' }
+    case 'CLOSED': return { key: 'result', stopped: false, finished: true, sub: 'Hồ sơ đã đóng' }
     default: return { key: null, stopped: false, finished: false }
   }
 }

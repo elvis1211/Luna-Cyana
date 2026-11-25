@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '../../../components/common/Icon'
 import { auctionCard, auctionGhostButton } from '../../../components/staff/auction/auctionOpsStyles'
 import { FinanceSection, GeneralSection, LotPickerDialog, LotsSection, ScheduleSection } from '../../../components/staff/auction/SessionSetupSections'
@@ -30,10 +30,24 @@ function publishIssues(d: SessionDraft): string[] {
   return issues
 }
 
-/** Cấu hình & lên lịch một phiên đấu giá mới (Staff nhóm AUCTION) */
+/**
+ * Cấu hình & lên lịch phiên đấu giá (Staff nhóm AUCTION).
+ * - Không tham số: phiên mới trống. ?draft=SES-xx: mở lại một bản nháp của mình (giữ được nhiều bản nháp cùng lúc).
+ * - ?session=SES-xx: sửa đúng phiên đã lên lịch đó (giữ nguyên thông tin phiên), lưu bằng PUT, không qua bản nháp.
+ */
 export function StaffSessionSetupPage() {
+  const [params] = useSearchParams()
+  const sessionParam = params.get('session') ?? undefined
+  return <SessionSetup key={sessionParam ?? 'new'} sessionId={sessionParam} draftParam={params.get('draft') ?? undefined} />
+}
+
+function SessionSetup({ sessionId, draftParam }: { sessionId?: string; draftParam?: string }) {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const [, setParams] = useSearchParams()
+  /** Bản nháp đang soạn (null = chưa lưu lần nào); lưu lần đầu thì đưa mã lên URL để tải lại vẫn mở đúng bản */
+  const [draftId, setDraftId] = useState<string | null>(null)
+  const draftIdRef = useRef<string | null>(null)
   const [setup, setSetup] = useState<SessionSetup | null>(null)
   const [draft, setDraft] = useState<SessionDraft | null>(null)
   const [savedAt, setSavedAt] = useState<string | null>(null)
@@ -46,20 +60,28 @@ export function StaffSessionSetupPage() {
   const [done, setDone] = useState<{ result: SessionSaveResult; draft: SessionDraft } | null>(null)
 
   useEffect(() => {
+    // URL vừa được cập nhật sau khi lưu bản nháp mới: dữ liệu trên màn hình đã đúng, không tải lại
+    if (draftParam && draftParam === draftIdRef.current) return
     let active = true
     staffAuctionService
-      .getSessionSetup()
+      .getSessionSetup(sessionId, draftParam)
       .then((s) => {
         if (!active) return
         setSetup(s)
         setDraft(s.draft ?? s.defaults)
         setSavedAt(s.saved_at)
+        const id = !s.editing && s.draft ? s.draft_id : null
+        draftIdRef.current = id
+        setDraftId(id)
+        setDirty(false)
+        setMessage(null)
+        setTriedPublish(false)
       })
       .catch((cause) => active && setLoadError(getErrorMessage(cause)))
     return () => {
       active = false
     }
-  }, [])
+  }, [sessionId, draftParam])
 
   // Cảnh báo khi đóng tab lúc còn thay đổi chưa lưu
   useEffect(() => {
@@ -102,6 +124,8 @@ export function StaffSessionSetupPage() {
   const totalOpening = lots.reduce((s, l) => s + l.opening_bid, 0)
   const minutes = Math.max(0, Math.round((Date.parse(draft.ends_at) - Date.parse(draft.starts_at)) / 60_000)) || 0
   const issues = publishIssues(draft)
+  const editing = setup.editing ?? null
+  const locked = !!editing && !editing.editable
 
   function move(index: number, delta: -1 | 1) {
     const ids = [...draft!.lot_ids]
@@ -114,10 +138,36 @@ export function StaffSessionSetupPage() {
     setBusy('save')
     setMessage(null)
     try {
-      const res = await staffAuctionService.saveSessionDraft(draft!)
+      const res = await staffAuctionService.saveSessionDraft(draft!, draftId)
       setSavedAt(res.saved_at)
       setDirty(false)
-      setMessage({ ok: true, text: `Đã lưu bản nháp lúc ${savedTime.format(new Date(res.saved_at))}.` })
+      if (res.draft_id !== draftId) {
+        draftIdRef.current = res.draft_id
+        setDraftId(res.draft_id)
+        setParams({ draft: res.draft_id }, { replace: true })
+      }
+      setMessage({ ok: true, text: `Đã lưu bản nháp ${res.draft_id} lúc ${savedTime.format(new Date(res.saved_at))}. Bạn có thể soạn phiên khác và mở lại bản này ở tab Bản nháp.` })
+    } catch (cause) {
+      setMessage({ ok: false, text: getErrorMessage(cause) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  /** Sửa phiên đã lên lịch: lưu thẳng vào phiên (không có bản nháp riêng) */
+  async function saveEdit() {
+    setTriedPublish(true)
+    if (issues.length || !editing) {
+      setMessage(null)
+      return
+    }
+    setBusy('publish')
+    setMessage(null)
+    try {
+      const res = await staffAuctionService.updateSession(editing.session_id, draft!)
+      setSavedAt(res.saved_at)
+      setDirty(false)
+      setMessage({ ok: true, text: `Đã lưu thay đổi của phiên lúc ${savedTime.format(new Date(res.saved_at))}.` })
     } catch (cause) {
       setMessage({ ok: false, text: getErrorMessage(cause) })
     } finally {
@@ -134,7 +184,7 @@ export function StaffSessionSetupPage() {
     setBusy('publish')
     setMessage(null)
     try {
-      const result = await staffAuctionService.publishSession(draft!)
+      const result = await staffAuctionService.publishSession(draft!, draftId)
       setDirty(false)
       setDone({ result, draft: draft! })
       window.scrollTo({ top: 0 })
@@ -145,14 +195,57 @@ export function StaffSessionSetupPage() {
     }
   }
 
+  /** Soạn phiên khác: bản đang mở giữ nguyên ở tab Bản nháp (nếu đã lưu) */
+  function startNew() {
+    if (dirty && !window.confirm('Bản đang soạn có thay đổi chưa lưu. Bỏ các thay đổi này và soạn phiên mới?')) return
+    draftIdRef.current = null
+    setDraftId(null)
+    setDraft(setup!.defaults)
+    setSavedAt(null)
+    setDirty(false)
+    setTriedPublish(false)
+    setMessage(null)
+    navigate(STAFF_AUCTION_PATHS.schedule, { replace: true })
+  }
+
+  async function removeDraft() {
+    if (!draftId || !window.confirm(`Xoá bản nháp ${draftId}? Không khôi phục được.`)) return
+    setBusy('save')
+    try {
+      await staffAuctionService.deleteSessionDraft(draftId)
+      setDirty(false)
+      navigate(STAFF_AUCTION_PATHS.sessions)
+    } catch (cause) {
+      setMessage({ ok: false, text: getErrorMessage(cause) })
+      setBusy(null)
+    }
+  }
+
   function leave() {
     if (dirty && !window.confirm('Bạn có thay đổi chưa lưu. Rời trang và bỏ các thay đổi này?')) return
     setDirty(false)
-    navigate('/staff/home')
+    navigate(editing ? STAFF_AUCTION_PATHS.sessions : '/staff/home')
   }
 
-  const actionButtons = (
+  const actionButtons = editing ? (
+    <button
+      type="button"
+      onClick={() => void saveEdit()}
+      disabled={busy != null || locked}
+      className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-luna-primary px-5 text-sm font-bold text-luna-on-primary shadow-[0_0_24px_rgb(116_220_229/0.3)] transition hover:bg-luna-primary-hover disabled:opacity-60"
+    >
+      <Icon name="save" className="text-lg" /> {busy === 'publish' ? 'Đang lưu…' : 'Lưu thay đổi phiên'}
+    </button>
+  ) : (
     <>
+      <button type="button" onClick={startNew} disabled={busy != null} className={`${auctionGhostButton} min-h-11`}>
+        <Icon name="add" className="text-lg" /> Phiên mới
+      </button>
+      {draftId && (
+        <button type="button" onClick={() => void removeDraft()} disabled={busy != null} className={`${auctionGhostButton} min-h-11 text-luna-danger!`}>
+          <Icon name="delete" className="text-lg" /> Xoá nháp
+        </button>
+      )}
       <button type="button" onClick={() => void save()} disabled={busy != null} className={`${auctionGhostButton} min-h-11`}>
         <Icon name="save" className="text-lg" /> {busy === 'save' ? 'Đang lưu…' : 'Lưu nháp'}
       </button>
@@ -175,13 +268,29 @@ export function StaffSessionSetupPage() {
             <span className="rounded-md bg-luna-primary/10 px-2 py-1 text-luna-primary">Quản trị lô & sự kiện</span>
             <span className="inline-flex items-center gap-1.5 normal-case tracking-normal text-luna-muted">
               <span aria-hidden className={`size-1.5 rounded-full ${dirty ? 'bg-[#f5b94a]' : 'bg-luna-primary'}`} />
-              {dirty ? 'Có thay đổi chưa lưu' : savedAt ? `Bản nháp lưu lúc ${savedTime.format(new Date(savedAt))}` : 'Đang khởi tạo phiên'}
+              {dirty ? 'Có thay đổi chưa lưu' : editing ? `Phiên ${editing.session_id} đã lên lịch${savedAt ? ` · cập nhật lúc ${savedTime.format(new Date(savedAt))}` : ''}`
+                : draftId && savedAt ? `Bản nháp ${draftId} · lưu lúc ${savedTime.format(new Date(savedAt))}` : 'Phiên mới, chưa lưu'}
             </span>
           </p>
-          <h1 className="bm-ui-title mt-3 text-[1.75rem] leading-tight text-luna-text sm:text-[2.25rem]">Cấu hình & Lên lịch phiên đấu giá mới</h1>
+          <h1 className="bm-ui-title mt-3 text-[1.75rem] leading-tight text-luna-text sm:text-[2.25rem]">
+            {editing ? 'Cập nhật phiên đấu giá đã lên lịch' : 'Cấu hình & Lên lịch phiên đấu giá mới'}
+          </h1>
           <p className="mt-1 max-w-2xl text-sm text-luna-body sm:text-base">
-            Thiết lập thông tin phiên, thời gian kích hoạt, quy chế đặt cọc, bước giá và phân bổ danh mục hiện vật tham gia sàn.
+            {editing
+              ? 'Sửa thông tin, thời gian và danh sách lô của phiên này. Thay đổi được áp dụng ngay cho phiên đã lên lịch.'
+              : 'Thiết lập thông tin phiên, thời gian kích hoạt, quy chế đặt cọc, bước giá và phân bổ danh mục hiện vật tham gia sàn.'}
           </p>
+          {locked && (
+            <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-luna-danger/40 bg-luna-danger-fill p-3 text-sm text-luna-danger">
+              <Icon name="lock" className="text-lg" />Phiên đã khóa danh mục (mở trong vòng 24 giờ hoặc đã bắt đầu) nên không sửa được nữa.
+            </p>
+          )}
+          {editing && !locked && editing.registered_bidders > 0 && (
+            <p className="mt-3 flex items-start gap-2 rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-luna-body">
+              <Icon name="info" className="text-lg text-luna-primary" />
+              Đã có {editing.registered_bidders} người đặt cọc: không đổi được giờ mở/đóng và không gỡ được lô đã có cọc. Vẫn đổi tên, giới thiệu và thêm lô được.
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2 lg:shrink-0">
           <button type="button" onClick={leave} className={`${auctionGhostButton} min-h-11`}>
@@ -192,7 +301,7 @@ export function StaffSessionSetupPage() {
       </header>
 
       <section aria-label="Tóm tắt phiên" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Summary icon="edit_document" label="Trạng thái" value={savedAt && !dirty ? 'Bản nháp đã lưu' : 'Chưa lưu'} />
+        <Summary icon="edit_document" label="Trạng thái" value={editing ? (dirty ? 'Chưa lưu thay đổi' : 'Đã lên lịch') : savedAt && !dirty ? 'Bản nháp đã lưu' : 'Chưa lưu'} />
         <Summary icon="inventory_2" label="Số lô phân bổ" value={pad2(lots.length)} unit={`/ ${setup.lot_target} mục tiêu`} />
         <Summary icon="payments" label="Tổng khởi điểm tích lũy" value={formatDong(totalOpening)} accent />
         <Summary icon="timer" label="Thời lượng dự kiến" value={`${minutes} phút`} unit={minutes >= 60 ? `(${(minutes / 60).toFixed(1).replace('.0', '').replace('.', ',')} giờ)` : undefined} />
