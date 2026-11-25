@@ -15,13 +15,14 @@ Bản v0.8 (21/11/2026) hợp nhất v0.6 (07/11) và v0.7 (11/11) cùng các qu
 | v0.7 | 11/11/2026 | Hợp nhất; 15 danh mục; bỏ Dual Approval; REVIEW nhận nhiều task; 54 mã BR cộng 15 mã bổ sung |
 | **v0.8** | **21/11/2026** | **Chốt các điểm còn mở của v0.7, thêm giỏ hàng, Auto-bid, hủy phiên theo ngưỡng, luồng Premium do Operations xác nhận hàng, sổ điểm uy tín và đổi tên hệ thống** |
 | v0.8.1 | 23/11/2026 | Brand bắt buộc: Seller chọn 1 trong 5 lựa chọn của danh mục hoặc "Khác", không nhập tự do (mục 3.2, BR-INV-07) |
+| v0.8.2 | 25/11/2026 | Mua trên sàn thêm thanh toán bằng **Ví Luna Cyana** bên cạnh VNPAY và COD; Buyer tự hủy được đơn VNPAY đang chờ thanh toán để trả hàng về kho ngay (mục 4.1, 4.2, 4.4, BR-CART-01, BR-INV-09) |
 
 | Thuộc tính | Giá trị |
 | --- | --- |
 | Dự án | Luna Cyana Marketplace |
 | Nền tảng | React + Vite + Tailwind CSS / Spring Boot / PostgreSQL |
 | Hai kênh | Mua trên sàn (bán giá cố định) và Đấu giá theo thời gian (Online, Premium) |
-| Thanh toán và vận chuyển MVP | VNPAY Sandbox, COD, GHN demo |
+| Thanh toán và vận chuyển MVP | VNPAY Sandbox, Ví Luna Cyana, COD, GHN demo |
 | Hệ thống BR | Một danh sách hợp nhất ở mục 11, thay cho 54 mã gốc cộng 15 mã bổ sung |
 
 ### Quy ước nhãn hiệu lực
@@ -73,7 +74,7 @@ V0.8 chốt 24 nhóm quyết định. Ba thay đổi lớn nhất là Auto-bid �
 
 Luna Cyana là sàn giao dịch sản phẩm đa ngành hàng (không chỉ cổ vật hay nghệ thuật) với hai kênh kinh doanh độc lập. MVP (Minimum Viable Product) là phạm vi tối thiểu đủ dùng để chạy thử và ra mắt; "ngoài MVP" nghĩa là để lại làm sau.
 
-1. **Mua trên sàn (bán giá cố định):** Seller lưu sản phẩm ở Kho bán trực tiếp, REVIEW kiểm duyệt, Seller niêm yết giá cố định. Buyer bỏ sản phẩm vào giỏ, thanh toán bằng VNPAY Sandbox hoặc COD GHN.
+1. **Mua trên sàn (bán giá cố định):** Seller lưu sản phẩm ở Kho bán trực tiếp, REVIEW kiểm duyệt, Seller niêm yết giá cố định. Buyer bỏ sản phẩm vào giỏ, thanh toán bằng VNPAY Sandbox, Ví Luna Cyana hoặc COD GHN.
 2. **Đấu giá theo thời gian:** Seller đưa sản phẩm vào Kho ký gửi và được REVIEW duyệt, rồi đăng ký dịch vụ **Online** (Seller giữ hàng) hoặc **Premium** (gửi hàng vào kho Luna Cyana). Auction thẩm định, đề xuất giá và phí; Seller xác nhận và trả phí; Auction lập phiên; Buyer đặt cọc rồi bid bằng Manual Bid hoặc Auto-bid.
 
 Không được đánh đồng: sản phẩm trong kho Seller, yêu cầu dịch vụ ký gửi, đơn gửi kho Premium, hàng vật lý tại kho, phiên đấu giá, đơn hàng và thanh toán. Một sản phẩm đã được duyệt vào Kho ký gửi chưa phải hàng vật lý của Luna Cyana và chưa thể tự lên lịch phiên.
@@ -83,7 +84,7 @@ Không được đánh đồng: sản phẩm trong kho Seller, yêu cầu dịch
 | Vai trò | Nghiệp vụ chính | Hạn chế |
 | --- | --- | --- |
 | Guest | Xem trang chủ, khám phá, sản phẩm và chi tiết phiên công khai | Không giao dịch; không xem danh sách bid |
-| Buyer | Mua trên sàn, giỏ hàng, VNPAY/COD, nạp cọc đấu giá, Manual Bid, Auto-bid, Mua ngay, theo dõi đơn, Return | Không bid trên phiên của chính mình |
+| Buyer | Mua trên sàn, giỏ hàng, VNPAY/Ví Luna Cyana/COD, nạp cọc đấu giá, Manual Bid, Auto-bid, Mua ngay, theo dõi đơn, Return | Không bid trên phiên của chính mình |
 | Seller | Quản lý hai kho, thêm/sửa/xóa sản phẩm, bán trên sàn, ký gửi Online/Premium, theo dõi đơn và yêu cầu | Không tự duyệt sản phẩm, không tự chuyển hàng giữa kho, không tự lên lịch phiên |
 | REVIEW | Kiểm duyệt hồ sơ thêm mới và chỉnh sửa, gửi feedback | Không định giá, không quyết giá thay Seller |
 | AUCTION | Tiếp nhận dịch vụ ký gửi, nhập khoảng giá thị trường, đề xuất giá và phí, kiểm tra hàng Premium, lên lịch, theo dõi phiên, hủy phiên theo ngưỡng | Không xác nhận nhập kho vật lý, không giải ngân; trang theo dõi chỉ đọc |
@@ -211,6 +212,7 @@ Buyer mua qua giỏ hàng, mỗi Seller tạo một đơn riêng; Seller có 1 g
 - Buyer có hai cách: bấm **Mua trên sàn** để đặt ngay một sản phẩm, hoặc **Thêm vào giỏ** để gom nhiều sản phẩm, kể cả của nhiều Seller.
 - Khi thanh toán, hệ thống **tách thành từng đơn theo Seller**. Mỗi đơn độc lập: xác nhận, giao hàng, hủy, trả hàng, giải ngân, phí 6% + 3.000đ riêng.
 - VNPAY: thanh toán một lần cho cả giỏ, nhưng ghi nhận và hoàn tiền theo từng đơn. COD: mỗi đơn do GHN giao riêng nên thu tiền riêng.
+- **Ví Luna Cyana (v0.8.2):** trừ số dư ví ngay khi đặt, mỗi đơn một bút toán trừ ví; đơn sang chờ Seller xác nhận như VNPAY đã thanh toán, không giữ hàng 15 phút. Số dư không đủ thì không đặt được (không giữ hàng, không trừ ví). Hủy đơn thì hoàn 100% tiền đơn đó về ví. Ví là cách trả nhanh không cần đăng nhập VNPAY mỗi lần: Buyer nạp ví bằng VNPAY rồi mua bằng số dư. Hệ thống không lưu thông tin thẻ hay tài khoản VNPAY.
 - Order và Payment lưu trạng thái riêng. Không đánh dấu PAID cho đơn COD chỉ vì Seller hoặc hệ thống đã xác nhận đơn.
 - Voucher là ngoài MVP; phí tính trên giá hàng.
 
@@ -220,7 +222,7 @@ Buyer mua qua giỏ hàng, mỗi Seller tạo một đơn riêng; Seller có 1 g
 | --- | --- | --- |
 | D01 | Seller | Sản phẩm ở Kho bán trực tiếp đã được REVIEW duyệt, đã đặt giá và số lượng hợp lệ |
 | D02 | Buyer | Chọn sản phẩm và số lượng, vào giỏ hoặc Mua trên sàn; hệ thống kiểm tồn kho và hồ sơ đủ điều kiện |
-| D03 | Buyer, Payment | Chọn VNPAY Sandbox (trả trước) hoặc COD GHN; VNPAY giữ hàng 15 phút |
+| D03 | Buyer, Payment | Chọn VNPAY Sandbox (trả trước), Ví Luna Cyana (trừ số dư ngay) hoặc COD GHN; VNPAY giữ hàng 15 phút. Buyer tự hủy được đơn VNPAY đang chờ thanh toán (vd. để đổi sang COD hoặc ví): hàng trả về kho ngay; đơn đặt từ giỏ thì hủy cả lần thanh toán giỏ |
 | D04 | Payment | Callback VNPAY xử lý idempotent; thử lại trong 15 phút không gia hạn |
 | D05 | Seller, hệ thống | Seller có **1 giờ** xác nhận hoặc từ chối; quá 1 giờ đơn tự xác nhận (xem 4.3) |
 | D06 | Seller | Tạo vận đơn GHN trong 48 giờ kể từ lúc Buyer đặt. Tạo vận đơn chưa phải GHN đã nhận hàng |
@@ -250,7 +252,8 @@ Buyer mua qua giỏ hàng, mỗi Seller tạo một đơn riêng; Seller có 1 g
 ### 4.4 Tồn kho
 
 - **VNPAY:** giữ số lượng 15 phút lúc thanh toán; thành công thì trừ hẳn; hết 15 phút chưa trả thì tự trả lại. Retry trong 15 phút vẫn được dù tồn hiển thị bằng 0; callback thành công muộn sau hết hạn phải vào trạng thái chờ xác minh, không nhả hàng mù.
-- **COD:** trừ ngay khi Buyer đặt đơn.
+- **COD và Ví Luna Cyana:** trừ ngay khi Buyer đặt đơn.
+- Hết hàng vì chính Buyer đang có đơn VNPAY chờ thanh toán giữ sản phẩm đó: báo rõ cho Buyer (mã đơn, giờ hết giữ) để tiếp tục thanh toán hoặc hủy đơn chờ; Buyer khác chỉ thấy hết hàng.
 - **Hủy đơn trước khi GHN nhận:** cộng lại số lượng đúng một lần (tránh cộng hai lần khi Buyer và Seller cùng hủy).
 - **Return:** không tự cộng lại (hàng trả có thể hỏng); Seller tự cập nhật số lượng nếu muốn bán tiếp.
 
@@ -583,8 +586,8 @@ Mỗi bảng liệt kê các bước chuyển hợp lệ. Chuyển trạng thái
 
 | Từ | Sang | Điều kiện |
 | --- | --- | --- |
-| PENDING\_PAYMENT | CONFIRMING | VNPAY thành công, hoặc đặt COD |
-| PENDING\_PAYMENT | CANCELLED | Hết 15 phút giữ hàng hoặc thanh toán lỗi |
+| PENDING\_PAYMENT | CONFIRMING | VNPAY thành công, hoặc đặt COD, hoặc trả bằng Ví Luna Cyana |
+| PENDING\_PAYMENT | CANCELLED | Hết 15 phút giữ hàng, thanh toán lỗi, hoặc Buyer tự hủy đơn VNPAY đang chờ |
 | CONFIRMING | CONFIRMED | Seller xác nhận, hoặc tự xác nhận sau 1 giờ |
 | CONFIRMING | CANCELLED | Seller từ chối trong 1 giờ đầu, hoặc Buyer hủy trước khi GHN lấy hàng |
 | CONFIRMED | SHIPPING | GHN đã quét (lấy hàng) |

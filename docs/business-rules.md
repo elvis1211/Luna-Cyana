@@ -69,7 +69,7 @@ Bảng này gộp toàn bộ mã BR của v0.7 (kể cả nhóm mã bổ sung) v
 | BR-INV-06 | Luồng Seller thêm vào kho ký gửi trước khi tạo yêu cầu | 3, 5 | Giữ |
 | BR-INV-07 | Brand bắt buộc, chọn 1 trong 5 lựa chọn của danh mục hoặc "Khác", không nhập tự do (v0.8.1); Serial tùy chọn; luôn cần ảnh thấy rõ nhãn hiệu (kể cả "Khác"), khai Serial thì ảnh phải thấy rõ serial; không có khu chứng từ riêng | 3 | Đổi |
 | BR-INV-08 | Một form Add Product cho 2 kho | 3 | Giữ |
-| BR-INV-09 | Tồn kho tự trừ/hoàn: VNPAY giữ 15 phút rồi trừ, COD trừ khi đặt; hủy trước lấy hàng hoàn một lần; Return không tự hoàn; không giảm dưới số đang giữ | 4.4 | Mới |
+| BR-INV-09 | Tồn kho tự trừ/hoàn: VNPAY giữ 15 phút rồi trừ, COD và Ví Luna Cyana trừ khi đặt; Buyer tự hủy đơn VNPAY đang chờ thì hoàn ngay (v0.8.2); hủy trước lấy hàng hoàn một lần; Return không tự hoàn; không giảm dưới số đang giữ | 4.4 | Mới |
 | BR-MOD-01 | Mọi sản phẩm mới phải qua REVIEW | 3 | Giữ |
 | BR-MOD-02 | REVIEW xử lý thêm mới và chỉnh sửa | 3 | Giữ |
 | BR-MOD-03 | Hồ sơ không đạt có thể sửa và gửi lại | 3 | Giữ |
@@ -79,7 +79,7 @@ Bảng này gộp toàn bộ mã BR của v0.7 (kể cả nhóm mã bổ sung) v
 
 | Mã | Quy tắc | Mục | Trạng thái |
 | --- | --- | --- | --- |
-| BR-CART-01 | Giỏ nhiều sản phẩm, nhiều Seller; tách đơn theo Seller; VNPAY thanh toán một lần, hoàn theo đơn; COD theo đơn; không voucher trong MVP | 4.1 | Mới |
+| BR-CART-01 | Giỏ nhiều sản phẩm, nhiều Seller; tách đơn theo Seller; VNPAY thanh toán một lần, hoàn theo đơn; Ví Luna Cyana trừ và hoàn theo đơn (v0.8.2); COD theo đơn; không voucher trong MVP | 4.1 | Mới |
 | BR-FP-01 | Đơn Mua trên sàn tự xác nhận sau 1 giờ nếu Seller không phản hồi | 4.3 | Đổi (v0.7: 30 phút) |
 | BR-FP-02 | Phí 6% giá hàng + 3.000đ mỗi đơn, Seller trả; trả một phần hoàn 6% phần trả, giữ 3.000đ; hủy hoặc hoàn toàn bộ thì phí 0 | 4.6, 7.5 | Đổi |
 | BR-SEL-01 | Seller từ chối trong 1 giờ đầu không phạt; hủy từ giờ 1 đến 24 không phạt nếu GHN chưa lấy; 24 đến 48 giờ trừ 10 điểm (trừ bất khả kháng); sau 48 giờ hết quyền hủy; cảnh báo 48 giờ, tự hủy 72 giờ trừ 20 điểm; lý do không bắt buộc | 4.3 | Mới |
