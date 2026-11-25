@@ -282,7 +282,8 @@ public class StaffWarehouseService {
             throw Ops.badRequest("Box or seal not intact: report an issue instead of receiving");
         }
         BigDecimal declared = (BigDecimal) o.get("declared_weight_kg");
-        if (declared != null && measuredWeight.subtract(declared).abs().compareTo(settings.weightTolerance) > 0) {
+        // Không có khối lượng khai báo (trống hoặc 0): ghi theo số Operations cân, không so khớp
+        if (declared != null && declared.signum() > 0 && measuredWeight.subtract(declared).abs().compareTo(settings.weightTolerance) > 0) {
             throw Ops.badRequest("Weight differs from the declaration beyond tolerance: report WEIGHT_MISMATCH");
         }
         String location = Ops.blankToNull(locationId);
