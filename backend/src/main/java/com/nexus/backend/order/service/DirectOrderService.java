@@ -1,6 +1,7 @@
 package com.nexus.backend.order.service;
 
 import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.exception.CodedApiException;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.order.dto.request.DirectOrderQuoteRequest;
 import com.nexus.backend.order.dto.request.DirectOrderRequest;
@@ -46,6 +47,11 @@ public class DirectOrderService {
 
     public static final String METHOD_VNPAY = "VNPAY";
     public static final String METHOD_COD = "COD";
+    /** Ví Luna Cyana: trừ số dư ngay khi đặt, đơn chờ Seller xác nhận như VNPAY đã thanh toán (v0.8.2) */
+    public static final String METHOD_WALLET = "WALLET";
+    /** 409 khi hết hàng vì chính Buyer đang có đơn VNPAY chờ thanh toán giữ sản phẩm (details: order_id, checkout_id, hold_expires_at) */
+    public static final String CODE_PENDING_HOLD = "PENDING_VNPAY_HOLD";
+    public static final String MSG_PENDING_HOLD = "You already have a VNPay order waiting for payment that holds this product";
     /** Tiền tố mã giao dịch VNPAY của đơn bán trực tiếp (chữ hoa, không trùng mã checkout hex thường và mã nạp ví 'T'). */
     public static final String REFERENCE_PREFIX = "DS";
 
@@ -103,10 +109,10 @@ public class DirectOrderService {
         int quantity = request.quantity();
         long available = repository.available(product.id());
         if (available < quantity) {
-            throw new ApiException(HttpStatus.CONFLICT, MSG_OUT_OF_STOCK);
+            throw outOfStock(buyerId, product.id(), MSG_OUT_OF_STOCK);
         }
         var inventory = repository.fulfilmentInventory(product.id(), quantity)
-                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, MSG_OUT_OF_STOCK));
+                .orElseThrow(() -> outOfStock(buyerId, product.id(), MSG_OUT_OF_STOCK));
         BigDecimal subtotal = product.price().multiply(BigDecimal.valueOf(quantity));
         BigDecimal shipping = ghn.quoteFee(product.id(), product.name(), product.price(), quantity, request.address().normalized(), inventory.inventoryId());
         BigDecimal debt = repository.openDebt(buyerId);
@@ -133,17 +139,18 @@ public class DirectOrderService {
             return placed(buyerId, existing.get());
         }
         String method = request.paymentMethod().trim().toUpperCase(Locale.ROOT);
-        if (!METHOD_VNPAY.equals(method) && !METHOD_COD.equals(method)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "payment_method must be VNPAY or COD");
+        if (!METHOD_VNPAY.equals(method) && !METHOD_COD.equals(method) && !METHOD_WALLET.equals(method)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "payment_method must be VNPAY, COD or WALLET");
         }
         boolean vnpayOrder = METHOD_VNPAY.equals(method);
+        boolean walletOrder = METHOD_WALLET.equals(method);
         if (vnpayOrder && !vnpay.enabled()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "VNPay is not configured");
         }
         Product product = purchasable(buyerId, parseProduct(request.productId()));
         int quantity = request.quantity();
         var inventory = repository.fulfilmentInventory(product.id(), quantity)
-                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, MSG_OUT_OF_STOCK));
+                .orElseThrow(() -> outOfStock(buyerId, product.id(), MSG_OUT_OF_STOCK));
         Address address = request.address().normalized();
         BigDecimal subtotal = product.price().multiply(BigDecimal.valueOf(quantity));
         // Gọi GHN trước khi giữ hàng để không giữ khoá dòng tồn kho trong lúc chờ mạng
@@ -153,23 +160,29 @@ public class DirectOrderService {
         if (total.compareTo(request.expectedTotal()) != 0) {
             throw new ApiException(HttpStatus.CONFLICT, MSG_TOTAL_CHANGED);
         }
+        if (walletOrder && repository.walletBalance(buyerId).compareTo(total) < 0) {
+            throw new ApiException(HttpStatus.PAYMENT_REQUIRED, "Insufficient wallet balance"); // báo sớm, chưa giữ hàng
+        }
 
         // Kiểm tồn và giữ hàng trong cùng một câu lệnh (AC-02)
         var reserved = repository.reserve(product.id(), quantity, inventory.inventoryId())
-                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, MSG_OUT_OF_STOCK));
+                .orElseThrow(() -> outOfStock(buyerId, product.id(), MSG_OUT_OF_STOCK));
 
         OffsetDateTime now = now();
         OffsetDateTime holdUntil = vnpayOrder ? now.plusMinutes(holdMinutes) : null;
         long orderId = repository.createOrder(new DirectOrderRepository.NewOrder(buyerId, reserved.sellerId(),
-                reserved.inventoryId(), product, quantity, address, shipping, platformFee(subtotal), method,
+                reserved.inventoryId(), product, quantity, address, shipping, platformFee(subtotal),
+                walletOrder ? DirectOrderRepository.PROVIDER_WALLET : method,
                 vnpayOrder ? DirectOrderRepository.STATUS_PAYMENT_PENDING : DirectOrderRepository.STATUS_PENDING_CONFIRMATION,
-                vnpayOrder ? "PENDING" : "UNPAID", holdUntil, key));
+                vnpayOrder ? "PENDING" : walletOrder ? "PAID" : "UNPAID", holdUntil, key));
         if (debt.signum() > 0) {
             repository.attachDebt(orderId, debt);
         }
         if (vnpayOrder) {
             long paymentId = repository.payment(orderId, METHOD_VNPAY, total, "PENDING");
             openAttempt(orderId, paymentId, buyerId, total, holdUntil, ip);
+        } else if (walletOrder) {
+            payWithWallet(buyerId, orderId, total);
         } else {
             // COD: Payment chưa thu cho tới khi GHN thu tiền và Finance đối soát (sprint 6)
             repository.payment(orderId, METHOD_COD, total, "UNPAID");
@@ -218,6 +231,77 @@ public class DirectOrderService {
         repository.supersedeOpenAttempts(order.id());
         openAttempt(order.id(), repository.paymentOf(order.id()), buyerId, order.total(), order.paymentDeadline(), ip);
         return placed(buyerId, order.id());
+    }
+
+    /** Trả đơn bằng Ví Luna Cyana: Payment SUCCESS, trừ ví (khoá dòng ví), nợ cũ cộng vào đơn coi như đã thu */
+    void payWithWallet(long buyerId, long orderId, BigDecimal amount) {
+        long paymentId = repository.payment(orderId, DirectOrderRepository.PROVIDER_WALLET, amount, "SUCCESS");
+        repository.setPayment(paymentId, "SUCCESS", true);
+        repository.chargeWallet(buyerId, paymentId, amount);
+        repository.paymentTransaction(paymentId, "wallet:" + paymentId, "WALLET_PAYMENT", "00", "SUCCESS");
+        repository.settleDebts(orderId);
+    }
+
+    /**
+     * Hết hàng: nếu chính Buyer đang có đơn VNPAY chờ thanh toán giữ sản phẩm này thì trả 409 có mã {@value #CODE_PENDING_HOLD}
+     * để giao diện mời tiếp tục thanh toán hoặc huỷ đơn chờ; còn lại là lỗi hết hàng thường.
+     */
+    public ApiException outOfStock(long buyerId, long productId, String message) {
+        var hold = repository.pendingHold(buyerId, productId);
+        if (hold.isPresent()) {
+            return new CodedApiException(HttpStatus.CONFLICT, CODE_PENDING_HOLD, MSG_PENDING_HOLD, pendingDetails(hold.get()));
+        }
+        return new ApiException(HttpStatus.CONFLICT, message);
+    }
+
+    private static Map<String, Object> pendingDetails(DirectOrderRepository.PendingHold h) {
+        var d = new java.util.LinkedHashMap<String, Object>();
+        d.put("order_id", PublicId.format(ORDER_PREFIX, h.orderId()));
+        d.put("checkout_id", h.groupId() == null ? null : PublicId.format(DirectCartService.GROUP_ID_PREFIX, h.groupId()));
+        d.put("hold_expires_at", h.deadline());
+        return d;
+    }
+
+    /**
+     * POST /api/v1/orders/{orderId}/cancel-pending-payment: Buyer huỷ đơn VNPAY đang chờ thanh toán (vd. muốn đổi sang COD
+     * hoặc ví), trả hàng về kho ngay thay vì chờ hết hạn giữ. Đơn đặt từ giỏ thì huỷ cả nhóm (VNPAY trả theo nhóm).
+     * Trước khi huỷ hỏi VNPAY các lần thanh toán chưa có kết quả: đã trả thì không huỷ (409).
+     */
+    @Transactional
+    public Map<String, Object> cancelPendingPayment(long buyerId, String orderPublicId) {
+        requireBuyer(buyerId);
+        Long orderId = PublicId.parse(ORDER_PREFIX, orderPublicId);
+        OrderRow order = orderId == null ? null : repository.lockOrder(orderId).orElse(null);
+        if (order == null || order.buyerId() != buyerId || !DirectOrderRepository.SOURCE.equals(order.sourceType())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+        if (repository.inCheckoutGroup(order.id())) {
+            DirectCartService cart = cartProvider.getIfAvailable();
+            if (cart == null) {
+                throw new ApiException(HttpStatus.CONFLICT, "This order was placed from the cart; cancel the whole checkout");
+            }
+            return cart.cancelPendingGroup(buyerId, repository.checkoutGroupOf(order.id()));
+        }
+        if (!DirectOrderRepository.STATUS_PAYMENT_PENDING.equals(order.orderStatus())) {
+            throw new ApiException(HttpStatus.CONFLICT, "This order is not waiting for VNPay payment");
+        }
+        if (vnpay.enabled()) {
+            for (Attempt attempt : repository.unresolvedAttempts(order.id())) {
+                Map<String, String> result = vnpay.query(attempt.reference(), attempt.paymentUrl());
+                if (!result.isEmpty()) {
+                    settleVerified(result);
+                }
+            }
+            if (!DirectOrderRepository.STATUS_PAYMENT_PENDING.equals(repository.lockOrder(order.id()).orElseThrow().orderStatus())) {
+                throw new ApiException(HttpStatus.CONFLICT, "This order has already been paid");
+            }
+        }
+        repository.release(order.id());
+        repository.expireAttempts(order.id());
+        repository.setPayment(repository.paymentOf(order.id()), "CANCELLED", false);
+        repository.cancelPending(order.id(), "Buyer cancelled the pending VNPay payment");
+        repository.history(order.id(), DirectOrderRepository.STATUS_CANCELLED, "BUYER", buyerId, "Buyer cancelled the pending VNPay payment");
+        return Map.of("order_id", PublicId.format(ORDER_PREFIX, order.id()), "status", DirectOrderRepository.STATUS_CANCELLED);
     }
 
     private void openAttempt(long orderId, long paymentId, long buyerId, BigDecimal total, OffsetDateTime holdUntil, String ip) {

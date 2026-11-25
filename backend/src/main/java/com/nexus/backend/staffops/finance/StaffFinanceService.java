@@ -161,7 +161,7 @@ public class StaffFinanceService {
         d.put("commission_rate", m.get("_commission_rate"));
         d.put("commission", m.get("platform_fee"));
         d.put("infra_fee", BigDecimal.ZERO);
-        d.put("payee_account", "Ví Nexus của người bán");
+        d.put("payee_account", "Ví Luna Cyana của người bán");
         d.put("debit_account", "Tài khoản tạm giữ Nexus");
         d.put("ledger", map("from", "Tạm giữ tiền bán hàng", "to", "Ví người bán"));
         d.put("interbank_fee", BigDecimal.ZERO);
@@ -367,7 +367,7 @@ public class StaffFinanceService {
             return map("claim_id", Ops.id(Ops.COMPLAINT, rs.getLong("complaint_id")),
                     "buyer_name", rs.getString("buyer_name"),
                     "product_name", rs.getString("product_name"),
-                    "payment_method_label", rs.getString("method") == null ? "Ví Nexus" : rs.getString("method"),
+                    "payment_method_label", rs.getString("method") == null ? "Ví Luna Cyana" : rs.getString("method"),
                     "order_value", rs.getBigDecimal("total_amount"),
                     "proposed_amount", price.add(ship),
                     "resolution_note", rs.getString("decision_note"),

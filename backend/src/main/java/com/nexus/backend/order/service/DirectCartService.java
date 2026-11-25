@@ -230,7 +230,7 @@ public class DirectCartService {
             int qty = e.getValue();
             requireQuantity(qty);
             var inventory = orders.fulfilmentInventory(product.id(), qty)
-                    .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, DirectOrderService.MSG_OUT_OF_STOCK + ": " + product.name()));
+                    .orElseThrow(() -> directOrders.outOfStock(buyerId, product.id(), DirectOrderService.MSG_OUT_OF_STOCK + ": " + product.name()));
             bySeller.computeIfAbsent(inventory.sellerId(), k -> new ArrayList<>()).add(new NewLine(product, qty, inventory.inventoryId()));
         }
         List<Draft> drafts = new ArrayList<>();
@@ -293,10 +293,12 @@ public class DirectCartService {
             return groupView(buyerId, existing);
         }
         String method = paymentMethod == null ? "" : paymentMethod.trim().toUpperCase(Locale.ROOT);
-        if (!DirectOrderService.METHOD_VNPAY.equals(method) && !DirectOrderService.METHOD_COD.equals(method)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "payment_method must be VNPAY or COD");
+        if (!DirectOrderService.METHOD_VNPAY.equals(method) && !DirectOrderService.METHOD_COD.equals(method)
+                && !DirectOrderService.METHOD_WALLET.equals(method)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "payment_method must be VNPAY, COD or WALLET");
         }
         boolean vnpayGroup = DirectOrderService.METHOD_VNPAY.equals(method);
+        boolean walletGroup = DirectOrderService.METHOD_WALLET.equals(method);
         if (vnpayGroup && !vnpay.enabled()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "VNPay is not configured");
         }
@@ -311,27 +313,36 @@ public class DirectCartService {
         if (total.compareTo(expectedTotal) != 0) {
             throw new ApiException(HttpStatus.CONFLICT, DirectOrderService.MSG_TOTAL_CHANGED);
         }
+        if (walletGroup && orders.walletBalance(buyerId).compareTo(total) < 0) {
+            throw new ApiException(HttpStatus.PAYMENT_REQUIRED, "Insufficient wallet balance"); // báo sớm, chưa giữ hàng
+        }
         drafts.stream().flatMap(d -> d.lines().stream())
                 .sorted(java.util.Comparator.comparingLong((NewLine l) -> l.product().id()))
                 .forEach(l -> orders.reserve(l.product().id(), l.quantity(), l.inventoryId())
-                        .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, DirectOrderService.MSG_OUT_OF_STOCK + ": " + l.product().name())));
+                        .orElseThrow(() -> directOrders.outOfStock(buyerId, l.product().id(),
+                                DirectOrderService.MSG_OUT_OF_STOCK + ": " + l.product().name())));
         OffsetDateTime holdUntil = vnpayGroup ? now().plusMinutes(holdMinutes) : null;
         long groupId = jdbc.queryForObject("""
                 insert into commerce.checkout_group (buyer_id, idempotency_key, payment_method, total_amount, payment_deadline, status)
                 values (?, ?, ?, ?, ?, ?) returning group_id""", Long.class, buyerId, key, method, total, holdUntil,
-                vnpayGroup ? "PAYMENT_PENDING" : "PLACED");
+                vnpayGroup ? "PAYMENT_PENDING" : walletGroup ? "PAID" : "PLACED");
         boolean first = true;
         for (Draft d : drafts) {
             long orderId = orders.createCartOrder(buyerId, d.sellerId(), d.lines(), a, d.shipping(), directOrders.platformFee(d.subtotal()),
-                    method, vnpayGroup ? DirectOrderRepository.STATUS_PAYMENT_PENDING : DirectOrderRepository.STATUS_PENDING_CONFIRMATION,
-                    vnpayGroup ? "PENDING" : "UNPAID", holdUntil, groupId);
+                    walletGroup ? DirectOrderRepository.PROVIDER_WALLET : method,
+                    vnpayGroup ? DirectOrderRepository.STATUS_PAYMENT_PENDING : DirectOrderRepository.STATUS_PENDING_CONFIRMATION,
+                    vnpayGroup ? "PENDING" : walletGroup ? "PAID" : "UNPAID", holdUntil, groupId);
             BigDecimal orderTotal = d.subtotal().add(d.shipping());
             if (first && debt.signum() > 0) {
                 orders.attachDebt(orderId, debt);
                 orderTotal = orderTotal.add(debt);
             }
             first = false;
-            orders.payment(orderId, method, orderTotal, vnpayGroup ? "PENDING" : "UNPAID");
+            if (walletGroup) {
+                directOrders.payWithWallet(buyerId, orderId, orderTotal); // trừ ví theo từng đơn, hoàn cũng theo từng đơn
+            } else {
+                orders.payment(orderId, method, orderTotal, vnpayGroup ? "PENDING" : "UNPAID");
+            }
         }
         for (Draft d : drafts) {
             for (NewLine l : d.lines()) {
@@ -541,6 +552,48 @@ public class DirectCartService {
                 where group_id = ? and state in ('PENDING', 'SUPERSEDED')""", groupId);
         jdbc.update("update commerce.checkout_group set status = 'EXPIRED' where group_id = ?", groupId);
         return true;
+    }
+
+    /**
+     * Buyer huỷ nhóm VNPAY đang chờ thanh toán (gọi từ DirectOrderService.cancelPendingPayment): hỏi VNPAY các lần trả chưa rõ,
+     * đã trả thì 409; còn lại trả hàng mọi đơn về kho, các đơn CANCELLED, nhóm EXPIRED (không còn link thanh toán).
+     */
+    @Transactional
+    public Map<String, Object> cancelPendingGroup(long buyerId, long groupId) {
+        Map<String, Object> g = lockGroup(groupId);
+        if (((Number) g.get("buyer_id")).longValue() != buyerId) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Checkout not found");
+        }
+        if (!"PAYMENT_PENDING".equals(g.get("status"))) {
+            throw new ApiException(HttpStatus.CONFLICT, "This checkout is not waiting for VNPay payment");
+        }
+        if (vnpay.enabled()) {
+            for (Map<String, Object> attempt : jdbc.queryForList("""
+                    select reference, payment_url from commerce.group_payment_attempt
+                    where group_id = ? and state in ('PENDING', 'SUPERSEDED') order by created_at""", groupId)) {
+                Map<String, String> result = vnpay.query((String) attempt.get("reference"), (String) attempt.get("payment_url"));
+                if (!result.isEmpty()) {
+                    settleVerified(result);
+                }
+            }
+            if (!"PAYMENT_PENDING".equals(lockGroup(groupId).get("status"))) {
+                throw new ApiException(HttpStatus.CONFLICT, "This order has already been paid");
+            }
+        }
+        List<String> cancelled = new ArrayList<>();
+        for (Long id : jdbc.queryForList("select order_id from commerce.orders where checkout_group_id = ? order by order_id for update",
+                Long.class, groupId)) {
+            orders.release(id);
+            orders.setPayment(orders.paymentOf(id), "CANCELLED", false);
+            orders.cancelPending(id, "Buyer cancelled the pending VNPay payment (checkout group)");
+            orders.history(id, DirectOrderRepository.STATUS_CANCELLED, "BUYER", buyerId, "Buyer cancelled the pending VNPay payment (checkout group)");
+            cancelled.add(PublicId.format("ORD", id));
+        }
+        jdbc.update("""
+                update commerce.group_payment_attempt set state = 'EXPIRED', finished_at = now()
+                where group_id = ? and state in ('PENDING', 'SUPERSEDED')""", groupId);
+        jdbc.update("update commerce.checkout_group set status = 'EXPIRED' where group_id = ?", groupId);
+        return Map.of("checkout_id", PublicId.format(GROUP_ID_PREFIX, groupId), "orders", cancelled, "status", DirectOrderRepository.STATUS_CANCELLED);
     }
 
     // ================================================================== kiểm tra

@@ -275,7 +275,7 @@ public class ComplaintService {
         d.put("shipment", shipment(id));
         d.put("refund", map("hammer_price", itemValue, "unit_price", price, "quantity", qty, "shipping_fee", shipping,
                 "storage_fee", BigDecimal.ZERO, "total", itemValue.add(shipping), "whole_order", wholeOrder,
-                "fee_refund", c.get("fee_refund"), "method", "Hoàn vào ví Nexus"));
+                "fee_refund", c.get("fee_refund"), "method", "Hoàn vào Ví Luna Cyana"));
         d.put("quantity", qty);
         d.put("seller_name", c.get("seller_name"));
         d.put("seller_response", c.get("seller_responded_at") == null ? null : map(

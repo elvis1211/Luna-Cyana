@@ -23,6 +23,9 @@ public class DirectOrderRepository {
     public static final String STATUS_PAYMENT_PENDING = "PAYMENT_PENDING";
     public static final String STATUS_PENDING_CONFIRMATION = "PENDING_CONFIRMATION";
     public static final String STATUS_EXPIRED = "EXPIRED";
+    public static final String STATUS_CANCELLED = "CANCELLED";
+    /** Mã nhà cung cấp của Ví Luna Cyana trong commerce.payment_method / orders.payment_method_code */
+    public static final String PROVIDER_WALLET = "NEXUS_WALLET";
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
@@ -273,6 +276,58 @@ public class DirectOrderRepository {
         return jdbc.queryForObject("""
                 insert into commerce.payment(order_id,method_id,amount,currency,status) values (?,?,?,'VND',?)
                 returning payment_id""", Long.class, orderId, method, amount, status);
+    }
+
+    // ------------------------------------------------------------------ Ví Luna Cyana
+
+    /** Số dư ví khả dụng (không gồm tiền cọc đang khoá); chưa có ví thì 0. Không khoá, dùng để báo lỗi sớm. */
+    public BigDecimal walletBalance(long buyerId) {
+        return jdbc.queryForList("select balance from commerce.wallet where user_id = ?", BigDecimal.class, buyerId)
+                .stream().findFirst().orElse(BigDecimal.ZERO);
+    }
+
+    /**
+     * Trừ ví cho một khoản thanh toán đơn (khoá dòng ví): thiếu số dư → 402, ví không hoạt động → 409.
+     * Ghi sổ PAYMENT gắn payment_id (mỗi payment chỉ một lần, chỉ mục idx_wallet_payment_entry).
+     */
+    public void chargeWallet(long buyerId, long paymentId, BigDecimal amount) {
+        var wallet = jdbc.queryForList("select wallet_id, balance, status, currency from commerce.wallet where user_id = ? for update", buyerId)
+                .stream().findFirst().orElse(null);
+        if (wallet == null || ((BigDecimal) wallet.get("balance")).compareTo(amount) < 0) {
+            throw new com.nexus.backend.common.exception.ApiException(org.springframework.http.HttpStatus.PAYMENT_REQUIRED, "Insufficient wallet balance");
+        }
+        if (!"ACTIVE".equals(wallet.get("status")) || !"VND".equals(wallet.get("currency"))) {
+            throw new com.nexus.backend.common.exception.ApiException(org.springframework.http.HttpStatus.CONFLICT, "Your VND wallet is not active");
+        }
+        long walletId = ((Number) wallet.get("wallet_id")).longValue();
+        jdbc.update("update commerce.wallet set balance = balance - ? where wallet_id = ?", amount, walletId);
+        jdbc.update("""
+                insert into commerce.wallet_transaction(wallet_id,transaction_type,amount,status,payment_id)
+                values (?,'PAYMENT',?,'SUCCESS',?)""", walletId, amount, paymentId);
+    }
+
+    // ------------------------------------------------------------------ đơn VNPAY đang giữ hàng
+
+    /** Đơn VNPAY chính Buyer đặt đang chờ thanh toán và giữ sản phẩm này (đơn lẻ hoặc trong nhóm giỏ) */
+    public record PendingHold(long orderId, Long groupId, OffsetDateTime deadline) {
+    }
+
+    public Optional<PendingHold> pendingHold(long buyerId, long productId) {
+        return jdbc.query("""
+                select o.order_id, o.checkout_group_id, o.payment_deadline from commerce.orders o
+                join trading.order_product op on op.order_id = o.order_id
+                where o.user_id = ? and op.product_id = ? and o.source_type = 'DIRECT_SALE' and o.order_status = 'PAYMENT_PENDING'
+                order by o.payment_deadline desc, o.order_id desc limit 1""",
+                (r, n) -> new PendingHold(r.getLong(1), (Long) r.getObject(2, Long.class), r.getObject(3, OffsetDateTime.class)),
+                buyerId, productId).stream().findFirst();
+    }
+
+    /** Buyer tự huỷ đơn VNPAY đang chờ thanh toán: ghi người huỷ, lý do và mốc trả hàng (hàng đã trả bằng {@link #release}) */
+    public void cancelPending(long orderId, String reason) {
+        jdbc.update("""
+                update commerce.orders set order_status = 'CANCELLED', payment_status = 'UNPAID', cancelled_at = now(),
+                       cancelled_by = 'BUYER', cancel_reason = ?, platform_fee = 0, stock_released_at = coalesce(stock_released_at, now())
+                where order_id = ?""", reason, orderId);
     }
 
     /** Đơn thuộc một nhóm thanh toán giỏ (VNPAY trả theo nhóm, không thanh toán lại từng đơn) */

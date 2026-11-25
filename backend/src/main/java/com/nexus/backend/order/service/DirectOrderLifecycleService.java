@@ -591,7 +591,10 @@ public class DirectOrderLifecycleService {
         }
     }
 
-    /** Hoàn 100% tiền Buyer đã trả trước (VNPAY): ghi nhận hoàn tiền demo theo từng đơn (BR-PAY-02) */
+    /**
+     * Hoàn 100% tiền Buyer đã trả trước theo từng đơn: VNPAY ghi nhận hoàn tiền demo (BR-PAY-02);
+     * Ví Luna Cyana cộng lại vào số dư ví và ghi sổ REFUND (v0.8.2).
+     */
     private void refundIfPaid(Order o, String reason) {
         if (!"PAID".equals(o.paymentStatus())) {
             return;
@@ -602,6 +605,14 @@ public class DirectOrderLifecycleService {
             jdbc.update("insert into commerce.refund (payment_id, amount, reason, status) values (?, ?, ?, 'RECORDED')",
                     paymentId, o.total(), reason);
             jdbc.update("update commerce.payment set status = 'REFUNDED' where payment_id = ?", paymentId);
+            if (com.nexus.backend.order.repository.DirectOrderRepository.PROVIDER_WALLET.equals(o.paymentMethod())) {
+                jdbc.update("insert into commerce.wallet (user_id, balance, held_balance) values (?, 0, 0) on conflict (user_id) do nothing", o.buyerId());
+                long wallet = jdbc.queryForObject("select wallet_id from commerce.wallet where user_id = ? for update", Long.class, o.buyerId());
+                jdbc.update("update commerce.wallet set balance = balance + ? where wallet_id = ?", o.total(), wallet);
+                jdbc.update("""
+                        insert into commerce.wallet_transaction (wallet_id, transaction_type, amount, status, payment_id)
+                        values (?, 'REFUND', ?, 'SUCCESS', ?)""", wallet, o.total(), paymentId);
+            }
         }
         jdbc.update("update commerce.orders set payment_status = 'REFUNDED' where order_id = ?", o.id());
     }
