@@ -2,12 +2,15 @@ export class ApiError extends Error {
   status: number
   /** Mã lỗi nghiệp vụ trong body chuẩn {code, message, details}, vd. BUY_NOW_CONFIRM_REQUIRED */
   code: string | null
+  /** Dữ liệu kèm mã lỗi (details), vd. PENDING_VNPAY_HOLD: { order_id, checkout_id, hold_expires_at } */
+  details: Record<string, unknown> | null
 
-  constructor(status: number, message: string, code: string | null = null) {
+  constructor(status: number, message: string, code: string | null = null, details: Record<string, unknown> | null = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.details = details
   }
 }
 
@@ -35,17 +38,34 @@ export const CODE_MESSAGES: Record<string, string> = {
 /** Câu tiếng Anh cố định của backend (không có mã lỗi riêng) đổi sang tiếng Việt */
 const TEXT_MESSAGES: Record<string, string> = {
   'Queue is empty': 'Hàng đợi đang trống, chưa có việc mới để nhận.',
+  'Not enough stock for this product': 'Sản phẩm không còn đủ hàng cho số lượng bạn chọn.',
+  'Insufficient wallet balance': 'Số dư Ví Luna Cyana không đủ. Nạp thêm tiền vào ví hoặc chọn cách thanh toán khác.',
+  'This order has already been paid': 'Đơn này đã được thanh toán nên không huỷ được.',
+  'This order is not waiting for VNPay payment': 'Đơn này không còn chờ thanh toán VNPay.',
   'GHN rejected the request. Check the shop, delivery address and parcel information':
     'GHN từ chối tạo vận đơn. Kiểm tra lại địa chỉ giao và thông tin kiện hàng rồi thử lại.',
+  'GHN does not deliver to this area yet. Choose another delivery address':
+    'GHN chưa giao tới khu vực này. Vui lòng chọn địa chỉ nhận hàng khác.',
   'GHN did not respond. Please try again later': 'GHN chưa phản hồi. Vui lòng thử lại sau.',
   'GHTK did not respond. Please try again later': 'GHTK chưa phản hồi. Vui lòng thử lại sau.',
-  'VNPay is not configured': 'Cổng VNPay chưa sẵn sàng. Vui lòng chọn ví Nexus.',
+  'VNPay is not configured': 'Cổng VNPay chưa sẵn sàng. Vui lòng chọn Ví Luna Cyana.',
   'productBranch is required': 'Chọn thương hiệu, hoặc chọn "Khác" nếu không có trong danh sách.',
   "productBranch must be one of the category brands or 'Khác'": 'Thương hiệu phải chọn trong danh sách của danh mục hoặc chọn "Khác".',
 }
 
+const GHN_REJECTED = 'GHN rejected the request:'
+const OUT_OF_STOCK = 'Not enough stock for this product:'
+
 /** Lấy câu thông báo hiển thị cho người dùng từ một lỗi bất kỳ. */
 export function getErrorMessage(err: unknown): string {
-  if (err instanceof ApiError) return (err.code && CODE_MESSAGES[err.code]) || TEXT_MESSAGES[err.message] || err.message
+  if (err instanceof ApiError) {
+    const known = (err.code && CODE_MESSAGES[err.code]) || TEXT_MESSAGES[err.message]
+    if (known) return known
+    // Backend kèm lý do gốc của GHN (thường đã là tiếng Việt): "GHN rejected the request: <lý do>"
+    if (err.message.startsWith(GHN_REJECTED)) return `GHN từ chối: ${err.message.slice(GHN_REJECTED.length).trim()}`
+    // Hết hàng khi đặt từ giỏ: "Not enough stock for this product: <tên sản phẩm>"
+    if (err.message.startsWith(OUT_OF_STOCK)) return `Không còn đủ hàng: ${err.message.slice(OUT_OF_STOCK.length).trim()}`
+    return err.message
+  }
   return 'Đã có lỗi xảy ra. Vui lòng thử lại.'
 }

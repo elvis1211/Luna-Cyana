@@ -21,9 +21,12 @@ export interface UserProfile {
   date_of_birth: string | null
   avatar_url: string | null
   roles: string[]
+  /** Điểm đánh giá sao (0-5) từ giao dịch, không phải điểm uy tín */
   rating: number | null
   review_count: number
   address: ProfileAddress | null
+  /** Điểm uy tín theo vai trò tài khoản có, vd. { BUYER: 100 } (BR-REP-01) */
+  reputation?: Partial<Record<'BUYER' | 'SELLER', number>>
 }
 
 export interface UpdateProfilePayload {

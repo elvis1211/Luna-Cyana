@@ -22,6 +22,10 @@ export const place = (input: { productId: string; quantity: number; address: Shi
 /** POST /orders/{id}/vnpay-payment — thanh toán lại trong hạn giữ hàng gốc */
 export const retryPayment = (orderId: string) => request<DirectPlaced>('POST', `/orders/${enc(orderId)}/vnpay-payment`)
 
+/** POST /orders/{id}/cancel-pending-payment — huỷ đơn VNPAY đang chờ (đơn từ giỏ thì huỷ cả nhóm), hàng về kho ngay */
+export const cancelPendingPayment = (orderId: string) =>
+  request<{ order_id?: string; checkout_id?: string; status: string }>('POST', `/orders/${enc(orderId)}/cancel-pending-payment`)
+
 // ------------------------------------------------------------------ vòng đời đơn
 
 export const buyerLifecycle = (orderId: string) => request<OrderLifecycle>('GET', `/orders/${enc(orderId)}/lifecycle`)

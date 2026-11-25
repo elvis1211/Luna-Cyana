@@ -12,6 +12,7 @@ import { getMyProfile, updateMyProfile } from '../../services/api/profileApi'
 import { addressService } from '../../services/addressService'
 import type { SavedAddress } from '../../types/address'
 import type { UpdateProfilePayload, UserProfile } from '../../types/profile'
+import { formatReputation, reputationScore } from '../../utils/reputation'
 
 type Gender = '' | 'MALE' | 'FEMALE' | 'OTHER'
 type Draft = { fullName: string; phone: string; gender: Gender; birthDate: string }
@@ -113,6 +114,7 @@ function Profile() {
 
   const name = profile?.full_name || profile?.user_name || '—'
   const rating = profile?.rating != null ? Number(profile.rating) : null
+  const reputation = reputationScore(profile, 'BUYER')
 
   return (
     <div className="flex flex-col gap-8">
@@ -156,8 +158,8 @@ function Profile() {
           <div className="flex shrink-0 items-center gap-4 rounded-luna-sm border border-luna-line bg-luna-surface/60 px-5 py-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">Điểm uy tín</p>
-              <p className="luna-num mt-1 text-3xl font-bold text-luna-primary">{rating != null ? rating.toFixed(1) : '—'}</p>
-              <p className="luna-num text-xs text-luna-body">{profile?.review_count ?? 0} đánh giá</p>
+              <p className="luna-num mt-1 text-3xl font-bold text-luna-primary">{reputation != null ? formatReputation(reputation) : '—'}</p>
+              <p className="luna-num text-xs text-luna-body">trên thang 100</p>
             </div>
             <span className="grid size-12 place-items-center rounded-full bg-luna-elevated text-luna-primary"><Icon name="workspace_premium" className="text-2xl" /></span>
           </div>
@@ -245,7 +247,7 @@ function Profile() {
         <aside className="flex flex-col gap-6 xl:col-span-4">
           <Panel>
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-sm font-semibold text-luna-text"><Icon name="stars" className="text-lg text-luna-primary" />Điểm uy tín</span>
+              <span className="flex items-center gap-2 text-sm font-semibold text-luna-text"><Icon name="stars" className="text-lg text-luna-primary" />Đánh giá từ giao dịch</span>
               <span className="luna-num text-xs text-luna-body">{profile?.review_count ?? 0} đánh giá</span>
             </div>
             <div className="mt-5 flex items-center gap-5">

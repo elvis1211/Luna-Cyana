@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { directOrderService } from '../../services/directOrderService'
-import { getErrorMessage } from '../../services/apiError'
+import { ApiError, getErrorMessage } from '../../services/apiError'
 import { money } from '../guest/lunaFormat'
 import { Icon } from '../common/Icon'
 import { btnGhost, btnPrimary } from './buyerStyles'
 import { ShipAddressPicker } from './ShipAddressPicker'
 import { newKey } from './room/roomUtils'
+import { notifyWalletChanged } from './buyerShell'
+import { PayMethodPicker, PendingHoldNotice } from './DirectPayParts'
+import { isPendingHold, useWalletBalance, walletShort } from './directPay'
 import { BUYER_DIRECT_CART_PATH, buyerDirectOrderHref } from '../../utils/directOrderPaths'
 import type { DirectQuote, PayMethod, ShipAddress } from '../../types/directOrder'
 
 /**
  * Đặt mua một sản phẩm Mua trên sàn (v0.8 mục 4.1-4.2): chọn số lượng và địa chỉ → báo giá GHN → đặt bằng VNPAY (giữ hàng 15 phút,
- * chuyển sang cổng VNPAY) hoặc COD (đơn chờ người bán xác nhận). Hoặc thêm vào giỏ để gom nhiều sản phẩm, nhiều người bán.
+ * chuyển sang cổng VNPAY), Ví Luna Cyana (trừ số dư ngay, v0.8.2) hoặc COD (đơn chờ người bán xác nhận). Hoặc thêm vào giỏ.
+ * Hết hàng vì chính Buyer đang có đơn VNPAY chờ thanh toán thì mời tiếp tục thanh toán hoặc huỷ đơn chờ.
  */
 export function DirectBuyPanel({ productId, stock }: { productId: string; stock: number | null }) {
   const navigate = useNavigate()
@@ -24,6 +28,9 @@ export function DirectBuyPanel({ productId, stock }: { productId: string; stock:
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [hold, setHold] = useState<ApiError | null>(null)
+  const [refresh, setRefresh] = useState(0)
+  const balance = useWalletBalance()
   // Giữ nguyên key khi bấm lại sau lỗi mạng để không tạo đơn trùng; đổi lựa chọn là lần đặt mới
   const [key, setKey] = useState(newKey)
   const max = stock ?? 100
@@ -34,12 +41,18 @@ export function DirectBuyPanel({ productId, stock }: { productId: string; stock:
     // eslint-disable-next-line react-hooks/set-state-in-effect -- báo giá lại khi đổi số lượng / địa chỉ
     setQuoting(true)
     setError('')
+    setHold(null)
     directOrderService.quote(productId, qty, address)
       .then((q) => { if (alive) { setQuote(q); setKey(newKey()) } })
-      .catch((e) => { if (alive) { setQuote(null); setError(getErrorMessage(e)) } })
+      .catch((e) => {
+        if (!alive) return
+        setQuote(null)
+        if (isPendingHold(e)) setHold(e)
+        else setError(getErrorMessage(e))
+      })
       .finally(() => { if (alive) setQuoting(false) })
     return () => { alive = false }
-  }, [productId, qty, address])
+  }, [productId, qty, address, refresh])
 
   const place = async () => {
     if (!address || !quote || busy) return
@@ -51,9 +64,13 @@ export function DirectBuyPanel({ productId, stock }: { productId: string; stock:
         window.location.assign(r.payment_url)
         return
       }
+      if (method === 'WALLET') notifyWalletChanged()
       navigate(buyerDirectOrderHref(r.order.order_id))
     } catch (e) {
-      setError(getErrorMessage(e))
+      // Hết hàng: bỏ báo giá cũ để không trông như vẫn đặt được
+      if (e instanceof ApiError && e.status === 409) setQuote(null)
+      if (isPendingHold(e)) setHold(e)
+      else setError(getErrorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -90,18 +107,15 @@ export function DirectBuyPanel({ productId, stock }: { productId: string; stock:
         <ShipAddressPicker value={address} onChange={setAddress} />
       </div>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-luna-body">Phương thức thanh toán</legend>
-        {([
-          ['VNPAY', 'VNPAY: thanh toán trước', 'Sản phẩm được giữ cho bạn 15 phút trong lúc thanh toán.'],
-          ['COD', 'Thanh toán khi nhận hàng (COD)', 'Trả tiền cho nhân viên GHN khi nhận hàng.'],
-        ] as const).map(([k, t, d]) => (
-          <label key={k} className={`flex cursor-pointer gap-3 rounded-luna-sm border p-3.5 transition-colors ${method === k ? 'border-luna-primary bg-luna-primary/5' : 'border-luna-line'}`}>
-            <input type="radio" name="pay" checked={method === k} onChange={() => { setMethod(k); setKey(newKey()) }} className="mt-1 size-4 accent-luna-primary" />
-            <span><span className="block text-sm font-semibold text-luna-text">{t}</span><span className="mt-0.5 block text-xs text-luna-body">{d}</span></span>
-          </label>
-        ))}
-      </fieldset>
+      <PayMethodPicker
+        name="pay"
+        value={method}
+        onChange={(m) => { setMethod(m); setKey(newKey()) }}
+        balance={balance}
+        total={quote?.total_amount ?? null}
+        vnpayHint="Sản phẩm được giữ cho bạn 15 phút trong lúc thanh toán."
+        codHint="Trả tiền cho nhân viên GHN khi nhận hàng."
+      />
 
       {address && (
         <div className="flex flex-col gap-1.5 rounded-luna-sm border border-luna-line bg-luna-surface/60 p-4 text-sm" aria-busy={quoting}>
@@ -118,9 +132,11 @@ export function DirectBuyPanel({ productId, stock }: { productId: string; stock:
         </div>
       )}
 
-      <button type="button" onClick={() => void place()} disabled={!quote || quoting || busy} className={`${btnPrimary} w-full !py-3.5 !text-sm`}>
+      {hold && <PendingHoldNotice error={hold} onCancelled={() => { setHold(null); setKey(newKey()); setRefresh((n) => n + 1) }} />}
+
+      <button type="button" onClick={() => void place()} disabled={!quote || quoting || busy || walletShort(method, balance, quote?.total_amount)} className={`${btnPrimary} w-full !py-3.5 !text-sm`}>
         {busy ? <Icon name="progress_activity" className="animate-spin text-lg" /> : <Icon name="shopping_bag" className="text-lg" />}
-        {method === 'VNPAY' ? 'Đặt mua và thanh toán VNPAY' : 'Đặt mua (COD)'}
+        {method === 'VNPAY' ? 'Đặt mua và thanh toán VNPAY' : method === 'WALLET' ? 'Đặt mua bằng Ví Luna Cyana' : 'Đặt mua (COD)'}
       </button>
       <button type="button" onClick={() => void addToCart()} disabled={busy} className={`${btnGhost} w-full`}>
         <Icon name="add_shopping_cart" className="text-base" />Thêm vào giỏ

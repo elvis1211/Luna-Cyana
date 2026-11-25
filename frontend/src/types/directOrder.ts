@@ -12,7 +12,8 @@ export interface ShipAddress {
   ward: string
 }
 
-export type PayMethod = 'VNPAY' | 'COD'
+/** WALLET = Ví Luna Cyana: trừ số dư ngay khi đặt (v0.8.2) */
+export type PayMethod = 'VNPAY' | 'COD' | 'WALLET'
 
 export interface DirectQuote {
   product_id: string

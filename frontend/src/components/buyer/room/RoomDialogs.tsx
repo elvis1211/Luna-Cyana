@@ -69,8 +69,9 @@ export function Ledger({ rows }: { rows: { label: ReactNode; value: ReactNode; t
     <dl className="flex flex-col divide-y divide-luna-line/60 rounded-luna-sm border border-luna-line bg-luna-surface/60 text-sm">
       {rows.map((r, i) => (
         <div key={i} className={`flex items-center justify-between gap-4 px-4 py-3 ${r.strong ? 'bg-luna-elevated/40' : ''}`}>
-          <dt className={r.strong ? 'font-semibold text-luna-text' : 'text-luna-body'}>{r.label}</dt>
-          <dd className={`luna-num shrink-0 whitespace-nowrap text-right font-semibold ${r.tone ?? 'text-luna-text'}`}>{r.value}</dd>
+          {/* Nhãn giữ một dòng; giá trị dài (tên sản phẩm) cắt bằng "…" thay vì tràn ra ngoài khung */}
+          <dt className={`shrink-0 whitespace-nowrap ${r.strong ? 'font-semibold text-luna-text' : 'text-luna-body'}`}>{r.label}</dt>
+          <dd className={`luna-num min-w-0 truncate text-right font-semibold ${r.tone ?? 'text-luna-text'}`}>{r.value}</dd>
         </div>
       ))}
     </dl>
@@ -194,7 +195,7 @@ export function DepositDialog({ lot, onClose, onDeposited }: { lot: DepositLot; 
         <div className="mt-5">
           <Ledger
             rows={[
-              { label: 'Sản phẩm', value: <span className="line-clamp-1 font-medium">{lot.product_name}</span> },
+              { label: 'Sản phẩm', value: <span title={lot.product_name} className="font-medium">{lot.product_name}</span> },
               { label: 'Tiền cọc đang khoá', value: money(paid.res.required_amount), tone: 'text-luna-primary' },
               { label: 'Số dư ví còn lại', value: money(paid.res.wallet.balance) },
             ]}
