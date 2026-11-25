@@ -52,12 +52,31 @@ public class ProductServiceImpl implements ProductService {
             throw badListFilter("Invalid page or size");
         }
 
-        Long categoryId = 0L;
+        // Nhiều danh mục cách nhau bằng dấu phẩy: sản phẩm thuộc bất kỳ danh mục nào trong danh sách
+        List<Long> categoryIds = new java.util.ArrayList<>();
         if (blankToNull(filter.categoryId()) != null) {
-            categoryId = PublicId.parse(PublicId.CATEGORY, filter.categoryId());
-            if (categoryId == null || categoryId < 1) {
-                throw badListFilter("Invalid categoryId");
+            for (String raw : filter.categoryId().split(",")) {
+                if (raw.isBlank()) {
+                    continue;
+                }
+                Long id = PublicId.parse(PublicId.CATEGORY, raw.trim());
+                if (id == null || id < 1) {
+                    throw badListFilter("Invalid categoryId");
+                }
+                categoryIds.add(id);
             }
+        }
+        long sellerId = 0L;
+        if (blankToNull(filter.sellerId()) != null) {
+            Long parsed = PublicId.parse(PublicId.USER, filter.sellerId().trim());
+            if (parsed == null || parsed < 1) {
+                throw badListFilter("Invalid sellerId");
+            }
+            sellerId = parsed;
+        }
+        boolean anyCategory = categoryIds.isEmpty();
+        if (anyCategory) {
+            categoryIds.add(0L); // IN () rỗng không hợp lệ trong SQL; giá trị này bị bỏ qua vì anyCategory = true
         }
         String status = blankToNull(filter.status());
         if (status != null) {
@@ -86,7 +105,7 @@ public class ProductServiceImpl implements ProductService {
                 + keyword.toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
 
         Page<Product> result = productRepository.searchPublicProducts(
-                pattern, categoryId, status == null ? "" : status, minPrice, maxPrice,
+                pattern, anyCategory, categoryIds, sellerId, status == null ? "" : status, minPrice, maxPrice,
                 PageRequest.of(page - 1, size, sort));
         List<ProductListResponse.Item> items = result.stream().map(p -> new ProductListResponse.Item(
                 PublicId.format(PublicId.PRODUCT, p.getProductId()),
@@ -151,6 +170,9 @@ public class ProductServiceImpl implements ProductService {
                     .isEmpty();
         }
 
+        String sellerId = inventoryRepository.findByProductWithWarehouse(id).stream().findFirst()
+                .map(inv -> PublicId.format(PublicId.USER, inv.getUser().getUserId()))
+                .orElse(null);
         return new ProductDetailResponse(
                 PublicId.format(PublicId.PRODUCT, p.getProductId()),
                 PublicId.format(PublicId.CATEGORY, p.getCategory().getCategoryId()),
@@ -170,7 +192,8 @@ public class ProductServiceImpl implements ProductService {
                 reviewStatus,
                 rejectReason,
                 salesChannel,
-                serialNumber);
+                serialNumber,
+                sellerId);
     }
 
     private static String blankToNull(String s) {

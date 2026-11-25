@@ -54,7 +54,7 @@ public class ReputationBonusJob {
         }
     }
 
-    /** Đơn đã giao ít nhất 7 ngày, chưa từng có khiếu nại/Return, chưa xét cho người này */
+    /** Đơn đã giao ít nhất 7 ngày (hoặc Buyer đã xác nhận đã nhận hàng), chưa từng có khiếu nại/Return, chưa xét cho người này */
     List<Candidate> candidates() {
         long seconds = reputation.policy().completionAfter().toSeconds();
         return jdbc.query("""
@@ -65,7 +65,10 @@ public class ReputationBonusJob {
                     where o.order_status not in ('CANCELLED', 'FAILED', 'EXPIRED', 'RETURNED', 'RETURNING', 'RETURN_REQUESTED')
                       and not exists (select 1 from ops.complaint c where c.order_id = o.order_id)
                     group by o.order_id, o.user_id
-                    having bool_and(sh.delivered_at is not null) and max(sh.delivered_at) <= now() - ? * interval '1 second'
+                    having bool_and(sh.delivered_at is not null)
+                       and (max(sh.delivered_at) <= now() - ? * interval '1 second'
+                            -- Buyer đã xác nhận đã nhận hàng: không còn Return nên xét ngay
+                            or bool_or(o.receipt_confirmed_at is not null))
                 ), people as (
                     select d.order_id, d.buyer_id as user_id, 'BUYER' as role from done d
                     union

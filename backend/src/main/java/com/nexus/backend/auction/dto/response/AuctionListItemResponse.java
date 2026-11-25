@@ -26,4 +26,11 @@ public record AuctionListItemResponse(
         @JsonProperty("pre_registrations") long preRegistrations,
         @JsonProperty("hammer_price") BigDecimal hammerPrice,
         @JsonProperty("is_watchlisted") boolean isWatchlisted) {
+
+    /** Bản sao với cờ "đang theo dõi" của người xem */
+    public AuctionListItemResponse withWatchlisted(boolean watched) {
+        return watched == isWatchlisted ? this : new AuctionListItemResponse(auctionId, productId, lotNumber, productName,
+                categoryId, categoryName, imageUrl, condition, status, currentPrice, startingPrice, startTime, endTime,
+                bidCount, extendedMinutes, estimateLow, estimateHigh, preRegistrations, hammerPrice, watched);
+    }
 }

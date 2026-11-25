@@ -16,9 +16,22 @@ public interface AuctionQueryService {
      * Act-02 (search lot đang đấu giá): keyword + tab=LIVE_NOW; keyword khớp tên, hãng, danh mục, mô tả hoặc mã lot.
      * Act-03 (filter): tab LIVE_NOW / ENDING_SOON / UPCOMING, category_id, min_price / max_price theo giá hiện tại.
      */
+    default AuctionListResponse listAuctions(String tab, String keyword, String categoryId,
+                                             BigDecimal minPrice, BigDecimal maxPrice, String condition,
+                                             String sort, int page, int pageSize) {
+        return listAuctions(tab, keyword, categoryId, minPrice, maxPrice, condition, sort, page, pageSize, null);
+    }
+
+    /** Như trên, thêm seller_id (USR-007 hoặc 7): chỉ lot của người bán đó (trang cửa hàng). */
     AuctionListResponse listAuctions(String tab, String keyword, String categoryId,
                                      BigDecimal minPrice, BigDecimal maxPrice, String condition,
-                                     String sort, int page, int pageSize);
+                                     String sort, int page, int pageSize, String sellerId);
+
+    /** Đặt cờ is_watchlisted theo người xem (null = khách, giữ nguyên false). */
+    AuctionListResponse markWatched(AuctionListResponse response, Long viewerId);
+
+    /** Trang Đang theo dõi của Buyer: các phiên đã bấm theo dõi, lọc theo tab (null = mọi trạng thái công khai). */
+    AuctionListResponse watchlist(Long userId, String tab, int page, int pageSize);
 
     /** Act-03: số lot của từng tab, áp cùng bộ lọc với {@link #listAuctions} (không có tab/sort/phân trang). */
     AuctionTabCountsResponse countTabs(String keyword, String categoryId,

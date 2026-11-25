@@ -105,6 +105,31 @@ class ProductListSalesChannelIntegrationTest {
                 .andExpect(jsonPath("$.items.length()").value(1));
     }
 
+    @Test
+    @DisplayName("categoryId nhận nhiều mã cách nhau dấu phẩy: hiện sản phẩm thuộc bất kỳ danh mục nào đã chọn")
+    void filtersBySeveralCategories() throws Exception {
+        String name = "multi-cat-" + UUID.randomUUID();
+        java.util.List<Long> cats = jdbc.queryForList("select category_id from catalog.category order by category_id limit 3", Long.class);
+        org.junit.jupiter.api.Assumptions.assumeTrue(cats.size() == 3, "cần ít nhất 3 danh mục");
+        for (long cat : cats) {
+            long id = createProduct(name + "-" + cat, ReviewStatus.APPROVED, "DIRECT_SALE");
+            jdbc.update("update catalog.product set category_id=? where product_id=?", cat, id);
+        }
+        String two = PublicId.format(PublicId.CATEGORY, cats.get(0)) + "," + PublicId.format(PublicId.CATEGORY, cats.get(2));
+        mvc.perform(get(PRODUCT_LIST).param("keyword", name).param("categoryId", two))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items[?(@.categoryId=='" + PublicId.format(PublicId.CATEGORY, cats.get(1)) + "')]").doesNotExist());
+        mvc.perform(get(PRODUCT_LIST).param("keyword", name).param("categoryId", PublicId.format(PublicId.CATEGORY, cats.get(1))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get(PRODUCT_LIST).param("keyword", name))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(3));
+        mvc.perform(get(PRODUCT_LIST).param("categoryId", "CAT-001,abc"))
+                .andExpect(status().isBadRequest());
+    }
+
     private static String first(Set<String> ids) {
         return ids.iterator().next();
     }

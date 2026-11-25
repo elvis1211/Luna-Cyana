@@ -37,7 +37,8 @@ public class AuctionController {
             description = "Act-02 search: keyword (≤100 ký tự) tách theo khoảng trắng, lot phải khớp mọi từ trong tên, hãng, "
                     + "danh mục, mô tả hoặc mã lot (AUC-007 / #007 / 7). Lot đang đấu giá: tab=LIVE_NOW.")
     @GetMapping("/auction_list")
-    public AuctionListResponse list(@RequestParam(name = "tab", required = false) String tab,
+    public AuctionListResponse list(@AuthenticationPrincipal AuthenticatedUser viewer,
+                                    @RequestParam(name = "tab", required = false) String tab,
                                     @RequestParam(name = "keyword", required = false) String keyword,
                                     @RequestParam(name = "category_id", required = false) String categoryId,
                                     @RequestParam(name = "min_price", required = false) BigDecimal minPrice,
@@ -45,8 +46,11 @@ public class AuctionController {
                                     @RequestParam(name = "condition", required = false) String condition,
                                     @RequestParam(name = "sort", required = false) String sort,
                                     @RequestParam(name = "page", defaultValue = "1") int page,
-                                    @RequestParam(name = "page_size", defaultValue = "12") int pageSize) {
-        return auctionQueryService.listAuctions(tab, keyword, categoryId, minPrice, maxPrice, condition, sort, page, pageSize);
+                                    @RequestParam(name = "page_size", defaultValue = "12") int pageSize,
+                                    @RequestParam(name = "seller_id", required = false) String sellerId) {
+        return auctionQueryService.markWatched(
+                auctionQueryService.listAuctions(tab, keyword, categoryId, minPrice, maxPrice, condition, sort, page, pageSize, sellerId),
+                viewer == null ? null : viewer.userId());
     }
 
     @Operation(summary = "Số lot của từng tab (Live Now / Ending Soon / Upcoming / Most Popular / Ended) theo bộ lọc (không cần đăng nhập)",
@@ -84,8 +88,9 @@ public class AuctionController {
                     + "(tính trên 7 ngày gần nhất). limit 1–12 (mặc định 6); ngoài khoảng -> 400. "
                     + "Body cùng dạng /auction_list, items đã sắp theo điểm giảm dần.")
     @GetMapping("/trending_lots")
-    public AuctionListResponse trendingLots(@RequestParam(name = "limit", defaultValue = "6") int limit) {
-        return auctionQueryService.trendingLots(limit);
+    public AuctionListResponse trendingLots(@AuthenticationPrincipal AuthenticatedUser viewer,
+                                            @RequestParam(name = "limit", defaultValue = "6") int limit) {
+        return auctionQueryService.markWatched(auctionQueryService.trendingLots(limit), viewer == null ? null : viewer.userId());
     }
 
     @Operation(summary = "Ghi nhận lượt xem lot (tín hiệu View Count cho Trending Lots)",

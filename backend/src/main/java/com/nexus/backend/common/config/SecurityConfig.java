@@ -77,6 +77,7 @@ public class SecurityConfig {
             "/api/v1/orders", "/api/v1/orders/*",                // đơn mua của Buyer (gồm POST đặt mua, /orders/quote)
             "/api/v1/orders/*/vnpay-payment",                    // thanh toán lại VNPAY đơn bán giá cố định
             "/api/v1/orders/*/lifecycle", "/api/v1/orders/*/cancel-request", // vòng đời đơn Mua trên sàn của Buyer
+            "/api/v1/orders/*/confirm-received",                 // Buyer xác nhận đã nhận hàng
             "/api/v1/payments/options",                          // CHECKOUT.START
             "/api/v1/payments/checkouts",
             "/api/v1/payments/checkouts/*",
@@ -107,6 +108,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/v1/payments/vnpay/ipn").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/product/product_list").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/sellers/*/profile").permitAll() // trang cửa hàng công khai
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.GET, "/images/**").permitAll() // resolver checks product access
                         .requestMatchers(HttpMethod.HEAD, "/images/**").permitAll()

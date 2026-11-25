@@ -10,14 +10,17 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.nexus.backend.auction.dto.response.AuctionListResponse;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Endpoint: /api/v1/watchlist — icon bookmark trên thẻ lot (GET danh sách watchlist chưa làm). */
+/** Endpoint: /api/v1/watchlist — nút theo dõi trên thẻ lot và trang Đang theo dõi của Buyer. */
 @BlockSeller // SCRUM-519: Seller nhận 403
 @RestController
 @RequestMapping("/api/v1/watchlist")
@@ -28,6 +31,17 @@ public class WatchlistController {
 
     public WatchlistController(WatchlistService watchlistService) {
         this.watchlistService = watchlistService;
+    }
+
+    @Operation(summary = "Các phiên đang theo dõi (cùng dạng thẻ với /auction/auction_list)",
+            description = "tab: LIVE_NOW / UPCOMING / ENDED (bỏ trống = mọi trạng thái công khai). "
+                    + "Sắp xếp: đang diễn ra -> sắp diễn ra -> đã kết thúc.")
+    @GetMapping({"", "/"})
+    public AuctionListResponse list(@AuthenticationPrincipal AuthenticatedUser user,
+                                    @RequestParam(name = "tab", required = false) String tab,
+                                    @RequestParam(name = "page", defaultValue = "1") int page,
+                                    @RequestParam(name = "page_size", defaultValue = "12") int pageSize) {
+        return watchlistService.list(user.userId(), tab, page, pageSize);
     }
 
     @Operation(summary = "Thêm auction vào watchlist (201 thêm mới, 200 đã có sẵn)")

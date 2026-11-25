@@ -166,7 +166,9 @@ public class StaffWorkGenerator {
                 insert into commerce.payout (order_id, seller_id, source, product_name, gross_amount, commission_rate, platform_fee, net_amount,
                                              payment_method, delivered_at, eligible_at, status)
                 select x.order_id, x.seller_id, x.source, x.product_name, x.gross, x.rate, x.fee,
-                       greatest(x.gross - x.fee, 0), x.method, x.delivered_at, x.delivered_at + ? * interval '1 second', 'NOT_ELIGIBLE'
+                       greatest(x.gross - x.fee, 0), x.method, x.delivered_at,
+                       -- Buyer xác nhận đã nhận hàng thì không chờ thời gian giữ tiền (đã bỏ quyền Return)
+                       coalesce(x.receipt_at, x.delivered_at + ? * interval '1 second'), 'NOT_ELIGIBLE'
                 from (
                   select y.*,
                          -- Mua trên sàn: phí 6% + 3.000đ đã chốt trên đơn lúc đặt (BR-FP-02); đấu giá: hoa hồng 6% giá chốt (BR-FEE-04)
@@ -182,7 +184,8 @@ public class StaffWorkGenerator {
                            case when exists (select 1 from commerce.payment pm join commerce.payment_method mt on mt.method_id = pm.method_id
                                              where pm.order_id = o.order_id and mt.provider_code = 'COD') then 'COD' else 'WALLET' end as method,
                            (select max(sh.delivered_at) from logistics.shipment sh where sh.order_id = o.order_id) as delivered_at,
-                           max(o.platform_fee) as order_fee
+                           max(o.platform_fee) as order_fee,
+                           max(o.receipt_confirmed_at) as receipt_at
                     from commerce.orders o
                     join trading.order_product op on op.order_id = o.order_id
                     join catalog.product p on p.product_id = op.product_id

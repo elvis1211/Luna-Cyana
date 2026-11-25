@@ -253,6 +253,16 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
             where.add("c.categoryId = :categoryId");
             params.put("categoryId", f.categoryId());
         }
+        if (f.sellerId() != null) {
+            // Trang cửa hàng: lot của người bán = chủ dòng tồn kho của sản phẩm (bảng product không có cột chủ)
+            where.add("exists (select 1 from Inventory inv where inv.product = p and inv.user.userId = :sellerId)");
+            params.put("sellerId", f.sellerId());
+        }
+        if (f.onlyAuctionIds() != null) {
+            // Danh sách rỗng: dùng id không tồn tại để "in ()" vẫn hợp lệ và không trả gì
+            where.add("a.auctionId in :onlyIds");
+            params.put("onlyIds", f.onlyAuctionIds().isEmpty() ? List.of(-1L) : f.onlyAuctionIds());
+        }
         if (f.condition() != null) {
             // "Very Good" / "very-good" / "VERY_GOOD" đều khớp VERY_GOOD
             where.add("upper(replace(replace(trim(p.productCondition), ' ', '_'), '-', '_')) = :condition");

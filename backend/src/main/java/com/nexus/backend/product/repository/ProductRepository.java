@@ -28,7 +28,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                    or lower(coalesce(p.description, '')) like :pattern escape '!'
                    or lower(coalesce(p.productBranch, '')) like :pattern escape '!'
                    or lower(c.categoryName) like :pattern escape '!')
-              and (:categoryId = 0L or c.categoryId = :categoryId)
+              and (:anyCategory = true or c.categoryId in :categoryIds)
+              and (:sellerId = 0L or exists (select 1 from Inventory inv where inv.product = p and inv.user.userId = :sellerId))
               and (:status = '' or p.status = :status)
               and p.price >= :minPrice
               and p.price <= :maxPrice
@@ -37,7 +38,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query(value = "select p from Product p join fetch p.category c " + PUBLIC_PRODUCT_FILTER,
             countQuery = "select count(p) from Product p join p.category c " + PUBLIC_PRODUCT_FILTER)
     Page<Product> searchPublicProducts(@Param("pattern") String pattern,
-                                       @Param("categoryId") long categoryId,
+                                       @Param("anyCategory") boolean anyCategory,
+                                       @Param("categoryIds") List<Long> categoryIds,
+                                       @Param("sellerId") long sellerId,
                                        @Param("status") String status,
                                        @Param("minPrice") BigDecimal minPrice,
                                        @Param("maxPrice") BigDecimal maxPrice,

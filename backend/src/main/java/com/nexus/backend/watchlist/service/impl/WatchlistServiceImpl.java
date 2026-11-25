@@ -1,6 +1,8 @@
 package com.nexus.backend.watchlist.service.impl;
 
+import com.nexus.backend.auction.dto.response.AuctionListResponse;
 import com.nexus.backend.auction.repository.AuctionRepository;
+import com.nexus.backend.auction.service.AuctionQueryService;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.watchlist.dto.WatchlistMutationResponse;
@@ -13,9 +15,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class WatchlistServiceImpl implements WatchlistService {
 
     private final AuctionRepository auctionRepository;
+    private final AuctionQueryService auctions;
 
-    public WatchlistServiceImpl(AuctionRepository auctionRepository) {
+    public WatchlistServiceImpl(AuctionRepository auctionRepository, AuctionQueryService auctions) {
         this.auctionRepository = auctionRepository;
+        this.auctions = auctions;
+    }
+
+    @Override
+    public AuctionListResponse list(Long userId, String tab, int page, int pageSize) {
+        return auctions.watchlist(userId, tab, page, pageSize);
     }
 
     @Override

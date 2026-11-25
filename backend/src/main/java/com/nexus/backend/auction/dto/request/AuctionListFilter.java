@@ -19,16 +19,25 @@ public record AuctionListFilter(
         Condition condition,
         Sort sort,
         int page,
-        int pageSize) {
+        int pageSize,
+        Long sellerId,
+        /* Chỉ các phiên này (trang Đang theo dõi của Buyer); null = không giới hạn */
+        List<Long> onlyAuctionIds) {
+
+    /** Bộ lọc không giới hạn người bán (giữ chữ ký cũ). */
+    public AuctionListFilter(Tab tab, List<String> keywords, Long categoryId, BigDecimal minPrice, BigDecimal maxPrice,
+                             Condition condition, Sort sort, int page, int pageSize) {
+        this(tab, keywords, categoryId, minPrice, maxPrice, condition, sort, page, pageSize, null, null);
+    }
 
     /** Act-03 /auction_tabs: đếm cho mọi tab nên bỏ điều kiện tab. */
     public AuctionListFilter withoutTab() {
-        return new AuctionListFilter(null, keywords, categoryId, minPrice, maxPrice, condition, sort, page, pageSize);
+        return new AuctionListFilter(null, keywords, categoryId, minPrice, maxPrice, condition, sort, page, pageSize, sellerId, onlyAuctionIds);
     }
 
     /** Act-03 /auction_price_range: khoảng giá phải tính trước khi người dùng chọn giá, nên bỏ min/max. */
     public AuctionListFilter withoutPrice() {
-        return new AuctionListFilter(tab, keywords, categoryId, null, null, condition, sort, page, pageSize);
+        return new AuctionListFilter(tab, keywords, categoryId, null, null, condition, sort, page, pageSize, sellerId, onlyAuctionIds);
     }
 
     /** Các tab trên trang Live Auctions. */
