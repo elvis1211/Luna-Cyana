@@ -515,6 +515,17 @@ export async function listOutboundOrders(params: OutboundListParams): Promise<Ou
   }
 }
 
+export async function ghnDemoDelivered(orderId: string): Promise<{ order_id: string; order_status: string; delivered_at: string }> {
+  await mockDelay()
+  const target = OUTBOUND.find((o) => o.order_id === orderId)
+  if (!target) throw new ApiError(404, 'Không tìm thấy kiện.')
+  if (target.status !== 'HANDED_OVER' || target.delivered) throw new ApiError(409, 'Kiện chưa bàn giao GHN hoặc đã giao rồi.')
+  const at = new Date().toISOString()
+  target.delivered = true
+  target.delivered_at = at
+  return { order_id: orderId, order_status: 'DELIVERED', delivered_at: at }
+}
+
 export async function handoverOutboundOrders(orderIds: string[]): Promise<OutboundHandoverResult> {
   await mockDelay()
   const targets = OUTBOUND.filter((o) => orderIds.includes(o.order_id))

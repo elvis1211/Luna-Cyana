@@ -44,7 +44,7 @@ export const receiveInboundOrder = (orderId: string, payload: InboundReceivePayl
   return request<InboundReceiveDetail>('POST', `/staff/warehouse/inbound-orders/${encodeURIComponent(orderId)}/receive`, form)
 }
 
-/** POST /staff/warehouse/inbound-orders/{id}/ghn-demo/arrived — GHN demo: ghi nhận GHN đã lấy hàng và giao kiện tới kho (khi chưa cấu hình GHN) */
+/** POST /staff/warehouse/inbound-orders/{id}/ghn-demo/arrived — GHN demo: ghi nhận GHN đã lấy hàng và giao kiện ký gửi tới kho */
 export const ghnDemoArrived = (orderId: string) =>
   request<InboundReceiveDetail>('POST', `/staff/warehouse/inbound-orders/${encodeURIComponent(orderId)}/ghn-demo/arrived`)
 
@@ -59,6 +59,10 @@ export const listOutboundOrders = (params: OutboundListParams) =>
 /** POST /staff/warehouse/outbound-orders/handover — ký biên bản bàn giao lô kiện đã niêm phong (đề xuất, OUTBOUND.DISPATCH) */
 export const handoverOutboundOrders = (orderIds: string[]) =>
   request<OutboundHandoverResult>('POST', '/staff/warehouse/outbound-orders/handover', { order_ids: orderIds })
+
+/** POST /staff/warehouse/outbound-orders/{id}/ghn-demo/delivered — GHN demo: kiện đơn đấu giá đã bàn giao được giao thành công */
+export const ghnDemoDelivered = (orderId: string) =>
+  request<{ order_id: string; order_status: string; delivered_at: string }>('POST', `/staff/warehouse/outbound-orders/${encodeURIComponent(orderId)}/ghn-demo/delivered`)
 
 const returnPath = (id: string) => `/staff/warehouse/returns/${encodeURIComponent(id)}`
 

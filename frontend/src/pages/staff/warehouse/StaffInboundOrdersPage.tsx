@@ -429,7 +429,7 @@ function StatusCell({ order }: { order: InboundOrder }) {
   )
 }
 
-/** GHN demo (chưa có token GHN): ghi nhận GHN đã giao kiện tới kho rồi mở trang tiếp nhận */
+/** GHN demo (chưa có webhook GHN): ghi nhận GHN đã giao kiện ký gửi tới kho rồi mở trang tiếp nhận */
 function GhnDemoArrive({ orderId, from }: { orderId: string; from: string }) {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
