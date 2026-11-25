@@ -90,9 +90,9 @@ class QaBuyerAndSellerFlowIntegrationTest {
                 com.nexus.backend.product.enums.SalesChannel.DIRECT_SALE, null));
         byte[] png = java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6xkAAAAASUVORK5CYII=");
         images.uploadImages(seller, PublicId.parse(PublicId.PRODUCT, created.productId()), java.util.List.of(
-                new org.springframework.mock.web.MockMultipartFile("files", "qa1.png", "image/png", png),
-                new org.springframework.mock.web.MockMultipartFile("files", "qa2.png", "image/png", png),
-                new org.springframework.mock.web.MockMultipartFile("files", "qa3.png", "image/png", png)));
+                new org.springframework.mock.web.MockMultipartFile("files", "qa1.png", "image/png", distinct(png, 1)),
+                new org.springframework.mock.web.MockMultipartFile("files", "qa2.png", "image/png", distinct(png, 2)),
+                new org.springframework.mock.web.MockMultipartFile("files", "qa3.png", "image/png", distinct(png, 3))));
         inventory.submitReview(seller, created.productId());
         String name = jdbc.queryForObject("select user_name from identity.users where user_id=?", String.class, seller);
         var rows = reviewQueue.searchQueue("OPEN", null, "QA submitted product", null, null, null, 100, 0);
@@ -110,5 +110,12 @@ class QaBuyerAndSellerFlowIntegrationTest {
                 and not exists(select 1 from catalog.inventory i join identity.users u on u.user_id=i.user_id
                     where i.product_id=p.product_id)
                 """, Integer.class));
+    }
+
+    /** Ảnh khác nhau về nội dung (một sản phẩm không được có hai ảnh giống hệt) */
+    private static byte[] distinct(byte[] image, int n) {
+        byte[] copy = java.util.Arrays.copyOf(image, image.length + 1);
+        copy[image.length] = (byte) n;
+        return copy;
     }
 }

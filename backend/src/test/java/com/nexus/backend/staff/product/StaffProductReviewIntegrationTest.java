@@ -94,12 +94,15 @@ class StaffProductReviewIntegrationTest {
         Cookie sellerCookie = token(seller, "SELLER", List.of(), List.of());
         Cookie reviewCookie = token(reviewer, "STAFF", List.of("REVIEW"),
                 List.of("TASK.VIEW", "TASK.CLAIM", "PRODUCT.REVIEW", "PRODUCT.APPROVE", "PRODUCT.REJECT"));
-        byte[] jpeg = {(byte) 0xff, (byte) 0xd8, (byte) 0xff};
         mvc.perform(multipart("/api/v1/product/{id}/images", product)
-                .file(new MockMultipartFile("files", "one.jpg", "image/jpeg", jpeg))
-                .file(new MockMultipartFile("files", "two.jpg", "image/jpeg", jpeg))
-                .file(new MockMultipartFile("files", "three.jpg", "image/jpeg", jpeg))
+                .file(new MockMultipartFile("files", "one.jpg", "image/jpeg", new byte[] {(byte) 0xff, (byte) 0xd8, (byte) 0xff, 1}))
+                .file(new MockMultipartFile("files", "two.jpg", "image/jpeg", new byte[] {(byte) 0xff, (byte) 0xd8, (byte) 0xff, 2}))
+                .file(new MockMultipartFile("files", "three.jpg", "image/jpeg", new byte[] {(byte) 0xff, (byte) 0xd8, (byte) 0xff, 3}))
                 .cookie(sellerCookie)).andExpect(status().isCreated());
+        // Một sản phẩm không được có hai ảnh giống hệt (so nội dung, đổi tên file vẫn bị chặn)
+        mvc.perform(multipart("/api/v1/product/{id}/images", product)
+                .file(new MockMultipartFile("files", "copy-of-one.jpg", "image/jpeg", new byte[] {(byte) 0xff, (byte) 0xd8, (byte) 0xff, 1}))
+                .cookie(sellerCookie)).andExpect(status().isBadRequest());
 
         long firstTask = submitAndClaim(sellerCookie, reviewCookie);
         String imagePath = java.net.URI.create(jdbc.queryForObject("""

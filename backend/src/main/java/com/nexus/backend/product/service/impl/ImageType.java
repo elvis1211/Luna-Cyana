@@ -4,14 +4,15 @@ package com.nexus.backend.product.service.impl;
  * Định dạng ảnh được phép upload (BR-INV-03 v0.8: JPEG, PNG, WebP; bỏ TIFF vì trình duyệt không hiển thị được).
  * Nhận diện theo NỘI DUNG file (magic bytes), không tin tên file / Content-Type do client gửi,
  * để không ai upload được HTML/SVG/script đội lốt đuôi .jpg rồi bị phục vụ lại qua /images/**.
+ * Dùng chung cho ảnh sản phẩm và ảnh đại diện.
  */
-enum ImageType {
+public enum ImageType {
     JPEG("jpg"),
     PNG("png"),
     WEBP("webp");
 
     /** Số byte đầu file cần đọc để nhận diện. */
-    static final int HEADER_BYTES = 12;
+    public static final int HEADER_BYTES = 12;
 
     private final String extension;
 
@@ -20,12 +21,12 @@ enum ImageType {
     }
 
     /** Đuôi file dùng khi lưu (do server quyết định, không lấy từ tên file của client). */
-    String extension() {
+    public String extension() {
         return extension;
     }
 
     /** Trả về null nếu không phải định dạng được hỗ trợ. */
-    static ImageType detect(byte[] h) {
+    public static ImageType detect(byte[] h) {
         if (h == null) {
             return null;
         }

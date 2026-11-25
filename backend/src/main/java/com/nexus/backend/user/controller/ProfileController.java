@@ -19,8 +19,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Profile", description = "Hồ sơ người dùng đang đăng nhập")
 public class ProfileController {
     private final ProfileService profileService;
+    private final com.nexus.backend.user.service.AvatarService avatars;
 
-    public ProfileController(ProfileService profileService) { this.profileService = profileService; }
+    public ProfileController(ProfileService profileService, com.nexus.backend.user.service.AvatarService avatars) {
+        this.profileService = profileService;
+        this.avatars = avatars;
+    }
 
     @GetMapping
     @Operation(summary = "Lấy hồ sơ và địa chỉ mặc định của tài khoản hiện tại")
@@ -33,5 +37,18 @@ public class ProfileController {
     public ProfileResponse update(@AuthenticationPrincipal AuthenticatedUser user,
                                   @Valid @RequestBody UpdateProfileRequest request) {
         return profileService.update(user.userId(), request);
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping(value = "/avatar", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Đổi ảnh đại diện (multipart field file; jpg, png, webp; tối đa 2 MB)")
+    public ProfileResponse uploadAvatar(@AuthenticationPrincipal AuthenticatedUser user,
+                                        @org.springframework.web.bind.annotation.RequestPart("file") org.springframework.web.multipart.MultipartFile file) {
+        return avatars.upload(user.userId(), file);
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/avatar")
+    @Operation(summary = "Gỡ ảnh đại diện (về ảnh chữ cái tên)")
+    public ProfileResponse removeAvatar(@AuthenticationPrincipal AuthenticatedUser user) {
+        return avatars.remove(user.userId());
     }
 }

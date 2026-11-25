@@ -28,6 +28,7 @@ class SessionEditIntegrationTest {
 
     @Autowired JdbcTemplate jdbc;
     @Autowired StaffSessionService sessions;
+    @Autowired com.nexus.backend.auction.service.AuctionQueryService auctions;
 
     private long staff;
     private long seller;
@@ -162,6 +163,23 @@ class SessionEditIntegrationTest {
         String other = (String) sessions.saveDraft(user("STAFF"), body("Của người khác", start, List.of())).get("draft_id");
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class, () -> sessions.setup(staff, null, other)).getStatus());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class, () -> sessions.deleteDraft(staff, other)).getStatus());
+    }
+
+    @Test
+    @DisplayName("Phiên xếp từ hồ sơ Premium mang loại PREMIUM, hiện ở danh sách đấu giá và lọc theo loại được")
+    void premiumLotsAreMarkedAndFilterable() {
+        String a = lot(); // hồ sơ Premium đã nhập kho
+        sessions.publish(staff, body("Phiên Premium", OffsetDateTime.now().plusDays(4).withNano(0), List.of(a)));
+        long auction = jdbc.queryForObject("select auction_id from ops.consignment where consignment_id = ?", Long.class, num(a));
+        assertEquals("PREMIUM", jdbc.queryForObject("select service_type from auction.auction where auction_id = ?", String.class, auction));
+        String keyword = jdbc.queryForObject("select p.product_name from auction.auction x join catalog.product p using (product_id) where x.auction_id = ?",
+                String.class, auction);
+        var premium = auctions.listAuctions(null, keyword, null, null, null, null, null, 1, 12, null, "PREMIUM");
+        assertEquals(1L, premium.total());
+        assertEquals("PREMIUM", premium.items().get(0).serviceType());
+        assertEquals(0L, auctions.listAuctions(null, keyword, null, null, null, null, null, 1, 12, null, "ONLINE").total());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class,
+                () -> auctions.listAuctions(null, keyword, null, null, null, null, null, 1, 12, null, "VIP")).getStatus());
     }
 
     @Test

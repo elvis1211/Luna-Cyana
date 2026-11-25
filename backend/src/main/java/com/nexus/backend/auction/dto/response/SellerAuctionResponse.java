@@ -126,4 +126,8 @@ public class SellerAuctionResponse {
 
     @JsonProperty("cancelled_at")
     private OffsetDateTime cancelledAt;
+
+    /** PREMIUM: hàng ký gửi đã về kho Luna Cyana và được kiểm tra; ONLINE: Seller tự giữ hàng */
+    @JsonProperty("service_type")
+    private String serviceType;
 }

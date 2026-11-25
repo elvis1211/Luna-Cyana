@@ -33,7 +33,9 @@ public record ProductDetailResponse(
         @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("salesChannel") String salesChannel,
         @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("serialNumber") String serialNumber,
         /* Người bán (USR-007): thẻ cửa hàng trên trang chi tiết, bấm vào mở trang cửa hàng */
-        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("sellerId") String sellerId) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("sellerId") String sellerId,
+        /* Số còn mua được ngay (0 = hết hàng): Buyer thấy để tính số lượng đặt */
+        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("stockQuantity") Long stockQuantity) {
 
     /** Constructor 15 tham số (có dữ liệu tồn kho, chưa có thông tin duyệt) — giữ để code đang dùng bản cũ vẫn compile. */
     public ProductDetailResponse(String productId, String categoryId, String discountId, String productName,
@@ -42,7 +44,7 @@ public record ProductDetailResponse(
                                  List<Image> images, Integer totalQuantity, Boolean hasActiveAuction) {
         this(productId, categoryId, discountId, productName, description, price, currency, categoryName,
                 status, createdAt, brand, conditionNote, images, totalQuantity, hasActiveAuction,
-                null, null, null, null, null);
+                null, null, null, null, null, null);
     }
 
     /** Constructor cũ (13 tham số, không có dữ liệu tồn kho) — giữ để code đang dùng bản cũ vẫn compile. */
@@ -51,7 +53,7 @@ public record ProductDetailResponse(
                                  String status, Instant createdAt, String brand, String conditionNote,
                                  List<Image> images) {
         this(productId, categoryId, discountId, productName, description, price, currency, categoryName,
-                status, createdAt, brand, conditionNote, images, null, null, null, null, null, null, null);
+                status, createdAt, brand, conditionNote, images, null, null, null, null, null, null, null, null);
     }
 
     /** Ảnh lưu trữ của lot; ảnh đầu tiên là ảnh chính. */

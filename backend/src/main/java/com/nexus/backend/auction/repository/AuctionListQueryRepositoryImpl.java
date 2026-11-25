@@ -258,6 +258,11 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
             where.add("exists (select 1 from Inventory inv where inv.product = p and inv.user.userId = :sellerId)");
             params.put("sellerId", f.sellerId());
         }
+        if ("PREMIUM".equals(f.serviceType())) {
+            where.add("a.serviceType = 'PREMIUM'");
+        } else if ("ONLINE".equals(f.serviceType())) {
+            where.add("(a.serviceType is null or a.serviceType <> 'PREMIUM')");
+        }
         if (f.onlyAuctionIds() != null) {
             // Danh sách rỗng: dùng id không tồn tại để "in ()" vẫn hợp lệ và không trả gì
             where.add("a.auctionId in :onlyIds");

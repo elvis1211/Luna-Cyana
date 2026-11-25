@@ -54,6 +54,15 @@ public class Auction {
     @Column(name = "extended_bidding", nullable = false)
     private Boolean extendedBidding = true;
 
+    /** PREMIUM: hàng ký gửi đã về kho Luna Cyana và được kiểm tra; ONLINE hoặc null: Seller tự giữ hàng */
+    @Column(name = "service_type", length = 10)
+    private String serviceType;
+
+    /** Phiên Premium (hàng lưu kho Luna Cyana) */
+    public boolean isPremium() {
+        return "PREMIUM".equals(serviceType);
+    }
+
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 

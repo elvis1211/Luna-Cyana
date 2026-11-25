@@ -75,7 +75,7 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
     @Transactional(readOnly = true)
     public AuctionListResponse listAuctions(String tab, String keyword, String categoryId,
                                             BigDecimal minPrice, BigDecimal maxPrice, String condition,
-                                            String sort, int page, int pageSize, String sellerId) {
+                                            String sort, int page, int pageSize, String sellerId, String serviceType) {
         AuctionListFilter base = toFilter(tab, keyword, categoryId, minPrice, maxPrice, condition, sort, page, pageSize);
         Long seller = null;
         if (sellerId != null && !sellerId.isBlank()) {
@@ -85,7 +85,7 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
             }
         }
         AuctionListFilter filter = new AuctionListFilter(base.tab(), base.keywords(), base.categoryId(), base.minPrice(),
-                base.maxPrice(), base.condition(), base.sort(), base.page(), base.pageSize(), seller, null);
+                base.maxPrice(), base.condition(), base.sort(), base.page(), base.pageSize(), seller, null, serviceType(serviceType));
         ListPage result = auctionRepository.searchLiveAuctions(filter, OffsetDateTime.now(ZoneOffset.UTC));
         return new AuctionListResponse(toItems(result.rows()), filter.page(), filter.pageSize(), result.total());
     }
@@ -111,7 +111,7 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
     public AuctionListResponse watchlist(Long userId, String tab, int page, int pageSize) {
         AuctionListFilter base = toFilter(tab, null, null, null, null, null, null, page, pageSize);
         AuctionListFilter filter = new AuctionListFilter(base.tab(), base.keywords(), null, null, null, null, base.sort(),
-                base.page(), base.pageSize(), null, auctionRepository.findWatchedAuctionIds(userId));
+                base.page(), base.pageSize(), null, auctionRepository.findWatchedAuctionIds(userId), null);
         ListPage result = auctionRepository.searchLiveAuctions(filter, OffsetDateTime.now(ZoneOffset.UTC));
         List<AuctionListItemResponse> items = toItems(result.rows()).stream().map(i -> i.withWatchlisted(true)).toList();
         return new AuctionListResponse(items, filter.page(), filter.pageSize(), result.total());
@@ -120,8 +120,10 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
     @Override
     @Transactional(readOnly = true)
     public AuctionTabCountsResponse countTabs(String keyword, String categoryId,
-                                              BigDecimal minPrice, BigDecimal maxPrice, String condition) {
-        AuctionListFilter filter = toFilter(null, keyword, categoryId, minPrice, maxPrice, condition, null, 1, 1);
+                                              BigDecimal minPrice, BigDecimal maxPrice, String condition, String serviceType) {
+        AuctionListFilter base = toFilter(null, keyword, categoryId, minPrice, maxPrice, condition, null, 1, 1);
+        AuctionListFilter filter = new AuctionListFilter(base.tab(), base.keywords(), base.categoryId(), base.minPrice(), base.maxPrice(),
+                base.condition(), base.sort(), base.page(), base.pageSize(), null, null, serviceType(serviceType));
         TabCounts c = auctionRepository.countByTab(filter, OffsetDateTime.now(ZoneOffset.UTC));
         return new AuctionTabCountsResponse(c.liveNow(), c.endingSoon(), c.upcoming(), c.mostPopular(), c.ended());
     }
@@ -206,11 +208,12 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
                 a.getEndTime().toInstant(),
                 String.format(Locale.ROOT, "%03d", a.getAuctionId()),
                 product.getCategory().getCategoryName(),
-                owner != null ? owner.getWarehouse().getWarehouseName() : null,
+                a.isPremium() && owner != null ? owner.getWarehouse().getWarehouseName() : null,
                 0, // chưa có cột lưu số phút gia hạn anti-sniping
                 !warehousePhotos.isEmpty(),
                 warehousePhotos.isEmpty() ? null : "Đã kiểm tra tại kho Luna Cyana",
-                warehousePhotos);
+                warehousePhotos,
+                a.isPremium() ? "PREMIUM" : "ONLINE");
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -336,6 +339,18 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
     }
 
     /** Ghép thêm product/category, ảnh, số lượt đăng ký cho các dòng của trang hiện tại (mỗi loại 1 query). */
+    /** service_type của bộ lọc: PREMIUM / ONLINE (không phân biệt hoa thường), trống = mọi loại, sai = 400 */
+    private static String serviceType(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String v = raw.trim().toUpperCase(Locale.ROOT);
+        if (!v.equals("PREMIUM") && !v.equals("ONLINE")) {
+            throw invalidFilter();
+        }
+        return v;
+    }
+
     private List<AuctionListItemResponse> toItems(List<ListRow> rows) {
         if (rows.isEmpty()) {
             return List.of();
@@ -381,7 +396,8 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
                     null,
                     scheduled ? registrations.getOrDefault(a.getAuctionId(), 0L) : 0L,
                     ended ? hammerPrice(a, row) : null,
-                    false); // cờ theo dõi đặt theo người xem ở markWatched
+                    false, // cờ theo dõi đặt theo người xem ở markWatched
+                    a.isPremium() ? "PREMIUM" : "ONLINE");
         }).toList();
     }
 

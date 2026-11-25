@@ -30,10 +30,18 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                    or lower(c.categoryName) like :pattern escape '!')
               and (:anyCategory = true or c.categoryId in :categoryIds)
               and (:sellerId = 0L or exists (select 1 from Inventory inv where inv.product = p and inv.user.userId = :sellerId))
+              and exists (select 1 from Inventory st where st.product = p
+                          and st.totalQuantity - st.reservedQuantity - st.unavailableQuantity > 0)
               and (:status = '' or p.status = :status)
               and p.price >= :minPrice
               and p.price <= :maxPrice
             """;
+
+    /** Số còn bán được của từng sản phẩm (tổng - đang giữ cho đơn chờ thanh toán - không bán được), dòng [product_id, số] */
+    @Query(value = """
+            select i.product_id, sum(greatest(i.total_quantity - i.reserved_quantity - i.unavailable_quantity, 0))
+            from catalog.inventory i where i.product_id in (:ids) group by i.product_id""", nativeQuery = true)
+    List<Object[]> availableQuantities(@Param("ids") java.util.Collection<Long> ids);
 
     @Query(value = "select p from Product p join fetch p.category c " + PUBLIC_PRODUCT_FILTER,
             countQuery = "select count(p) from Product p join p.category c " + PUBLIC_PRODUCT_FILTER)

@@ -61,7 +61,10 @@ public class PublicShopService {
 
         // Sản phẩm Mua trên sàn đang bán (cùng điều kiện với product_list) và phiên đang/sắp diễn ra
         long productCount = count("select count(*) from catalog.product p where p.review_status = 'APPROVED'"
-                + " and p.sales_channel = 'DIRECT_SALE' and p.status = 'ACTIVE' and " + OWNS_PRODUCT.formatted("p.product_id"), id);
+                + " and p.sales_channel = 'DIRECT_SALE' and p.status = 'ACTIVE' and " + OWNS_PRODUCT.formatted("p.product_id")
+                // Chỉ đếm sản phẩm còn hàng, khớp với danh sách Mua trên sàn
+                + " and exists (select 1 from catalog.inventory st where st.product_id = p.product_id"
+                + " and st.total_quantity - st.reserved_quantity - st.unavailable_quantity > 0)", id);
         long auctionCount = count("select count(*) from auction.auction a where a.status in ('SCHEDULED', 'ACTIVE') and "
                 + OWNS_PRODUCT.formatted("a.product_id"), id);
         long sold = count("select count(*) from auction.auction a where a.status = 'ENDED' and a.winner_id is not null and "

@@ -23,9 +23,16 @@ public interface AuctionQueryService {
     }
 
     /** Như trên, thêm seller_id (USR-007 hoặc 7): chỉ lot của người bán đó (trang cửa hàng). */
+    default AuctionListResponse listAuctions(String tab, String keyword, String categoryId,
+                                             BigDecimal minPrice, BigDecimal maxPrice, String condition,
+                                             String sort, int page, int pageSize, String sellerId) {
+        return listAuctions(tab, keyword, categoryId, minPrice, maxPrice, condition, sort, page, pageSize, sellerId, null);
+    }
+
+    /** Thêm service_type: PREMIUM (hàng lưu kho Luna Cyana) / ONLINE; null = mọi loại */
     AuctionListResponse listAuctions(String tab, String keyword, String categoryId,
                                      BigDecimal minPrice, BigDecimal maxPrice, String condition,
-                                     String sort, int page, int pageSize, String sellerId);
+                                     String sort, int page, int pageSize, String sellerId, String serviceType);
 
     /** Đặt cờ is_watchlisted theo người xem (null = khách, giữ nguyên false). */
     AuctionListResponse markWatched(AuctionListResponse response, Long viewerId);
@@ -34,8 +41,13 @@ public interface AuctionQueryService {
     AuctionListResponse watchlist(Long userId, String tab, int page, int pageSize);
 
     /** Act-03: số lot của từng tab, áp cùng bộ lọc với {@link #listAuctions} (không có tab/sort/phân trang). */
+    default AuctionTabCountsResponse countTabs(String keyword, String categoryId,
+                                               BigDecimal minPrice, BigDecimal maxPrice, String condition) {
+        return countTabs(keyword, categoryId, minPrice, maxPrice, condition, null);
+    }
+
     AuctionTabCountsResponse countTabs(String keyword, String categoryId,
-                                       BigDecimal minPrice, BigDecimal maxPrice, String condition);
+                                       BigDecimal minPrice, BigDecimal maxPrice, String condition, String serviceType);
 
     /** Act-03: giá hiện tại thấp nhất / cao nhất có thể đấu trong tab + bộ lọc đang chọn (không tính min/max price). */
     AuctionPriceRangeResponse priceRange(String tab, String keyword, String categoryId, String condition);
