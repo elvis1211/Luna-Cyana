@@ -17,8 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>Mua trên sàn trả một phần: hoàn cho Seller 6% phần trả, giữ 3.000đ của đơn. Trả toàn bộ: phí 0, kể cả 3.000đ.</li>
  *   <li>Đấu giá (luôn trả nguyên lô): hoàn 100% hoa hồng; phí ký gửi không hoàn.</li>
  *   <li>Đơn trả toàn bộ: RETURNED, khoản giải ngân CANCELLED. Trả một phần: giảm tiền hàng và phí của khoản giải ngân.</li>
- *   <li>Phí gửi trả do Seller chịu (lý do hợp lệ, không phải hư do vận chuyển): khoản phải thu của Seller, trừ vào khoản giải ngân
- *       chưa chi; chưa trừ được thì để OPEN và trừ vào khoản sau.</li>
+ *   <li>Phí gửi trả do Seller chịu (lý do hợp lệ, không phải hư do vận chuyển): khoản phải thu của Seller. Trừ thẳng vào Ví Luna
+ *       Cyana nếu đủ số dư (chốt 26/11/2026), không đủ thì trừ vào khoản giải ngân chưa chi; chưa trừ được thì để OPEN và trừ sau.</li>
  * </ul>
  */
 @Service
@@ -117,16 +117,26 @@ public class ReturnSettlementService {
         return feeRefund;
     }
 
-    /** Trừ các khoản Seller phải chịu đang OPEN vào khoản giải ngân chưa chi đủ tiền (khoản cũ trước) */
+    /** Thu các khoản Seller phải chịu đang OPEN: ví đủ số dư thì trừ ví, không thì trừ vào khoản giải ngân chưa chi đủ tiền (khoản cũ trước) */
     @Transactional
     public int settleCharges(Long sellerId) {
         List<Map<String, Object>> charges = jdbc.queryForList("""
-                select charge_id, seller_id, amount from commerce.seller_charge
+                select charge_id, seller_id, order_id, amount from commerce.seller_charge
                 where status = 'OPEN' and (cast(? as bigint) is null or seller_id = ?) order by created_at, charge_id for update skip locked""",
                 sellerId, sellerId);
         int settled = 0;
         for (Map<String, Object> ch : charges) {
             BigDecimal amount = (BigDecimal) ch.get("amount");
+            List<Long> wallet = jdbc.queryForList("update commerce.wallet set balance = balance - ? where user_id = ? and balance >= ? returning wallet_id",
+                    Long.class, amount, ch.get("seller_id"), amount);
+            if (!wallet.isEmpty()) {
+                long tx = jdbc.queryForObject("insert into commerce.wallet_transaction (wallet_id, transaction_type, amount, status, order_id)"
+                        + " values (?, 'RETURN_SHIPPING_FEE', ?, 'SUCCESS', ?) returning transaction_id", Long.class, wallet.get(0), amount, ch.get("order_id"));
+                jdbc.update("update commerce.seller_charge set status = 'SETTLED', settled_wallet_tx_id = ?, settled_at = now() where charge_id = ?",
+                        tx, ch.get("charge_id"));
+                settled++;
+                continue;
+            }
             List<Long> target = jdbc.queryForList("""
                     select payout_id from commerce.payout
                     where seller_id = ? and status in ('NOT_ELIGIBLE', 'ELIGIBLE', 'ON_HOLD') and net_amount >= ?
