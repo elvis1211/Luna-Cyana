@@ -33,6 +33,7 @@ const GROUPS: { title: string | null; items: SideItem[] }[] = [
       { label: 'Đơn Mua trên sàn', to: '/seller/don-mua-tren-san', icon: 'shopping_bag' },
       { label: 'Trả hàng', to: '/seller/tra-hang', icon: 'assignment_return' },
       { label: 'Doanh thu', to: '/seller/revenue', icon: 'payments' },
+      { label: 'Ví Luna Cyana', to: '/seller/wallet', icon: 'account_balance_wallet' },
     ],
   },
   {

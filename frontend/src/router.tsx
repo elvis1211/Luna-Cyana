@@ -91,6 +91,7 @@ import { StaffReputationAppealsPage } from './pages/staff/support/StaffReputatio
 import { StaffOrderCancellationsPage } from './pages/staff/support/StaffOrderCancellationsPage'
 import { BuyerDirectReturnCreatePage } from './pages/buyer/BuyerDirectReturnCreatePage'
 import { SellerReturnsPage } from './pages/seller/SellerReturnsPage'
+import { SellerWalletPage } from './pages/seller/SellerWalletPage'
 import { BuyerBuyNowPage } from './pages/buyer/BuyerBuyNowPage'
 import { BuyerShopPage } from './pages/buyer/BuyerShopPage'
 import { BuyerWatchlistPage } from './pages/buyer/BuyerWatchlistPage'
@@ -324,6 +325,7 @@ export const router = createBrowserRouter([
   { path: '/seller/don-mua-tren-san/:orderId', element: <RoleGuard role="SELLER"><SellerDirectOrdersPage /></RoleGuard> },
   { path: '/seller/orders/:auctionId', element: <RoleGuard role="SELLER"><SellerOrderDetailPage /></RoleGuard> },
   { path: '/seller/revenue', element: <RoleGuard role="SELLER"><SellerRevenuePage /></RoleGuard> },
+  { path: '/seller/wallet', element: <RoleGuard role="SELLER"><SellerWalletPage /></RoleGuard> },
   { path: '/seller/profile', element: <RoleGuard role="SELLER"><SellerAccountProfilePage /></RoleGuard> },
   { path: '/seller/trust', element: <RoleGuard role="SELLER"><SellerTrustPage /></RoleGuard> },
   { path: '/seller/*', element: <BlockConsoleRoles><NotFoundPage /></BlockConsoleRoles> },

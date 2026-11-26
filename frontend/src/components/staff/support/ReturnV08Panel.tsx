@@ -68,6 +68,7 @@ export function ReturnV08Panel({ d, canResolve, onUpdated }: { d: ComplaintDetai
         <Row label="Hàng trả về">{toSeller ? `Người bán${d.seller_name ? ` (${d.seller_name})` : ''}` : 'Kho Luna Cyana (Operations nghiệm thu)'}</Row>
         {d.damage_cause && <Row label="Phân loại">{d.damage_cause === 'TRANSPORT' ? 'Hư do vận chuyển' : 'Hàng lỗi từ đầu'}</Row>}
         {d.return_shipping_payer && <Row label="Phí gửi trả">{d.return_shipping_payer === 'GHN' ? 'GHN chịu' : `Người bán chịu (${vnd(d.return_shipping_fee)})`}</Row>}
+        {d.return_waybill && <Row label="Vận đơn hoàn GHN">{d.return_waybill.code} · về {d.return_waybill.destination}</Row>}
         {d.ship_back_by && <Row label="Hạn người mua gửi trả">{formatViDateTime(d.ship_back_by)}</Row>}
         {d.shipped_back_at && <Row label="Người mua đã gửi">{formatViDateTime(d.shipped_back_at)}{d.ship_back_tracking ? ` · ${d.ship_back_tracking}` : ''}</Row>}
         {d.returned_at && <Row label="Người bán xác nhận nhận">{formatViDateTime(d.returned_at)}{d.return_condition_ok === false ? ' · báo sai lệch' : ''}</Row>}

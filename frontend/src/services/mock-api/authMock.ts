@@ -114,7 +114,7 @@ const mockAccounts: MockAccount[] = [
       // Nhóm SUPPORT theo V23__staff_groups_permissions.sql (+ COMPLAINT.* đề xuất cho xử lý khiếu nại)
       permissions: [
         'TASK.VIEW', 'TASK.CLAIM', 'USER.VIEW', 'ORDER.VIEW', 'AUCTION.VIEW', 'SHIPPING.VIEW_SHIPMENT',
-        'REPUTATION.VIEW', 'REPUTATION.PENALTY.VIEW', 'COMPLAINT.VIEW', 'COMPLAINT.RESOLVE',
+        'REPUTATION.VIEW', 'REPUTATION.PENALTY.VIEW', 'COMPLAINT.VIEW', 'COMPLAINT.HANDLE',
       ],
     },
     password: 'Abc@1234',

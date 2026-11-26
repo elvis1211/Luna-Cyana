@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { SellerLayout } from '../../components/seller/SellerLayout'
 import { Banner, PageHeader, Pill, StatTile } from '../../components/buyer/BuyerUi'
 import { btnPrimary, inputCls, relativeDay } from '../../components/buyer/buyerStyles'
@@ -10,6 +10,8 @@ import { useAsync } from '../../components/guest/useAsync'
 import { Icon } from '../../components/common/Icon'
 import { loadSales, saleHref } from '../../components/seller/orders/sellerOrderData'
 import type { Sale, SaleState } from '../../components/seller/orders/sellerOrderData'
+import { MonthBars } from '../../components/seller/revenue/MonthBars'
+import { DirectRevenue } from '../../components/seller/revenue/DirectRevenue'
 
 const FILTERS: { key: SaleState | ''; label: string }[] = [
   { key: '', label: 'Tất cả giao dịch' },
@@ -26,9 +28,28 @@ const STATE_TEXT: Record<SaleState, { label: string; tone: 'ok' | 'warn' | 'cyan
 
 /** Doanh thu & quyết toán (Doanh_thu_seller.html) */
 export function SellerRevenuePage() {
+  const [params, setParams] = useSearchParams()
+  const channel = params.get('kenh') === 'mua-tren-san' ? 'direct' : 'auction'
   return (
     <SellerLayout title="Doanh thu">
-      <Revenue />
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          trail={['Kênh người bán', 'Doanh thu']}
+          title="Doanh thu & quyết toán"
+          text="Doanh thu tách theo kênh bán: phiên đấu giá và đơn Mua trên sàn."
+          aside={<Link to={channel === 'direct' ? '/seller/don-mua-tren-san' : '/seller/orders'} className={btnPrimary}><Icon name="receipt_long" className="text-base" />{channel === 'direct' ? 'Đơn Mua trên sàn' : 'Đơn đấu giá'}</Link>}
+        />
+        <div role="tablist" aria-label="Kênh bán" className="flex gap-1 border-b border-luna-line">
+          {([['auction', 'Đấu giá', 'gavel'], ['direct', 'Mua trên sàn', 'storefront']] as const).map(([key, label, icon]) => (
+            <button key={key} type="button" role="tab" aria-selected={channel === key}
+              onClick={() => setParams(key === 'direct' ? { kenh: 'mua-tren-san' } : {}, { replace: true })}
+              className={`-mb-px flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-semibold transition-colors ${channel === key ? 'border-luna-primary text-luna-primary' : 'border-transparent text-luna-body hover:text-luna-text'}`}>
+              <Icon name={icon} className="text-lg" />{label}
+            </button>
+          ))}
+        </div>
+        {channel === 'direct' ? <DirectRevenue /> : <Revenue />}
+      </div>
     </SellerLayout>
   )
 }
@@ -62,12 +83,7 @@ function Revenue() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        trail={['Kênh người bán', 'Doanh thu']}
-        title="Doanh thu & quyết toán"
-        text="Theo dõi giá trị bán qua đấu giá, tiền người mua đã trả và phần tiền cọc bạn nhận khi người thắng không thanh toán."
-        aside={<Link to="/seller/orders" className={btnPrimary}><Icon name="receipt_long" className="text-base" />Đơn bán</Link>}
-      />
+      <p className="text-sm text-luna-body">Giá trị bán qua đấu giá, tiền người mua đã trả và phần tiền cọc bạn nhận khi người thắng không thanh toán.</p>
 
       {res.loading ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-32 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" />)}</div>
@@ -88,7 +104,7 @@ function Revenue() {
             <div className="min-w-0 rounded-luna border border-luna-line bg-luna-elevated/50 p-5 lg:col-span-8">
               <h2 className="text-lg font-semibold text-luna-text">Giá trị người mua đã trả theo tháng</h2>
               <p className="mb-4 text-xs text-luna-body">Tổng giá gõ búa các phiên đã thanh toán, 6 tháng gần nhất (trước phí).</p>
-              <MonthBars data={months} />
+              <MonthBars data={months} unit="phiên" emptyText="Chưa có phiên nào được thanh toán trong 6 tháng qua." />
             </div>
             <div className="flex flex-col gap-4 rounded-luna border border-luna-primary/30 bg-luna-primary/5 p-5 lg:col-span-4">
               <h2 className="flex items-center gap-2 text-base font-semibold text-luna-text"><Icon name="verified_user" className="text-xl text-luna-primary" />Khi nào tiền được chuyển cho bạn?</h2>
@@ -173,43 +189,3 @@ function Revenue() {
 }
 
 /** Cột theo tháng: một chuỗi, một màu, đáy bo 4px, tooltip khi rê chuột / chạm */
-function MonthBars({ data }: { data: { key: string; label: string; value: number; count: number }[] }) {
-  const [hover, setHover] = useState<number | null>(null)
-  const max = Math.max(...data.map((d) => d.value), 1)
-  const empty = data.every((d) => d.value === 0)
-  return (
-    <div className="relative">
-      {empty && <p className="absolute inset-0 z-10 grid place-items-center text-sm text-luna-body">Chưa có phiên nào được thanh toán trong 6 tháng qua.</p>}
-      <div className={`flex h-56 items-end gap-3 border-b border-luna-line pb-px sm:gap-5 ${empty ? 'opacity-30' : ''}`} role="list" aria-label="Giá trị theo tháng">
-        {data.map((d, i) => {
-          const h = d.value ? Math.max(4, (d.value / max) * 100) : 0
-          return (
-            <div
-              key={d.key}
-              role="listitem"
-              aria-label={`${d.label}: ${money(d.value)}, ${d.count} phiên`}
-              tabIndex={0}
-              onMouseEnter={() => setHover(i)}
-              onMouseLeave={() => setHover(null)}
-              onFocus={() => setHover(i)}
-              onBlur={() => setHover(null)}
-              className="relative flex h-full flex-1 cursor-default items-end justify-center outline-none"
-            >
-              {hover === i && (
-                <span className="absolute bottom-full z-20 mb-2 whitespace-nowrap rounded-luna-sm border border-luna-line bg-luna-card px-3 py-2 text-xs shadow-xl" style={{ bottom: `${h}%` }}>
-                  <span className="block font-semibold text-luna-text">{d.label}</span>
-                  <span className="luna-num block text-luna-primary">{money(d.value)}</span>
-                  <span className="block text-luna-body">{d.count} phiên</span>
-                </span>
-              )}
-              <span className={`w-full max-w-12 rounded-t-[4px] transition-colors ${hover === i ? 'bg-luna-primary' : 'bg-luna-primary/70'}`} style={{ height: `${h}%` }} />
-            </div>
-          )
-        })}
-      </div>
-      <div className="mt-2 flex gap-3 sm:gap-5">
-        {data.map((d) => <span key={d.key} className="flex-1 text-center text-[11px] text-luna-body">{d.label}</span>)}
-      </div>
-    </div>
-  )
-}

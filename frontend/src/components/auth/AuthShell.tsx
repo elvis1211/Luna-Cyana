@@ -135,8 +135,9 @@ export function StepBar({ step, total }: { step: number; total: number }) {
   )
 }
 
+// Ô nhập trang đăng nhập / đăng ký: nền trắng; lớp luna-auth-field giữ nền trắng cả khi Chrome tự điền tài khoản đề xuất (index.css)
 const inputBase =
-  'w-full rounded-xl bg-luna-input text-luna-input-ink placeholder:text-luna-input-ink/40 transition-all focus:outline-none disabled:cursor-not-allowed'
+  'luna-auth-field w-full rounded-xl bg-luna-field text-luna-input-ink placeholder:text-luna-input-ink/40 transition-all focus:outline-none disabled:cursor-not-allowed'
 const inputState = (error: boolean) =>
   error
     ? 'border-[1.5px] border-luna-danger'

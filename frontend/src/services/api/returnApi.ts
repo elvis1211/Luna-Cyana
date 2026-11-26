@@ -9,7 +9,7 @@ const enc = encodeURIComponent
 export type PartyComplaint = Pick<ComplaintDetail,
   'complaint_id' | 'reason' | 'defect_label' | 'status' | 'created_at' | 'updated_at' | 'statement' | 'evidence' | 'decision' | 'window_ends_at'
   | 'quantity' | 'return_to' | 'ship_back_by' | 'shipped_back_at' | 'ship_back_tracking' | 'returned_at' | 'damage_cause'
-  | 'seller_response' | 'return_shipping_payer' | 'return_shipping_fee' | 'return_condition_ok' | 'ghn_claim'> & {
+  | 'seller_response' | 'return_shipping_payer' | 'return_shipping_fee' | 'return_condition_ok' | 'ghn_claim' | 'return_waybill'> & {
   order_id: string
   product_id: string
   product_name: string

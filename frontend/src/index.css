@@ -210,6 +210,26 @@ h1.bm-ui-title {
 .luna textarea {
   caret-color: currentColor;
 }
+/* Trang đăng nhập / đăng ký: Chrome tự điền (chọn tài khoản đề xuất) tô nền xanh tối và đổi màu chữ.
+   Phủ lại nền trắng bằng bóng đổ bên trong và giữ chữ đậm như khi gõ tay. */
+.luna-auth-field:-webkit-autofill,
+.luna-auth-field:-webkit-autofill:hover,
+.luna-auth-field:-webkit-autofill:focus,
+.luna-auth-field:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--color-luna-field) inset;
+  box-shadow: 0 0 0 1000px var(--color-luna-field) inset;
+  -webkit-text-fill-color: var(--color-luna-input-ink);
+  caret-color: var(--color-luna-input-ink);
+  transition: background-color 100000s ease-in-out 0s;
+}
+.luna-auth-field:-webkit-autofill:focus {
+  /* giữ vòng sáng khi đang chọn ô */
+  box-shadow: 0 0 0 1000px var(--color-luna-field) inset, 0 0 0 3px rgba(116, 220, 229, 0.25);
+}
+.luna-auth-field:autofill {
+  background-color: var(--color-luna-field);
+}
+
 /* Số tiền, mã lot, đồng hồ: chữ số cùng độ rộng để không nhảy khi đếm */
 .luna-num {
   font-family: var(--font-luna-num);
