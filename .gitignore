@@ -12,7 +12,6 @@
 .env.*
 !.env.example
 !.env.*.example
-/backend/src/main/resources/application-local.yml
 
 # Local-only launch and manual test scripts
 /start-backend.ps1

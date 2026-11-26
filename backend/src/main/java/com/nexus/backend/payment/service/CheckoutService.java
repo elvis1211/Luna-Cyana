@@ -32,12 +32,14 @@ public class CheckoutService {
     private final GhnService ghn;
     private final GhtkService legacyGhtk;
     private final VoucherService vouchers;
+    private final long expiryGraceMinutes;
     public CheckoutService(CheckoutRepository repository, CartRepository carts, CartService cartService, ObjectMapper json,
         @Value("${app.payment.checkout-timeout-minutes:15}") long timeout,
-        VnpayGateway vnpay, GhnService ghn, GhtkService legacyGhtk, VoucherService vouchers) {
+        VnpayGateway vnpay, GhnService ghn, GhtkService legacyGhtk, VoucherService vouchers,
+        @Value("${app.payment.vnpay-expiry-grace-minutes:10}") long expiryGraceMinutes) {
         this.repository=repository; this.carts=carts; this.cartService=cartService; this.json=json; this.timeout=timeout;
-        this.vnpay=vnpay; this.ghn=ghn; this.legacyGhtk=legacyGhtk; this.vouchers=vouchers;
-        if (timeout<1) throw new IllegalArgumentException("Invalid checkout configuration");
+        this.vnpay=vnpay; this.ghn=ghn; this.legacyGhtk=legacyGhtk; this.vouchers=vouchers; this.expiryGraceMinutes=expiryGraceMinutes;
+        if (timeout<1 || expiryGraceMinutes<0) throw new IllegalArgumentException("Invalid checkout configuration");
         shipping=List.of(new Shipping("ghn","GHN","Get a delivery quote for your address",null,ghn.enabled()));
     }
     private void buyer(long user) {
@@ -216,6 +218,20 @@ public class CheckoutService {
         if (!"pending".equals(session.status())) return;
         var result=vnpay.query(reference,session.paymentUrl());
         if (!result.isEmpty()) settleVerified(result);
+        // Giao dịch bỏ dở không bao giờ có kết quả cuối (QueryDR "không tìm thấy", IPN không tới được localhost),
+        // nên quá hạn link VNPay (vnp_ExpireDate = expiresAt) + thời gian chờ thì huỷ để lô trở lại giỏ (giống DirectCartService.expireGroup).
+        attempt=repository.attempt(reference).orElseThrow();
+        if ("PENDING".equals(attempt.state()) && session.expiresAt().plusMinutes(expiryGraceMinutes).isBefore(now())) expire(attempt);
+    }
+    private void expire(CheckoutRepository.Attempt attempt) {
+        var stored=saved(attempt.user(),attempt.checkout());
+        Session session=stored.session();
+        for (var item:session.items().stream().sorted(Comparator.comparingLong(CheckoutService::auction)).toList()) repository.lockLot(auction(item),product(item));
+        repository.releaseInventory(attempt.order());
+        repository.finishAttempt(attempt,false,null,"EXPIRED");
+        vouchers.finish(session.id(),false);
+        repository.complete(new Session(session.id(),session.items(),session.subtotal(),session.discount(),session.voucher(),session.tax(),
+            session.depositCredit(),session.createdAt(),session.expiresAt(),"failed",session.orderId(),session.delivery(),null),stored.requestHash());
     }
     private Map<String,String> settleVerified(Map<String,String> fields) {
         var found=repository.attempt(fields.getOrDefault("vnp_TxnRef",""));

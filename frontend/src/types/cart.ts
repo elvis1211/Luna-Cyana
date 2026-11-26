@@ -10,7 +10,7 @@ export interface CartItem {
   unit_price: number
   previous_unit_price: number | null
   line_total: number
-  item_status: 'AVAILABLE' | 'OUT_OF_STOCK' | 'UNAVAILABLE' | 'EXPIRED'
+  item_status: 'AVAILABLE' | 'OUT_OF_STOCK' | 'UNAVAILABLE' | 'EXPIRED' | 'PAYMENT_PENDING'
   is_selected: boolean
   deadline: { type: string; expires_at: string } | null
   stock?: number

@@ -255,6 +255,20 @@ BEGIN
             ('Nexus Vault Hải Phòng',   '17 Lạch Tray, Ngô Quyền, Hải Phòng');
     END IF;
 
+    -- Địa chỉ lấy hàng GHN (giống V20/V21): kho tạo ở trên sau khi migration đã chạy sẽ thiếu các cột này,
+    -- khiến checkout báo "<kho> has no GHN pickup address configured" và không báo được phí ship.
+    UPDATE catalog.warehouse w
+    SET ghn_province = v.province, ghn_district = v.district, ghn_ward = v.ward,
+        contact_phone = coalesce(w.contact_phone, '0900000000')
+    FROM (VALUES
+        ('Nexus Vault Hồ Chí Minh', 'Hồ Chí Minh', 'Quận 1',         'Phường Bến Nghé'),
+        ('Nexus Vault Hà Nội',      'Hà Nội',      'Quận Hoàn Kiếm', 'Phường Tràng Tiền'),
+        ('Nexus Vault Đà Nẵng',     'Đà Nẵng',     'Quận Hải Châu',  'Phường Hải Châu I'),
+        ('Nexus Vault Cần Thơ',     'Cần Thơ',     'Quận Ninh Kiều', 'Phường Tân An'),
+        ('Nexus Vault Hải Phòng',   'Hải Phòng',   'Quận Ngô Quyền', 'Phường Lạch Tray')
+    ) AS v(name, province, district, ward)
+    WHERE w.warehouse_name = v.name AND w.ghn_province IS NULL;
+
     -- v_cats[slot] = danh mục chuẩn của slot sản phẩm 1..5 bên dưới (ánh xạ giống V23_1):
     -- 1 đồng hồ, 2 trang sức, 3 tranh & điêu khắc, 4 phụ kiện/tư liệu xe, 5 bản thảo cổ.
     SELECT array_agg(c.category_id ORDER BY v.slot) INTO v_cats
