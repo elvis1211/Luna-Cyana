@@ -10,6 +10,7 @@ import { AuthAlert, AuthButton, AuthField, AuthHeading, AuthSelect, AuthShell, S
 import { OtpFlow } from '../../components/auth/OtpFlow'
 import { ActivatedPanel } from '../../components/auth/ActivatedPanel'
 import { authErrorText, CUSTOMER_LOGIN } from '../../components/auth/authData'
+import { LEGAL_PATHS, NEW_TAB } from '../../utils/legalPaths'
 
 type Role = 'BUYER' | 'SELLER'
 type Step = 'account' | 'profile' | 'otp' | 'done'
@@ -249,8 +250,9 @@ export function RegisterPage() {
             className="mt-0.5 size-4 shrink-0 accent-luna-primary"
           />
           <span>
-            Tôi đồng ý với <Link to="/huong-dan" className="text-luna-primary hover:underline">Điều khoản sử dụng</Link> và{' '}
-            <Link to="/huong-dan" className="text-luna-primary hover:underline">Chính sách bảo mật</Link>
+            {/* Mở tab mới để không mất thông tin đang điền */}
+            Tôi đồng ý với <a href={LEGAL_PATHS.terms} {...NEW_TAB} className="text-luna-primary hover:underline">Điều khoản sử dụng</a> và{' '}
+            <a href={LEGAL_PATHS.privacy} {...NEW_TAB} className="text-luna-primary hover:underline">Chính sách bảo mật</a>
           </span>
         </label>
         {errors.agree && <p className="-mt-1 text-xs text-luna-danger">{errors.agree}</p>}

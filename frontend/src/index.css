@@ -136,9 +136,10 @@
     outline: 2px solid var(--color-luna-primary);
     outline-offset: 2px;
   }
+  /* Dấu nháy theo màu chữ của ô: ô nền sáng (chữ luna-input-ink) có dấu nháy đen, ô nền tối vẫn nhìn thấy */
   input,
   textarea {
-    caret-color: var(--color-luna-primary);
+    caret-color: currentColor;
   }
   a {
     text-underline-offset: 3px;
@@ -205,8 +206,9 @@ h1.bm-ui-title {
 .luna :focus-visible {
   outline-color: var(--color-luna-primary);
 }
-.luna input {
-  caret-color: var(--color-luna-primary);
+.luna input,
+.luna textarea {
+  caret-color: currentColor;
 }
 /* Số tiền, mã lot, đồng hồ: chữ số cùng độ rộng để không nhảy khi đếm */
 .luna-num {

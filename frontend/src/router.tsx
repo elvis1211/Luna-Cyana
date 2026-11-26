@@ -107,6 +107,7 @@ import { AuctionsPage } from './pages/guest/AuctionsPage'
 import { GuestAuctionDetailPage } from './pages/guest/GuestAuctionDetailPage'
 import { BuyNowPage } from './pages/guest/BuyNowPage'
 import { GuestProductDetailPage } from './pages/guest/GuestProductDetailPage'
+import { LegalPage } from './pages/guest/LegalPage'
 
 export const router = createBrowserRouter([
   { path: '/', element: <RoleHomeRoute /> },
@@ -124,6 +125,8 @@ export const router = createBrowserRouter([
   { path: '/mua-ngay/*', element: <LegacyRedirect from="/mua-ngay" to="/mua-tren-san" /> },
   { path: '/tim-kiem', element: <SearchPage /> },
   { path: '/quy-che', element: <AuctionRulesPage /> },
+  { path: '/dieu-khoan-su-dung', element: <LegalPage doc="terms" /> },
+  { path: '/chinh-sach-bao-mat', element: <LegalPage doc="privacy" /> },
   { path: '/nguoi-ban/:sellerId', element: <SellerProfilePage /> },
   {
     path: '/buyer/home',
