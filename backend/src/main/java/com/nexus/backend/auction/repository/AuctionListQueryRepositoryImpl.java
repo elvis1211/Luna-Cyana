@@ -120,6 +120,25 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
     }
 
     @Override
+    public List<SearchDoc> searchDocs() {
+        return em.createQuery("""
+                        select a.auctionId as id, p.productName as name, p.productBranch as branch,
+                               c.categoryName as category, p.description as description
+                        from Auction a join a.product p join p.category c
+                        where a.status not in ('CANCELLED', 'DRAFT', 'PENDING_REVIEW', 'REJECTED')
+                        order by a.auctionId
+                        """, Tuple.class)
+                .getResultList().stream()
+                .map(t -> new SearchDoc(
+                        t.get("id", Long.class),
+                        t.get("name", String.class),
+                        t.get("branch", String.class),
+                        t.get("category", String.class),
+                        t.get("description", String.class)))
+                .toList();
+    }
+
+    @Override
     public ListPage searchLiveAuctions(AuctionListFilter f, OffsetDateTime now) {
         Filters filters = buildFilters(f, now);
 
@@ -296,8 +315,9 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
             case PRICE_DESC -> CURRENT_PRICE + " desc, a.auctionId";
             case PRICE_ASC -> CURRENT_PRICE + " asc, a.auctionId";
             case MOST_BIDS -> BID_COUNT + " desc, a.auctionId";
+            // RELEVANCE: service sắp lại theo điểm BM25; thứ tự DB chỉ dùng để phân xử khi bằng điểm.
             // Đang chạy -> sắp mở -> đã kết thúc; đang chạy/sắp mở: gần nhất trước, đã kết thúc: mới kết thúc trước
-            case ENDING_SOONEST -> """
+            case ENDING_SOONEST, RELEVANCE -> """
                     case a.status when 'ACTIVE' then 0 when 'SCHEDULED' then 1 else 2 end,
                     case when a.status = 'SCHEDULED' then a.startTime when a.status = 'ACTIVE' then a.endTime end asc nulls last,
                     a.endTime desc, a.auctionId

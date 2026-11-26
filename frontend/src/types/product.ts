@@ -40,8 +40,8 @@ export interface ProductListParams {
   sellerId?: string
   minPrice?: number
   maxPrice?: number
-  /** Theo API_LIST_FULL: mặc định createdAt DESC */
-  sortBy?: 'createdAt' | 'price'
+  /** Theo API_LIST_FULL: mặc định createdAt DESC; có keyword thì mặc định relevance (điểm BM25 + fuzzy) */
+  sortBy?: 'createdAt' | 'price' | 'relevance'
   order?: 'asc' | 'desc'
   page?: number
   size?: number
