@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { Icon } from '../common/Icon'
 import { FAQS, FOOTER_COLUMNS, REASONS, STEPS } from './lunaHomeData'
 import { LunaLogo, LunaSection, SectionHeading } from './LunaUi'
+import { LEGAL_PATHS, NEW_TAB } from '../../utils/legalPaths'
 
 export function LunaReasons() {
   return (
@@ -183,8 +184,9 @@ export function LunaFooter() {
         <div className="flex flex-col items-center justify-between gap-4 border-t border-luna-line/60 pt-8 text-xs text-luna-muted sm:flex-row">
           <span>© 2026 LUNA CYANA. BẢN QUYỀN ĐƯỢC BẢO LƯU.</span>
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-            <Link to="/quy-che" className="transition-colors hover:text-luna-body">Điều khoản sử dụng</Link>
-            <Link to="/huong-dan#faq" className="transition-colors hover:text-luna-body">Chính sách bảo mật</Link>
+            <a href={LEGAL_PATHS.terms} {...NEW_TAB} className="transition-colors hover:text-luna-body">Điều khoản sử dụng</a>
+            <a href={LEGAL_PATHS.privacy} {...NEW_TAB} className="transition-colors hover:text-luna-body">Chính sách bảo mật</a>
+            <Link to="/quy-che" className="transition-colors hover:text-luna-body">Quy chế đấu giá</Link>
             <Link to="/gioi-thieu#cam-ket" className="transition-colors hover:text-luna-body">Tiêu chuẩn thẩm định</Link>
           </div>
         </div>

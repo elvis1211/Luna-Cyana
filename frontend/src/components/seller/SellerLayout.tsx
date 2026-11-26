@@ -9,6 +9,7 @@ import { LunaLogo } from '../guest/LunaUi'
 import { LunaFooter } from '../guest/LunaInfoSections'
 import { initials } from '../buyer/buyerShell'
 import { formatReputation, reputationScore } from '../../utils/reputation'
+import { LegalLinks } from '../legal/LegalLinks'
 
 const SITE = 'LUNA CYANA'
 
@@ -194,6 +195,8 @@ export function SellerLayout({ title, children }: { title: string; children: Rea
               {g.items.map((i) => <SideLink key={i.to} item={i} active={active(i)} onNavigate={closeDrawer} />)}
             </div>
           ))}
+          {/* Điều khoản / Chính sách mở ở tab mới */}
+          <LegalLinks />
         </nav>
       </div>
       <div className="border-t border-luna-line bg-luna-bg/70 p-3">

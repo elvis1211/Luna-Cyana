@@ -20,6 +20,7 @@ import { CART_CHANGED } from './cart/cartData'
 import { DIRECT_CART_CHANGED } from './directPay'
 import { directOrderService } from '../../services/directOrderService'
 import { formatReputation, reputationScore } from '../../utils/reputation'
+import { LegalLinks } from '../legal/LegalLinks'
 
 const SITE = 'LUNA CYANA'
 
@@ -296,6 +297,8 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
           {seller && <SideLink item={{ label: 'Kênh người bán', icon: 'storefront', to: '/seller/dashboard' }} onNavigate={closeDrawer} />}
           <p className="mt-4 px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-luna-muted">Trợ giúp</p>
           {help.map((i) => <SideLink key={i.to} item={i} onNavigate={closeDrawer} />)}
+          {/* Điều khoản / Chính sách mở ở tab mới */}
+          <LegalLinks />
         </nav>
       </div>
       <div className="border-t border-luna-line bg-luna-bg/70 p-3">
