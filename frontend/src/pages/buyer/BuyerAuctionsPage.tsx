@@ -28,6 +28,7 @@ const TABS: { key: string; tab: AuctionTab; label: string; count: keyof AuctionT
 ]
 
 const SORTS: { value: AuctionSort; label: string }[] = [
+  { value: 'RELEVANCE', label: 'Liên quan nhất' },
   { value: 'ENDING_SOONEST', label: 'Sắp kết thúc trước' },
   { value: 'PRICE_ASC', label: 'Giá hiện tại: thấp đến cao' },
   { value: 'PRICE_DESC', label: 'Giá hiện tại: cao đến thấp' },
@@ -74,7 +75,10 @@ function Auctions() {
   const priceParam = params.get('gia') ?? ''
   const price = parsePrice(priceParam)
   const condition = (CONDITIONS.find(([k]) => k === params.get('tinh-trang'))?.[0] ?? '') as LotCondition | ''
-  const sort = (SORTS.find((s) => s.value === params.get('sap-xep'))?.value ?? 'ENDING_SOONEST') as AuctionSort
+  // Có từ khoá: mặc định "Liên quan nhất" (BM25 + fuzzy ở backend); không có từ khoá thì không hiện lựa chọn này
+  const defaultSort: AuctionSort = keyword ? 'RELEVANCE' : 'ENDING_SOONEST'
+  const sortOptions = keyword ? SORTS : SORTS.filter((s) => s.value !== 'RELEVANCE')
+  const sort = (sortOptions.find((s) => s.value === params.get('sap-xep'))?.value ?? defaultSort) as AuctionSort
   const page = Math.max(1, Number(params.get('trang')) || 1)
   const kind = KIND_PARAM[params.get('loai') ?? ''] ? (params.get('loai') as string) : ''
 
@@ -270,8 +274,8 @@ function Auctions() {
           </div>
           <div className="flex items-center gap-2">
             <Icon name="sort" className="text-lg text-luna-body" />
-            <Select label="Sắp xếp" value={sort} onChange={(v) => update({ 'sap-xep': v === 'ENDING_SOONEST' ? null : v })} className="w-full sm:w-64">
-              {SORTS.map((s) => <option key={s.value} value={s.value}>Sắp xếp: {s.label}</option>)}
+            <Select label="Sắp xếp" value={sort} onChange={(v) => update({ 'sap-xep': v === defaultSort ? null : v })} className="w-full sm:w-64">
+              {sortOptions.map((s) => <option key={s.value} value={s.value}>Sắp xếp: {s.label}</option>)}
             </Select>
           </div>
         </div>

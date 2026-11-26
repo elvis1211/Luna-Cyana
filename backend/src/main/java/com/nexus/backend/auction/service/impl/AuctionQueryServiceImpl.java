@@ -12,12 +12,14 @@ import com.nexus.backend.auction.dto.response.RecentResultsResponse;
 import com.nexus.backend.auction.repository.AuctionListQueryRepository.ListPage;
 import com.nexus.backend.auction.repository.AuctionListQueryRepository.ListRow;
 import com.nexus.backend.auction.repository.AuctionListQueryRepository.PriceRange;
+import com.nexus.backend.auction.repository.AuctionListQueryRepository.SearchDoc;
 import com.nexus.backend.auction.repository.AuctionListQueryRepository.TabCounts;
 import com.nexus.backend.auction.repository.AuctionRepository;
 import com.nexus.backend.auction.repository.AuctionRepository.AuctionBidStatView;
 import com.nexus.backend.auction.service.AuctionQueryService;
 import com.nexus.backend.auctiondeposit.repository.AuctionDepositRepository;
 import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.search.TextSearch;
 import com.nexus.backend.common.util.BidIncrements;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.auction.entity.Auction;
@@ -29,8 +31,12 @@ import com.nexus.backend.product.repository.ProductImageRepository;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -47,7 +53,15 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
 
     private static final int MAX_PAGE_SIZE = 50;
     private static final int MAX_KEYWORD_LENGTH = 100;
-    private static final int MAX_KEYWORD_TERMS = 8;
+    private static final int MAX_KEYWORD_TERMS = TextSearch.MAX_TERMS;
+    /** Số lot khớp từ khoá tối đa được giữ (điểm cao nhất) — giới hạn danh sách id đưa vào câu SQL. */
+    private static final int MAX_SEARCH_HITS = 1000;
+    /** Trường để chấm điểm tìm kiếm, tên nặng nhất. Trường đầu tiên được cộng điểm khi khớp nguyên cụm. */
+    private static final List<TextSearch.Field<SearchDoc>> SEARCH_FIELDS = List.of(
+            new TextSearch.Field<>(SearchDoc::productName, 3.0),
+            new TextSearch.Field<>(SearchDoc::productBranch, 2.0),
+            new TextSearch.Field<>(SearchDoc::categoryName, 1.0),
+            new TextSearch.Field<>(SearchDoc::description, 0.8));
     private static final int MAX_RECENT_RESULTS = 12;
     private static final int MAX_TRENDING_LOTS = 12;
     /** Cùng user mở lại lot trong khoảng này chỉ tính 1 lượt xem (chống F5 / refresh làm tăng view). */
@@ -86,8 +100,64 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
         }
         AuctionListFilter filter = new AuctionListFilter(base.tab(), base.keywords(), base.categoryId(), base.minPrice(),
                 base.maxPrice(), base.condition(), base.sort(), base.page(), base.pageSize(), seller, null, serviceType(serviceType));
-        ListPage result = auctionRepository.searchLiveAuctions(filter, OffsetDateTime.now(ZoneOffset.UTC));
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        Searched searched = applyKeywordSearch(filter);
+        if (searched.scores() != null && filter.sort() == AuctionListFilter.Sort.RELEVANCE) {
+            return listByRelevance(searched, filter.page(), filter.pageSize(), now);
+        }
+        ListPage result = auctionRepository.searchLiveAuctions(searched.filter(), now);
         return new AuctionListResponse(toItems(result.rows()), filter.page(), filter.pageSize(), result.total());
+    }
+
+    /**
+     * Sắp theo điểm BM25: lấy hết các lot đã khớp mà vẫn qua các bộ lọc còn lại (tab, giá, danh mục…),
+     * sắp lại theo điểm giảm dần (bằng điểm giữ thứ tự ENDING_SOONEST của DB) rồi cắt trang.
+     */
+    private AuctionListResponse listByRelevance(Searched searched, int page, int pageSize, OffsetDateTime now) {
+        Map<Long, Double> scores = searched.scores();
+        if (scores.isEmpty()) {
+            return new AuctionListResponse(List.of(), page, pageSize, 0);
+        }
+        List<ListRow> all = new ArrayList<>(
+                auctionRepository.searchLiveAuctions(searched.filter().withPage(1, scores.size()), now).rows());
+        all.sort(Comparator.comparingDouble((ListRow r) -> scores.getOrDefault(r.auctionId(), 0.0)).reversed());
+        int from = Math.min((page - 1) * pageSize, all.size());
+        int to = Math.min(from + pageSize, all.size());
+        return new AuctionListResponse(toItems(all.subList(from, to)), page, pageSize, all.size());
+    }
+
+    /** Kết quả chấm điểm: bộ lọc đã thay keywords bằng danh sách lot khớp; scores null = không có từ khoá. */
+    private record Searched(AuctionListFilter filter, Map<Long, Double> scores) {
+    }
+
+    /**
+     * Act-02 search: chấm điểm BM25F + fuzzy (bỏ dấu, chịu lỗi gõ, gõ dở) trên tên / hãng / danh mục / mô tả,
+     * cộng điểm lớn khi từ khoá là mã lot (AUC-007 / #007 / 7). Giữ tối đa {@value #MAX_SEARCH_HITS} lot điểm cao nhất.
+     */
+    private Searched applyKeywordSearch(AuctionListFilter f) {
+        if (f.keywords().isEmpty()) {
+            return new Searched(f, null);
+        }
+        List<SearchDoc> docs = auctionRepository.searchDocs();
+        if (f.onlyAuctionIds() != null) {
+            Set<Long> allowed = new HashSet<>(f.onlyAuctionIds());
+            docs = docs.stream().filter(d -> allowed.contains(d.auctionId())).toList();
+        }
+        Map<String, Long> lotCodes = new HashMap<>();
+        for (String k : f.keywords()) {
+            Long id = PublicId.parse(PublicId.AUCTION, k.startsWith("#") ? k.substring(1) : k);
+            if (id != null) {
+                lotCodes.put(k, id);
+            }
+        }
+        List<TextSearch.Hit<SearchDoc>> hits = TextSearch.byScore(TextSearch.search(
+                String.join(" ", f.keywords()), docs, SEARCH_FIELDS,
+                (raw, d) -> d.auctionId().equals(lotCodes.get(raw))));
+        Map<Long, Double> scores = new LinkedHashMap<>();
+        for (TextSearch.Hit<SearchDoc> h : hits.subList(0, Math.min(hits.size(), MAX_SEARCH_HITS))) {
+            scores.put(h.item().auctionId(), h.score());
+        }
+        return new Searched(f.withMatchedIds(new ArrayList<>(scores.keySet())), scores);
     }
 
     @Override
@@ -124,7 +194,7 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
         AuctionListFilter base = toFilter(null, keyword, categoryId, minPrice, maxPrice, condition, null, 1, 1);
         AuctionListFilter filter = new AuctionListFilter(base.tab(), base.keywords(), base.categoryId(), base.minPrice(), base.maxPrice(),
                 base.condition(), base.sort(), base.page(), base.pageSize(), null, null, serviceType(serviceType));
-        TabCounts c = auctionRepository.countByTab(filter, OffsetDateTime.now(ZoneOffset.UTC));
+        TabCounts c = auctionRepository.countByTab(applyKeywordSearch(filter).filter(), OffsetDateTime.now(ZoneOffset.UTC));
         return new AuctionTabCountsResponse(c.liveNow(), c.endingSoon(), c.upcoming(), c.mostPopular(), c.ended());
     }
 
@@ -132,7 +202,7 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
     @Transactional(readOnly = true)
     public AuctionPriceRangeResponse priceRange(String tab, String keyword, String categoryId, String condition) {
         AuctionListFilter filter = toFilter(tab, keyword, categoryId, null, null, condition, null, 1, 1);
-        PriceRange r = auctionRepository.priceRange(filter, OffsetDateTime.now(ZoneOffset.UTC));
+        PriceRange r = auctionRepository.priceRange(applyKeywordSearch(filter).filter(), OffsetDateTime.now(ZoneOffset.UTC));
         return new AuctionPriceRangeResponse(r.minPrice(), r.maxPrice(), r.total());
     }
 
@@ -292,14 +362,19 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
             }
         }
         AuctionListFilter.Sort s = parseEnum(AuctionListFilter.Sort.class, sort);
+        List<String> keywords = parseKeywords(keyword);
+        // Có từ khoá mà không chọn cách sắp -> liên quan nhất; không có từ khoá thì RELEVANCE = ENDING_SOONEST
+        if (s == null || (s == AuctionListFilter.Sort.RELEVANCE && keywords.isEmpty())) {
+            s = keywords.isEmpty() ? AuctionListFilter.Sort.ENDING_SOONEST : AuctionListFilter.Sort.RELEVANCE;
+        }
         return new AuctionListFilter(
                 parseEnum(AuctionListFilter.Tab.class, tab),
-                parseKeywords(keyword),
+                keywords,
                 category,
                 minPrice,
                 maxPrice,
                 parseEnum(AuctionListFilter.Condition.class, condition),
-                s == null ? AuctionListFilter.Sort.ENDING_SOONEST : s,
+                s,
                 page,
                 Math.min(pageSize, MAX_PAGE_SIZE));
     }

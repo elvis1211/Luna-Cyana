@@ -23,6 +23,13 @@ public interface AuctionListQueryRepository {
     record PriceRange(BigDecimal minPrice, BigDecimal maxPrice, long total) {
     }
 
+    /** Chữ để tìm kiếm (BM25 + fuzzy) của một lot: tên, hãng, danh mục, mô tả sản phẩm. */
+    record SearchDoc(Long auctionId, String productName, String productBranch, String categoryName, String description) {
+    }
+
+    /** Mọi lot người mua được thấy (cùng điều kiện trạng thái với tab = null), kèm chữ để chấm điểm tìm kiếm. */
+    List<SearchDoc> searchDocs();
+
     /** Lọc + sắp xếp + phân trang ngay trong DB; {@code now} là mốc thời gian để tính tab Ending Soon. */
     ListPage searchLiveAuctions(AuctionListFilter filter, OffsetDateTime now);
 

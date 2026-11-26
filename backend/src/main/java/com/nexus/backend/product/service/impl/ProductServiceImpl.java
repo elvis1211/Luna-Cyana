@@ -1,6 +1,7 @@
 package com.nexus.backend.product.service.impl;
 
 import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.search.TextSearch;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.inventory.entity.Inventory;
 import com.nexus.backend.inventory.repository.InventoryRepository;
@@ -30,6 +31,15 @@ public class ProductServiceImpl implements ProductService {
     private static final BigDecimal MAX_PRODUCT_PRICE = new BigDecimal("9999999999999999.99");
     /** Phiên đấu giá còn "sống" -> hasActiveAuction = true (giống SellerInventoryServiceImpl). */
     private static final List<String> LIVE_AUCTION_STATUSES = List.of("PENDING_REVIEW", "SCHEDULED", "ACTIVE");
+    private static final String SORT_RELEVANCE = "relevance";
+    /** Số sản phẩm tối đa (đã qua các bộ lọc khác) được đưa vào chấm điểm tìm kiếm. */
+    private static final int MAX_SEARCH_CANDIDATES = 5000;
+    /** Trường để chấm điểm tìm kiếm, tên nặng nhất. Trường đầu tiên được cộng điểm khi khớp nguyên cụm. */
+    private static final List<TextSearch.Field<Product>> SEARCH_FIELDS = List.of(
+            new TextSearch.Field<>(Product::getProductName, 3.0),
+            new TextSearch.Field<>(Product::getProductBranch, 2.0),
+            new TextSearch.Field<>(p -> p.getCategory() == null ? null : p.getCategory().getCategoryName(), 1.0),
+            new TextSearch.Field<>(Product::getDescription, 0.8));
 
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
@@ -90,38 +100,61 @@ public class ProductServiceImpl implements ProductService {
         if (minPrice.signum() < 0 || maxPrice.compareTo(minPrice) < 0) {
             throw badListFilter("Invalid price range");
         }
+        String keyword = blankToNull(filter.keyword());
+        boolean searching = keyword != null && TextSearch.hasTerms(keyword);
         String sortBy = blankToNull(filter.sortBy());
-        if (sortBy == null) {
-            sortBy = "createdAt";
-        } else if (!List.of("createdAt", "price", "productName").contains(sortBy)) {
+        // relevance = điểm BM25 (mặc định khi có từ khoá); không có từ khoá thì như createdAt
+        if (sortBy == null || (SORT_RELEVANCE.equals(sortBy) && !searching)) {
+            sortBy = searching ? SORT_RELEVANCE : "createdAt";
+        } else if (!List.of("createdAt", "price", "productName", SORT_RELEVANCE).contains(sortBy)) {
             throw badListFilter("Invalid sortBy");
         }
+        boolean byRelevance = SORT_RELEVANCE.equals(sortBy);
         String order = blankToNull(filter.order());
         Sort.Direction direction = order == null ? Sort.Direction.DESC : Sort.Direction.fromOptionalString(order)
                 .orElseThrow(() -> badListFilter("Invalid order"));
-        Sort sort = Sort.by(direction, sortBy).and(Sort.by(direction, "productId"));
-        String keyword = blankToNull(filter.keyword());
-        String pattern = keyword == null ? "%" : "%"
-                + keyword.toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        // Bằng điểm liên quan thì sản phẩm mới hơn đứng trước
+        Sort sort = byRelevance
+                ? Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "productId"))
+                : Sort.by(direction, sortBy).and(Sort.by(direction, "productId"));
+        String statusParam = status == null ? "" : status;
 
-        Page<Product> result = productRepository.searchPublicProducts(
-                pattern, anyCategory, categoryIds, sellerId, status == null ? "" : status, minPrice, maxPrice,
-                PageRequest.of(page - 1, size, sort));
+        List<Product> pageItems;
+        long total;
+        if (keyword == null) {
+            Page<Product> result = productRepository.searchPublicProducts(
+                    "%", anyCategory, categoryIds, sellerId, statusParam, minPrice, maxPrice,
+                    PageRequest.of(page - 1, size, sort));
+            pageItems = result.getContent();
+            total = result.getTotalElements();
+        } else {
+            // Lọc các điều kiện khác trong DB, rồi chấm điểm BM25F + fuzzy (bỏ dấu, chịu lỗi gõ, gõ dở) trong bộ nhớ
+            List<Product> candidates = productRepository.searchPublicProducts(
+                    "%", anyCategory, categoryIds, sellerId, statusParam, minPrice, maxPrice,
+                    PageRequest.of(0, MAX_SEARCH_CANDIDATES, sort)).getContent();
+            List<TextSearch.Hit<Product>> hits = TextSearch.search(keyword, candidates, SEARCH_FIELDS, null);
+            if (byRelevance) {
+                hits = TextSearch.byScore(hits);
+            }
+            total = hits.size();
+            int from = (int) Math.min((long) (page - 1) * size, hits.size());
+            pageItems = hits.subList(from, Math.min(from + size, hits.size())).stream().map(TextSearch.Hit::item).toList();
+        }
         var covers = new java.util.HashMap<Long, String>();
-        if (!result.isEmpty()) {
+        if (!pageItems.isEmpty()) {
             // Repository orders primary images first; fetch the whole page in one query.
-            var productIds = result.stream().map(Product::getProductId).toList();
+            var productIds = pageItems.stream().map(Product::getProductId).toList();
             for (var image : productImageRepository.findByProductIds(productIds)) {
                 covers.putIfAbsent(image.getProduct().getProductId(), image.getImageUrl());
             }
         }
-        java.util.Map<Long, Long> stock = available(result.stream().map(Product::getProductId).toList());
-        List<ProductListResponse.Item> items = result.stream().map(p -> new ProductListResponse.Item(
+        java.util.Map<Long, Long> stock = available(pageItems.stream().map(Product::getProductId).toList());
+        List<ProductListResponse.Item> items = pageItems.stream().map(p -> new ProductListResponse.Item(
                 PublicId.format(PublicId.PRODUCT, p.getProductId()),
                 PublicId.format(PublicId.CATEGORY, p.getCategory().getCategoryId()),
                 null, p.getProductName(), p.getDescription(), p.getPrice(), CURRENCY, p.getStatus(),
                 p.getCreatedAt().toInstant(), covers.get(p.getProductId()), stock.getOrDefault(p.getProductId(), 0L))).toList();
-        return new ProductListResponse(page, size, result.getTotalElements(), items);
+        return new ProductListResponse(page, size, total, items);
     }
 
     /** Số còn bán được theo sản phẩm (cùng công thức với lúc đặt mua: DirectOrderRepository.available) */

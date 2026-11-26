@@ -11,7 +11,8 @@ export interface AuctionTabCounts {
   ended: number
 }
 
-export type AuctionSort = 'ENDING_SOONEST' | 'NEWLY_LISTED' | 'PRICE_DESC' | 'PRICE_ASC' | 'MOST_BIDS'
+/** RELEVANCE: điểm BM25 + fuzzy với từ khoá (backend mặc định khi có keyword mà không gửi sort) */
+export type AuctionSort = 'ENDING_SOONEST' | 'NEWLY_LISTED' | 'PRICE_DESC' | 'PRICE_ASC' | 'MOST_BIDS' | 'RELEVANCE'
 
 export type LotCondition = 'EXCELLENT' | 'VERY_GOOD' | 'GOOD'
 

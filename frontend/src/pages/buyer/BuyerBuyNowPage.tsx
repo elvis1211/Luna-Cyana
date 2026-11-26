@@ -24,7 +24,8 @@ const PRICES: { key: string; label: string; min?: number; max?: number }[] = [
 ]
 
 const SORTS: { key: string; label: string; sortBy: ProductListParams['sortBy']; order: ProductListParams['order'] }[] = [
-  { key: '', label: 'Mới nhất', sortBy: 'createdAt', order: 'desc' },
+  { key: 'lien-quan', label: 'Liên quan nhất', sortBy: 'relevance', order: 'desc' },
+  { key: 'moi-nhat', label: 'Mới nhất', sortBy: 'createdAt', order: 'desc' },
   { key: 'gia-tang', label: 'Giá thấp → cao', sortBy: 'price', order: 'asc' },
   { key: 'gia-giam', label: 'Giá cao → thấp', sortBy: 'price', order: 'desc' },
 ]
@@ -49,7 +50,10 @@ function BuyNow() {
   const preset = PRICES.find((p) => p.key === params.get('gia'))
   const customMin = Number(params.get('tu')) || undefined
   const customMax = Number(params.get('den')) || undefined
-  const sort = SORTS.find((s) => s.key === (params.get('sap-xep') ?? '')) ?? SORTS[0]
+  // Có từ khoá: mặc định "Liên quan nhất" (BM25 + fuzzy ở backend); không có từ khoá thì không hiện lựa chọn này
+  const defaultSortKey = keyword ? 'lien-quan' : 'moi-nhat'
+  const sortOptions = keyword ? SORTS : SORTS.filter((s) => s.sortBy !== 'relevance')
+  const sort = sortOptions.find((s) => s.key === (params.get('sap-xep') ?? defaultSortKey)) ?? sortOptions.find((s) => s.key === defaultSortKey)!
   const page = Math.max(1, Number(params.get('trang')) || 1)
   const [draft, setDraft] = useState(keyword)
   const [range, setRange] = useState({ min: customMin ? String(customMin) : '', max: customMax ? String(customMax) : '' })
@@ -170,8 +174,8 @@ function BuyNow() {
               <span role="status" className="text-sm text-luna-body">{list.loading ? 'Đang tải…' : <><span className="luna-num font-semibold text-luna-text">{total}</span> sản phẩm</>}</span>
               {chips.map((c) => <Chip key={c.k} onClear={c.clear}>{c.label}</Chip>)}
             </div>
-            <Select label="Sắp xếp" value={sort.key} onChange={(v) => update({ 'sap-xep': v || null })} className="sm:w-56">
-              {SORTS.map((s) => <option key={s.key || 'new'} value={s.key}>Sắp xếp: {s.label}</option>)}
+            <Select label="Sắp xếp" value={sort.key} onChange={(v) => update({ 'sap-xep': v === defaultSortKey ? null : v })} className="sm:w-56">
+              {sortOptions.map((s) => <option key={s.key} value={s.key}>Sắp xếp: {s.label}</option>)}
             </Select>
           </div>
 
