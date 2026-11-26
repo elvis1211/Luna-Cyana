@@ -53,7 +53,7 @@ export const reconcileCodOrders = (orderIds: string[]) =>
 /** GET /staff/refunds/claims — khiếu nại trả hàng đã chấp nhận, chờ ghi nhận hoàn tiền (đề xuất, REFUND.LIST) */
 export const listRefundClaims = () => request<RefundClaim[]>('GET', '/staff/refunds/claims')
 
-/** POST /staff/refunds — ghi nhận hoàn tiền cho một khiếu nại; số tiền không vượt giá trị đơn (đề xuất, REFUND.APPROVE) */
+/** POST /staff/refunds — ghi nhận hoàn tiền cho một khiếu nại; số tiền không vượt giá trị đơn (REFUND.CREATE) */
 export const recordRefund = (payload: RecordRefundPayload) => request<RefundRecord>('POST', '/staff/refunds', payload)
 
 /** GET /staff/reports/revenue — doanh thu sàn theo ngày trong khoảng [from, to], kèm so sánh kỳ trước (đề xuất, REPORT.REVENUE.VIEW) */

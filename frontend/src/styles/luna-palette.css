@@ -38,6 +38,7 @@
   /* ── 4. Ô NHẬP LIỆU ───────────────────────────────────────────── */
   --color-luna-input: #e3e9ed;      /* nền input — Input Pearl Slate */
   --color-luna-input-ink: #0b1f2e;  /* chữ và icon trong input */
+  --color-luna-field: #ffffff;      /* nền ô nhập trên các trang đăng nhập / đăng ký (trắng, kể cả khi trình duyệt tự điền) */
 
   /* ── 5. TRẠNG THÁI (chỉ dùng đúng nghĩa) ─────────────────────── */
   --color-luna-danger: #ff6c6c;      /* bị vượt giá, lỗi, đếm ngược < 10 phút, quá hạn */

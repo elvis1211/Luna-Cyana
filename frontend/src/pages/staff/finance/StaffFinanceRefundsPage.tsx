@@ -21,7 +21,8 @@ const fieldBox = 'w-full rounded-lg border border-white/5 bg-luna-bg px-4 text-b
 /** Màn Ghi hoàn tiền: chọn khiếu nại trả hàng đã chấp nhận và ghi nhận số tiền hoàn cho người mua. */
 export function StaffFinanceRefundsPage() {
   const { user } = useAuth()
-  const canRecord = hasPermission(user, 'PAYOUT.APPROVE') || hasPermission(user, 'REFUND.APPROVE')
+  // Ghi nhận hoàn tiền: backend kiểm tra REFUND.CREATE (POST /staff/refunds)
+  const canRecord = hasPermission(user, 'REFUND.CREATE')
 
   const [claims, setClaims] = useState<RefundClaim[] | null>(null)
   const [error, setError] = useState<string | null>(null)

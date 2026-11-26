@@ -86,6 +86,7 @@ export function ComplaintCard({ c, role, onChanged }: { c: PartyComplaint; role:
         {c.damage_cause && <Row label="Phân loại">{c.damage_cause === 'TRANSPORT' ? 'Hư do vận chuyển (GHN chịu)' : 'Hàng lỗi từ đầu'}</Row>}
         {c.return_shipping_payer && <Row label="Phí gửi trả">{c.return_shipping_payer === 'GHN' ? 'GHN chịu' : `Người bán chịu${c.return_shipping_fee ? ` (${money(c.return_shipping_fee)})` : ''}`}</Row>}
         {awaiting && c.ship_back_by && <Row label="Hạn gửi trả">{at(c.ship_back_by)}</Row>}
+        {role === 'SELLER' && c.return_waybill && <Row label="Vận đơn hoàn GHN">{c.return_waybill.code}</Row>}
         {c.shipped_back_at && <Row label="Đã gửi trả">{at(c.shipped_back_at)}{c.ship_back_tracking ? ` · ${c.ship_back_tracking}` : ''}</Row>}
         {c.returned_at && <Row label="Người bán đã nhận">{at(c.returned_at)}{c.return_condition_ok === false ? ' · báo sai lệch' : ''}</Row>}
         {c.refund && <Row label="Số tiền hoàn dự kiến">{money(c.refund.total)}</Row>}
@@ -99,7 +100,28 @@ export function ComplaintCard({ c, role, onChanged }: { c: PartyComplaint; role:
         </div>
       )}
 
-      {role === 'BUYER' && awaiting && !c.shipped_back_at && !shipOverdue && (open === 'SHIP' ? (
+      {role === 'BUYER' && awaiting && !c.shipped_back_at && !shipOverdue && c.return_waybill && (
+        <div className="flex flex-col gap-3 rounded-luna-sm border border-luna-primary/40 bg-luna-primary/5 p-4">
+          <p className="flex items-center gap-2 text-sm font-semibold text-luna-text"><Icon name="local_shipping" className="text-lg text-luna-primary" />Gửi trả hàng qua GHN</p>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-luna-sm bg-luna-surface/70 px-3 py-2">
+            <span className="text-xs text-luna-body">Mã vận đơn hoàn · gửi về {c.return_waybill.destination}</span>
+            <span className="luna-num font-mono text-base font-bold tracking-wider text-luna-primary">{c.return_waybill.code}</span>
+          </div>
+          <ol className="flex flex-col gap-1.5 text-xs leading-relaxed text-luna-body">
+            <li>1. Đóng gói kỹ sản phẩm{c.quantity && c.quantity > 1 ? ` (${c.quantity} sản phẩm)` : ''} kèm đầy đủ phụ kiện, ghi mã vận đơn hoàn lên kiện.</li>
+            <li>2. Giao kiện cho bưu tá GHN hoặc mang ra bưu cục GHN gần nhất và đọc mã vận đơn. Bạn không cần ghi địa chỉ người nhận.</li>
+            <li>3. Bấm "Tôi đã giao hàng cho GHN" bên dưới trước hạn {at(c.ship_back_by)}.</li>
+          </ol>
+          <p className="text-xs text-luna-body">
+            Phí gửi trả: {c.return_shipping_payer === 'GHN' ? 'GHN chịu (hư hỏng do vận chuyển)' : 'người bán chịu'}, bạn không phải trả.
+          </p>
+          <button type="button" disabled={busy} onClick={() => void run(() => returnService.shipBack(c.complaint_id, ''))} className={btnPrimary}>
+            <Icon name="task_alt" className="text-base" />{busy ? 'Đang ghi nhận…' : 'Tôi đã giao hàng cho GHN'}
+          </button>
+        </div>
+      )}
+      {/* Yêu cầu được chấp thuận trước khi có vận đơn hoàn tự động: nhập mã vận đơn tự gửi như trước */}
+      {role === 'BUYER' && awaiting && !c.shipped_back_at && !shipOverdue && !c.return_waybill && (open === 'SHIP' ? (
         <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void run(() => returnService.shipBack(c.complaint_id, text.trim())) }}>
           <label htmlFor={`ship-${c.complaint_id}`} className="text-xs font-semibold text-luna-text">Mã vận đơn gửi trả (nếu có)</label>
           <input id={`ship-${c.complaint_id}`} value={text} onChange={(e) => setText(e.target.value)} maxLength={60} className="rounded-luna-sm border border-luna-line bg-luna-input px-3 py-2 text-sm text-luna-input-ink outline-none focus:border-luna-primary" />

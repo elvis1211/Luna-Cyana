@@ -12,6 +12,9 @@ import { getErrorMessage } from '../../services/apiError'
 import { ConfirmReceivedButton } from './ConfirmReceivedButton'
 import type { ApiOrder } from '../../types/order'
 import type { LifecycleAction, OrderLifecycle } from '../../types/directOrder'
+import { returnService } from '../../services/returnService'
+import type { PartyComplaint } from '../../services/api/returnApi'
+import { returnStage } from '../returns/returnStage'
 
 const at = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '—')
 const passed = (iso: string | null | undefined) => !!iso && Date.parse(iso) < Date.now()
@@ -66,6 +69,7 @@ export function DirectOrderView({ order, role, onChanged }: { order: ApiOrder; r
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const id = order.order_id
+  const [returns, setReturns] = useState<PartyComplaint[]>([])
 
   useEffect(() => {
     let alive = true
@@ -103,6 +107,18 @@ export function DirectOrderView({ order, role, onChanged }: { order: ApiOrder; r
       setBusy(false)
     }
   }
+
+  // Đơn có trả hàng: lấy tiến trình từ khiếu nại của đơn (Buyer / Seller đều xem được của mình)
+  const hasReturn = order.order_status === 'RETURN_REQUESTED' || order.payment_status === 'REFUNDED'
+  useEffect(() => {
+    if (!hasReturn) return
+    let alive = true
+    const load = role === 'BUYER' ? returnService.myComplaints() : returnService.sellerComplaints()
+    load.then((r) => { if (alive) setReturns(r.data.filter((c) => c.order_id === id && c.status !== 'REJECTED' && c.status !== 'CLOSED')) }).catch(() => {})
+    return () => { alive = false }
+  }, [hasReturn, id, role])
+  const ret = returns[0] ?? null
+  const stage = ret ? returnStage({ status: ret.status, accepted_at: ret.decision?.at ?? null, shipped_back_at: ret.shipped_back_at, received_at: ret.returned_at, condition_ok: ret.return_condition_ok }, role) : null
 
   const can = (a: LifecycleAction) => !!life?.available_actions.includes(a)
   const vnpayWaiting = role === 'BUYER' && order.order_status === 'PAYMENT_PENDING' && order.payment_method === 'VNPAY'
@@ -180,6 +196,28 @@ export function DirectOrderView({ order, role, onChanged }: { order: ApiOrder; r
           </section>
         )}
 
+        {ret && stage && (
+          <section className="flex flex-col gap-3 rounded-luna border border-luna-warning/40 bg-luna-elevated/60 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-luna-text"><Icon name="assignment_return" className="text-lg text-luna-warning" />Trả hàng</h3>
+              <Pill tone={stage.tone}>{stage.label}</Pill>
+            </div>
+            <ol className="flex flex-col gap-2 text-sm">
+              <Milestone done label="Người mua yêu cầu trả" value={`${at(ret.created_at)}${ret.quantity ? ` · ${ret.quantity} sản phẩm` : ''}`} />
+              <Milestone done={ret.status !== 'NEW'} label="CSKH chấp thuận" value={ret.status === 'NEW' ? 'Đang xem xét' : at(ret.decision?.at)} />
+              <Milestone done={!!ret.shipped_back_at} label="Người mua giao hàng cho GHN"
+                value={ret.shipped_back_at ? `${ret.ship_back_tracking ? `${ret.ship_back_tracking} · ` : ''}${at(ret.shipped_back_at)}` : ret.ship_back_by ? `Trước ${at(ret.ship_back_by)}` : 'Chưa gửi'} />
+              {ret.return_to === 'SELLER' && (
+                <Milestone done={!!ret.returned_at && ret.return_condition_ok !== false} late={ret.return_condition_ok === false} label="Người bán nhận hàng trả"
+                  value={ret.returned_at ? `${at(ret.returned_at)}${ret.return_condition_ok === false ? ' · báo sai lệch' : ''}` : 'Chưa nhận'} />
+              )}
+              <Milestone done={ret.status === 'REFUNDED'} label="Hoàn tiền cho người mua" value={ret.status === 'REFUNDED' ? 'Đã hoàn' : 'Chờ Tài chính hoàn tiền'} />
+            </ol>
+            <p className="text-xs text-luna-body">{stage.note}</p>
+            <Link to={role === 'BUYER' ? '/buyer/returns' : '/seller/tra-hang'} className={`${btnGhost} w-full`}><Icon name="open_in_new" className="text-base" />Xem chi tiết trả hàng</Link>
+          </section>
+        )}
+
         <section className="flex flex-col gap-3 rounded-luna border border-luna-line bg-luna-elevated/60 p-5">
           <h3 className="text-sm font-semibold text-luna-text">Thao tác</h3>
           {vnpayWaiting && (
@@ -224,7 +262,7 @@ export function DirectOrderView({ order, role, onChanged }: { order: ApiOrder; r
           {notice && <p role="status" className="rounded-luna-sm border border-luna-success/40 bg-luna-success/10 p-2.5 text-xs text-luna-success">{notice}</p>}
           {error && <p role="alert" className="rounded-luna-sm border border-luna-danger/40 bg-luna-danger-fill/50 p-2.5 text-xs text-luna-danger">{error}</p>}
         </section>
-        {!closedNoSale && (
+        {!closedNoSale && !ret && (
           <Pill tone="mute" icon="info">{role === 'BUYER'
             ? 'Trả hàng được trong 7 ngày kể từ khi giao thành công. Không xác nhận thì hết 7 ngày đơn tự hoàn tất'
             : 'Tiền về sau 7 ngày giữ tiền nếu không có Return, hoặc ngay khi người mua xác nhận đã nhận hàng'}</Pill>

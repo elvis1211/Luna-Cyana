@@ -12,11 +12,11 @@ export const listComplaints = (params: ComplaintListParams) =>
 /** GET /staff/complaints/{id} — chi tiết khiếu nại kèm minh chứng, vận đơn hoàn, giá trị hoàn (đề xuất, COMPLAINT.VIEW) */
 export const getComplaint = (complaintId: string) => request<ComplaintDetail>('GET', `/staff/complaints/${encodeURIComponent(complaintId)}`)
 
-/** Chấp thuận trả hàng: tạo vận đơn GHN gửi hàng về kho (đề xuất, COMPLAINT.RESOLVE) */
+/** Chấp thuận trả hàng: tạo vận đơn GHN gửi hàng về kho (đề xuất, COMPLAINT.HANDLE) */
 export const acceptComplaint = (complaintId: string, note: string) =>
   request<ComplaintDetail>('POST', `/staff/complaints/${encodeURIComponent(complaintId)}/accept`, { note })
 
-/** Từ chối khiếu nại, bắt buộc lý do gửi cho người mua (đề xuất, COMPLAINT.RESOLVE) */
+/** Từ chối khiếu nại, bắt buộc lý do gửi cho người mua (đề xuất, COMPLAINT.HANDLE) */
 export const rejectComplaint = (complaintId: string, reason: string) =>
   request<ComplaintDetail>('POST', `/staff/complaints/${encodeURIComponent(complaintId)}/reject`, { reason })
 

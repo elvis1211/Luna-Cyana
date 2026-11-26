@@ -33,7 +33,7 @@ export const PERMISSIONS: PermissionDef[] = [
   { code: 'INBOUND.RECEIVE', label: 'Nhận hàng nhập kho', description: 'Kiểm đếm, niêm phong và ghi nhận lệch hàng.', section: 'QUEUE', owners: ['OPERATIONS'] },
   { code: 'OUTBOUND.DISPATCH', label: 'Xuất kho & bàn giao', description: 'Đóng gói và bàn giao cho đơn vị vận chuyển.', section: 'QUEUE', owners: ['OPERATIONS'] },
   { code: 'PAYOUT.APPROVE', label: 'Duyệt giải ngân', description: 'Đề xuất và phê duyệt khoản tiền trả cho người bán.', section: 'QUEUE', owners: ['FINANCE'] },
-  { code: 'COMPLAINT.RESOLVE', label: 'Xử lý khiếu nại', description: 'Đưa ra kết luận cho khiếu nại, trả hàng.', section: 'QUEUE', owners: ['SUPPORT'], requiresReason: 'Bắt buộc kết luận' },
+  { code: 'COMPLAINT.HANDLE', label: 'Xử lý khiếu nại', description: 'Đưa ra kết luận cho khiếu nại, trả hàng.', section: 'QUEUE', owners: ['SUPPORT'], requiresReason: 'Bắt buộc kết luận' },
 
   { code: 'CONSIGNMENT.VIEW', label: 'Xem hồ sơ ký gửi', description: 'Tra cứu yêu cầu ký gửi và đề xuất giá.', section: 'LOOKUP', owners: ['AUCTION'] },
   { code: 'AUCTION.VIEW', label: 'Xem phiên đấu giá', description: 'Tra cứu phiên, lượt đặt giá và người thắng.', section: 'LOOKUP', owners: ['AUCTION', 'SUPPORT'] },

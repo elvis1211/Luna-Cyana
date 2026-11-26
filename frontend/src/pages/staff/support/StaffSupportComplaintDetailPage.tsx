@@ -4,7 +4,7 @@ import { Icon } from '../../../components/common/Icon'
 import { RejectReviewDialog } from '../../../components/staff/common/RejectReviewDialog'
 import { STATUS_LABEL, agoText, supportCard } from '../../../components/staff/support/supportStyles'
 import { useNow } from '../../../hooks/useNow'
-import { getErrorMessage } from '../../../services/apiError'
+import { ApiError, getErrorMessage } from '../../../services/apiError'
 import { supportService } from '../../../services/supportService'
 import { useAuth } from '../../../state/authStore'
 import type { ComplaintDetail, ComplaintStatus, DamageCause } from '../../../types/support'
@@ -14,6 +14,9 @@ import { formatViDateTime } from '../../../utils/format'
 import { hasPermission } from '../../../utils/permissions'
 import { STAFF_SUPPORT_PATHS } from '../../../utils/staffPaths'
 import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
+import { PurchasedListing } from '../../../components/staff/support/PurchasedListing'
+import { staffV08Service } from '../../../services/staffV08Service'
+import { sameUser } from '../../../utils/sameUser'
 
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')} đ`
 const MIN_NOTE = 20
@@ -59,7 +62,8 @@ const STEP_STYLE: Record<StepState, { box: string; dot: string; label: string; i
 export function StaffSupportComplaintDetailPage() {
   const { complaintId = '' } = useParams()
   const { user } = useAuth()
-  const canResolve = hasPermission(user, 'COMPLAINT.RESOLVE')
+  // Quyết định khiếu nại: backend kiểm tra COMPLAINT.HANDLE (nhóm SUPPORT có sẵn)
+  const canResolve = hasPermission(user, 'COMPLAINT.HANDLE')
   const now = useNow(60_000)
   const [d, setD] = useState<ComplaintDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -71,6 +75,8 @@ export function StaffSupportComplaintDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null)
   const [rejecting, setRejecting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [claiming, setClaiming] = useState(false)
+  const [claimError, setClaimError] = useState<string | null>(null)
   const [preview, setPreview] = useState<number | null>(null)
   const [copied, setCopied] = useState(false)
 
@@ -149,6 +155,22 @@ export function StaffSupportComplaintDetailPage() {
     )
   }
   if (!d) return <div className={`${supportCard} h-96 animate-pulse`} />
+  // Đã xử lý xong thì không còn task; còn task thì phải là người đang giữ mới ra quyết định được
+  const heldByMe = !!d.task && d.task.status === 'IN_PROGRESS' && !!user && sameUser(d.task.assignee_id, user.user_id)
+
+  async function claim() {
+    if (!d?.task) return
+    setClaiming(true)
+    setClaimError(null)
+    try {
+      await staffV08Service.claimTask(d.task.task_id)
+      setTick((t) => t + 1)
+    } catch (e) {
+      setClaimError(e instanceof ApiError && e.code === 'TASK_LIMIT_REACHED' ? 'Bạn đang giữ đủ số task cho phép. Trả bớt một task trước khi nhận thêm.' : getErrorMessage(e))
+    } finally {
+      setClaiming(false)
+    }
+  }
 
   const windowLeft = Date.parse(d.window_ends_at) - now
   const windowPct = Math.min(100, Math.max(0, (windowLeft / (7 * 24 * 3_600_000)) * 100))
@@ -276,6 +298,9 @@ export function StaffSupportComplaintDetailPage() {
             </ul>
           </section>
 
+          {/* Đối chiếu: sản phẩm đúng như lúc người mua đặt (ảnh, mô tả, tình trạng) */}
+          {d.listing && <PurchasedListing listing={d.listing} />}
+
           <section aria-labelledby="refund-title" className={`${supportCard} p-5 sm:p-6`}>
             <h2 id="refund-title" className="flex flex-wrap items-center justify-between gap-2 text-lg font-bold text-luna-text">
               <span className="flex items-center gap-2">
@@ -326,6 +351,22 @@ export function StaffSupportComplaintDetailPage() {
               </div>
             ) : !canResolve ? (
               <p className="mt-4 text-sm text-luna-muted">Bạn chỉ có quyền xem khiếu nại này.</p>
+            ) : d.task && !heldByMe ? (
+              // Backend chỉ nhận quyết định từ người đang giữ task SUPPORT_REQUEST
+              d.task.status === 'OPEN' ? (
+                <div className="mt-4 flex flex-col gap-3">
+                  <p className="text-sm text-luna-body">Khiếu nại chưa có ai nhận. Nhận task để đối chiếu minh chứng và ra quyết định.</p>
+                  <button type="button" disabled={claiming} onClick={() => void claim()}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-luna-primary px-5 text-sm font-bold text-luna-on-primary transition hover:bg-luna-primary-hover disabled:opacity-60">
+                    <Icon name="pan_tool" className="text-lg" />{claiming ? 'Đang nhận…' : 'Nhận task xử lý'}
+                  </button>
+                  {claimError && <p role="alert" className="text-sm text-luna-danger">{claimError}</p>}
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-luna-muted">
+                  <b className="text-luna-text">{d.task.assignee_name ?? 'Staff khác'}</b> đang xử lý khiếu nại này. Bạn chỉ xem được cho đến khi task được trả về hàng đợi.
+                </p>
+              )
             ) : (
               <div className="mt-4 flex flex-col gap-3">
                 <fieldset className="flex flex-col gap-1.5">

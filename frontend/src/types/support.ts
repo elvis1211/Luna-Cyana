@@ -11,10 +11,22 @@ export type ComplaintReason = 'DEFECTIVE' | 'DAMAGED' | 'NOT_AS_DESCRIBED' | 'MI
  */
 export type ComplaintStatus = 'NEW' | 'AWAITING_RETURN' | 'REJECTED' | 'REFUNDED' | 'CLOSED'
 
+/** Task SUPPORT_REQUEST của khiếu nại: CSKH phải nhận task mới ra quyết định được */
+export interface ComplaintTask {
+  task_id: string
+  status: 'OPEN' | 'IN_PROGRESS' | string
+  assignee_id: string | null
+  assignee_name: string | null
+}
+
 export interface Complaint {
   complaint_id: string
-  /** Sản phẩm đấu giá bị khiếu nại */
+  /** Sản phẩm bị khiếu nại (Mua trên sàn hoặc đấu giá) */
   product_name: string
+  /** Nguồn mua của đơn (backend mới) */
+  source_type?: 'AUCTION' | 'DIRECT_SALE'
+  /** Task đang mở; null khi đã xử lý xong */
+  task?: ComplaintTask | null
   reason: ComplaintReason
   buyer_name: string
   status: ComplaintStatus
@@ -82,8 +94,30 @@ export interface ComplaintDecision {
   note: string
 }
 
+/** Sản phẩm người mua đã mua: bản chụp lúc đặt trên đơn (ảnh, mô tả, tình trạng…), để CSKH đối chiếu minh chứng */
+export interface ComplaintListing {
+  /** false: đơn cũ chưa lưu bản chụp, đang dùng ảnh hiện tại của sản phẩm */
+  from_snapshot: boolean
+  product_name: string
+  description: string | null
+  condition: string | null
+  brand: string | null
+  serial_number: string | null
+  unit_price: number
+  images: string[]
+  source_type: 'AUCTION' | 'DIRECT_SALE' | string
+  auction_id: string | null
+  ordered_at: string | null
+  /** Hàng đấu giá Premium: ảnh kho Luna Cyana chụp lúc nhận hàng */
+  warehouse_photos: string[]
+}
+
 /** GET /staff/complaints/{id} (đề xuất) */
 export interface ComplaintDetail extends Complaint {
+  /** Sản phẩm người mua đã mua (backend mới) */
+  listing?: ComplaintListing | null
+  /** Vận đơn hoàn GHN hệ thống tạo khi chấp thuận (backend mới) */
+  return_waybill?: { carrier: string; code: string; destination: string } | null
   buyer_tier: string | null
   /** Lời trình bày của người mua */
   statement: string

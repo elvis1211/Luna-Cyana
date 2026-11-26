@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
-import type { Complaint, ComplaintReason } from '../../../types/support'
+import type { Complaint, ComplaintReason, ComplaintTask } from '../../../types/support'
 import { staffComplaintPath } from '../../../utils/staffPaths'
 import { STATUS_LABEL, agoText } from './supportStyles'
+import { useAuth } from '../../../state/authStore'
+import { sameUser } from '../../../utils/sameUser'
 
 // Thành phần dùng chung cho khu Chăm sóc khách hàng (Staff nhóm SUPPORT)
 
@@ -24,7 +26,7 @@ export function ComplaintTable({ items, now, showStatus = false }: { items: Comp
   return (
     <div role="table" aria-label="Danh sách khiếu nại" className="flex flex-col gap-3">
       <div role="row" className={`hidden px-6 pb-1 font-mono text-xs font-bold uppercase tracking-[0.12em] text-luna-muted ${GRID}`}>
-        <span role="columnheader">Sản phẩm đấu giá</span>
+        <span role="columnheader">Sản phẩm</span>
         <span role="columnheader">Lý do</span>
         <span role="columnheader">Người mua</span>
         <span role="columnheader" className="text-right">Thao tác</span>
@@ -39,7 +41,13 @@ export function ComplaintTable({ items, now, showStatus = false }: { items: Comp
             <p className="truncate text-base font-semibold text-luna-text" title={c.product_name}>
               {c.product_name}
             </p>
-            {showStatus && <p className="mt-0.5 text-xs text-luna-muted">{STATUS_LABEL[c.status]}</p>}
+            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+              {c.source_type && (
+                <span className="rounded-md bg-white/5 px-2 py-0.5 text-luna-body">{c.source_type === 'AUCTION' ? 'Đấu giá' : 'Mua trên sàn'}</span>
+              )}
+              <TaskTag task={c.task} />
+              {showStatus && <span className="text-luna-muted">{STATUS_LABEL[c.status]}</span>}
+            </p>
           </div>
           <div role="cell">
             <ReasonPill reason={c.reason} />
@@ -59,6 +67,19 @@ export function ComplaintTable({ items, now, showStatus = false }: { items: Comp
         </div>
       ))}
     </div>
+  )
+}
+
+/** Ai đang giữ task của khiếu nại: chưa ai nhận / bạn / staff khác */
+function TaskTag({ task }: { task?: ComplaintTask | null }) {
+  const { user } = useAuth()
+  if (!task) return null
+  if (task.status === 'OPEN') return <span className="rounded-md bg-luna-warning/10 px-2 py-0.5 text-luna-warning">Chưa ai nhận</span>
+  const mine = !!user && sameUser(task.assignee_id, user.user_id)
+  return (
+    <span className={`rounded-md px-2 py-0.5 ${mine ? 'bg-luna-primary/10 text-luna-primary' : 'bg-white/5 text-luna-body'}`}>
+      {mine ? 'Bạn đang xử lý' : `${task.assignee_name ?? 'Staff khác'} đang xử lý`}
+    </span>
   )
 }
 
