@@ -75,6 +75,9 @@ public class CartService {
         if (!"ENDED".equals(lot.status()) || lot.endTime().isAfter(now)
                 || !Objects.equals(lot.winnerId(), userId)) return "UNAVAILABLE";
         if (repository.forfeited(userId, lot.auctionId())) return "UNAVAILABLE"; // declined: cannot come back to the cart
+        // Đang có thanh toán VNPay chưa chốt: hiện trong giỏ nhưng không chọn/thanh toán lại được cho tới khi có kết quả.
+        // Thất bại/hết hạn (đơn FAILED) thì lô tự trở lại AVAILABLE.
+        if (repository.paymentPending(lot.productId())) return "PAYMENT_PENDING";
         if (!lot.endTime().plusHours(paymentHours).isAfter(now)) return "EXPIRED";
         if (repository.ordered(lot.productId())) return "UNAVAILABLE";
         return "AVAILABLE";

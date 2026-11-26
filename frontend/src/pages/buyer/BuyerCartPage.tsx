@@ -217,6 +217,8 @@ function CartRow({ item, busy, onSelect, onRemove }: { item: CartItem; busy: boo
   const left = useCountdown(item.deadline?.expires_at)
   const ok = item.item_status === 'AVAILABLE' && !left?.done
   const urgent = ok && !!left && left.h < 2
+  // Đang chờ kết quả VNPay: hiện trong giỏ, không chọn hay bỏ được cho tới khi giao dịch thành công/thất bại
+  const pending = item.item_status === 'PAYMENT_PENDING'
   return (
     <article className={`flex gap-4 rounded-luna border p-4 transition-colors ${ok ? (item.is_selected ? 'border-luna-primary/40 bg-luna-elevated/60' : 'border-luna-line bg-luna-elevated/40') : 'border-luna-line bg-luna-card/60 opacity-75'}`}>
       <input type="checkbox" aria-label={`Chọn ${item.product_name}`} checked={ok && item.is_selected} disabled={busy || !ok} onChange={onSelect} className="mt-9 size-4 shrink-0 accent-luna-primary" />
@@ -234,6 +236,8 @@ function CartRow({ item, busy, onSelect, onRemove }: { item: CartItem; busy: boo
                 Còn <span className="luna-num font-semibold">{left ? `${pad2(left.h)}:${pad2(left.m)}:${pad2(left.s)}` : '—'}</span>
                 {item.deadline && <span className="text-luna-body">· hạn {relativeDay(item.deadline.expires_at, true)}</span>}
               </span>
+            ) : pending ? (
+              <Pill tone="warn" icon="hourglass_top" dot>Đang chờ thanh toán VNPay</Pill>
             ) : (
               <Pill tone={item.item_status === 'EXPIRED' || left?.done ? 'alert' : 'mute'}>{item.item_status === 'EXPIRED' || left?.done ? 'Quá hạn thanh toán' : 'Không còn khả dụng'}</Pill>
             )}
@@ -241,7 +245,7 @@ function CartRow({ item, busy, onSelect, onRemove }: { item: CartItem; busy: boo
         </div>
         <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end">
           <p className="luna-num text-lg font-bold text-luna-text">{money(item.line_total)}</p>
-          <button type="button" onClick={onRemove} disabled={busy} aria-label={`Bỏ ${item.product_name} khỏi giỏ`} className="flex items-center gap-1 text-xs text-luna-body hover:text-luna-danger disabled:opacity-40">
+          <button type="button" onClick={onRemove} disabled={busy || pending} title={pending ? 'Lô đang được thanh toán, không thể bỏ khỏi giỏ' : undefined} aria-label={`Bỏ ${item.product_name} khỏi giỏ`} className="flex items-center gap-1 text-xs text-luna-body hover:text-luna-danger disabled:opacity-40">
             <Icon name="delete" className="text-base" /><span className="hidden whitespace-nowrap sm:inline">Bỏ khỏi giỏ</span>
           </button>
         </div>
