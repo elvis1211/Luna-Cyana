@@ -32,4 +32,22 @@ class WalletTopupConfigurationTest {
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatus());
         verify(gateway, never()).paymentUrl(anyString(), any(), any(), anyString(), anyString());
     }
+
+    @Test
+    void sellerTopupNeedsSellerRoleAndFollowsTheSameSwitch() {
+        var jdbc = mock(JdbcTemplate.class);
+        var users = mock(CartRepository.class);
+        var gateway = mock(VnpayGateway.class);
+        when(users.lockBuyer(anyLong())).thenReturn(true);
+        when(gateway.enabled()).thenReturn(true);
+        // user 2 là Seller, user 3 không phải
+        when(jdbc.queryForObject(anyString(), eq(Boolean.class), eq(2L))).thenReturn(true);
+        when(jdbc.queryForObject(anyString(), eq(Boolean.class), eq(3L))).thenReturn(false);
+        var service = new WalletTopupService(jdbc, users, gateway, new MockEnvironment());
+        var forbidden = assertThrows(ApiException.class, () -> service.createForSeller(3L, UUID.randomUUID(), new BigDecimal("10000"), "127.0.0.1"));
+        assertEquals(HttpStatus.FORBIDDEN, forbidden.getStatus());
+        var off = assertThrows(ApiException.class, () -> service.createForSeller(2L, UUID.randomUUID(), new BigDecimal("10000"), "127.0.0.1"));
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, off.getStatus());
+        verify(gateway, never()).paymentUrl(anyString(), any(), any(), anyString(), anyString());
+    }
 }

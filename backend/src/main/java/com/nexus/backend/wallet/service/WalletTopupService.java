@@ -29,6 +29,45 @@ public class WalletTopupService {
         if (!users.isBuyer(user)) throw new ApiException(HttpStatus.FORBIDDEN,"Only buyers can use this wallet page");
         jdbc.update("insert into commerce.wallet(user_id) values (?) on conflict(user_id) do nothing",user);
     }
+    /** Seller nạp ví bằng VNPAY để trả phí ký gửi / phí gửi trả (chốt 26/11/2026, ngoại lệ của SCRUM-519 chỉ cho nạp ví) */
+    private void seller(long user) {
+        if (!users.lockBuyer(user)) throw ApiException.unauthorized("User no longer exists");
+        boolean isSeller=Boolean.TRUE.equals(jdbc.queryForObject("""
+            select exists(select 1 from identity.role_user ru join identity.role r on r.role_id=ru.role_id
+                          where ru.user_id=? and upper(r.role_name)='SELLER')
+            """,Boolean.class,user));
+        if (!isSeller) throw new ApiException(HttpStatus.FORBIDDEN,"Only sellers can use this wallet page");
+        jdbc.update("insert into commerce.wallet(user_id) values (?) on conflict(user_id) do nothing",user);
+    }
+    private String buyerReturnUrl() {
+        return env.getProperty("VNPAY_TOPUP_RETURN_URL","http://127.0.0.1:1000/buyer/wallet");
+    }
+    /** Mặc định quay về trang ví Seller trên cùng địa chỉ frontend với trang ví Buyer */
+    private String sellerReturnUrl() {
+        return env.getProperty("VNPAY_SELLER_TOPUP_RETURN_URL",buyerReturnUrl().replace("/buyer/wallet","/seller/wallet"));
+    }
+    /** Ví Seller: nạp được không và các lần nạp gần nhất */
+    public boolean sellerTopupEnabled(long user) {
+        seller(user);
+        var w=jdbc.queryForMap("select status,currency from commerce.wallet where user_id=?",user);
+        return topupEnabled() && gateway.enabled() && "ACTIVE".equals(w.get("status")) && "VND".equals(w.get("currency"));
+    }
+    public List<Topup> sellerTopups(long user) {
+        seller(user);
+        return jdbc.query("select * from commerce.wallet_topup where user_id=? order by created_at desc,reference desc limit 20",mapper(),user);
+    }
+    public Topup createForSeller(long user, UUID key, BigDecimal amount, String ip) {
+        seller(user);
+        return doCreate(user,key,amount,ip,sellerReturnUrl());
+    }
+    public Topup getForSeller(long user,String reference) {
+        seller(user);
+        return find(user,reference);
+    }
+    public Topup returnForSeller(long user, Map<String,String> fields) {
+        seller(user);
+        return doReturn(user,fields);
+    }
     private org.springframework.jdbc.core.RowMapper<Topup> mapper() {
         return (r,n)->new Topup(r.getString("reference"),r.getBigDecimal("amount"),r.getString("status"),r.getString("payment_url"),
             r.getObject("created_at",OffsetDateTime.class),r.getObject("expires_at",OffsetDateTime.class),r.getObject("paid_at",OffsetDateTime.class));
@@ -42,11 +81,17 @@ public class WalletTopupService {
     }
     public Topup get(long user,String reference) {
         buyer(user);
+        return find(user,reference);
+    }
+    private Topup find(long user,String reference) {
         return jdbc.query("select * from commerce.wallet_topup where user_id=? and reference=?",mapper(),user,reference).stream().findFirst()
             .orElseThrow(()->new ApiException(HttpStatus.NOT_FOUND,"Top-up not found"));
     }
     public Topup create(long user, UUID key, BigDecimal amount, String ip) {
         buyer(user);
+        return doCreate(user,key,amount,ip,buyerReturnUrl());
+    }
+    private Topup doCreate(long user, UUID key, BigDecimal amount, String ip, String returnUrl) {
         if (!topupEnabled()) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"Wallet top-up is disabled in this environment");
         if (amount==null || amount.compareTo(new BigDecimal("10000"))<0 || amount.compareTo(new BigDecimal("50000000"))>0 || amount.stripTrailingZeros().scale()>0)
             throw new ApiException(HttpStatus.BAD_REQUEST,"Enter a whole VND amount from 10,000 to 50,000,000");
@@ -60,10 +105,9 @@ public class WalletTopupService {
         if (!gateway.enabled()) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"VNPay top-up is not configured yet");
         String reference="T"+UUID.randomUUID().toString().replace("-","").substring(1);
         OffsetDateTime expires=OffsetDateTime.now().plusMinutes(15);
-        String returnUrl=env.getProperty("VNPAY_TOPUP_RETURN_URL","http://127.0.0.1:1000/buyer/wallet");
         String url=gateway.paymentUrl(reference,amount,expires,ip,returnUrl);
         jdbc.update("insert into commerce.wallet_topup(reference,user_id,idempotency_key,amount,payment_url,expires_at) values (?,?,?,?,?,?)",reference,user,key,amount,url,expires);
-        return get(user,reference);
+        return find(user,reference);
     }
     private boolean topupEnabled() {
         return env.getProperty("app.wallet.topup-enabled", Boolean.class, false);
@@ -73,13 +117,17 @@ public class WalletTopupService {
         return settle(fields,false);
     }
     public Topup returnFromGateway(long user, Map<String,String> fields) {
+        buyer(user);
+        return doReturn(user,fields);
+    }
+    private Topup doReturn(long user, Map<String,String> fields) {
         if (!gateway.verify(fields)) throw new ApiException(HttpStatus.BAD_REQUEST,"Unable to verify the VNPay payment result");
         String reference=fields.getOrDefault("vnp_TxnRef","");
-        get(user,reference);
+        find(user,reference);
         var result=settle(fields,true);
         if (!"00".equals(result.get("RspCode")) && !"02".equals(result.get("RspCode")))
             throw new ApiException(HttpStatus.BAD_GATEWAY,"The payment system could not confirm this transaction");
-        return get(user,reference);
+        return find(user,reference);
     }
     private Map<String,String> settle(Map<String,String> fields, boolean browserReturn) {
         String reference=fields.getOrDefault("vnp_TxnRef","");

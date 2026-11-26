@@ -165,7 +165,8 @@ public class ComplaintService {
         Map<String, Object> v = new LinkedHashMap<>();
         for (String k : List.of("complaint_id", "order_id", "product_id", "product_name", "image_url", "reason", "defect_label", "status",
                 "created_at", "updated_at", "statement", "evidence", "decision", "shipment", "refund", "window_ends_at",
-                "quantity", "return_to", "ship_back_by", "shipped_back_at", "ship_back_tracking", "returned_at", "damage_cause")) {
+                "quantity", "return_to", "ship_back_by", "shipped_back_at", "ship_back_tracking", "returned_at", "damage_cause",
+                "return_waybill", "return_shipping_payer")) {
             v.put(k, d.get(k));
         }
         return v;
@@ -176,17 +177,50 @@ public class ComplaintService {
     private List<Map<String, Object>> rows() {
         return jdbc.query("""
                 select c.complaint_id, c.reason, c.status, c.created_at, c.updated_at, p.product_name,
-                       coalesce(bp.full_name, bu.user_name) as buyer_name
+                       coalesce(bp.full_name, bu.user_name) as buyer_name,
+                """ + SOURCE_SQL + " as source_type, " + """
+                       t.task_id, t.status as task_status, t.assignee_id, coalesce(ap.full_name, au.user_name) as assignee_name
                 from ops.complaint c join catalog.product p on p.product_id = c.product_id
                 join identity.users bu on bu.user_id = c.buyer_id left join identity.profile bp on bp.user_id = c.buyer_id
-                order by c.created_at desc, c.complaint_id desc""", (rs, i) -> map(
-                "complaint_id", Ops.id(Ops.COMPLAINT, rs.getLong("complaint_id")),
-                "product_name", rs.getString("product_name"),
-                "reason", rs.getString("reason"),
-                "buyer_name", rs.getString("buyer_name"),
-                "status", rs.getString("status"),
-                "created_at", rs.getObject("created_at", OffsetDateTime.class),
-                "updated_at", rs.getObject("updated_at", OffsetDateTime.class)));
+                join commerce.orders o on o.order_id = c.order_id
+                left join lateral (select x.task_id, x.status, x.assignee_id from ops.staff_task x
+                                   where x.task_type = 'SUPPORT_REQUEST' and x.ref_type = 'COMPLAINT' and x.ref_id = c.complaint_id
+                                     and x.status in ('OPEN', 'IN_PROGRESS') order by x.task_id desc limit 1) t on true
+                left join identity.users au on au.user_id = t.assignee_id left join identity.profile ap on ap.user_id = t.assignee_id
+                order by c.created_at desc, c.complaint_id desc""", (rs, i) -> {
+            Map<String, Object> m = map(
+                    "complaint_id", Ops.id(Ops.COMPLAINT, rs.getLong("complaint_id")),
+                    "product_name", rs.getString("product_name"),
+                    "reason", rs.getString("reason"),
+                    "buyer_name", rs.getString("buyer_name"),
+                    "status", rs.getString("status"),
+                    "created_at", rs.getObject("created_at", OffsetDateTime.class),
+                    "updated_at", rs.getObject("updated_at", OffsetDateTime.class));
+            m.put("source_type", rs.getString("source_type"));
+            m.put("task", taskOf(rs));
+            return m;
+        });
+    }
+
+    /** Nguồn mua của đơn bị khiếu nại: phiên đấu giá (có tất toán phiên / đơn đấu giá) hay Mua trên sàn */
+    private static final String SOURCE_SQL = """
+            case when o.source_type in ('AUCTION', 'BUY_NOW') or exists (select 1 from commerce.auction_settlement st where st.order_id = o.order_id)
+                 then 'AUCTION' else 'DIRECT_SALE' end""";
+
+    /** Task SUPPORT_REQUEST đang mở của khiếu nại: CSKH phải nhận task mới ra quyết định được */
+    private static Map<String, Object> taskOf(java.sql.ResultSet rs) throws java.sql.SQLException {
+        long taskId = rs.getLong("task_id");
+        if (rs.wasNull()) {
+            return null;
+        }
+        long assignee = rs.getLong("assignee_id");
+        boolean assigned = !rs.wasNull();
+        Map<String, Object> t = new LinkedHashMap<>();
+        t.put("task_id", PublicId.format(com.nexus.backend.task.service.StaffTaskService.TASK_PREFIX, taskId));
+        t.put("status", rs.getString("task_status"));
+        t.put("assignee_id", assigned ? String.valueOf(assignee) : null);
+        t.put("assignee_name", rs.getString("assignee_name"));
+        return t;
     }
 
     @Transactional(readOnly = true)
@@ -218,6 +252,55 @@ public class ComplaintService {
     @Transactional(readOnly = true)
     public Map<String, Object> detail(String complaintId) {
         return detail(Ops.parse(Ops.COMPLAINT, complaintId));
+    }
+
+    /**
+     * Sản phẩm người mua đã mua, để CSKH đối chiếu với minh chứng: bản chụp lúc đặt (trading.order_product.product_snapshot:
+     * ảnh, mô tả, tình trạng, thương hiệu, serial, giá), không phải bản người bán sửa sau đó. Đơn cũ chưa có bản chụp thì lấy
+     * ảnh hiện tại của sản phẩm. Hàng đấu giá Premium kèm ảnh kho Luna Cyana chụp lúc nhận hàng.
+     */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> listing(long orderId, long productId) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select op.product_snapshot::text as snapshot, op.unit_price, op.auction_id, coalesce(op.source_type, o.source_type) as source_type,
+                       o.order_time, p.product_name, p.description, p.product_condition, p.product_branch, p.serial_number
+                from trading.order_product op join commerce.orders o on o.order_id = op.order_id
+                join catalog.product p on p.product_id = op.product_id
+                where op.order_id = ? and op.product_id = ? order by op.order_product_id limit 1""", orderId, productId);
+        if (rows.isEmpty()) {
+            return null;
+        }
+        Map<String, Object> r = rows.get(0);
+        Map<String, Object> snap = r.get("snapshot") == null ? Map.of() : json.readValue(r.get("snapshot").toString(), Map.class);
+        List<?> images = snap.get("image_urls") instanceof List<?> l && !l.isEmpty() ? l
+                : jdbc.queryForList("""
+                        select image_url from catalog.product_image where product_id = ?
+                        order by is_primary desc, display_order, image_id""", String.class, productId);
+        Long auctionId = r.get("auction_id") == null ? null : ((Number) r.get("auction_id")).longValue();
+        List<String> warehousePhotos = List.of();
+        if (auctionId != null) {
+            List<String> raw = jdbc.queryForList("""
+                    select o.photos::text from ops.inbound_order o join ops.consignment c on c.consignment_id = o.consignment_id
+                    where c.auction_id = ? and c.service_type = 'PREMIUM' and o.status = 'RECEIVED'""", String.class, auctionId);
+            if (!raw.isEmpty() && raw.get(0) != null) {
+                List<?> photos = json.readValue(raw.get(0), List.class);
+                warehousePhotos = photos.stream().map(ph -> ph instanceof Map<?, ?> m ? String.valueOf(m.get("url")) : String.valueOf(ph)).toList();
+            }
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("from_snapshot", !snap.isEmpty());
+        out.put("product_name", snap.getOrDefault("product_name", r.get("product_name")));
+        out.put("description", snap.getOrDefault("description", r.get("description")));
+        out.put("condition", snap.getOrDefault("product_condition", r.get("product_condition")));
+        out.put("brand", snap.getOrDefault("product_branch", r.get("product_branch")));
+        out.put("serial_number", snap.getOrDefault("serial_number", r.get("serial_number")));
+        out.put("unit_price", r.get("unit_price"));
+        out.put("images", images);
+        out.put("source_type", auctionId != null ? "AUCTION" : r.get("source_type"));
+        out.put("auction_id", auctionId == null ? null : PublicId.format(PublicId.AUCTION, auctionId));
+        out.put("ordered_at", r.get("order_time"));
+        out.put("warehouse_photos", warehousePhotos);
+        return out;
     }
 
     Map<String, Object> detail(long id) {
@@ -275,6 +358,13 @@ public class ComplaintService {
         d.put("delivered_at", delivered);
         d.put("window_ends_at", delivered == null ? null : delivered.plus(settings.complaintWindow));
         d.put("evidence", evidence);
+        d.put("listing", listing(((Number) c.get("order_id")).longValue(), ((Number) c.get("product_id")).longValue()));
+        d.put("task", jdbc.query("""
+                select t.task_id, t.status as task_status, t.assignee_id, coalesce(ap.full_name, au.user_name) as assignee_name
+                from ops.staff_task t
+                left join identity.users au on au.user_id = t.assignee_id left join identity.profile ap on ap.user_id = t.assignee_id
+                where t.task_type = 'SUPPORT_REQUEST' and t.ref_type = 'COMPLAINT' and t.ref_id = ? and t.status in ('OPEN', 'IN_PROGRESS')
+                order by t.task_id desc limit 1""", rs -> rs.next() ? taskOf(rs) : null, id));
         d.put("decision", decision);
         d.put("shipment", shipment(id));
         d.put("refund", map("hammer_price", itemValue, "unit_price", price, "quantity", qty, "shipping_fee", shipping,
@@ -292,6 +382,8 @@ public class ComplaintService {
         d.put("ship_back_by", c.get("ship_back_by"));
         d.put("shipped_back_at", c.get("shipped_back_at"));
         d.put("ship_back_tracking", c.get("ship_back_tracking"));
+        d.put("return_waybill", c.get("return_waybill_code") == null ? null : map("carrier", "GHN", "code", c.get("return_waybill_code"),
+                "destination", "WAREHOUSE".equals(c.get("return_to")) ? "Kho Luna Cyana" : "Người bán"));
         d.put("returned_at", c.get("returned_at"));
         d.put("return_condition_ok", c.get("return_condition_ok"));
         d.put("return_received_note", c.get("return_received_note"));
@@ -364,12 +456,16 @@ public class ComplaintService {
                 "TRANSPORT".equals(cause) ? "FILED" : "NONE",
                 "TRANSPORT".equals(cause) ? "GHNCL" + UUID.randomUUID().toString().substring(0, 8).toUpperCase() : null,
                 "TRANSPORT".equals(cause) ? Ops.now() : null, id);
+        // Vận đơn hoàn GHN do hệ thống tạo (chốt 26/11/2026): Buyer chỉ đóng gói và giao bưu tá, không thấy địa chỉ người nhận.
+        // Hàng đấu giá về kho Luna Cyana (kiện hoàn cho Operations), hàng Mua trên sàn về địa chỉ lấy hàng của người bán.
+        String waybill = "GHNRT" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         if ("WAREHOUSE".equals(c.get("return_to"))) {
             String seal = jdbc.queryForList("select seal_code from ops.outbound_package where order_id = ?", String.class, c.get("order_id"))
                     .stream().findFirst().orElse("TAG-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
             jdbc.update("insert into ops.return_package (complaint_id, stage, expected_tag, tracking_code) values (?, 'AWAITING', ?, ?)",
-                    id, seal, "GHNRT" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+                    id, seal, waybill);
         }
+        jdbc.update("update ops.complaint set return_waybill_code = ? where complaint_id = ?", waybill, id);
         tasks.complete(taskId, staffId, "ACCEPTED");
         audit.record(staffId, "COMPLAINT_ACCEPTED", "COMPLAINT", Ops.id(Ops.COMPLAINT, id), n, null, map("status", "NEW"),
                 map("status", "AWAITING_RETURN", "damage_cause", cause, "return_shipping_payer", payer));
@@ -435,8 +531,10 @@ public class ComplaintService {
         if (by != null && Ops.now().isAfter(by)) {
             throw Ops.conflict("The ship-back deadline has passed");
         }
-        jdbc.update("update ops.complaint set shipped_back_at = now(), ship_back_tracking = ?, updated_at = now() where complaint_id = ?",
-                Ops.blankToNull(tracking), id);
+        // Không nhập mã thì dùng vận đơn hoàn GHN hệ thống đã tạo
+        jdbc.update("""
+                update ops.complaint set shipped_back_at = now(), ship_back_tracking = coalesce(?, return_waybill_code), updated_at = now()
+                where complaint_id = ?""", Ops.blankToNull(tracking), id);
         return buyerView(id);
     }
 
@@ -475,7 +573,7 @@ public class ComplaintService {
         for (String k : List.of("complaint_id", "order_id", "product_id", "product_name", "image_url", "reason", "defect_label", "status",
                 "quantity", "created_at", "updated_at", "statement", "evidence", "seller_response", "decision", "return_to",
                 "damage_cause", "return_shipping_payer", "return_shipping_fee", "ship_back_by", "shipped_back_at", "ship_back_tracking",
-                "returned_at", "return_condition_ok", "ghn_claim", "window_ends_at")) {
+                "returned_at", "return_condition_ok", "ghn_claim", "window_ends_at", "return_waybill")) {
             v.put(k, d.get(k));
         }
         return v;

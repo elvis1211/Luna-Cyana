@@ -129,6 +129,39 @@ class ReturnSupportV08IntegrationTest {
     }
 
     @Test
+    @org.junit.jupiter.api.DisplayName("Chi tiết khiếu nại kèm sản phẩm lúc mua (bản chụp trên đơn) để CSKH đối chiếu, không theo bản người bán sửa sau")
+    @SuppressWarnings("unchecked")
+    void detailShowsListingAsPurchased() {
+        long product = product(new BigDecimal("300000"));
+        long order = deliveredOrder("DIRECT_SALE", product, 1, new BigDecimal("300000"));
+        jdbc.update("""
+                update trading.order_product set product_snapshot = cast(? as jsonb) where order_id = ? and product_id = ?""",
+                "{\"product_name\": \"Bản lúc mua\", \"description\": \"Mô tả lúc mua\", \"product_condition\": \"Mới 99%\","
+                        + " \"image_urls\": [\"http://localhost:5000/images/a.jpg\", \"http://localhost:5000/images/b.jpg\"]}", order, product);
+        jdbc.update("update catalog.product set product_name = 'Đã sửa sau', description = 'Mô tả mới' where product_id = ?", product);
+        String c = complain(order, product, "NOT_AS_DESCRIBED", null);
+
+        Map<String, Object> listing = (Map<String, Object>) complaints.detail(c).get("listing");
+        assertEquals(true, listing.get("from_snapshot"));
+        assertEquals("Bản lúc mua", listing.get("product_name"));
+        assertEquals("Mô tả lúc mua", listing.get("description"));
+        assertEquals("Mới 99%", listing.get("condition"));
+        assertEquals(2, ((List<?>) listing.get("images")).size());
+        assertEquals("DIRECT_SALE", listing.get("source_type"));
+        assertMoney("300000", listing.get("unit_price"));
+
+        // Task chưa ai nhận: chi tiết và danh sách cho biết để CSKH nhận trước khi quyết định
+        Map<String, Object> task = (Map<String, Object>) complaints.detail(c).get("task");
+        assertEquals("OPEN", task.get("status"));
+        hold(c);
+        assertEquals(String.valueOf(support), ((Map<String, Object>) complaints.detail(c).get("task")).get("assignee_id"));
+        Map<String, Object> row = ((List<Map<String, Object>>) complaints.list(null, null).get("data")).stream()
+                .filter(m -> c.equals(m.get("complaint_id"))).findFirst().orElseThrow();
+        assertEquals("DIRECT_SALE", row.get("source_type"));
+        assertEquals("IN_PROGRESS", ((Map<String, Object>) row.get("task")).get("status"));
+    }
+
+    @Test
     void partialDirectReturnGoesToSellerAndRecalculatesFee() {
         long product = product(new BigDecimal("300000"));
         long order = deliveredOrder("DIRECT_SALE", product, 3, new BigDecimal("300000"));
@@ -147,7 +180,14 @@ class ReturnSupportV08IntegrationTest {
         assertEquals(0L, jdbc.queryForObject("select count(*) from ops.return_package where complaint_id = ?", Long.class,
                 Long.parseLong(c.replace("CMP-", ""))), "direct-sale returns do not go to the warehouse");
 
-        complaints.shipBack(buyer, c, "GHN123");
+        // Hệ thống tạo vận đơn hoàn GHN về người bán: Buyer thấy mã, không thấy địa chỉ người bán
+        Map<String, Object> waybill = (Map<String, Object>) ((Map<String, Object>) ((List<?>) complaints.listForBuyer(buyer).get("data")).stream()
+                .map(x -> (Map<String, Object>) x).filter(x -> c.equals(x.get("complaint_id"))).findFirst().orElseThrow()).get("return_waybill");
+        assertEquals("Người bán", waybill.get("destination"));
+        String code = (String) waybill.get("code");
+        assertTrue(code.startsWith("GHNRT"));
+        // Báo đã gửi không nhập mã: dùng vận đơn hoàn hệ thống đã tạo
+        assertEquals(code, complaints.shipBack(buyer, c, null).get("ship_back_tracking"));
         complaints.sellerReceived(seller, c, true, null);
         Map<String, Object> claim = finance.refundClaims().stream().filter(x -> c.equals(x.get("claim_id"))).findFirst().orElseThrow();
         assertMoney("300000", claim.get("proposed_amount")); // không hoàn ship lượt đi khi chỉ trả một phần
@@ -207,6 +247,9 @@ class ReturnSupportV08IntegrationTest {
         hold(c);
         complaints.accept(support, c, "Lỗi kỹ thuật", "ORIGINAL");
         long id = Long.parseLong(c.replace("CMP-", ""));
+        // Hàng đấu giá về kho: vận đơn hoàn của Buyer chính là mã kiện hoàn Operations chờ nhận
+        assertEquals(jdbc.queryForObject("select tracking_code from ops.return_package where complaint_id = ?", String.class, id),
+                jdbc.queryForObject("select return_waybill_code from ops.complaint where complaint_id = ?", String.class, id));
         assertEquals("ON_HOLD", payout(order).get("status"));
         jdbc.update("update ops.complaint set ship_back_by = now() - interval '1 minute' where complaint_id = ?", id);
         assertThrows(ApiException.class, () -> complaints.shipBack(buyer, c, null), "deadline passed");
@@ -215,6 +258,36 @@ class ReturnSupportV08IntegrationTest {
         assertEquals(0L, jdbc.queryForObject("select count(*) from ops.return_package where complaint_id = ?", Long.class, id));
         assertEquals("COMPLETED", orderStatus(order));
         assertEquals("NOT_ELIGIBLE", payout(order).get("status"));
+    }
+
+    @Autowired
+    com.nexus.backend.wallet.service.SellerWalletService sellerWallet;
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void returnShippingFeeIsTakenFromSellerWalletFirst() {
+        long product = product(new BigDecimal("200000"));
+        long order = deliveredOrder("DIRECT_SALE", product, 1, new BigDecimal("200000"));
+        jdbc.update("insert into commerce.wallet (user_id, balance, held_balance) values (?, 100000, 0)"
+                + " on conflict (user_id) do update set balance = 100000", seller);
+        String c = complain(order, product, "NOT_AS_DESCRIBED", null);
+        hold(c);
+        complaints.accept(support, c, "Sai mô tả", null);
+        complaints.shipBack(buyer, c, null);
+        complaints.sellerReceived(seller, c, true, null);
+        finance.recordRefund(fin, c, new BigDecimal("230000"), null);
+        BigDecimal fee = jdbc.queryForObject("select amount from commerce.seller_charge where order_id = ?", BigDecimal.class, order);
+        // Ví đủ số dư: trừ ngay vào ví, không chờ khoản giải ngân sau
+        assertEquals("SETTLED", jdbc.queryForObject("select status from commerce.seller_charge where order_id = ?", String.class, order));
+        assertMoney(new BigDecimal("100000").subtract(fee).toPlainString(),
+                jdbc.queryForObject("select balance from commerce.wallet where user_id = ?", BigDecimal.class, seller));
+        assertEquals(1L, jdbc.queryForObject("select count(*) from commerce.wallet_transaction t join commerce.wallet w on w.wallet_id = t.wallet_id"
+                + " where w.user_id = ? and t.transaction_type = 'RETURN_SHIPPING_FEE'", Long.class, seller));
+        // Ví Seller hiện giao dịch trừ phí kèm đơn và thời điểm
+        Map<String, Object> tx = ((List<Map<String, Object>>) sellerWallet.wallet(seller).get("transactions")).stream()
+                .filter(t -> "RETURN_SHIPPING_FEE".equals(t.get("type"))).findFirst().orElseThrow();
+        assertNotNull(tx.get("order_id"));
+        assertNotNull(tx.get("created_at"));
     }
 
     @Test

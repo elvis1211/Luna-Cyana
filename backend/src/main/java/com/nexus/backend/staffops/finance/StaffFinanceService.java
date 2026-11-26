@@ -261,7 +261,8 @@ public class StaffFinanceService {
         jdbc.update("insert into commerce.wallet (user_id, balance, held_balance) values (?, 0, 0) on conflict (user_id) do nothing", seller);
         long wallet = jdbc.queryForObject("select wallet_id from commerce.wallet where user_id = ? for update", Long.class, seller);
         jdbc.update("update commerce.wallet set balance = balance + ? where wallet_id = ?", net, wallet);
-        jdbc.update("insert into commerce.wallet_transaction (wallet_id, transaction_type, amount, status) values (?, 'PAYOUT', ?, 'SUCCESS')", wallet, net);
+        jdbc.update("insert into commerce.wallet_transaction (wallet_id, transaction_type, amount, status, order_id) values (?, 'PAYOUT', ?, 'SUCCESS', ?)",
+                wallet, net, p.get("order_id"));
         jdbc.update("""
                 update commerce.payout set status = 'RELEASED', proposed_by = coalesce(proposed_by, ?), proposed_at = coalesce(proposed_at, now()),
                        released_by = ?, released_at = now(), hold_reason = null where payout_id = ?""", staffId, staffId, id);
