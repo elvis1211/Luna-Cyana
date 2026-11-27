@@ -62,6 +62,7 @@ class StaffProductReviewIntegrationTest {
                 insert into catalog.inventory(user_id, warehouse_id, product_id, total_quantity)
                 values (?, ?, ?, 1)
                 """, seller, warehouse, product);
+        jdbc.update("update catalog.product set shipping_weight_grams=750,shipping_length_cm=25,shipping_width_cm=18,shipping_height_cm=12 where product_id=?",product);
         productId = PublicId.format(PublicId.PRODUCT, product);
     }
 
@@ -78,6 +79,95 @@ class StaffProductReviewIntegrationTest {
         assertEquals("ACTIVE", jdbc.queryForObject(
                 "select status from catalog.product where product_id = ?", String.class, product));
         assertDecision(task, "APPROVED");
+    }
+
+    @Test
+    void sellerParcelMeasurementsRoundTripAndApprovedChangesWaitForReview() throws Exception {
+        Cookie sellerCookie=token(seller,"SELLER",List.of(),List.of());
+        long category=jdbc.queryForObject("select min(category_id) from catalog.category",Long.class);
+        String body="""
+                {"categoryId":"%s","productName":"Measured item","description":"Valid description for a measured parcel item",
+                 "productBranch":"Khác","price":1000,"totalQuantity":1,"salesChannel":"DIRECT_SALE",
+                 "shippingWeightGrams":750,"shippingLengthCm":25,"shippingWidthCm":18,"shippingHeightCm":12}
+                """.formatted(category);
+        String created=mvc.perform(post("/api/v1/product/create_product").cookie(sellerCookie)
+                .contentType("application/json").content(body)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long measured=new tools.jackson.databind.ObjectMapper().readTree(created).path("productId").asLong();
+        entityManager.flush(); entityManager.clear();
+        mvc.perform(get("/api/v1/product/{id}",measured).cookie(sellerCookie))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.shippingWeightGrams").value(750))
+                .andExpect(jsonPath("$.shippingLengthCm").value(25)).andExpect(jsonPath("$.shippingWidthCm").value(18))
+                .andExpect(jsonPath("$.shippingHeightCm").value(12));
+        jdbc.update("update catalog.product set review_status='APPROVED',status='ACTIVE' where product_id=?",measured);
+        entityManager.clear();
+        mvc.perform(put("/api/v1/product/{id}",measured).cookie(sellerCookie).contentType("application/json")
+                .content(body.replace("750","1250"))).andExpect(status().isOk());
+        entityManager.flush(); entityManager.clear();
+        assertEquals(750,jdbc.queryForObject("select shipping_weight_grams from catalog.product where product_id=?",Integer.class,measured));
+        long revision=jdbc.queryForObject("select revision_id from catalog.product_revision where product_id=? and status='PENDING_REVIEW'",Long.class,measured);
+        assertEquals(1250,jdbc.queryForObject("select (payload->>'shippingWeightGrams')::integer from catalog.product_revision where revision_id=?",Integer.class,revision));
+        jdbc.update("update ops.staff_task set status='IN_PROGRESS',assignee_id=?,claimed_at=now(),lease_expires_at=now()+interval '1 hour' where ref_type='PRODUCT_REVISION' and ref_id=?",reviewer,revision);
+        service.approve(reviewer,PublicId.format(PublicId.PRODUCT,measured));
+        entityManager.clear();
+        mvc.perform(get("/api/v1/product/{id}",measured).cookie(sellerCookie))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.shippingWeightGrams").value(1250))
+                .andExpect(jsonPath("$.shippingHeightCm").value(12));
+        // Legacy paid/live lots may have no measurements. Only fill parcel data;
+        // the active auction, product details and already agreed prices stay intact.
+        jdbc.update("update catalog.product set shipping_weight_grams=null,shipping_length_cm=null,shipping_width_cm=null,shipping_height_cm=null where product_id=?",measured);
+        long liveAuction=jdbc.queryForObject("insert into auction.auction(product_id,start_time,end_time,start_price,bid_increment,status) values (?,now()-interval '1 hour',now()+interval '1 day',1000,100,'ACTIVE') returning auction_id",Long.class,measured);
+        entityManager.clear();
+        mvc.perform(put("/api/v1/product/{id}",measured).cookie(sellerCookie).contentType("application/json")
+                .content(body.replace("Measured item","Different goods"))).andExpect(status().isConflict());
+        mvc.perform(put("/api/v1/product/{id}",measured).cookie(sellerCookie).contentType("application/json")
+                .content(body)).andExpect(status().isOk());
+        entityManager.flush(); entityManager.clear();
+        assertNull(jdbc.queryForObject("select shipping_weight_grams from catalog.product where product_id=?",Integer.class,measured));
+        long fillRevision=jdbc.queryForObject("select revision_id from catalog.product_revision where product_id=? and status='PENDING_REVIEW'",Long.class,measured);
+        jdbc.update("update ops.staff_task set status='IN_PROGRESS',assignee_id=?,claimed_at=now(),lease_expires_at=now()+interval '1 hour' where ref_type='PRODUCT_REVISION' and ref_id=?",reviewer,fillRevision);
+        service.approve(reviewer,PublicId.format(PublicId.PRODUCT,measured));
+        assertEquals(750,jdbc.queryForObject("select shipping_weight_grams from catalog.product where product_id=?",Integer.class,measured));
+        assertEquals("Measured item",jdbc.queryForObject("select product_name from catalog.product where product_id=?",String.class,measured));
+        assertEquals(0,new java.math.BigDecimal("1000").compareTo(jdbc.queryForObject("select start_price from auction.auction where auction_id=?",java.math.BigDecimal.class,liveAuction)));
+    }
+
+    @Test
+    void lockedLegacyConsignmentCanFillMissingParcelWithoutChangingItsMetadata() throws Exception {
+        jdbc.update("update catalog.product set review_status='APPROVED',status='ACTIVE',sales_channel='CONSIGNMENT',shipping_length_cm=null where product_id=?",product);
+        long consignment=jdbc.queryForObject("insert into ops.consignment(product_id,seller_id,service_type,status) values (?,?,'ONLINE','SUBMITTED') returning consignment_id",Long.class,product,seller);
+        Cookie sellerCookie=token(seller,"SELLER",List.of(),List.of());
+        long category=jdbc.queryForObject("select category_id from catalog.product where product_id=?",Long.class,product);
+        String body="""
+                {"categoryId":"%s","productName":"Original","description":null,"productBranch":null,
+                 "price":100,"totalQuantity":1,"salesChannel":"CONSIGNMENT","imageUrls":[],
+                 "shippingWeightGrams":750,"shippingLengthCm":25,"shippingWidthCm":18,"shippingHeightCm":12}
+                """.formatted(category);
+        for (String changed:List.of(body.replace("\"price\":100","\"price\":200"),
+                body.replace("\"totalQuantity\":1","\"totalQuantity\":2"),
+                body.replace("\"shippingWeightGrams\":750","\"shippingWeightGrams\":800"),
+                body.replace("\"productBranch\":null","\"productBranch\":\"Khác\""),
+                body.replace("\"description\":null","\"description\":\"A changed legacy description\""))) {
+            entityManager.clear();
+            mvc.perform(put("/api/v1/product/{id}",productId).cookie(sellerCookie).contentType("application/json")
+                    .content(changed)).andExpect(status().isConflict());
+        }
+        entityManager.clear();
+        mvc.perform(put("/api/v1/product/{id}",productId).cookie(sellerCookie).contentType("application/json")
+                .content(body)).andExpect(status().isOk());
+        entityManager.flush(); entityManager.clear();
+        assertNull(jdbc.queryForObject("select shipping_length_cm from catalog.product where product_id=?",Integer.class,product));
+        long revision=jdbc.queryForObject("select revision_id from catalog.product_revision where product_id=? and status='PENDING_REVIEW'",Long.class,product);
+        jdbc.update("update ops.staff_task set status='IN_PROGRESS',assignee_id=?,claimed_at=now(),lease_expires_at=now()+interval '1 hour' where ref_type='PRODUCT_REVISION' and ref_id=?",reviewer,revision);
+        jdbc.update("update catalog.product set price=200 where product_id=?",product);
+        assertStatus(HttpStatus.CONFLICT,() -> service.approve(reviewer,productId));
+        assertNull(jdbc.queryForObject("select shipping_length_cm from catalog.product where product_id=?",Integer.class,product));
+        jdbc.update("update catalog.product set price=100 where product_id=?",product);
+        service.approve(reviewer,productId);
+        assertEquals(25,jdbc.queryForObject("select shipping_length_cm from catalog.product where product_id=?",Integer.class,product));
+        assertEquals(750,jdbc.queryForObject("select shipping_weight_grams from catalog.product where product_id=?",Integer.class,product));
+        assertNull(jdbc.queryForObject("select product_branch from catalog.product where product_id=?",String.class,product));
+        assertNull(jdbc.queryForObject("select description from catalog.product where product_id=?",String.class,product));
+        assertEquals("SUBMITTED",jdbc.queryForObject("select status from ops.consignment where consignment_id=?",String.class,consignment));
     }
 
     @Test

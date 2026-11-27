@@ -26,7 +26,7 @@ export function GuestHomePage() {
       <LunaFeaturedAuctions slice={data.featured} />
       <LunaLiveAuctions slice={data.live} liveCount={data.tabs.data?.live_now ?? null} />
       <LunaUpcomingAuctions slice={data.upcoming} />
-      <LunaMarketplace />
+      <LunaMarketplace slice={data.marketplace} categories={data.categories} />
       <LunaEndingSoon slice={data.endingSoon} />
       <LunaReasons />
       <LunaSteps />

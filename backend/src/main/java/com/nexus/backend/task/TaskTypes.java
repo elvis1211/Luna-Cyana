@@ -26,6 +26,9 @@ public final class TaskTypes {
     public static final String OUTBOUND_DISPATCH = "OUTBOUND_DISPATCH";
     public static final String SUPPORT_REQUEST = "SUPPORT_REQUEST";
     public static final String PAYOUT_APPROVAL = "PAYOUT_APPROVAL";
+    public static final String REFUND_APPROVAL = "REFUND_APPROVAL";
+    public static final String RETURN_REVIEW = "RETURN_REVIEW";
+    public static final String GHN_CLAIM_REVIEW = "GHN_CLAIM_REVIEW";
     /** Khiếu nại điểm uy tín: SUPPORT đề xuất, ADMIN duyệt (BR-REP-03 v0.8) */
     public static final String REPUTATION_APPEAL = "REPUTATION_APPEAL";
     /** Đơn Mua trên sàn: GHN 4 ngày chưa lấy hàng, OPERATIONS xử lý (BR-SHIP-01 v0.8) */
@@ -50,6 +53,9 @@ public final class TaskTypes {
         QUEUE_BY_TYPE.put(OUTBOUND_DISPATCH, OPERATIONS);
         QUEUE_BY_TYPE.put(SUPPORT_REQUEST, SUPPORT);
         QUEUE_BY_TYPE.put(PAYOUT_APPROVAL, FINANCE);
+        QUEUE_BY_TYPE.put(REFUND_APPROVAL, FINANCE);
+        QUEUE_BY_TYPE.put(RETURN_REVIEW, SUPPORT);
+        QUEUE_BY_TYPE.put(GHN_CLAIM_REVIEW, SUPPORT);
         QUEUE_BY_TYPE.put(REPUTATION_APPEAL, SUPPORT);
         QUEUE_BY_TYPE.put(ORDER_PICKUP_DELAY, OPERATIONS);
         QUEUE_BY_TYPE.put(ORDER_CANCEL_REVIEW, SUPPORT);

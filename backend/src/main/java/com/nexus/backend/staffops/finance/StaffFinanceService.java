@@ -426,7 +426,15 @@ public class StaffFinanceService {
             BigDecimal price = rs.getBigDecimal("unit_price") == null ? BigDecimal.ZERO
                     : rs.getBigDecimal("unit_price").multiply(BigDecimal.valueOf(qty));
             BigDecimal ship = !whole || rs.getBigDecimal("shipping_fee") == null ? BigDecimal.ZERO : rs.getBigDecimal("shipping_fee");
-            return map("claim_id", Ops.id(Ops.COMPLAINT, rs.getLong("complaint_id")),
+            long claimId = rs.getLong("complaint_id");
+            Map<String, Object> task = jdbc.query("""
+                    select task_id, status, assignee_id, lease_expires_at from ops.staff_task
+                    where task_type = 'REFUND_APPROVAL' and ref_type = 'COMPLAINT' and ref_id = ?
+                      and status in ('OPEN','IN_PROGRESS') order by task_id desc limit 1""", r -> r.next()
+                    ? map("task_id", PublicId.format(StaffTaskService.TASK_PREFIX, r.getLong("task_id")),
+                        "status", r.getString("status"), "assignee_id", r.getObject("assignee_id") == null ? null : String.valueOf(r.getLong("assignee_id")),
+                        "lease_expires_at", r.getObject("lease_expires_at", OffsetDateTime.class)) : null, claimId);
+            return map("claim_id", Ops.id(Ops.COMPLAINT, claimId), "task", task,
                     "buyer_name", rs.getString("buyer_name"),
                     "product_name", rs.getString("product_name"),
                     "payment_method_label", rs.getString("method") == null ? "Ví Luna Cyana" : rs.getString("method"),
@@ -443,14 +451,15 @@ public class StaffFinanceService {
     @Transactional
     public Map<String, Object> recordRefund(long staffId, String claimId, BigDecimal amount, String note) {
         long id = Ops.parse(Ops.COMPLAINT, Ops.required(claimId, "claim_id"));
+        long taskId = tasks.requireHeld(TaskTypes.REFUND_APPROVAL, "COMPLAINT", id, staffId);
         jdbc.queryForList("select complaint_id from ops.complaint where complaint_id = ? for update", Long.class, id);
         Map<String, Object> claim = refundClaims().stream().filter(c -> Ops.id(Ops.COMPLAINT, id).equals(c.get("claim_id")))
                 .findFirst().orElseThrow(() -> Ops.conflict("Claim is not waiting for a refund"));
         if (amount == null || amount.signum() <= 0) {
             throw Ops.badRequest("amount must be positive");
         }
-        if (amount.compareTo((BigDecimal) claim.get("proposed_amount")) > 0) {
-            throw Ops.badRequest("amount exceeds the refundable value");
+        if (amount.compareTo((BigDecimal) claim.get("proposed_amount")) != 0) {
+            throw Ops.badRequest("Số tiền hoàn phải bằng đúng số tiền được duyệt");
         }
         long buyer = jdbc.queryForObject("select buyer_id from ops.complaint where complaint_id = ?", Long.class, id);
         long refundId = jdbc.queryForObject("""
@@ -466,6 +475,7 @@ public class StaffFinanceService {
                 + " and x.quantity > coalesce((select sum(c.quantity) from ops.complaint c where c.order_id = x.order_id"
                 + " and c.product_id = x.product_id and c.status = 'REFUNDED'), 0))", id);
         BigDecimal feeRefund = returns.applyRefund(id);
+        tasks.complete(taskId, staffId, "REFUNDED");
         audit.record(staffId, "REFUND_RECORDED", "COMPLAINT", Ops.id(Ops.COMPLAINT, id), Ops.blankToNull(note), null, null,
                 map("refund_id", Ops.id(Ops.REFUND, refundId), "amount", amount, "fee_refund", feeRefund));
         return map("refund_id", Ops.id(Ops.REFUND, refundId), "claim_id", Ops.id(Ops.COMPLAINT, id), "buyer_name", claim.get("buyer_name"),

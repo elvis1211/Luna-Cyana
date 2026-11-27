@@ -1,5 +1,5 @@
 // Nội dung trang chủ khách Luna Cyana, lấy từ thiết kế docs/stitch/guest_home.html.
-// Dữ liệu mẫu tĩnh (trang khách không gọi API); ảnh đã tải về src/assets/luna.
+// Nội dung giới thiệu và ảnh minh họa; phiên đấu giá và sản phẩm lấy từ API.
 import heroMoon from '../../assets/luna/hero-moon.jpg'
 import catWatch from '../../assets/luna/cat-watch.jpg'
 import catBag from '../../assets/luna/cat-bag.jpg'
@@ -15,11 +15,7 @@ import catMusic from '../../assets/luna/cat-music.jpg'
 import catPhone from '../../assets/luna/cat-phone.jpg'
 import catLaptop from '../../assets/luna/cat-laptop.jpg'
 import catPerfume from '../../assets/luna/cat-perfume.jpg'
-import catCar from '../../assets/luna/cat-car.jpg'
-import shopLeica from '../../assets/luna/shop-leica.jpg'
-import shopJordan from '../../assets/luna/shop-jordan.jpg'
-import shopLegoTitanic from '../../assets/luna/shop-lego-titanic.jpg'
-import shopPerfume from '../../assets/luna/shop-perfume.jpg'
+import catCar from '../../assets/luna/cat-model-car.svg'
 
 export { heroMoon }
 
@@ -69,8 +65,8 @@ export const CATEGORIES: CategoryArt[] = [
     desc: 'Laptop và máy trạm cao cấp, cấu hình được xác minh, nguồn gốc minh bạch.' },
   { name: 'Nước hoa cao cấp', tag: 'Haute Parfumerie', img: catPerfume,
     desc: 'Nước hoa niche và phiên bản giới hạn, còn nguyên seal, kèm chứng từ nhập khẩu.' },
-  { name: 'Xe sưu tầm', tag: 'Classic & Supercars', img: catCar,
-    desc: 'Xe cổ điển và siêu xe sưu tầm với số khung nguyên bản, hồ sơ bảo dưỡng đầy đủ.' },
+  { name: 'Mô hình xe', tag: 'Scale Models', img: catCar,
+    desc: 'Mô hình ô tô và xe máy thu nhỏ để trưng bày, có tỉ lệ và kích thước rõ ràng. Chỉ nhận mô hình, không nhận xe thật.' },
 ]
 
 /** Ảnh + nhãn phụ + mô tả của danh mục theo tên (15 tên chuẩn khớp Flyway V23_1); tên lạ dùng ảnh mặc định. */
@@ -96,25 +92,6 @@ export const TRENDING = [
   'LEGO Titanic',
   'Leica M6',
   'Thẻ bài Charizard 1st Edition',
-]
-
-export const SHOP_ITEMS = [
-  {
-    category: 'Máy ảnh & ống kính', name: 'Leica M6 Black Chrome Edition', desc: 'Kèm lens Summicron 35mm f/2, bản kỷ niệm.',
-    img: shopLeica, price: '$8,400', oldPrice: '$8,900', condition: 'Tình trạng: Hoàn hảo (Mint 99%)',
-  },
-  {
-    category: 'Sneakers', name: 'Dior x Air Jordan 1 High OG', desc: 'Size 42.5 EU / 9 US, da bê Ý cao cấp.',
-    img: shopJordan, price: '$7,200', condition: 'Mới 100% Brand New in Box',
-  },
-  {
-    category: 'LEGO sưu tầm', name: 'LEGO Icons Titanic 10294 Bản Giới Hạn', desc: '9.090 chi tiết, mô hình tỷ lệ 1:200 chuẩn xác.',
-    img: shopLegoTitanic, price: '$1,150', condition: 'Mới nguyên seal chưa khui',
-  },
-  {
-    category: 'Nước hoa cao cấp', name: 'Clive Christian No. 1 Imperial Majesty', desc: 'Dung tích 50ml, nắp đính pha lê Baccarat mạ vàng.',
-    img: shopPerfume, price: '$4,500', condition: 'Mới 100% Full box giấy tờ chứng nhận',
-  },
 ]
 
 export const REASONS = [

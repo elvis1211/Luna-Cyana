@@ -55,6 +55,11 @@ export interface SellerProductDetail extends Omit<SellerProductSummary, 'revisio
 
 /** Body của POST /seller/products và PUT /seller/products/{id} */
 export interface ProductInput {
+  shipping_weight_grams?: number | null
+  shipping_length_cm?: number | null
+  shipping_width_cm?: number | null
+  shipping_height_cm?: number | null
+
   /** Không đổi được sau khi tạo (BR-INV-01) */
   inventory_type: InventoryType
   category_id: string

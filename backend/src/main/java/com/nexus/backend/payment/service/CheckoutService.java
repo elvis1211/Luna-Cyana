@@ -66,6 +66,12 @@ public class CheckoutService {
     public Session current(long user) { buyer(user); return repository.current(user).map(this::refreshPricing).orElse(null); }
     public Session get(long user, UUID id) { buyer(user); return refreshPricing(saved(user,id).session()); }
     private Session refreshPricing(Session session) {
+        if ("pending".equals(session.status()) && session.pendingShipping()==null) {
+            BigDecimal committedShipping=repository.shippingForCheckout(session.id()).orElse(null);
+            return new Session(session.id(),session.items(),session.subtotal(),session.discount(),session.voucher(),session.tax(),session.depositCredit(),
+                session.createdAt(),session.expiresAt(),session.status(),session.orderId(),session.delivery(),session.receipt(),
+                session.paymentUrl(),session.pendingTotal(),committedShipping);
+        }
         if (!"ready".equals(session.status())) return session;
         BigDecimal tax=VoucherService.vat(session.subtotal(),session.discount());
         if (tax.compareTo(session.tax())==0) return session;
@@ -190,7 +196,7 @@ public class CheckoutService {
             repository.pendingPayment(user,id,order,total,reference);
             for (var item:items) repository.orderItem(user,order,product(item),auction(item),cartItem(item),inventory.get(product(item)),amount(item),item,false);
             Session pending=new Session(session.id(),session.items(),session.subtotal(),session.discount(),session.voucher(),session.tax(),credit,
-                session.createdAt(),session.expiresAt(),"pending",PublicId.format("ORD",order),new Delivery(address,delivery.id()),null,paymentUrl,total);
+                session.createdAt(),session.expiresAt(),"pending",PublicId.format("ORD",order),new Delivery(address,delivery.id()),null,paymentUrl,total,delivery.fee());
             repository.complete(pending,hash);
             return pending;
         }

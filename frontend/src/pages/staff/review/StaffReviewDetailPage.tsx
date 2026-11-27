@@ -389,6 +389,8 @@ function ReviewView({
             <h2 id="product-info" className={`border-b border-white/5 pb-4 ${reviewCardTitle}`}>Thông tin sản phẩm</h2>
             <dl className="mt-3">
               <InfoRow label="Tên">{product.name}</InfoRow>
+              <InfoRow label="Khối lượng đóng gói (g)">{product.shipping_weight_grams ?? 'Chưa khai báo'}</InfoRow>
+              <InfoRow label="Dài × rộng × cao đóng gói (cm)">{product.shipping_length_cm != null && product.shipping_width_cm != null && product.shipping_height_cm != null ? `${product.shipping_length_cm} × ${product.shipping_width_cm} × ${product.shipping_height_cm}` : 'Chưa khai báo'}</InfoRow>
               <InfoRow label="Danh mục">{product.category}</InfoRow>
               <InfoRow label="Kho">{INVENTORY_LABEL[request.inventory_type]}</InfoRow>
               <InfoRow label="Thương hiệu">{product.brand ?? <span className="font-normal text-luna-muted">Không khai báo</span>}</InfoRow>

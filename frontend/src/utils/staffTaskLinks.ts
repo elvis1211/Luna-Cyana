@@ -13,6 +13,9 @@ export const TASK_TYPE_LABEL: Record<string, string> = {
   REPUTATION_APPEAL: 'Khiếu nại điểm uy tín',
   ORDER_CANCEL_REVIEW: 'Huỷ đơn bất khả kháng',
   PAYOUT_APPROVAL: 'Duyệt giải ngân',
+  REFUND_APPROVAL: 'Hoàn tiền trả hàng',
+  RETURN_REVIEW: 'Xử lý tranh chấp hàng trả',
+  GHN_CLAIM_REVIEW: 'Xử lý bồi thường GHN',
 }
 
 const pad = (prefix: string, id: number) => `${prefix}-${String(id).padStart(3, '0')}`
@@ -34,6 +37,8 @@ export function taskLink(t: StaffTask): string | null {
     case 'ORDER_PICKUP_DELAY':
       return '/staff/warehouse/direct-orders?delayed=1'
     case 'SUPPORT_REQUEST':
+    case 'RETURN_REVIEW':
+    case 'GHN_CLAIM_REVIEW':
       return `/staff/support/complaints/${encodeURIComponent(pad('CMP', t.ref_id))}`
     case 'REPUTATION_APPEAL':
       return '/staff/support/reputation-appeals'
@@ -41,6 +46,8 @@ export function taskLink(t: StaffTask): string | null {
       return `/staff/support/order-cancellations?order=${encodeURIComponent(pad('ORD', t.ref_id))}`
     case 'PAYOUT_APPROVAL':
       return `/staff/finance/payouts/${encodeURIComponent(pad('PAY', t.ref_id))}`
+    case 'REFUND_APPROVAL':
+      return `/staff/finance/refunds?claim=${encodeURIComponent(pad('CMP', t.ref_id))}`
     default:
       return null
   }

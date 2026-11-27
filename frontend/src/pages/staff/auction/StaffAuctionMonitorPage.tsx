@@ -10,15 +10,12 @@ import { useNow } from '../../../hooks/useNow'
 import { getErrorMessage } from '../../../services/apiError'
 import { staffAuctionService } from '../../../services/staffAuctionService'
 import type { AuctionMonitor, LiveSession } from '../../../types/staffAuction'
+import { monitorAnnouncement } from '../../../utils/auctionMonitor'
 import { formatDong, pad2 } from '../../../utils/format'
 import { STAFF_AUCTION_PATHS } from '../../../utils/staffPaths'
 
 /** Phiên đang chạy thay đổi từng giây nên kéo dữ liệu thường xuyên */
 const POLL_SECONDS = 3
-/** Mỗi 10 giây không có giá mới là một tiếng búa; tiếng thứ ba thì chốt */
-const HAMMER_STEP_MS = 10_000
-const HAMMER_LABEL = ['', 'thứ nhất', 'thứ hai', 'thứ ba']
-
 const time = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
 
 /** Giám sát trực tiếp & can thiệp phiên. Không có `?auction=` thì chọn phiên đang chạy. */
@@ -49,7 +46,7 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
     }
   }, [auctionId, tick])
 
-  const finished = data?.status === 'CANCELLED' || data?.status === 'ENDED'
+  const finished = data?.status === 'CANCELLED' || data?.status === 'ENDED' || data?.status === 'UNSOLD'
 
   useEffect(() => {
     if (finished) return
@@ -84,7 +81,6 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
   const left = Math.max(0, Date.parse(lot.ends_at) - now)
   const leader = data.bids.find((b) => b.status === 'LEADING') ?? null
   const growth = lot.opening_bid ? (lot.current_price - lot.opening_bid) / lot.opening_bid : 0
-  const hammer = data.status === 'LIVE' && leader ? Math.min(3, Math.floor((now - Date.parse(leader.at)) / HAMMER_STEP_MS)) : 0
   const validBids = data.bids.filter((b) => b.status !== 'RETRACTED').length
   const locked = data.status !== 'LIVE' && data.status !== 'PAUSED'
 
@@ -101,7 +97,7 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
           </nav>
           <h1 className="bm-ui-title mt-2 text-[1.75rem] text-luna-text sm:text-[2.25rem]">Giám sát trực tiếp phiên đấu giá</h1>
           <p className="mt-1 max-w-2xl text-base text-luna-body">
-            Theo dõi luồng đặt giá thời gian thực, quản lý ngoại lệ bảo mật và can thiệp khẩn cấp (tạm dừng / hủy phiên) khi có sự cố kỹ thuật hoặc tranh chấp pháp lý.
+            Theo dõi trạng thái phiên và lịch sử đặt giá từ hệ thống. Khi có sự cố, xử lý qua trang hủy phiên theo quyền được cấp.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -109,14 +105,7 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
             <Icon name="speed" className="text-lg text-luna-primary" />
             <span>
               <span className="block text-[0.6875rem] font-bold uppercase tracking-wider text-luna-muted">Độ trễ engine</span>
-              <span className="font-semibold tabular-nums text-luna-text">{data.engine_latency_ms}ms</span>
-            </span>
-          </span>
-          <span className="inline-flex items-center gap-2 rounded-xl border border-white/5 bg-luna-surface px-4 py-2.5 text-sm">
-            <Icon name="verified_user" className="text-lg text-luna-primary" />
-            <span>
-              <span className="block text-[0.6875rem] font-bold uppercase tracking-wider text-luna-muted">Ký số pháp lý</span>
-              <span className={`font-semibold ${data.ledger_signed ? 'text-luna-primary' : 'text-luna-danger'}`}>{data.ledger_signed ? 'Đang hoạt động' : 'Gián đoạn'}</span>
+              <span className="font-semibold tabular-nums text-luna-text">{data.engine_latency_ms == null ? 'Chưa có số liệu' : `${data.engine_latency_ms}ms`}</span>
             </span>
           </span>
         </div>
@@ -172,7 +161,7 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
             <div className="flex flex-wrap items-center gap-3">
               <span className="rounded-md bg-luna-primary px-2.5 py-1 text-xs font-bold text-luna-on-primary">Lô {pad2(lot.lot_no)}</span>
               <span className="text-sm font-bold uppercase tracking-wider text-luna-text">
-                {data.status === 'LIVE' ? 'Đang gõ búa trực diện' : data.status === 'PAUSED' ? 'Tạm dừng nhận giá' : 'Đã đóng'}
+                {data.status === 'LIVE' ? 'Đang nhận giá' : data.status === 'PAUSED' ? 'Tạm dừng nhận giá' : data.status === 'SCHEDULED' ? 'Chưa mở' : 'Đã đóng'}
               </span>
               <span className="ml-auto text-xs text-luna-muted">{validBids} lượt trả giá</span>
             </div>
@@ -227,17 +216,7 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
             <p className="mt-5 flex items-start gap-3 rounded-xl bg-luna-bg px-4 py-3 text-sm text-luna-text" aria-live="polite">
               <Icon name="gavel" className="text-xl text-luna-primary" />
               <span className="flex-1">
-                {data.status === 'ENDED' && leader
-                  ? `Đã gõ búa chốt ${formatDong(lot.current_price)} cho #${leader.bidder_alias}.`
-                  : data.status === 'CANCELLED'
-                    ? 'Phiên đã hủy. Tiền cọc được hoàn 100% cho toàn bộ người tham gia.'
-                    : data.status === 'PAUSED'
-                      ? 'Phiên đang tạm dừng, không nhận lượt đặt giá mới.'
-                      : hammer > 0 && leader
-                        ? `Tiếng búa lần ${HAMMER_LABEL[hammer]}: ${formatDong(lot.current_price)} thuộc về #${leader.bidder_alias}. Chưa có giá phản hồi.`
-                        : leader
-                          ? `Giá mới ${formatDong(lot.current_price)} từ #${leader.bidder_alias}. Bước giá kế tiếp: ${formatDong(lot.current_price + lot.bid_increment)}.`
-                          : 'Chưa có lượt đặt giá.'}
+                {monitorAnnouncement(data.status, lot.current_price, leader?.bidder_alias ?? null, lot.bid_increment)}
               </span>
               <time className="shrink-0 text-xs tabular-nums text-luna-muted">{time.format(now)}</time>
             </p>
@@ -261,6 +240,8 @@ function clockText(ms: number) {
 }
 
 const STATUS = {
+  UNSOLD: { text: 'Đã kết thúc · Không có người thắng', className: 'border-luna-line bg-white/5 text-luna-body', dot: 'bg-luna-muted' },
+  SCHEDULED: { text: 'Chưa mở', className: 'border-luna-line bg-white/5 text-luna-body', dot: 'bg-luna-muted' },
   LIVE: { text: 'Live · Đang diễn ra', className: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary', dot: 'bg-luna-primary animate-pulse' },
   PAUSED: { text: 'Tạm dừng', className: 'border-[#f5b94a]/40 bg-[#f5b94a]/10 text-[#f5b94a]', dot: 'bg-[#f5b94a]' },
   CANCELLED: { text: 'Đã hủy', className: 'border-luna-danger/40 bg-luna-danger-fill text-luna-danger', dot: 'bg-luna-danger' },
@@ -295,7 +276,7 @@ function SessionPicker() {
     <div className="flex flex-col gap-6">
       <header>
         <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Giám sát phiên</h1>
-        <p className="mt-1 max-w-2xl text-base text-luna-body">Chọn một phiên đang diễn ra để theo dõi luồng đặt giá và can thiệp khi cần.</p>
+        <p className="mt-1 max-w-2xl text-base text-luna-body">Chọn một phiên đang diễn ra để theo dõi trạng thái và lịch sử đặt giá.</p>
       </header>
       {error && <p className="text-sm text-luna-danger">{error}</p>}
       {!sessions && !error && <div className={`${auctionCard} h-40 animate-pulse`} />}

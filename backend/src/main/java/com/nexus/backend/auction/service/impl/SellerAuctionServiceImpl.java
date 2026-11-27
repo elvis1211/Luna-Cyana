@@ -215,7 +215,9 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Reserve price must be greater than or equal to starting price");
         }
 
-        Boolean extendedBidding = request.extendedBidding() != null ? request.extendedBidding() : Boolean.TRUE;
+        if (Boolean.FALSE.equals(request.extendedBidding())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Extended bidding is mandatory and cannot be disabled");
+        }
         String description = request.description() != null && !request.description().isBlank()
                 ? request.description().trim()
                 : null;
@@ -229,7 +231,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         auction.setEndTime(endTime);
         auction.setSpotPrice(buyNowPrice);
         auction.setReservePrice(reservePrice);
-        auction.setExtendedBidding(extendedBidding);
+        auction.setExtendedBidding(true);
         auction.setDescription(description);
         auction.setStatus("SCHEDULED".equals(status) ? PENDING_REVIEW : status);
         auction.setCreatedAt(now);
@@ -385,6 +387,9 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
         OffsetDateTime now = OffsetDateTime.now();
         if ("SCHEDULED".equals(currentStatus) && auction.getStartTime().isBefore(now)) {
             throw new ApiException(HttpStatus.CONFLICT, "Auction has already started and cannot be updated");
+        }
+        if (Boolean.FALSE.equals(request.extendedBidding())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Extended bidding is mandatory and cannot be disabled");
         }
 
         // Cập nhật sản phẩm nếu có yêu cầu đổi
@@ -732,7 +737,7 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 .productName(p.getProductName())
                 .category(c != null ? c.getCategoryName() : "General")
                 .brand(p.getProductBranch() != null ? p.getProductBranch() : "")
-                .location("Geneva, Switzerland")
+                .location(null)
                 .lotCount(1)
                 .items(List.of(new SellerAuctionItemResponse(String.valueOf(p.getProductId()), 1)))
                 .format("TIMED")
@@ -751,7 +756,8 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 .startingPrice(a.getStartPrice())
                 .bidIncrement(BidIncrements.of(a, currentBid != null ? currentBid : a.getStartPrice()))
                 .buyNowPrice(a.getSpotPrice())
-                .extendedBidding(a.getExtendedBidding() != null ? a.getExtendedBidding() : true)
+                // The bidding engine enforces anti-sniping for historical auctions too.
+                .extendedBidding(true)
                 .reservePrice(a.getReservePrice())
                 .description(a.getDescription() != null && !a.getDescription().isBlank() ? a.getDescription() : p.getDescription())
                 .bidHistory(bidHistory)

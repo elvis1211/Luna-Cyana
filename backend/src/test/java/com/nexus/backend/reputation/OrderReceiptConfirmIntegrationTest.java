@@ -13,6 +13,7 @@ import com.nexus.backend.staffops.support.ComplaintService;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,14 @@ class OrderReceiptConfirmIntegrationTest {
     @Autowired ReputationService reputation;
     @Autowired TransactionTemplate tx;
 
+    private long warehouse;
+
+    @BeforeEach
+    void createWarehouse() {
+        warehouse = jdbc.queryForObject("insert into catalog.warehouse (warehouse_name, warehouse_address) values ('Receipt test', 'Test') returning warehouse_id",
+                Long.class);
+    }
+
     private long user(String role) {
         String name = "zq-rcpt-" + UUID.randomUUID().toString().substring(0, 12);
         long id = jdbc.queryForObject("insert into identity.users (user_name, password, user_mail, is_verified) values (?, 'x', ?, true) returning user_id",
@@ -50,8 +59,8 @@ class OrderReceiptConfirmIntegrationTest {
                 insert into catalog.product (category_id, product_name, price, status, review_status, sales_channel)
                 values ((select min(category_id) from catalog.category), 'QA receipt lot', 500000, 'ACTIVE', 'APPROVED', 'DIRECT_SALE') returning product_id""",
                 Long.class);
-        jdbc.update("insert into catalog.inventory (user_id, warehouse_id, product_id, total_quantity) values (?, (select min(warehouse_id) from catalog.warehouse), ?, 1)",
-                seller, product);
+        jdbc.update("insert into catalog.inventory (user_id, warehouse_id, product_id, total_quantity) values (?, ?, ?, 1)",
+                seller, warehouse, product);
         return product;
     }
 
@@ -66,7 +75,7 @@ class OrderReceiptConfirmIntegrationTest {
         jdbc.update("insert into trading.order_product (order_id, product_id, quantity, unit_price) values (?, ?, 1, 500000)", order, product);
         jdbc.update("""
                 insert into logistics.shipment (order_id, warehouse_id, carrier_name, shipping_fee, status, delivered_at)
-                values (?, (select min(warehouse_id) from catalog.warehouse), 'GHN', 30000, 'DELIVERED', now() - interval '1 day')""", order);
+                values (?, ?, 'GHN', 30000, 'DELIVERED', now() - interval '1 day')""", order, warehouse);
         return order;
     }
 

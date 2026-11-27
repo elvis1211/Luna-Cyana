@@ -74,6 +74,11 @@ export interface ReviewQueueResponse {
 
 /** Dữ liệu sản phẩm của một phiên bản (bản đang áp dụng hoặc bản gửi duyệt) */
 export interface ProductSnapshot {
+  shipping_weight_grams?: number | null
+  shipping_length_cm?: number | null
+  shipping_width_cm?: number | null
+  shipping_height_cm?: number | null
+
   name: string
   category: string
   /** Brand / nhà sản xuất: tùy chọn */

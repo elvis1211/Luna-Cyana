@@ -87,7 +87,7 @@ export function BuyNowPage() {
     page,
     size: PAGE_SIZE,
   }
-  // GET /product/product_list — backend chưa làm endpoint này (API_LIST_FULL ghi To Do): lỗi được coi như "chưa có sản phẩm".
+  // Public catalog only returns approved listings available for direct sale.
   const list = useAsync(() => productService.list(query), JSON.stringify(query))
   const items = list.data?.items ?? []
   const total = list.data?.total ?? 0
@@ -116,7 +116,7 @@ export function BuyNowPage() {
               <p className="mt-2 max-w-2xl text-sm text-luna-body">Sản phẩm đã được kiểm duyệt, niêm yết giá cố định. Thanh toán VNPAY hoặc COD, giao hàng qua GHN.</p>
             </div>
             <ul className="flex flex-wrap gap-x-4 gap-y-2 rounded-luna-sm border border-luna-line bg-luna-card/80 px-4 py-3 text-xs text-luna-text">
-              {[['verified', '100% kiểm định vật lý'], ['local_shipping', 'Giao hỏa tốc 48h'], ['hourglass_top', 'Giữ giỏ hàng 15 phút']].map(([i, t]) => (
+              {[['verified', 'Hồ sơ đã duyệt'], ['local_shipping', 'Giao hàng qua GHN'], ['hourglass_top', 'Giữ giỏ hàng 15 phút']].map(([i, t]) => (
                 <li key={t} className="flex items-center gap-1.5"><Icon name={i} className="text-base text-luna-primary" />{t}</li>
               ))}
             </ul>
@@ -183,7 +183,7 @@ export function BuyNowPage() {
         <div className="flex min-w-0 flex-col gap-6">
           <div className="flex flex-col justify-between gap-3 border-b border-luna-line/60 pb-4 sm:flex-row sm:items-center">
             <p className="text-sm text-luna-body" role="status">
-              {list.loading ? 'Đang tải sản phẩm…' : <>Hiển thị <strong className="luna-num text-luna-text">{formatCount(total)}</strong> sản phẩm <span className="text-luna-muted">|</span> Đã chứng thực lai lịch</>}
+              {list.loading ? 'Đang tải sản phẩm…' : <>Hiển thị <strong className="luna-num text-luna-text">{formatCount(total)}</strong> sản phẩm <span className="text-luna-muted">|</span> Hồ sơ sản phẩm đã duyệt</>}
             </p>
             <div className="flex items-center gap-2">
               <label htmlFor="buy-sort" className="text-xs text-luna-body">Sắp xếp:</label>

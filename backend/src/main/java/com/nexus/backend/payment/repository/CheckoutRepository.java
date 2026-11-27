@@ -28,6 +28,11 @@ public class CheckoutRepository {
         return jdbc.query("select snapshot::text from commerce.checkout_session where user_id=? order by created_at desc,checkout_id desc limit 1",
             (r,n) -> json.readValue(r.getString(1), Session.class), user).stream().findFirst();
     }
+    /** Legacy snapshots omitted shipping, but the quoted fee is already committed on their order. */
+    public Optional<BigDecimal> shippingForCheckout(UUID checkout) {
+        return jdbc.query("select shipping_fee from commerce.orders where checkout_id=? order by order_id limit 1",
+            (r,n) -> r.getBigDecimal(1), checkout).stream().filter(Objects::nonNull).findFirst();
+    }
     public void create(long user, UUID key, Session session) {
         jdbc.update("insert into commerce.checkout_session(checkout_id,user_id,idempotency_key,snapshot) values (?,?,?,?::jsonb)",
             session.id(), user, key, json.writeValueAsString(session));

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { BuyerLayout } from '../../components/buyer/BuyerLayout'
 import { Banner, PageHeader } from '../../components/buyer/BuyerUi'
 import { btnPrimary } from '../../components/buyer/buyerStyles'
@@ -8,6 +8,7 @@ import { useAsync } from '../../components/guest/useAsync'
 import { DirectOrderList } from '../../components/orders/DirectOrderList'
 import { DirectOrderView } from '../../components/orders/DirectOrderView'
 import { orderService } from '../../services/orderService'
+import type { DirectReturnResult } from '../../components/layout/VnpayReturnSwitch'
 import { buyerDirectOrderHref } from '../../utils/directOrderPaths'
 
 
@@ -16,14 +17,21 @@ export function BuyerDirectOrdersPage() {
   const { orderId } = useParams()
   const [params] = useSearchParams()
   const vnpay = params.get('vnpay')
+  const location = useLocation()
+  // A URL flag alone is never payment evidence. This state comes from the authenticated return verification.
+  const verified = (location.state as { vnpayReturn?: DirectReturnResult } | null)?.vnpayReturn
+  const confirmedStatus = verified?.order_ids?.length ? verified.payment_status : null
+  const waitingReturn = !!vnpay && (confirmedStatus == null || confirmedStatus === 'PENDING')
   return (
     <BuyerLayout title="Đơn Mua trên sàn">
-      {vnpay === 'ok' && <Banner tone="ok" icon="task_alt">VNPAY đã nhận thanh toán. Trạng thái đơn cập nhật sau vài giây; người bán sẽ xác nhận trong 1 giờ.</Banner>}
-      {vnpay === 'fail' && <Banner tone="alert" icon="error">Thanh toán VNPAY chưa thành công. Bạn có thể thanh toán lại trong thời gian giữ hàng.</Banner>}
+      {vnpay && confirmedStatus === 'PAID' && <Banner tone="ok" icon="task_alt">Hệ thống đã xác nhận thanh toán VNPAY cho {verified!.order_ids.join(', ')}. Xem trạng thái xử lý của từng đơn bên dưới.</Banner>}
+      {vnpay && confirmedStatus === 'FAILED' && <Banner tone="alert" icon="error">Hệ thống xác nhận giao dịch VNPAY không thành công. Kiểm tra trạng thái đơn trước khi thực hiện thao tác tiếp theo.</Banner>}
+      {vnpay && confirmedStatus === 'REFUNDED' && <Banner tone="info" icon="info">Hệ thống ghi nhận giao dịch đã hoàn tiền. Xem chi tiết đơn để đối chiếu.</Banner>}
+      {waitingReturn && <Banner tone="info" icon="sync">{confirmedStatus === 'PENDING' ? 'Giao dịch đang chờ hệ thống xác nhận.' : 'Kết quả trả về chưa được xác minh.'} Trạng thái đơn bên dưới được tải từ hệ thống. Vui lòng chờ hoặc làm mới, chưa thanh toán lại khi chưa rõ kết quả.</Banner>}
       <PageHeader trail={['Tài khoản', 'Đơn Mua trên sàn']} title={orderId ? 'Chi tiết đơn Mua trên sàn' : 'Đơn Mua trên sàn'}
         text="Mỗi người bán là một đơn riêng: xác nhận, giao hàng, huỷ và trả hàng độc lập." />
       {orderId ? <Detail key={orderId} orderId={orderId} /> : (
-        <DirectOrderList role="BUYER" detailHref={buyerDirectOrderHref} emptyAction={{ to: '/buyer/mua-tren-san', label: 'Mua trên sàn' }} />
+        <DirectOrderList pollPendingReturn={waitingReturn} role="BUYER" detailHref={buyerDirectOrderHref} emptyAction={{ to: '/buyer/mua-tren-san', label: 'Mua trên sàn' }} />
       )}
     </BuyerLayout>
   )

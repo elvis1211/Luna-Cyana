@@ -11,6 +11,7 @@ import java.util.UUID;
 public final class CheckoutModels {
     private CheckoutModels() {}
 
+    @io.swagger.v3.oas.annotations.media.Schema(name = "CheckoutAddress", requiredProperties = {"name", "phone", "street", "city"})
     public record Address(
         @NotBlank @Size(max=150) String name,
         @NotBlank @Pattern(regexp="^[+\\d][\\d\\s().-]{7,19}$") String phone,
@@ -37,11 +38,11 @@ public final class CheckoutModels {
     public record Session(UUID id, List<Map<String,Object>> items, BigDecimal subtotal, BigDecimal discount,
         String voucher, BigDecimal tax, BigDecimal depositCredit, OffsetDateTime createdAt,
         OffsetDateTime expiresAt, String status, String orderId, Delivery delivery, Receipt receipt,
-        String paymentUrl, BigDecimal pendingTotal) {
+        String paymentUrl, BigDecimal pendingTotal, BigDecimal pendingShipping) {
         public Session(UUID id, List<Map<String,Object>> items, BigDecimal subtotal, BigDecimal discount,
             String voucher, BigDecimal tax, BigDecimal depositCredit, OffsetDateTime createdAt,
             OffsetDateTime expiresAt, String status, String orderId, Delivery delivery, Receipt receipt) {
-            this(id,items,subtotal,discount,voucher,tax,depositCredit,createdAt,expiresAt,status,orderId,delivery,receipt,null,null);
+            this(id,items,subtotal,discount,voucher,tax,depositCredit,createdAt,expiresAt,status,orderId,delivery,receipt,null,null,null);
         }
     }
 }

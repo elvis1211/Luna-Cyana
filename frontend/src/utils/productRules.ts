@@ -24,6 +24,10 @@ export function imageFileProblem(file: File): string | null {
 /** Kiểm tra toàn bộ dữ liệu; `imageCount` là số ảnh sẽ có sau khi lưu. */
 export function validateProduct(input: Omit<ProductInput, 'image_urls'>, imageCount: number): ProductFieldErrors {
   const errors: ProductFieldErrors = {}
+  if (!Number.isInteger(input.shipping_weight_grams) || (input.shipping_weight_grams ?? 0) < 1 || (input.shipping_weight_grams ?? 0) > 50000) errors.shipping_weight_grams = 'Khối lượng đóng gói (g): nhập số nguyên từ 1 đến 50000 theo số đo thực tế.'
+  if (!Number.isInteger(input.shipping_length_cm) || (input.shipping_length_cm ?? 0) < 1 || (input.shipping_length_cm ?? 0) > 200) errors.shipping_length_cm = 'Chiều dài đóng gói (cm): nhập số nguyên từ 1 đến 200 theo số đo thực tế.'
+  if (!Number.isInteger(input.shipping_width_cm) || (input.shipping_width_cm ?? 0) < 1 || (input.shipping_width_cm ?? 0) > 200) errors.shipping_width_cm = 'Chiều rộng đóng gói (cm): nhập số nguyên từ 1 đến 200 theo số đo thực tế.'
+  if (!Number.isInteger(input.shipping_height_cm) || (input.shipping_height_cm ?? 0) < 1 || (input.shipping_height_cm ?? 0) > 200) errors.shipping_height_cm = 'Chiều cao đóng gói (cm): nhập số nguyên từ 1 đến 200 theo số đo thực tế.'
   const direct = input.inventory_type === 'DIRECT_SALE'
   const name = input.name.trim()
   const description = input.description.trim()

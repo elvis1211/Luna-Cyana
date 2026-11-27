@@ -75,7 +75,7 @@ export function GuestProductDetailPage() {
           { label: p.categoryName, to: `/danh-muc/${encodeURIComponent(p.categoryId)}` },
           { label: p.productName },
         ]} />
-        <span className="luna-num text-[11px] uppercase tracking-wider text-luna-body">Mã kiểm định: {p.productId}</span>
+        <span className="luna-num text-[11px] uppercase tracking-wider text-luna-body">Mã sản phẩm: {p.productId}</span>
       </div>
 
       <section className="mx-auto grid max-w-7xl gap-8 px-6 py-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:px-12">
@@ -87,7 +87,7 @@ export function GuestProductDetailPage() {
                 Mua trên sàn{stock == null ? '' : stock > 0 ? ` • còn ${stock}` : ' • hết hàng'}
               </span>
               <span className="flex items-center gap-1 rounded-full border border-luna-primary/50 bg-luna-surface/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-luna-primary">
-                <Icon name="verified_user" className="text-sm" />Đã kiểm định
+                <Icon name="verified_user" className="text-sm" />Hồ sơ đã duyệt
               </span>
             </div>
           </div>

@@ -19,7 +19,7 @@ export const MOCK_CATEGORIES: Category[] = [
   { categoryId: '12', categoryName: 'Điện thoại', description: null, status: 'ACTIVE' },
   { categoryId: '13', categoryName: 'Laptop', description: null, status: 'ACTIVE' },
   { categoryId: '14', categoryName: 'Nước hoa cao cấp', description: null, status: 'ACTIVE' },
-  { categoryId: '15', categoryName: 'Xe sưu tầm', description: null, status: 'ACTIVE' },
+  { categoryId: '15', categoryName: 'Mô hình xe', description: 'Mô hình xe thu nhỏ; không nhận xe thật.', status: 'ACTIVE' },
 ]
 
 /** GET /category/category_list — keyword, status, page, size */

@@ -36,7 +36,9 @@ function lifecycle(d: ComplaintDetail): { title: string; note: string; at: strin
   const rejected = d.status === 'REJECTED'
   const shipping = d.status === 'AWAITING_RETURN'
   const refunded = d.status === 'REFUNDED'
-  const arrived = d.shipment?.events.some((e) => e.done && e.title.startsWith('Giao tới kho')) ?? false
+  const toSeller = d.return_to === 'SELLER'
+  const arrived = toSeller ? !!d.returned_at : d.shipment?.events.some((e) => e.done && e.title.startsWith('Giao tới kho')) ?? false
+  const inspected = toSeller && arrived && d.return_condition_ok !== false
   return [
     { title: 'Tiếp nhận', note: 'Người mua gửi yêu cầu kèm minh chứng.', at: d.created_at, state: 'done' },
     {
@@ -46,8 +48,8 @@ function lifecycle(d: ComplaintDetail): { title: string; note: string; at: strin
       state: d.decision ? (rejected ? 'stopped' : 'done') : 'current',
     },
     { title: 'Vận chuyển GHN', note: d.shipment ? d.shipment.status_label : 'Tạo vận đơn hoàn khi chấp thuận.', at: null, state: rejected ? 'todo' : refunded || arrived ? 'done' : shipping ? 'current' : 'todo' },
-    { title: 'Nhận kho & giám định', note: 'Kho kiểm tra niêm phong, đối soát vết lỗi.', at: null, state: refunded ? 'done' : arrived ? 'current' : 'todo' },
-    { title: 'Hoàn tiền', note: `Tự động cộng ${vnd(d.refund.total)} vào ví.`, at: refunded ? d.updated_at : null, state: refunded ? 'done' : 'todo' },
+    { title: toSeller ? 'Người bán nhận hàng trả' : 'Nhận kho & giám định', note: toSeller ? 'Người bán kiểm tra hàng trả và xác nhận tình trạng.' : 'Kho kiểm tra niêm phong, đối soát vết lỗi.', at: d.returned_at ?? null, state: refunded || inspected ? 'done' : arrived ? 'current' : 'todo' },
+    { title: 'Hoàn tiền', note: `${refunded ? 'Đã cộng' : 'Finance xác nhận hoàn'} ${vnd(d.refund.total)} vào ví.`, at: refunded ? d.updated_at : null, state: refunded ? 'done' : 'todo' },
   ]
 }
 
@@ -157,6 +159,7 @@ export function StaffSupportComplaintDetailPage() {
   if (!d) return <div className={`${supportCard} h-96 animate-pulse`} />
   // Đã xử lý xong thì không còn task; còn task thì phải là người đang giữ mới ra quyết định được
   const heldByMe = !!d.task && d.task.status === 'IN_PROGRESS' && !!user && sameUser(d.task.assignee_id, user.user_id)
+    && (!d.task.lease_expires_at || new Date(d.task.lease_expires_at).getTime() > now)
 
   async function claim() {
     if (!d?.task) return
@@ -310,17 +313,17 @@ export function StaffSupportComplaintDetailPage() {
             </h2>
             <dl className="mt-4 space-y-3 text-sm">
               <div className="flex justify-between gap-3">
-                <dt className="text-luna-body">Giá gõ búa</dt>
+                <dt className="text-luna-body">{d.return_to === 'SELLER' ? 'Tiền hàng trả lại' : 'Giá gõ búa'}</dt>
                 <dd className="font-semibold text-luna-text">{vnd(d.refund.hammer_price)}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-luna-body">Phí vận chuyển & bảo hiểm đã thu</dt>
+                <dt className="text-luna-body">Phí vận chuyển được hoàn</dt>
                 <dd className="font-semibold text-luna-text">{vnd(d.refund.shipping_fee)}</dd>
               </div>
-              <div className="flex justify-between gap-3">
+              {d.return_to !== 'SELLER' && <div className="flex justify-between gap-3">
                 <dt className="text-luna-body">Phí lưu kho</dt>
                 <dd className="font-semibold text-luna-success">{d.refund.storage_fee ? vnd(d.refund.storage_fee) : 'Miễn phí'}</dd>
-              </div>
+              </div>}
               <div className="flex flex-wrap items-end justify-between gap-2 border-t border-white/5 pt-3">
                 <dt className="text-base font-bold text-luna-text">Tổng hoàn dự kiến</dt>
                 <dd className="text-2xl font-bold text-luna-primary sm:text-3xl">{vnd(d.refund.total)}</dd>
@@ -328,7 +331,7 @@ export function StaffSupportComplaintDetailPage() {
             </dl>
             <p className="mt-4 flex items-start gap-2 rounded-lg border border-luna-primary/20 bg-luna-primary/[0.04] px-3 py-2.5 text-xs leading-5 text-luna-body">
               <Icon name="info" className="text-base text-luna-primary" />
-              Tiền chỉ được hoàn sau khi kho nhận kiện, kiểm tra niêm phong và giám định khớp với khiếu nại. Trang này không tự hoàn tiền.
+              {d.return_to === 'SELLER' ? 'Finance hoàn tiền sau khi người bán nhận và xác nhận hàng trả hợp lệ.' : 'Finance hoàn tiền sau khi kho nhận kiện và nghiệm thu hàng trả hợp lệ.'} Trang này không tự hoàn tiền.
             </p>
           </section>
         </div>
@@ -351,9 +354,9 @@ export function StaffSupportComplaintDetailPage() {
               </div>
             ) : !canResolve ? (
               <p className="mt-4 text-sm text-luna-muted">Bạn chỉ có quyền xem khiếu nại này.</p>
-            ) : d.task && !heldByMe ? (
+            ) : !heldByMe ? (
               // Backend chỉ nhận quyết định từ người đang giữ task SUPPORT_REQUEST
-              d.task.status === 'OPEN' ? (
+              d.task?.status === 'OPEN' ? (
                 <div className="mt-4 flex flex-col gap-3">
                   <p className="text-sm text-luna-body">Khiếu nại chưa có ai nhận. Nhận task để đối chiếu minh chứng và ra quyết định.</p>
                   <button type="button" disabled={claiming} onClick={() => void claim()}
@@ -364,7 +367,7 @@ export function StaffSupportComplaintDetailPage() {
                 </div>
               ) : (
                 <p className="mt-4 text-sm text-luna-muted">
-                  <b className="text-luna-text">{d.task.assignee_name ?? 'Staff khác'}</b> đang xử lý khiếu nại này. Bạn chỉ xem được cho đến khi task được trả về hàng đợi.
+                  {d.task ? <><b className="text-luna-text">{d.task.assignee_name ?? 'Staff khác'}</b> đang xử lý khiếu nại này.</> : 'Chưa có task xử lý hợp lệ.'} Bạn chỉ có thể quyết định sau khi nhận task.
                 </p>
               )
             ) : (
@@ -401,7 +404,7 @@ export function StaffSupportComplaintDetailPage() {
             )}
           </section>
 
-          <ReturnV08Panel d={d} canResolve={canResolve} onUpdated={(next, message) => { setD(next); setNotice(message) }} />
+          <ReturnV08Panel d={d} canResolve={canResolve} heldByMe={heldByMe} onClaim={() => void claim()} claiming={claiming} onUpdated={(next, message) => { setD(next); setNotice(message) }} />
 
           {d.shipment && (
             <section aria-labelledby="ship-title" className={`${supportCard} border-luna-primary/20 p-5 sm:p-6`}>
@@ -445,7 +448,7 @@ export function StaffSupportComplaintDetailPage() {
             </section>
           )}
 
-          {pending && canResolve && (
+          {pending && canResolve && heldByMe && (
             <section aria-labelledby="actions-title" className={`${supportCard} flex flex-col gap-3 p-5 sm:p-6`}>
               <h2 id="actions-title" className="text-xs font-bold uppercase tracking-[0.1em] text-luna-body">
                 Quyết định xử lý
@@ -482,7 +485,7 @@ export function StaffSupportComplaintDetailPage() {
           {notice}
         </div>
       )}
-      {rejecting && (
+      {rejecting && heldByMe && (
         <RejectReviewDialog
           busy={busy === 'reject'}
           error={actionError}

@@ -90,6 +90,7 @@ class SellerInventorySubmitReviewTest {
         category.setStatus("ACTIVE");
         product = new Product();
         product.setProductId(PRODUCT);
+        product.setShippingWeightGrams(750); product.setShippingLengthCm(25); product.setShippingWidthCm(18); product.setShippingHeightCm(12);
         product.setCategory(category);
         product.setProductName("Rolex");
         product.setDescription(DESCRIPTION);

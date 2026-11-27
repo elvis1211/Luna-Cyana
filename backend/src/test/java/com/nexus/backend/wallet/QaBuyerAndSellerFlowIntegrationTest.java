@@ -87,7 +87,7 @@ class QaBuyerAndSellerFlowIntegrationTest {
         long warehouse = jdbc.queryForObject("insert into catalog.warehouse(warehouse_name,warehouse_address) values ('QA Seller','Test') returning warehouse_id", Long.class);
         var created = inventory.addProduct(seller, new CreateProductRequest(String.valueOf(category), "QA submitted product", "GOOD", "Khác",
                 "A complete product description for QA verification.", new BigDecimal("150000"), warehouse, null, 1, null,
-                com.nexus.backend.product.enums.SalesChannel.DIRECT_SALE, null));
+                com.nexus.backend.product.enums.SalesChannel.DIRECT_SALE, null, 750, 25, 18, 12));
         byte[] png = java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6xkAAAAASUVORK5CYII=");
         images.uploadImages(seller, PublicId.parse(PublicId.PRODUCT, created.productId()), java.util.List.of(
                 new org.springframework.mock.web.MockMultipartFile("files", "qa1.png", "image/png", distinct(png, 1)),

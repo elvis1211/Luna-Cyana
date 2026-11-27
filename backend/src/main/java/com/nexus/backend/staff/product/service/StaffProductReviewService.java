@@ -172,6 +172,7 @@ public class StaffProductReviewService {
                 select p.product_id, p.category_id, c.category_name, p.product_name, p.description,
                     p.product_condition, p.product_branch, to_jsonb(p)->>'serial_number' as serial_number,
                     p.price, p.sales_channel, p.review_status, p.status, p.reject_reason,
+                    p.shipping_weight_grams,p.shipping_length_cm,p.shipping_width_cm,p.shipping_height_cm,
                     coalesce((select sum(i.total_quantity) from catalog.inventory i where i.product_id = p.product_id), 0)
                         as total_quantity
                 from catalog.product p join catalog.category c on c.category_id = p.category_id
@@ -205,6 +206,26 @@ public class StaffProductReviewService {
         if (!revision.isObject() || revision.isEmpty()) {
             throw new ApiException(HttpStatus.CONFLICT, "Invalid product revision payload");
         }
+        if (revision.path("parcelFillOnly").asBoolean(false)) {
+            JsonNode base=revision.path("parcelFillBase");
+            for (String key:List.of("category_id","product_name","description","product_condition","product_branch","serial_number","sales_channel","price","total_quantity",
+                    "shipping_weight_grams","shipping_length_cm","shipping_width_cm","shipping_height_cm")) {
+                String expected=base.path(key).isNull()?null:base.path(key).asText();
+                String actual=current.get(key)==null?null:current.get(key).toString();
+                if (key.equals("price") && actual!=null) actual=new java.math.BigDecimal(actual).stripTrailingZeros().toPlainString();
+                if (!base.has(key) || !java.util.Objects.equals(expected,actual))
+                    throw new ApiException(HttpStatus.CONFLICT,"Sản phẩm đã thay đổi sau khi gửi số đo. Vui lòng từ chối bản cũ và yêu cầu người bán gửi lại; không thay đổi dữ liệu phiên hoặc đơn hàng.");
+            }
+            var images=jdbc.queryForList("select image_url from catalog.product_image where product_id=? order by is_primary desc,display_order,image_id",String.class,id);
+            if (!json.valueToTree(images).equals(revision.path("parcelFillImages")))
+                throw new ApiException(HttpStatus.CONFLICT,"Ảnh sản phẩm đã thay đổi sau khi gửi số đo; cần gửi lại bản bổ sung.");
+            var measured=new com.nexus.backend.product.service.PackedMeasurements(revision.path("shippingWeightGrams").asInt(),revision.path("shippingLengthCm").asInt(),
+                    revision.path("shippingWidthCm").asInt(),revision.path("shippingHeightCm").asInt());
+            measured.requireComplete();
+            jdbc.update("update catalog.product set shipping_weight_grams=?,shipping_length_cm=?,shipping_width_cm=?,shipping_height_cm=? where product_id=?",
+                    measured.weightGrams(),measured.lengthCm(),measured.widthCm(),measured.heightCm(),id);
+            return;
+        }
         String category = field(revision, "category_id", "categoryId", current.get("category_id").toString());
         Long categoryId = PublicId.parse(PublicId.CATEGORY, category);
         if (categoryId == null || !Boolean.TRUE.equals(jdbc.queryForObject("""
@@ -214,7 +235,9 @@ public class StaffProductReviewService {
         }
         jdbc.update("""
                 update catalog.product set category_id = ?, product_name = ?, description = ?,
-                    product_condition = ?, product_branch = ?, serial_number = ?, price = cast(? as numeric)
+                    product_condition = ?, product_branch = ?, serial_number = ?, price = cast(? as numeric),
+                    shipping_weight_grams=cast(? as integer),shipping_length_cm=cast(? as integer),
+                    shipping_width_cm=cast(? as integer),shipping_height_cm=cast(? as integer)
                 where product_id = ?
                 """, categoryId,
                 field(revision, "product_name", "productName", current.get("product_name")),
@@ -222,7 +245,11 @@ public class StaffProductReviewService {
                 field(revision, "product_condition", "productCondition", current.get("product_condition")),
                 field(revision, "product_branch", "productBranch", current.get("product_branch")),
                 field(revision, "serial_number", "serialNumber", current.get("serial_number")),
-                field(revision, "price", "price", current.get("price")), id);
+                field(revision, "price", "price", current.get("price")),
+                field(revision,"shipping_weight_grams","shippingWeightGrams",current.get("shipping_weight_grams")),
+                field(revision,"shipping_length_cm","shippingLengthCm",current.get("shipping_length_cm")),
+                field(revision,"shipping_width_cm","shippingWidthCm",current.get("shipping_width_cm")),
+                field(revision,"shipping_height_cm","shippingHeightCm",current.get("shipping_height_cm")),id);
         // Bản sửa v0.8 không còn giá/số lượng (đã áp dụng ngay khi Seller sửa); bản sửa cũ còn thì vẫn áp như trước
         String quantity = field(revision, "total_quantity", "totalQuantity", null);
         if (quantity != null) {

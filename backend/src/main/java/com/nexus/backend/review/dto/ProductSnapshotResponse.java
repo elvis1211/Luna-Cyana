@@ -14,5 +14,9 @@ public record ProductSnapshotResponse(
         @JsonProperty("condition") String condition,
         @JsonProperty("description") String description,
         @JsonProperty("image_urls") List<String> imageUrls,
-        @JsonProperty("price") BigDecimal price) {
+        @JsonProperty("price") BigDecimal price,
+        @JsonProperty("shipping_weight_grams") Integer shippingWeightGrams,
+        @JsonProperty("shipping_length_cm") Integer shippingLengthCm,
+        @JsonProperty("shipping_width_cm") Integer shippingWidthCm,
+        @JsonProperty("shipping_height_cm") Integer shippingHeightCm) {
 }

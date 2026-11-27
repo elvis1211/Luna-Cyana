@@ -78,6 +78,24 @@ class DirectCartIntegrationTest {
         b1 = product(sellerB, "1000000", 1);
     }
 
+    @Test
+    void signedGroupBrowserReturnConfirmsAllSellerOrdersAndFailureIsShownAsFailure() {
+        var browserReturn = new com.nexus.backend.order.controller.DirectVnpayReturnController(jdbc, vnpay, directOrders, cart);
+        cart.add(buyer, a1, 1);
+        cart.add(buyer, b1, 1);
+        var quote = cart.quote(buyer, List.of(), ADDRESS);
+        BigDecimal amount = (BigDecimal) quote.get("total_amount");
+        var placed = cart.checkout(buyer, UUID.randomUUID(), List.of(), ADDRESS, "VNPAY", amount, "127.0.0.1");
+        String url = (String) placed.get("payment_url");
+        var principal = new com.nexus.backend.common.security.AuthenticatedUser(buyer);
+        var failed = browserReturn.verify(principal, ipn(reference(url), amount, false));
+        assertEquals("FAILED", failed.get("payment_status"));
+        var successful = browserReturn.verify(principal, ipn(reference(url), amount, true));
+        assertEquals("PAID", successful.get("payment_status"));
+        assertEquals(2, ((List<?>) successful.get("order_ids")).size());
+        assertEquals("PAID", browserReturn.verify(principal, ipn(reference(url), amount, true)).get("payment_status"));
+    }
+
     private long user(String role) {
         String name = "zq-dc-" + UUID.randomUUID().toString().substring(0, 12);
         long id = jdbc.queryForObject("insert into identity.users (user_name, password, user_mail, is_verified) values (?, 'x', ?, true) returning user_id",

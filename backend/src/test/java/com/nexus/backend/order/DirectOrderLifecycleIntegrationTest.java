@@ -272,6 +272,14 @@ class DirectOrderLifecycleIntegrationTest {
         assertEquals(0, PRICE.add(SHIPPING).compareTo(jdbc.queryForObject("""
                 select r.amount from commerce.refund r join commerce.payment p on p.payment_id = r.payment_id where p.order_id = ?""",
                 BigDecimal.class, id(o))));
+        assertEquals(0, PRICE.add(SHIPPING).compareTo(jdbc.queryForObject(
+                "select balance from commerce.wallet where user_id = ?", BigDecimal.class, buyer)));
+        assertEquals(1L, jdbc.queryForObject("""
+                select count(*) from commerce.wallet_transaction t join commerce.wallet w on w.wallet_id=t.wallet_id
+                where w.user_id = ? and t.transaction_type='REFUND'""", Long.class, buyer));
+        assertThrows(ApiException.class, () -> lifecycle.reject(seller, o, "retry"));
+        assertEquals(0, PRICE.add(SHIPPING).compareTo(jdbc.queryForObject(
+                "select balance from commerce.wallet where user_id = ?", BigDecimal.class, buyer)));
     }
 
     private long staffHolding(String taskType, String order) {
@@ -280,6 +288,14 @@ class DirectOrderLifecycleIntegrationTest {
                 update ops.staff_task set status = 'IN_PROGRESS', assignee_id = ?, claimed_at = now()
                 where task_type = ? and ref_id = ? and status = 'OPEN'""", staff, taskType, id(order));
         return staff;
+    }
+
+    @Test
+    void cannotMarkRefundedWhenPaidOrderHasNoSuccessfulPayment() {
+        String o = placeCod();
+        jdbc.update("update commerce.orders set payment_status='PAID', payment_method_code='VNPAY' where order_id=?", id(o));
+        assertThrows(ApiException.class, () -> lifecycle.reject(seller, o, "Missing payment data"));
+        assertEquals("PAID", jdbc.queryForObject("select payment_status from commerce.orders where order_id=?", String.class, id(o)));
     }
 
     @Test

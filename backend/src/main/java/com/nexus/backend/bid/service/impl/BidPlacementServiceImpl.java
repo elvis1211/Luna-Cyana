@@ -247,6 +247,7 @@ public class BidPlacementServiceImpl implements BidPlacementService {
                 || now.isBefore(auction.getStartTime()) || !now.isBefore(auction.getEndTime())) {
             throw new ApiException(HttpStatus.GONE, "Auction has not started or has already ended");
         }
+        com.nexus.backend.auction.service.AuctionProductAvailability.requireListed(auction);
     }
 
     private Bid topBid(Long auctionId) {

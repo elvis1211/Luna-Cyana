@@ -33,7 +33,7 @@ public class MailService {
 
     public MailService(JavaMailSender mailSender,
                        @Value("${app.mail.from}") String from,
-                       @Value("${app.mail.from-name:Luna System}") String fromName) {
+                       @Value("${app.mail.from-name:Luna Cyana}") String fromName) {
         this.mailSender = mailSender;
         this.from = from;
         this.fromName = fromName;

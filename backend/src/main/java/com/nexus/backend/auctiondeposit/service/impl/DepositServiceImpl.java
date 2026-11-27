@@ -83,6 +83,15 @@ public class DepositServiceImpl implements DepositService {
     public RegisterResult register(Long userId, String auctionPublicId) {
         // Auction first, then wallet: registration cannot insert a new LOCKED deposit after closing snapshots it.
         Auction auction = findAuction(auctionPublicId, true);
+        if (!com.nexus.backend.auction.service.AuctionProductAvailability.listed(auction)) {
+            AuctionDeposit existing=depositRepository.findByUser_UserIdAndAuction_AuctionId(userId,auction.getAuctionId()).orElse(null);
+            if (existing!=null && REGISTERED.contains(existing.getStatus())) {
+                Wallet current=walletRepository.findByUser_UserId(userId)
+                        .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT,"Không tìm thấy ví của khoản cọc hiện có; vui lòng liên hệ hỗ trợ."));
+                return new RegisterResult(toResponse("Already registered",existing,current),false);
+            }
+            com.nexus.backend.auction.service.AuctionProductAvailability.requireListed(auction);
+        }
 
         OffsetDateTime now = OffsetDateTime.now();
         String status = auction.getStatus();

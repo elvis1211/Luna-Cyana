@@ -50,7 +50,13 @@ class SellerRevenueIntegrationTest {
         order(buyer, seller, "DIRECT_SALE", "CANCELLED", 900_000, 57_000);
         order(buyer, seller, "DIRECT_SALE", "EXPIRED", 650_000, 42_000);
         long returned = order(buyer, seller, "DIRECT_SALE", "RETURN_REQUESTED", 300_000, 21_000);
-        long product = jdbc.queryForObject("select product_id from catalog.product limit 1", Long.class);
+        long warehouse = jdbc.queryForObject("insert into catalog.warehouse (warehouse_name, warehouse_address) values ('Revenue test', 'Test') returning warehouse_id",
+                Long.class);
+        long product = jdbc.queryForObject("""
+                insert into catalog.product (category_id, product_name, price, status, review_status, sales_channel)
+                values ((select min(category_id) from catalog.category), 'Revenue return test', 300000, 'ACTIVE', 'APPROVED', 'DIRECT_SALE') returning product_id""",
+                Long.class);
+        jdbc.update("insert into catalog.inventory (user_id, warehouse_id, product_id, total_quantity) values (?, ?, ?, 1)", seller, warehouse, product);
         jdbc.update("""
                 insert into ops.complaint (order_id, product_id, buyer_id, seller_id, reason, statement, status, return_to, returned_at, return_condition_ok)
                 values (?, ?, ?, ?, 'NOT_AS_DESCRIBED', 'QA', 'AWAITING_RETURN', 'SELLER', now(), true)""", returned, product, buyer, seller);

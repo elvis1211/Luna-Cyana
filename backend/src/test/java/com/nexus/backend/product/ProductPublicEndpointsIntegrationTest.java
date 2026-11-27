@@ -52,22 +52,26 @@ class ProductPublicEndpointsIntegrationTest {
     private StorageProperties storage;
 
     private MockMvc mvc;
+    private long warehouse;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
+        warehouse = jdbc.queryForObject("insert into catalog.warehouse (warehouse_name, warehouse_address) values ('Public endpoint test', 'Test') returning warehouse_id",
+                Long.class);
     }
 
     @Test
     void guestAndBuyerOnlySeeApprovedProductsInFilteredList() throws Exception {
         String name = "public-list-" + UUID.randomUUID();
         long approved = 0;
+        long owner = createUser();
         for (ReviewStatus reviewStatus : ReviewStatus.values()) {
             long product = createProduct(name + "-" + reviewStatus, reviewStatus);
             // Còn hàng (danh sách Mua trên sàn ẩn sản phẩm hết hàng)
             jdbc.update("""
                     insert into catalog.inventory (user_id, warehouse_id, product_id, total_quantity)
-                    values ((select min(user_id) from identity.users), (select min(warehouse_id) from catalog.warehouse), ?, 1)""", product);
+                    values (?, ?, ?, 1)""", owner, warehouse, product);
             if (reviewStatus == ReviewStatus.APPROVED) {
                 approved = product;
             }
@@ -139,7 +143,7 @@ class ProductPublicEndpointsIntegrationTest {
         long product = createProduct("revision-image-test", ReviewStatus.APPROVED);
         jdbc.update("""
                 insert into catalog.inventory (user_id, warehouse_id, product_id, total_quantity)
-                values (?, (select min(warehouse_id) from catalog.warehouse), ?, 1)""", owner, product);
+                values (?, ?, ?, 1)""", owner, warehouse, product);
         String fileName = "product-" + product + "-" + UUID.randomUUID() + ".png";
         String urlPath = storage.imageUrlPath() + "/" + fileName;
         Path file = Path.of(storage.imageDir()).resolve(fileName);

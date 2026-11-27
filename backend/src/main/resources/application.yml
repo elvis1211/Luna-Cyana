@@ -52,7 +52,7 @@ app:
       extension: ${AUCTION_SNIPING_EXTENSION:3m}
   mail:
     from: ${spring.mail.username}   # địa chỉ hiển thị ở ô "From"; Gmail bắt buộc trùng với username
-    from-name: ${MAIL_FROM_NAME:Luna System}   # tên hiển thị người gửi, cũng dùng trong tiêu đề mail "[Luna System] ..."
+    from-name: ${MAIL_FROM_NAME:Luna Cyana}   # tên hiển thị người gửi và tiêu đề mail
 
   # ===== Ảnh: đọc file ảnh từ thư mục trên máy và public qua URL =====
   # Bỏ ảnh vào image-dir, rồi mở trình duyệt: {public-base-url}{image-url-path}/<tên-file>

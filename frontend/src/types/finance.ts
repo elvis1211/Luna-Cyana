@@ -205,6 +205,7 @@ export interface CodReconcileResult {
 
 /** Khiếu nại trả hàng đã được chấp nhận, chờ Finance ghi nhận hoàn tiền */
 export interface RefundClaim {
+  task?: { task_id: string; status: string; assignee_id: string | null; lease_expires_at: string | null } | null
   claim_id: string
   buyer_name: string
   product_name: string

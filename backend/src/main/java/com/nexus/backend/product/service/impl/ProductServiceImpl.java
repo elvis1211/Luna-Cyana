@@ -247,7 +247,7 @@ public class ProductServiceImpl implements ProductService {
                 salesChannel,
                 serialNumber,
                 sellerId,
-                available(List.of(id)).getOrDefault(id, 0L));
+                available(List.of(id)).getOrDefault(id, 0L),p.getShippingWeightGrams(),p.getShippingLengthCm(),p.getShippingWidthCm(),p.getShippingHeightCm());
     }
 
     private static String blankToNull(String s) {

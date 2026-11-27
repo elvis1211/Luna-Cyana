@@ -220,7 +220,7 @@ public class StaffWorkGenerator {
                 update ops.consignment c set status = 'UNSOLD', updated_at = now()
                 from auction.auction a
                 where a.auction_id = c.auction_id and c.status = 'SCHEDULED'
-                  and ((a.status = 'ENDED' and a.winner_id is null) or a.status = 'CANCELLED')
+                  and ((a.status = 'ENDED' and a.winner_id is null) or a.status in ('UNSOLD', 'CANCELLED'))
                 returning c.consignment_id""", Long.class));
         changed.addAll(jdbc.queryForList("""
                 update ops.consignment c set status = 'NOT_COMPLETED', updated_at = now()

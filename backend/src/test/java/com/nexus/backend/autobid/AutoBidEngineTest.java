@@ -39,6 +39,9 @@ class AutoBidEngineTest {
                 .thenReturn(Optional.empty());
 
         auction = new Auction();
+        var product = new com.nexus.backend.product.entity.Product();
+        product.setStatus("ACTIVE");
+        auction.setProduct(product);
         auction.setStatus("ACTIVE");
         auction.setStartPrice(new BigDecimal("1000000.00"));
         auction.setStartTime(OffsetDateTime.now().minusHours(1));

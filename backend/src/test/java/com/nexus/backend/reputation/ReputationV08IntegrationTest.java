@@ -43,6 +43,17 @@ class ReputationV08IntegrationTest {
         });
     }
 
+    private long order(long buyer) {
+        return tx.execute(s -> {
+            long address = jdbc.queryForObject("""
+                    insert into identity.user_address (user_id, receiver_name, receiver_phone, province, district, ward, street_detail, address_type, status)
+                    values (?, 'Bonus buyer', '0912345678', 'HCM', 'Q1', 'Ben Nghe', '1 Le Loi', 'HOME', 'ACTIVE') returning address_id""",
+                    Long.class, buyer);
+            return jdbc.queryForObject("insert into commerce.orders (user_id, address_id) values (?, ?) returning order_id",
+                    Long.class, buyer, address);
+        });
+    }
+
     private void change(long user, ReputationRole role, int delta) {
         tx.executeWithoutResult(s -> reputation.changeScore(user, role, delta, "test", "AUCTION", "AUC-1", UUID.randomUUID().toString()));
     }
@@ -161,14 +172,9 @@ class ReputationV08IntegrationTest {
         job.candidates(); // câu chọn đơn chạy được trên schema thật
         long buyer = user("BUYER");
         change(buyer, ReputationRole.BUYER, -30); // 70 để còn chỗ cộng
-        org.junit.jupiter.api.Assumptions.assumeTrue(jdbc.queryForObject("select count(*) from commerce.orders", Integer.class) > 0,
-                "cần ít nhất 1 đơn mẫu trong DB thử");
-        // 6 đơn thử dùng lại người mua/địa chỉ của một đơn có sẵn (chỉ cần khoá ngoại hợp lệ)
         List<Long> orders = new java.util.ArrayList<>();
         for (int i = 0; i < 6; i++) {
-            orders.add(jdbc.queryForObject("""
-                    insert into commerce.orders(user_id, address_id) select user_id, address_id from commerce.orders
-                    order by order_id limit 1 returning order_id""", Long.class));
+            orders.add(order(buyer));
         }
         int total = 0;
         for (int i = 0; i < 5; i++) {
@@ -196,8 +202,7 @@ class ReputationV08IntegrationTest {
     void completionBonusAtHundredRecordsZeroPoints() {
         ReputationBonusJob job = new ReputationBonusJob(jdbc, reputation, tx);
         long seller = user("SELLER");
-        Long order = jdbc.queryForList("select order_id from commerce.orders order by order_id limit 1", Long.class).stream().findFirst().orElse(null);
-        org.junit.jupiter.api.Assumptions.assumeTrue(order != null, "cần ít nhất 1 đơn trong DB thử");
+        long order = order(user("BUYER"));
         Integer atCap = tx.execute(s -> job.award(new ReputationBonusJob.Candidate(order, seller, ReputationRole.SELLER)));
         assertEquals(Integer.valueOf(0), atCap);
         assertEquals(0, score(seller, ReputationRole.SELLER).compareTo(new BigDecimal("100")));

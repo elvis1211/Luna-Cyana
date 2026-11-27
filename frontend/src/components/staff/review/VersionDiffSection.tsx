@@ -29,6 +29,9 @@ export function VersionDiffSection({
       <p className="mt-1 text-xs leading-5 text-luna-muted">
         Bản đang áp dụng vẫn hiệu lực với người mua cho tới khi bản chỉnh sửa được phê duyệt.
       </p>
+      {changed.length > 0 && changed.every((field) => field.startsWith('shipping_')) &&
+        [current.shipping_weight_grams,current.shipping_length_cm,current.shipping_width_cm,current.shipping_height_cm].some((value) => value == null) &&
+        <p className="mt-3 text-sm text-luna-primary">Bổ sung số đo đóng gói còn thiếu. Giữ nguyên sản phẩm, giá, số lượng, phiên đấu giá và các khoản tiền đã chốt.</p>}
       {changed.length === 0 ? (
         <p className="mt-4 text-sm text-luna-muted">Không có trường nào thay đổi.</p>
       ) : (

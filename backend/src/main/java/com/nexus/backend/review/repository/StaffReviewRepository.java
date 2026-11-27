@@ -125,7 +125,10 @@ public class StaffReviewRepository {
 
     /** Dữ liệu đang áp dụng của sản phẩm (bản đang bán với hồ sơ EDIT, bản gửi duyệt với hồ sơ CREATE). */
     public record ProductRow(String name, String categoryName, String brand, String serial, String condition,
-                             String description, BigDecimal price, int quantity) {
+                             String description, BigDecimal price, int quantity,Integer shippingWeightGrams,Integer shippingLengthCm,Integer shippingWidthCm,Integer shippingHeightCm) {
+        public ProductRow(String name,String categoryName,String brand,String serial,String condition,String description,BigDecimal price,int quantity) {
+            this(name,categoryName,brand,serial,condition,description,price,quantity,null,null,null,null);
+        }
     }
 
     public ProductRow productRow(Long productId) {
@@ -133,12 +136,13 @@ public class StaffReviewRepository {
                         select p.product_name, c.category_name, p.product_branch, p.serial_number, p.product_condition,
                                p.description, p.price,
                                coalesce((select sum(i.total_quantity) from catalog.inventory i
-                                         where i.product_id = p.product_id), 0)
+                                         where i.product_id = p.product_id), 0),
+                               p.shipping_weight_grams,p.shipping_length_cm,p.shipping_width_cm,p.shipping_height_cm
                         from catalog.product p
                         left join catalog.category c on c.category_id = p.category_id
                         where p.product_id = ?""",
                 (rs, i) -> new ProductRow(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getString(5), rs.getString(6), rs.getBigDecimal(7), rs.getInt(8)), productId)
+                        rs.getString(5), rs.getString(6), rs.getBigDecimal(7), rs.getInt(8),rs.getObject(9,Integer.class),rs.getObject(10,Integer.class),rs.getObject(11,Integer.class),rs.getObject(12,Integer.class)), productId)
                 .stream().findFirst().orElse(null);
     }
 

@@ -34,6 +34,7 @@ class StaffPayoutConcurrencyTest {
     @Autowired StaffFinanceService finance;
 
     private final List<Long> users = new ArrayList<>();
+    private Long warehouse;
     private Long product;
     private Long order;
     private Long payout;
@@ -51,6 +52,9 @@ class StaffPayoutConcurrencyTest {
         if (product != null) {
             jdbc.update("delete from catalog.inventory where product_id = ?", product);
             jdbc.update("delete from catalog.product where product_id = ?", product);
+        }
+        if (warehouse != null) {
+            jdbc.update("delete from catalog.warehouse where warehouse_id = ?", warehouse);
         }
         for (Long u : users) {
             jdbc.update("delete from commerce.wallet_transaction where wallet_id in (select wallet_id from commerce.wallet where user_id = ?)", u);
@@ -85,12 +89,14 @@ class StaffPayoutConcurrencyTest {
         long buyer = user("BUYER");
         long a = user("STAFF", "FINANCE");
         long b = user("STAFF", "FINANCE");
+        warehouse = jdbc.queryForObject("insert into catalog.warehouse (warehouse_name, warehouse_address) values ('Payout concurrency test', 'Test') returning warehouse_id",
+                Long.class);
         product = jdbc.queryForObject("""
                 insert into catalog.product (category_id, product_name, price, status, review_status, sales_channel)
                 values ((select min(category_id) from catalog.category), 'QA payout lot', 1000000, 'ACTIVE', 'APPROVED', 'DIRECT_SALE')
                 returning product_id""", Long.class);
-        jdbc.update("insert into catalog.inventory (user_id, warehouse_id, product_id, sku, total_quantity) values (?, (select min(warehouse_id) from catalog.warehouse), ?, ?, 1)",
-                seller, product, "QA-PAY-" + product);
+        jdbc.update("insert into catalog.inventory (user_id, warehouse_id, product_id, sku, total_quantity) values (?, ?, ?, ?, 1)",
+                seller, warehouse, product, "QA-PAY-" + product);
         long address = jdbc.queryForObject("""
                 insert into identity.user_address (user_id, receiver_name, receiver_phone, province, district, ward, street_detail, address_type, status)
                 values (?, 'QA', '0900000000', 'HCM', 'Q1', 'P1', '1 A', 'HOME', 'ACTIVE') returning address_id""", Long.class, buyer);

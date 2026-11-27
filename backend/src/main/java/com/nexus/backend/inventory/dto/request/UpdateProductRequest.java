@@ -56,7 +56,20 @@ public record UpdateProductRequest(
          */
         @JsonAlias("image_urls")
         @Size(max = 10, message = "at most 10 images")
-        java.util.List<String> imageUrls) {
+        java.util.List<String> imageUrls,
+        @Min(value=1, message="Khối lượng đóng gói phải từ 1 g") @Max(value=50000, message="Khối lượng đóng gói tối đa 50.000 g")
+        Integer shippingWeightGrams,
+        @Min(value=1, message="Chiều dài đóng gói phải từ 1 cm") @Max(value=200, message="Chiều dài đóng gói tối đa 200 cm")
+        Integer shippingLengthCm,
+        @Min(value=1, message="Chiều rộng đóng gói phải từ 1 cm") @Max(value=200, message="Chiều rộng đóng gói tối đa 200 cm")
+        Integer shippingWidthCm,
+        @Min(value=1, message="Chiều cao đóng gói phải từ 1 cm") @Max(value=200, message="Chiều cao đóng gói tối đa 200 cm")
+        Integer shippingHeightCm) {
+
+    public UpdateProductRequest(String categoryId,String productName,String productCondition,String productBranch,
+            String description,BigDecimal price,Integer totalQuantity,SalesChannel salesChannel,String serialNumber,java.util.List<String> imageUrls) {
+        this(categoryId,productName,productCondition,productBranch,description,price,totalQuantity,salesChannel,serialNumber,imageUrls,null,null,null,null);
+    }
 
     /** Constructor cũ (7 tham số) — giữ để code và test đang dùng bản cũ vẫn compile. */
     public UpdateProductRequest(String categoryId, String productName, String productCondition, String productBranch,

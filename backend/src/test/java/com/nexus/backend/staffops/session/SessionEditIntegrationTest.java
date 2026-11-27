@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.common.util.PublicId;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -35,6 +36,7 @@ class SessionEditIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        jdbc.update("insert into catalog.warehouse (warehouse_name, warehouse_address) select 'QA sessions', 'QA' where not exists (select 1 from catalog.warehouse)");
         staff = user("STAFF");
         seller = user("SELLER");
     }
@@ -61,7 +63,7 @@ class SessionEditIntegrationTest {
                 insert into ops.consignment_proposal (consignment_id, version, market_value_tier, assessed_market_value, starting_price, reserve_price,
                     estimate_low, estimate_high, bid_increment, status, created_by)
                 values (?, 1, 'TIER_1', 2000000, 1200000, 1500000, 1800000, 2200000, 60000, 'ACCEPTED', ?)""", cid, staff);
-        return "CSG-" + cid;
+        return PublicId.format(PublicId.CONSIGNMENT, cid);
     }
 
     private static long num(String publicId) {

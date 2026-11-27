@@ -25,6 +25,7 @@ export interface CheckoutSession {
   orderId?: string
   paymentUrl?: string
   pendingTotal?: number
+  pendingShipping?: number
   delivery?: { address: DeliveryAddress; shippingId: string }
   receipt?: { total: number; shipping: number; method: PaymentMethod; paidAt?: string; paymentId: string; depositApplied: number }
 }

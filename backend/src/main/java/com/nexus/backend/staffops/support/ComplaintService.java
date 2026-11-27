@@ -40,6 +40,10 @@ public class ComplaintService {
             "MISSING_PARTS", "Thiếu phụ kiện / bộ phận");
 
     private final JdbcTemplate jdbc;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.nexus.backend.staffops.finance.RefundTasks refundTasks;
+    @org.springframework.beans.factory.annotation.Autowired
+    private GhnClaimTasks ghnClaimTasks;
     private final OpsTasks tasks;
     private final OpsSettings settings;
     private final OpsFiles files;
@@ -179,11 +183,11 @@ public class ComplaintService {
                 select c.complaint_id, c.reason, c.status, c.created_at, c.updated_at, p.product_name,
                        coalesce(bp.full_name, bu.user_name) as buyer_name,
                 """ + SOURCE_SQL + " as source_type, " + """
-                       t.task_id, t.status as task_status, t.assignee_id, coalesce(ap.full_name, au.user_name) as assignee_name
+                       t.task_id, t.status as task_status, t.assignee_id, t.lease_expires_at, coalesce(ap.full_name, au.user_name) as assignee_name
                 from ops.complaint c join catalog.product p on p.product_id = c.product_id
                 join identity.users bu on bu.user_id = c.buyer_id left join identity.profile bp on bp.user_id = c.buyer_id
                 join commerce.orders o on o.order_id = c.order_id
-                left join lateral (select x.task_id, x.status, x.assignee_id from ops.staff_task x
+                left join lateral (select x.task_id, x.status, x.assignee_id, x.lease_expires_at from ops.staff_task x
                                    where x.task_type = 'SUPPORT_REQUEST' and x.ref_type = 'COMPLAINT' and x.ref_id = c.complaint_id
                                      and x.status in ('OPEN', 'IN_PROGRESS') order by x.task_id desc limit 1) t on true
                 left join identity.users au on au.user_id = t.assignee_id left join identity.profile ap on ap.user_id = t.assignee_id
@@ -220,6 +224,7 @@ public class ComplaintService {
         t.put("status", rs.getString("task_status"));
         t.put("assignee_id", assigned ? String.valueOf(assignee) : null);
         t.put("assignee_name", rs.getString("assignee_name"));
+        t.put("lease_expires_at", rs.getObject("lease_expires_at", OffsetDateTime.class));
         return t;
     }
 
@@ -360,12 +365,21 @@ public class ComplaintService {
         d.put("evidence", evidence);
         d.put("listing", listing(((Number) c.get("order_id")).longValue(), ((Number) c.get("product_id")).longValue()));
         d.put("task", jdbc.query("""
-                select t.task_id, t.status as task_status, t.assignee_id, coalesce(ap.full_name, au.user_name) as assignee_name
+                select t.task_id, t.status as task_status, t.assignee_id, t.lease_expires_at, coalesce(ap.full_name, au.user_name) as assignee_name
                 from ops.staff_task t
                 left join identity.users au on au.user_id = t.assignee_id left join identity.profile ap on ap.user_id = t.assignee_id
-                where t.task_type = 'SUPPORT_REQUEST' and t.ref_type = 'COMPLAINT' and t.ref_id = ? and t.status in ('OPEN', 'IN_PROGRESS')
+                where t.task_type in ('SUPPORT_REQUEST', 'RETURN_REVIEW') and t.ref_type = 'COMPLAINT' and t.ref_id = ? and t.status in ('OPEN', 'IN_PROGRESS')
                 order by t.task_id desc limit 1""", rs -> rs.next() ? taskOf(rs) : null, id));
         d.put("decision", decision);
+        d.put("ghn_task", jdbc.query("""
+                select t.task_id, t.status as task_status, t.assignee_id, t.lease_expires_at,
+                       coalesce(ap.full_name, au.user_name) as assignee_name
+                from ops.staff_task t
+                left join identity.users au on au.user_id=t.assignee_id
+                left join identity.profile ap on ap.user_id=t.assignee_id
+                where t.task_type='GHN_CLAIM_REVIEW' and t.ref_type='GHN_CLAIM' and t.ref_id=?
+                  and t.status in ('OPEN','IN_PROGRESS') order by t.task_id desc limit 1
+                """, rs -> rs.next() ? taskOf(rs) : null, id));
         d.put("shipment", shipment(id));
         d.put("refund", map("hammer_price", itemValue, "unit_price", price, "quantity", qty, "shipping_fee", shipping,
                 "storage_fee", BigDecimal.ZERO, "total", itemValue.add(shipping), "whole_order", wholeOrder,
@@ -467,6 +481,7 @@ public class ComplaintService {
         }
         jdbc.update("update ops.complaint set return_waybill_code = ? where complaint_id = ?", waybill, id);
         tasks.complete(taskId, staffId, "ACCEPTED");
+        if ("TRANSPORT".equals(cause)) ghnClaimTasks.openEligible(id);
         audit.record(staffId, "COMPLAINT_ACCEPTED", "COMPLAINT", Ops.id(Ops.COMPLAINT, id), n, null, map("status", "NEW"),
                 map("status", "AWAITING_RETURN", "damage_cause", cause, "return_shipping_payer", payer));
         return detail(id);
@@ -633,6 +648,8 @@ public class ComplaintService {
         jdbc.update("""
                 update ops.complaint set returned_at = now(), return_condition_ok = ?, return_received_note = ?,
                        shipped_back_at = coalesce(shipped_back_at, now()), updated_at = now() where complaint_id = ?""", ok, n, id);
+        if (ok) refundTasks.openEligible(id);
+        else tasks.open(TaskTypes.RETURN_REVIEW, REF_TYPE, id, settings.slaSupport);
         return sellerView(id);
     }
 
@@ -655,6 +672,7 @@ public class ComplaintService {
     @Transactional
     public Map<String, Object> resolveReturn(long staffId, String complaintId, String decision, String note) {
         long id = Ops.parse(Ops.COMPLAINT, complaintId);
+        long taskId = tasks.requireHeld(TaskTypes.RETURN_REVIEW, REF_TYPE, id, staffId);
         Map<String, Object> c = lock(id);
         requireSellerReturn(c);
         String d = Ops.oneOf(Ops.required(Ops.upper(decision), "decision"), "decision", List.of("REFUND", "REJECT"));
@@ -665,6 +683,7 @@ public class ComplaintService {
                            shipped_back_at = coalesce(shipped_back_at, now()),
                            return_received_note = coalesce(return_received_note || ' | ', '') || 'Support: ' || ?, updated_at = now()
                     where complaint_id = ?""", n, id);
+            refundTasks.openEligible(id);
         } else {
             jdbc.update("""
                     update ops.complaint set status = 'REJECTED', closed_at = now(), updated_at = now(),
@@ -673,6 +692,7 @@ public class ComplaintService {
         }
         audit.record(staffId, "RETURN_RESOLVED", "COMPLAINT", Ops.id(Ops.COMPLAINT, id), n, null, map("status", "AWAITING_RETURN"),
                 map("decision", d));
+        tasks.complete(taskId, staffId, d);
         return detail(id);
     }
 
@@ -690,6 +710,7 @@ public class ComplaintService {
     @Transactional
     public Map<String, Object> updateGhnClaim(long staffId, String complaintId, String status, BigDecimal amount, String note) {
         long id = Ops.parse(Ops.COMPLAINT, complaintId);
+        long taskId = tasks.requireHeld(TaskTypes.GHN_CLAIM_REVIEW, GhnClaimTasks.REF_TYPE, id, staffId);
         Map<String, Object> c = lock(id);
         String current = (String) c.get("ghn_claim_status");
         if ("NONE".equals(current)) {
@@ -720,6 +741,7 @@ public class ComplaintService {
         }
         audit.record(staffId, "GHN_CLAIM_UPDATED", "COMPLAINT", Ops.id(Ops.COMPLAINT, id), Ops.blankToNull(note), null,
                 map("ghn_claim_status", current), map("ghn_claim_status", next, "amount", paid));
+        if ("PAID".equals(next) || "REJECTED".equals(next)) tasks.complete(taskId, staffId, next);
         return detail(id);
     }
 

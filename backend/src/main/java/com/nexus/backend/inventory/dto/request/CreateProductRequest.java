@@ -65,7 +65,21 @@ public record CreateProductRequest(
         /** Số seri (tuỳ chọn). Có số seri thì totalQuantity phải bằng 1 khi nộp duyệt. Nhận cả "serial_number". */
         @JsonAlias("serial_number")
         @Size(max = 100, message = "serialNumber must be at most 100 characters")
-        String serialNumber) {
+        String serialNumber,
+        @Min(value=1, message="Khối lượng đóng gói phải từ 1 g") @Max(value=50000, message="Khối lượng đóng gói tối đa 50.000 g")
+        Integer shippingWeightGrams,
+        @Min(value=1, message="Chiều dài đóng gói phải từ 1 cm") @Max(value=200, message="Chiều dài đóng gói tối đa 200 cm")
+        Integer shippingLengthCm,
+        @Min(value=1, message="Chiều rộng đóng gói phải từ 1 cm") @Max(value=200, message="Chiều rộng đóng gói tối đa 200 cm")
+        Integer shippingWidthCm,
+        @Min(value=1, message="Chiều cao đóng gói phải từ 1 cm") @Max(value=200, message="Chiều cao đóng gói tối đa 200 cm")
+        Integer shippingHeightCm) {
+
+    public CreateProductRequest(String categoryId,String productName,String productCondition,String productBranch,
+            String description,BigDecimal price,Long warehouseId,String sku,Integer totalQuantity,String imageUrl,
+            SalesChannel salesChannel,String serialNumber) {
+        this(categoryId,productName,productCondition,productBranch,description,price,warehouseId,sku,totalQuantity,imageUrl,salesChannel,serialNumber,null,null,null,null);
+    }
 
     /** Constructor cũ (10 tham số, chưa có salesChannel/serialNumber) — giữ để code và test đang dùng bản cũ vẫn compile. */
     public CreateProductRequest(String categoryId, String productName, String productCondition, String productBranch,
