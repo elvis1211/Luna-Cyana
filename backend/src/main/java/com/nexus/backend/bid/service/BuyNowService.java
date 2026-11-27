@@ -147,6 +147,8 @@ public class BuyNowService {
         BigDecimal applied = auction.getBuyNowDepositApplied();
         BigDecimal remaining = price.subtract(applied).max(BigDecimal.ZERO);
         return new BuyNowResponse("Buy now successful", PublicId.format(PublicId.AUCTION, auction.getAuctionId()),
-                price, applied, remaining, auction.getEndTime().plusHours(paymentHours).toInstant());
+                price, applied, remaining,
+                // null: người bán còn thiếu số đo đóng gói, hạn thanh toán chưa bắt đầu tính (V64)
+                auction.paymentClockStart() == null ? null : auction.paymentClockStart().plusHours(paymentHours).toInstant());
     }
 }

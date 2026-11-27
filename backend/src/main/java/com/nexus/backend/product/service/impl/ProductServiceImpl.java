@@ -207,6 +207,7 @@ public class ProductServiceImpl implements ProductService {
 
         Integer totalQuantity = null;
         Boolean hasActiveAuction = null;
+        Boolean hasActiveConsignment = null;
         String reviewStatus = null;
         String rejectReason = null;
         String salesChannel = null;
@@ -221,6 +222,7 @@ public class ProductServiceImpl implements ProductService {
                     .sum();
             hasActiveAuction = !productRepository.findProductIdsWithAuctionStatus(List.of(id), LIVE_AUCTION_STATUSES)
                     .isEmpty();
+            hasActiveConsignment = productRepository.hasActiveConsignment(id);
         }
 
         String sellerId = inventoryRepository.findByProductWithWarehouse(id).stream().findFirst()
@@ -247,7 +249,8 @@ public class ProductServiceImpl implements ProductService {
                 salesChannel,
                 serialNumber,
                 sellerId,
-                available(List.of(id)).getOrDefault(id, 0L),p.getShippingWeightGrams(),p.getShippingLengthCm(),p.getShippingWidthCm(),p.getShippingHeightCm());
+                available(List.of(id)).getOrDefault(id, 0L),p.getShippingWeightGrams(),p.getShippingLengthCm(),p.getShippingWidthCm(),p.getShippingHeightCm(),
+                hasActiveConsignment);
     }
 
     private static String blankToNull(String s) {

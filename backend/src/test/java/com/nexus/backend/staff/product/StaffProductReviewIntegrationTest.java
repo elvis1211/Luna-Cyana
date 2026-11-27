@@ -136,6 +136,10 @@ class StaffProductReviewIntegrationTest {
         jdbc.update("update catalog.product set review_status='APPROVED',status='ACTIVE',sales_channel='CONSIGNMENT',shipping_length_cm=null where product_id=?",product);
         long consignment=jdbc.queryForObject("insert into ops.consignment(product_id,seller_id,service_type,status) values (?,?,'ONLINE','SUBMITTED') returning consignment_id",Long.class,product,seller);
         Cookie sellerCookie=token(seller,"SELLER",List.of(),List.of());
+        // Form của Seller dựa vào cờ này để mở chế độ "chỉ bổ sung số đo" (kể cả khi phiên đã kết thúc mà hồ sơ chưa đóng)
+        mvc.perform(get("/api/v1/product/{id}",productId).cookie(sellerCookie)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasActiveConsignment").value(true))
+                .andExpect(jsonPath("$.hasActiveAuction").value(false));
         long category=jdbc.queryForObject("select category_id from catalog.product where product_id=?",Long.class,product);
         String body="""
                 {"categoryId":"%s","productName":"Original","description":null,"productBranch":null,

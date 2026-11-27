@@ -39,7 +39,9 @@ public record ProductDetailResponse(
         @JsonProperty("shippingWeightGrams") Integer shippingWeightGrams,
         @JsonProperty("shippingLengthCm") Integer shippingLengthCm,
         @JsonProperty("shippingWidthCm") Integer shippingWidthCm,
-        @JsonProperty("shippingHeightCm") Integer shippingHeightCm) {
+        @JsonProperty("shippingHeightCm") Integer shippingHeightCm,
+        /* Chủ sản phẩm: hồ sơ ký gửi đang chạy (kể cả khi phiên đã kết thúc mà chưa đóng hồ sơ) -> khoá sửa, chỉ bổ sung số đo còn thiếu */
+        @JsonInclude(JsonInclude.Include.NON_NULL) @JsonProperty("hasActiveConsignment") Boolean hasActiveConsignment) {
 
     /** Constructor 15 tham số (có dữ liệu tồn kho, chưa có thông tin duyệt) — giữ để code đang dùng bản cũ vẫn compile. */
     public ProductDetailResponse(String productId, String categoryId, String discountId, String productName,
@@ -48,7 +50,7 @@ public record ProductDetailResponse(
                                  List<Image> images, Integer totalQuantity, Boolean hasActiveAuction) {
         this(productId, categoryId, discountId, productName, description, price, currency, categoryName,
                 status, createdAt, brand, conditionNote, images, totalQuantity, hasActiveAuction,
-                null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null);
     }
 
     /** Constructor cũ (13 tham số, không có dữ liệu tồn kho) — giữ để code đang dùng bản cũ vẫn compile. */
@@ -57,7 +59,7 @@ public record ProductDetailResponse(
                                  String status, Instant createdAt, String brand, String conditionNote,
                                  List<Image> images) {
         this(productId, categoryId, discountId, productName, description, price, currency, categoryName,
-                status, createdAt, brand, conditionNote, images, null, null, null, null, null, null, null, null, null, null, null, null);
+                status, createdAt, brand, conditionNote, images, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     /** Ảnh lưu trữ của lot; ảnh đầu tiên là ảnh chính. */

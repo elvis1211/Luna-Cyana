@@ -44,6 +44,7 @@ public class AdminWinnerPaymentController {
     private static final String ROWS = """
             select * from (
               select a.auction_id, p.product_name, a.hammer_price, coalesce(a.closed_at, a.end_time) as closed_at, a.winner_id,
+                     a.awaiting_seller_data, a.payment_clock_at,
                      coalesce(pr.full_name, u.user_name) as winner_name, u.is_locked,
                      (select d.required_amount from auction.auction_deposit d where d.auction_id = a.auction_id and d.user_id = a.winner_id) as deposit,
                      s.settled_at as paid_at, i.status as incident_status, i.created_at as incident_at, i.decision_note as incident_note,
@@ -142,7 +143,11 @@ public class AdminWinnerPaymentController {
         m.put("deposit", deposit);
         m.put("remaining_amount", hammer.subtract(deposit).max(BigDecimal.ZERO));
         m.put("closed_at", closed);
-        m.put("payment_due_at", closed == null ? null : closed.plusHours(paymentWindowHours));
+        // Chờ người bán bổ sung dữ liệu: chưa có hạn; đã bổ sung: tính từ lúc dữ liệu đủ (V64)
+        OffsetDateTime clock = Boolean.TRUE.equals(r.get("awaiting_seller_data")) ? null
+                : r.get("payment_clock_at") != null ? (OffsetDateTime) r.get("payment_clock_at") : closed;
+        m.put("payment_due_at", clock == null ? null : clock.plusHours(paymentWindowHours));
+        m.put("awaiting_seller_data", Boolean.TRUE.equals(r.get("awaiting_seller_data")));
         m.put("paid_at", r.get("paid_at"));
         m.put("status", r.get("status"));
         return m;

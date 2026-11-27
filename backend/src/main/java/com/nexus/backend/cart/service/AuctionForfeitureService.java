@@ -63,7 +63,9 @@ public class AuctionForfeitureService {
         var lot = repository.winner(auction).orElse(null);
         OffsetDateTime now = now();
         if (lot == null || !Long.valueOf(buyer).equals(lot.user()) || !"ENDED".equals(lot.status())
-                || lot.endTime().isAfter(now) || (expiredOnly && lot.endTime().plusHours(paymentHours).isAfter(now))
+                || lot.endTime().isAfter(now)
+                // Chưa có hạn (chờ người bán bổ sung dữ liệu) thì không thể quá hạn
+                || (expiredOnly && (lot.payFrom() == null || lot.payFrom().plusHours(paymentHours).isAfter(now)))
                 || repository.alreadyForfeited(auction) || repository.paidOrPending(lot.product())) return BigDecimal.ZERO;
         var deposit = carts.deposit(buyer,auction).orElse(null);
         if (deposit == null || !(expiredOnly ? "HELD".equals(deposit.status()) : Set.of("HELD","LOCKED").contains(deposit.status())))

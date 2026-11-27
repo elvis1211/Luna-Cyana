@@ -130,6 +130,19 @@ public class Auction {
     @Column(name = "buy_now_idempotency_key", length = 100)
     private String buyNowIdempotencyKey;
 
+    /** V64: người thắng chưa bị tính giờ thanh toán vì người bán còn thiếu dữ liệu (số đo đóng gói). */
+    @Column(name = "awaiting_seller_data", nullable = false)
+    private boolean awaitingSellerData;
+
+    /** V64: lúc bắt đầu tính giờ thanh toán; null = tính từ end_time (phiên cũ, sản phẩm đủ dữ liệu ngay khi chốt). */
+    @Column(name = "payment_clock_at")
+    private OffsetDateTime paymentClockAt;
+
+    /** Mốc bắt đầu tính hạn thanh toán của người thắng; null khi đang chờ người bán bổ sung dữ liệu. */
+    public OffsetDateTime paymentClockStart() {
+        return awaitingSellerData ? null : paymentClockAt != null ? paymentClockAt : endTime;
+    }
+
     /** Snapshot at purchase: replay must not recompute this after CLEARED/FORFEITED. */
     @Column(name = "buy_now_deposit_applied", nullable = false, precision = 18, scale = 2)
     private BigDecimal buyNowDepositApplied = BigDecimal.ZERO;

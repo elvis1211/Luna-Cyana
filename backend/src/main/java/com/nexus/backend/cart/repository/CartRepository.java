@@ -30,7 +30,7 @@ public class CartRepository {
             select distinct c.user_id from commerce.cart c
             join trading.cart_product cp on cp.cart_id=c.cart_id
             join auction.auction a on a.auction_id=cp.auction_id
-            where a.status='ENDED' and a.end_time<=? order by c.user_id
+            where a.status='ENDED' and not a.awaiting_seller_data and coalesce(a.payment_clock_at,a.end_time)<=? order by c.user_id
             """, Long.class, expiredBefore);
     }
 
@@ -40,12 +40,12 @@ public class CartRepository {
             update trading.cart_product cp set is_selected=false
             from commerce.cart c, auction.auction a
             where cp.cart_id=c.cart_id and c.user_id=? and cp.auction_id=a.auction_id
-              and a.status='ENDED' and a.end_time<=? and cp.is_selected=true
+              and a.status='ENDED' and not a.awaiting_seller_data and coalesce(a.payment_clock_at,a.end_time)<=? and cp.is_selected=true
             """, userId, expiredBefore);
         jdbc.update("""
             delete from trading.cart_product cp using commerce.cart c, auction.auction a
             where cp.cart_id=c.cart_id and c.user_id=? and cp.auction_id=a.auction_id
-              and a.status='ENDED' and a.end_time<=?
+              and a.status='ENDED' and not a.awaiting_seller_data and coalesce(a.payment_clock_at,a.end_time)<=?
             """, userId, removeBefore);
     }
 
@@ -55,15 +55,21 @@ public class CartRepository {
         return jdbc.queryForObject("insert into commerce.cart(user_id) values (?) returning cart_id", Long.class, userId);
     }
 
+    /** payFrom: mốc bắt đầu tính hạn thanh toán; null khi đang chờ người bán bổ sung dữ liệu (V64) */
     public record Lot(long auctionId, long productId, String status, OffsetDateTime endTime,
-                      Long winnerId, BigDecimal price) {}
+                      Long winnerId, BigDecimal price, OffsetDateTime payFrom) {
+        public Lot(long auctionId, long productId, String status, OffsetDateTime endTime, Long winnerId, BigDecimal price) {
+            this(auctionId, productId, status, endTime, winnerId, price, endTime);
+        }
+    }
 
     public Optional<Lot> latestLot(long productId) {
         // Finalized results are authoritative; pre-V4 auctions have no closed_at.
         return jdbc.query("""
             select a.auction_id,a.product_id,a.status,a.end_time,
               case when a.closed_at is not null then a.winner_id else b.user_id end,
-              case when a.closed_at is not null then a.hammer_price else b.bid_amount end
+              case when a.closed_at is not null then a.hammer_price else b.bid_amount end,
+              case when a.awaiting_seller_data then null else coalesce(a.payment_clock_at,a.end_time) end
             from auction.auction a
             left join lateral (
               select user_id,bid_amount from trading.bid where auction_id=a.auction_id and status='VALID'
@@ -71,7 +77,8 @@ public class CartRepository {
             ) b on true
             where a.product_id=? order by a.end_time desc,a.auction_id desc limit 1
             """, (rs, n) -> new Lot(rs.getLong(1), rs.getLong(2), rs.getString(3),
-                    rs.getObject(4, OffsetDateTime.class), rs.getObject(5, Long.class), rs.getBigDecimal(6)), productId)
+                    rs.getObject(4, OffsetDateTime.class), rs.getObject(5, Long.class), rs.getBigDecimal(6),
+                    rs.getObject(7, OffsetDateTime.class)), productId)
                 .stream().findFirst();
     }
 

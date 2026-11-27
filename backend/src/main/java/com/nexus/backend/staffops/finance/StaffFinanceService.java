@@ -562,7 +562,7 @@ public class StaffFinanceService {
     public List<Map<String, Object>> incidents() {
         List<Map<String, Object>> cases = new ArrayList<>();
         for (Map<String, Object> r : jdbc.queryForList("""
-                select i.*, a.hammer_price, a.end_time, a.closed_at, p.product_name,
+                select i.*, a.hammer_price, a.end_time, a.closed_at, a.payment_clock_at, p.product_name,
                        (select d.required_amount from auction.auction_deposit d where d.auction_id = a.auction_id and d.user_id = i.winner_id) as deposit,
                        coalesce(dp.full_name, du.user_name) as decided_name,
                        (select score from identity.reputation_score s where s.user_id = i.winner_id and s.role = 'BUYER') as reputation
@@ -592,7 +592,7 @@ public class StaffFinanceService {
                 "hammer_price", r.get("hammer_price"),
                 "deposit", r.get("deposit"),
                 "winner_alias", "Người thắng #" + winner % 10000,
-                "deadline_at", closed.plusHours(paymentWindowHours),
+                "deadline_at", (r.get("payment_clock_at") != null ? (OffsetDateTime) r.get("payment_clock_at") : closed).plusHours(paymentWindowHours),
                 "status", r.get("status"),
                 "attempts", attempts,
                 "decided_by", r.get("decided_name"),
