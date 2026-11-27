@@ -74,10 +74,12 @@ const PAYOUT_STATUS: Record<PayoutStatus, { label: string; className: string; do
   ELIGIBLE: { label: 'Đủ điều kiện', className: 'border-luna-primary/40 bg-luna-primary/5 text-luna-primary', dot: true },
   ON_HOLD: { label: 'Đang giữ', className: 'border-luna-danger/60 bg-luna-danger-fill text-luna-danger', dot: true },
   RELEASED: { label: 'Đã giải ngân', className: 'border-luna-success/40 bg-luna-success/10 text-luna-success', dot: true },
+  CANCELLED: { label: 'Đã huỷ (hoàn tiền người mua)', className: 'border-white/10 bg-transparent text-luna-muted', dot: false },
 }
 
 export function PayoutStatusPill({ status }: { status: PayoutStatus }) {
-  const s = PAYOUT_STATUS[status]
+  // Trạng thái lạ (backend thêm mới) vẫn hiển thị được, không làm sập trang
+  const s = PAYOUT_STATUS[status] ?? { label: status, className: 'border-white/10 bg-transparent text-luna-muted', dot: false }
   return (
     <span className={`${financePill} whitespace-nowrap ${s.className}`}>
       {s.dot && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />}

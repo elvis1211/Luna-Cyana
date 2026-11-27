@@ -9,7 +9,8 @@ import type { Pagination } from './common'
  * - ON_HOLD: đang giữ do khiếu nại / cần xác minh
  * - RELEASED: đã giải ngân
  */
-export type PayoutStatus = 'NOT_ELIGIBLE' | 'PENDING_APPROVAL' | 'ELIGIBLE' | 'ON_HOLD' | 'RELEASED'
+/** CANCELLED: đơn được hoàn toàn bộ cho người mua (trả hàng), khoản giải ngân bị huỷ */
+export type PayoutStatus = 'NOT_ELIGIBLE' | 'PENDING_APPROVAL' | 'ELIGIBLE' | 'ON_HOLD' | 'RELEASED' | 'CANCELLED'
 
 /** Nguồn phát sinh khoản tiền: phiên đấu giá hay bán trực tiếp (mua ngay) */
 export type PayoutSource = 'AUCTION' | 'DIRECT_SALE'
