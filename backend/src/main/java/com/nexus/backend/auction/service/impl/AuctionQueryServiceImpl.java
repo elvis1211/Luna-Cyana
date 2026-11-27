@@ -283,8 +283,15 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
                 !warehousePhotos.isEmpty(),
                 warehousePhotos.isEmpty() ? null : "Đã kiểm tra tại kho Luna Cyana",
                 warehousePhotos,
-                a.isPremium() ? "PREMIUM" : "ONLINE");
+                a.isPremium() ? "PREMIUM" : "ONLINE",
+                a.getSpotPrice(),
+                a.getWinnerId() != null && a.isAwaitingSellerData(),
+                a.getWinnerId() == null || paymentClock == null ? null
+                        : java.util.Optional.ofNullable(paymentClock.dueAt(a.paymentClockStart())).map(OffsetDateTime::toInstant).orElse(null));
     }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.auction.service.WinnerPaymentClock paymentClock;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private org.springframework.jdbc.core.JdbcTemplate jdbc;

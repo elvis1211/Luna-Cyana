@@ -76,6 +76,25 @@ public class MailService {
         }
     }
 
+    /** Email thông báo dạng văn bản (subject đã có tiền tố thương hiệu bên trong). Lỗi gửi chỉ ghi log. */
+    @Async
+    public void sendNotice(String to, String subject, String body) {
+        if (to == null || to.isBlank()) {
+            return;
+        }
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+            helper.setFrom(from, fromName);
+            helper.setTo(to);
+            helper.setSubject("[" + fromName + "] " + subject);
+            helper.setText(body + "\n\nTrân trọng,\n" + fromName, false);
+            mailSender.send(message);
+        } catch (Exception ex) {
+            log.error("Không gửi được email thông báo tới {}: {}", to, ex.getMessage(), ex);
+        }
+    }
+
     /** Báo seller phiên đã được duyệt và sẽ mở lúc startTime (hiển thị theo giờ Việt Nam, UTC+7). Lỗi gửi chỉ ghi log. */
     @Async
     public void sendAuctionApproved(String to, String sellerName, String auctionTitle, OffsetDateTime startTime) {

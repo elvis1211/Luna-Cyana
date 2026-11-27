@@ -16,19 +16,21 @@ public class AuctionForfeitureRepository {
     private final JdbcTemplate jdbc;
     public AuctionForfeitureRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
-    public record Winner(long auction, long product, String status, OffsetDateTime endTime, Long user) {}
+    /** payFrom: mốc bắt đầu tính hạn thanh toán; null khi đang chờ người bán bổ sung dữ liệu (V64) */
+    public record Winner(long auction, long product, String status, OffsetDateTime endTime, Long user, OffsetDateTime payFrom) {}
 
     /** Same authoritative winner/legacy fallback as the cart; never look up a runner-up after a default. */
     public Optional<Winner> winner(long auction) {
         return jdbc.query("""
                 select a.auction_id,a.product_id,a.status,a.end_time,
-                    case when a.closed_at is not null then a.winner_id else b.user_id end as winner
+                    case when a.closed_at is not null then a.winner_id else b.user_id end as winner,
+                    case when a.awaiting_seller_data then null else coalesce(a.payment_clock_at,a.end_time) end as pay_from
                 from auction.auction a left join lateral (
                     select user_id from trading.bid where auction_id=a.auction_id and status='VALID'
                     order by bid_amount desc,bid_id limit 1) b on true
                 where a.auction_id=?
                 """, (r,n) -> new Winner(r.getLong(1),r.getLong(2),r.getString(3),
-                r.getObject(4,OffsetDateTime.class),r.getObject(5,Long.class)), auction).stream().findFirst();
+                r.getObject(4,OffsetDateTime.class),r.getObject(5,Long.class),r.getObject(6,OffsetDateTime.class)), auction).stream().findFirst();
     }
 
     public List<Long> overdueAuctions(OffsetDateTime deadline) {
@@ -36,7 +38,7 @@ public class AuctionForfeitureRepository {
         return jdbc.queryForList("""
                 select a.auction_id from auction.auction a
                 join auction.auction_deposit d on d.auction_id=a.auction_id and d.status='HELD'
-                where a.status='ENDED' and a.end_time<=?
+                where a.status='ENDED' and not a.awaiting_seller_data and coalesce(a.payment_clock_at,a.end_time)<=?
                   and d.user_id=case when a.closed_at is not null then a.winner_id else (
                       select b.user_id from trading.bid b where b.auction_id=a.auction_id and b.status='VALID'
                       order by b.bid_amount desc,b.bid_id limit 1) end

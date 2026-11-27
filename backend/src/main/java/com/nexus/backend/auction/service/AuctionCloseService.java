@@ -58,6 +58,8 @@ public class AuctionCloseService {
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository walletTransactionRepository;
     private final ApplicationEventPublisher eventPublisher;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.auction.service.WinnerPaymentClock paymentClock;
 
     public AuctionCloseService(AuctionRepository auctionRepository,
                                BidRepository bidRepository,
@@ -160,6 +162,9 @@ public class AuctionCloseService {
         auction.setClosedAt(now);
         auction.setWinnerId(winnerId);
         auction.setHammerPrice(winnerId == null ? null : price);
+        if (winnerId != null && paymentClock != null) {
+            paymentClock.onWinner(auction); // thiếu số đo đóng gói: chưa tính giờ thanh toán
+        }
 
         autoBidRepository.endAllByAuctionId(auctionId, now);
 

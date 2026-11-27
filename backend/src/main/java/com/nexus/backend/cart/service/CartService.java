@@ -78,7 +78,8 @@ public class CartService {
         // Đang có thanh toán VNPay chưa chốt: hiện trong giỏ nhưng không chọn/thanh toán lại được cho tới khi có kết quả.
         // Thất bại/hết hạn (đơn FAILED) thì lô tự trở lại AVAILABLE.
         if (repository.paymentPending(lot.productId())) return "PAYMENT_PENDING";
-        if (!lot.endTime().plusHours(paymentHours).isAfter(now)) return "EXPIRED";
+        // Đang chờ người bán bổ sung dữ liệu: chưa có hạn nên không thể hết hạn (V64)
+        if (lot.payFrom() != null && !lot.payFrom().plusHours(paymentHours).isAfter(now)) return "EXPIRED";
         if (repository.ordered(lot.productId())) return "UNAVAILABLE";
         return "AVAILABLE";
     }
@@ -103,9 +104,15 @@ public class CartService {
         row.put("line_total", item.price().multiply(BigDecimal.valueOf(item.quantity())));
         row.put("item_status", status);
         row.put("is_selected", item.selected() && "AVAILABLE".equals(status));
-        row.put("removes_at", "EXPIRED".equals(status) ? lot.endTime().plusHours(paymentHours + 24).toInstant() : null);
-        row.put("deadline", lot == null || !Objects.equals(item.auctionId(), lot.auctionId()) ? null
-                : Map.of("type", "PAYMENT", "expires_at", lot.endTime().plusHours(paymentHours).toInstant()));
+        row.put("removes_at", "EXPIRED".equals(status) && lot.payFrom() != null ? lot.payFrom().plusHours(paymentHours + 24).toInstant() : null);
+        Map<String, Object> deadline = null;
+        if (lot != null && Objects.equals(item.auctionId(), lot.auctionId())) {
+            deadline = new LinkedHashMap<>();
+            // AWAITING_SELLER: người bán đang bổ sung dữ liệu, chưa tính giờ thanh toán (expires_at = null)
+            deadline.put("type", lot.payFrom() == null ? "AWAITING_SELLER" : "PAYMENT");
+            deadline.put("expires_at", lot.payFrom() == null ? null : lot.payFrom().plusHours(paymentHours).toInstant());
+        }
+        row.put("deadline", deadline);
         return row;
     }
 

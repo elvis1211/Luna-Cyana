@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -121,8 +122,9 @@ class BuyNowIntegrationTest {
                 returning warehouse_id""", Long.class, "buynow-" + UUID.randomUUID());
         warehouses.add(warehouse);
         long product = jdbc.queryForObject("""
-                insert into catalog.product (category_id, product_name, price, status, review_status)
-                values (?, ?, 1000, 'ACTIVE', 'APPROVED') returning product_id""",
+                insert into catalog.product (category_id, product_name, price, status, review_status,
+                    shipping_weight_grams, shipping_length_cm, shipping_width_cm, shipping_height_cm)
+                values (?, ?, 1000, 'ACTIVE', 'APPROVED', 800, 30, 20, 12) returning product_id""",
                 Long.class, category, "buynow-" + UUID.randomUUID());
         products.add(product);
         jdbc.update("insert into catalog.inventory (user_id, warehouse_id, product_id, total_quantity) values (?, ?, ?, 1)",
@@ -210,6 +212,8 @@ class BuyNowIntegrationTest {
                     OffsetDateTime.class, lot.auctionId());
             assertTrue(Duration.between(endTime.toInstant(), java.time.Instant.now()).abs().toMinutes() < 1);
             assertEquals(endTime.toInstant().plus(Duration.ofHours(24)), res.paymentDueAt());
+            assertEquals(Boolean.FALSE, jdbc.queryForObject("select awaiting_seller_data from auction.auction where auction_id = ?",
+                    Boolean.class, lot.auctionId()), "sản phẩm đủ số đo: tính giờ ngay");
 
             assertEquals("HELD", depositStatus(lot, winner));
             assertEquals(0, DEPOSIT.compareTo(held(winner)), "cọc người thắng vẫn được giữ để cấn trừ");
@@ -224,6 +228,19 @@ class BuyNowIntegrationTest {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    @DisplayName("Sản phẩm thiếu số đo đóng gói: Mua ngay thành công nhưng chưa tính giờ thanh toán (chốt 27/11/2026)")
+    void buyNowWithoutParcelDataHasNoDeadlineYet() {
+        Lot lot = lot(SPOT);
+        jdbc.update("update catalog.product set shipping_length_cm = null where product_id = (select product_id from auction.auction where auction_id = ?)",
+                lot.auctionId());
+        long a = buyer(lot);
+        BuyNowResponse res = buyNowService.buyNow(a, lot.publicId(), "key-paused-" + a);
+        assertNull(res.paymentDueAt());
+        assertEquals(Boolean.TRUE, jdbc.queryForObject("select awaiting_seller_data from auction.auction where auction_id = ?",
+                Boolean.class, lot.auctionId()));
     }
 
     @Test

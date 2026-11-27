@@ -21,6 +21,8 @@ import tools.jackson.databind.ObjectMapper;
 public class StaffProductReviewService {
     private final JdbcTemplate jdbc;
     private final ProductReviewLease tasks;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.auction.service.WinnerPaymentClock paymentClock;
     private final AuditService audit;
     private final ObjectMapper json;
     private final StaffReviewRepository reviewRepository;
@@ -115,6 +117,9 @@ public class StaffProductReviewService {
         if (revision != null) {
             if (approve) {
                 applyRevision(id, revision, before);
+                if (paymentClock != null) {
+                    paymentClock.resumeForProduct(id); // người thắng đang chờ số đo: bắt đầu tính giờ thanh toán
+                }
             }
             jdbc.update("update catalog.product_revision set status = ? where revision_id = ?", decision, lease.revisionId());
         }

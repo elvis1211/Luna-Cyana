@@ -44,13 +44,16 @@ class QaAuctionVisibilityIntegrationTest {
 
     @Test
     void guestGetsDetailsThroughBothAliasesWithoutBidLogOrReserve() throws Exception {
+        // Phiên có giá Mua ngay: trang Buyer cần giá này để hiện nút Mua ngay
+        jdbc.update("update auction.auction set spot_price = 1500000 where auction_id = ?", auction);
         for (String path : List.of("/api/v1/auction/" + auction + "/detail", "/api/v1/auction/detail/" + auction)) {
             mvc.perform(get(path)).andExpect(status().isOk())
                     .andExpect(jsonPath("$.product_name").value("QA public lot"))
                     .andExpect(jsonPath("$.bid_history").doesNotExist())
                     .andExpect(jsonPath("$.reserve_price").doesNotExist());
         }
-        mvc.perform(get("/api/v1/auction/auction_detail/" + auction)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/auction/auction_detail/" + auction)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.buy_now_price").value(1500000));
         mvc.perform(get("/api/v1/auction/" + auction + "/bids")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/bids/me")).andExpect(status().isUnauthorized());
     }
