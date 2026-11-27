@@ -312,6 +312,8 @@ public class ComplaintService {
         List<Map<String, Object>> found = jdbc.queryForList("""
                 select c.*, p.product_name, coalesce(bp.full_name, bu.user_name) as buyer_name, o.shipping_fee, op.unit_price,
                        (select coalesce(sum(x.quantity), 0) from trading.order_product x where x.order_id = c.order_id) as order_quantity,
+                       (select coalesce(sum(o2.quantity), 0) from ops.complaint o2
+                        where o2.order_id = c.order_id and o2.status = 'REFUNDED' and o2.complaint_id <> c.complaint_id) as refunded_qty,
                        coalesce(sp.full_name, su.user_name) as seller_name,
                        coalesce(dp.full_name, du.user_name) as decided_by_name,
                        (select max(s.delivered_at) from logistics.shipment s where s.order_id = c.order_id) as delivered_at,
@@ -340,7 +342,8 @@ public class ComplaintService {
                 "by", c.get("decided_by_name"), "at", c.get("decision_at"), "note", c.get("decision_note"));
         BigDecimal price = c.get("unit_price") == null ? BigDecimal.ZERO : (BigDecimal) c.get("unit_price");
         int qty = ((Number) c.get("quantity")).intValue();
-        boolean wholeOrder = qty >= ((Number) c.get("order_quantity")).intValue();
+        // ORD-01: cộng lượng các yêu cầu khác đã hoàn; yêu cầu cuối cùng làm đủ cả đơn thì kèm phí ship lượt đi
+        boolean wholeOrder = qty + ((Number) c.get("refunded_qty")).intValue() >= ((Number) c.get("order_quantity")).intValue();
         // Hoàn đúng phần trả (mục 7.2 bước 5); phí ship lượt đi chỉ hoàn khi trả toàn bộ đơn
         BigDecimal shipping = !wholeOrder || c.get("shipping_fee") == null ? BigDecimal.ZERO : (BigDecimal) c.get("shipping_fee");
         BigDecimal itemValue = price.multiply(BigDecimal.valueOf(qty));
@@ -515,8 +518,16 @@ public class ComplaintService {
         if (open) {
             return;
         }
-        boolean refunded = jdbc.queryForObject("select count(*) from ops.complaint where order_id = ? and status = 'REFUNDED'", Long.class, orderId) > 0;
-        if (!refunded) {
+        // ORD-02: không còn khiếu nại mở thì chốt trạng thái đơn theo tổng lượng đã hoàn (kể cả khi có claim REFUNDED trước đó):
+        // hoàn đủ mọi món -> RETURNED; còn món người mua giữ lại -> COMPLETED. Không để đơn kẹt RETURN_REQUESTED.
+        long ordered = jdbc.queryForObject("select coalesce(sum(quantity), 0) from trading.order_product where order_id = ?", Long.class, orderId);
+        long refundedQty = jdbc.queryForObject(
+                "select coalesce(sum(quantity), 0) from ops.complaint where order_id = ? and status = 'REFUNDED'", Long.class, orderId);
+        if (ordered > 0 && refundedQty >= ordered) {
+            jdbc.update("""
+                    update commerce.orders set order_status = 'RETURNED', returned_at = coalesce(returned_at, now())
+                    where order_id = ? and order_status = 'RETURN_REQUESTED'""", orderId);
+        } else {
             jdbc.update("""
                     update commerce.orders set order_status = 'COMPLETED', completed_at = coalesce(completed_at, now())
                     where order_id = ? and order_status = 'RETURN_REQUESTED'""", orderId);

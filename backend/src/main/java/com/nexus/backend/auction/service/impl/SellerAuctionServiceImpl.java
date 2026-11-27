@@ -314,8 +314,11 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
     @Override
     @Transactional(readOnly = true)
     public SellerAuctionResponse getAuctionDetail(Long userId, Long auctionId) {
+        // Phiên chưa công khai (nháp / chờ duyệt / bị từ chối) chỉ chủ phiên, Staff và Admin xem được; người dùng khác nhận 404
+        // như khách, để không lộ giá sàn, lý do từ chối và cả sự tồn tại của phiên.
         Auction auction = auctionRepository.findById(auctionId)
-                .filter(a -> userId != null || !a.isHiddenFromBuyers())
+                .filter(a -> !a.isHiddenFromBuyers() || (userId != null && (isStaffOrAdmin()
+                        || auctionRepository.countInventoryByProductAndUser(a.getProduct().getProductId(), userId) > 0)))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction not found"));
 
         Long productId = auction.getProduct().getProductId();
@@ -589,6 +592,12 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Product price must be greater than 0");
         }
         return price;
+    }
+
+    private static boolean isStaffOrAdmin() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream().map(a -> a.getAuthority().toUpperCase(java.util.Locale.ROOT))
+                .anyMatch(r -> r.equals("ROLE_STAFF") || r.equals("STAFF") || r.equals("ROLE_ADMIN") || r.equals("ADMIN"));
     }
 
     private void verifySellerRole() {

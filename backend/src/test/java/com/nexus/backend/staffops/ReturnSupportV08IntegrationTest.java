@@ -146,6 +146,74 @@ class ReturnSupportV08IntegrationTest {
                 + " where task_type = 'REFUND_APPROVAL' and ref_type = 'COMPLAINT' and ref_id = ?", fin, id);
     }
 
+    /** Đơn Mua trên sàn đã giao gồm hai sản phẩm, mỗi loại một món; ship 30.000đ */
+    private long deliveredTwoLines(long a, BigDecimal ua, long b, BigDecimal ub) {
+        long address = jdbc.queryForObject("""
+                insert into identity.user_address (user_id, receiver_name, receiver_phone, province, district, ward, street_detail, address_type, status)
+                values (?, 'QA', '0912345678', 'HCM', 'Q1', 'BN', '1 LL', 'HOME', 'ACTIVE') returning address_id""", Long.class, buyer);
+        BigDecimal subtotal = ua.add(ub);
+        BigDecimal fee = subtotal.multiply(new BigDecimal("0.06")).add(new BigDecimal("3000"));
+        long order = jdbc.queryForObject("""
+                insert into commerce.orders (user_id, address_id, order_status, shipping_fee, tax, subtotal_amount, total_amount, source_type, platform_fee)
+                values (?, ?, 'DELIVERED', 30000, 0, ?, ? + 30000, 'DIRECT_SALE', ?) returning order_id""", Long.class, buyer, address, subtotal, subtotal, fee);
+        jdbc.update("insert into trading.order_product (order_id, product_id, quantity, unit_price) values (?, ?, 1, ?)", order, a, ua);
+        jdbc.update("insert into trading.order_product (order_id, product_id, quantity, unit_price) values (?, ?, 1, ?)", order, b, ub);
+        jdbc.update("""
+                insert into logistics.shipment (order_id, warehouse_id, carrier_name, shipping_fee, status, delivered_at)
+                values (?, (select min(warehouse_id) from catalog.warehouse), 'GHN', 30000, 'DELIVERED', now() - interval '1 day')""", order);
+        new StaffWorkGenerator(opsJdbc, opsTasks, settings, tx, taskProperties).payouts();
+        return order;
+    }
+
+    private void acceptAndReceive(String c) {
+        hold(c);
+        complaints.accept(support, c, "Sai mô tả, chấp nhận trả", null);
+        complaints.shipBack(buyer, c, null);
+        complaints.sellerReceived(seller, c, true, null);
+    }
+
+    private BigDecimal buyerWallet() {
+        return jdbc.queryForList("select balance from commerce.wallet where user_id = ?", BigDecimal.class, buyer).stream().findFirst().orElse(BigDecimal.ZERO);
+    }
+
+    @Test
+    void returningWholeOrderThroughTwoClaimsRefundsTheShippingFeeOnce() {
+        // ORD-01: hai yêu cầu trả từng món; yêu cầu hoàn sau cùng làm đủ cả đơn thì kèm phí ship lượt đi (đúng một lần)
+        long a = product(new BigDecimal("12000"));
+        long b = product(new BigDecimal("18000"));
+        long order = deliveredTwoLines(a, new BigDecimal("12000"), b, new BigDecimal("18000"));
+        String ca = complain(order, a, "NOT_AS_DESCRIBED", 1);
+        String cb = complain(order, b, "NOT_AS_DESCRIBED", 1);
+        acceptAndReceive(ca);
+        acceptAndReceive(cb);
+        BigDecimal before = buyerWallet();
+        holdRefund(ca);
+        assertMoney("12000", finance.refundClaims().stream().filter(x -> ca.equals(x.get("claim_id"))).findFirst().orElseThrow().get("proposed_amount"));
+        finance.recordRefund(fin, ca, new BigDecimal("12000"), null);
+        holdRefund(cb);
+        assertMoney("48000", finance.refundClaims().stream().filter(x -> cb.equals(x.get("claim_id"))).findFirst().orElseThrow().get("proposed_amount"));
+        finance.recordRefund(fin, cb, new BigDecimal("48000"), null);
+        assertMoney("60000", buyerWallet().subtract(before)); // 30.000 hàng + 30.000 ship lượt đi
+        assertEquals("RETURNED", orderStatus(order));
+    }
+
+    @Test
+    void refundingOneClaimThenRejectingTheLastCompletesTheOrder() {
+        // ORD-02: hoàn yêu cầu A khi B còn mở, sau đó từ chối B -> đơn không được kẹt RETURN_REQUESTED
+        long a = product(new BigDecimal("12000"));
+        long b = product(new BigDecimal("18000"));
+        long order = deliveredTwoLines(a, new BigDecimal("12000"), b, new BigDecimal("18000"));
+        String ca = complain(order, a, "NOT_AS_DESCRIBED", 1);
+        String cb = complain(order, b, "NOT_AS_DESCRIBED", 1);
+        acceptAndReceive(ca);
+        holdRefund(ca);
+        finance.recordRefund(fin, ca, new BigDecimal("12000"), null);
+        assertEquals("RETURN_REQUESTED", orderStatus(order), "B còn mở");
+        hold(cb);
+        complaints.reject(support, cb, "Bằng chứng không đủ cho món thứ hai");
+        assertEquals("COMPLETED", orderStatus(order), "món B người mua giữ lại: đơn hoàn tất");
+    }
+
     @Test
     void refundRejectsUnderpaymentAndOverpaymentWithoutClosingOrMovingMoney() {
         String c = readyRefund();

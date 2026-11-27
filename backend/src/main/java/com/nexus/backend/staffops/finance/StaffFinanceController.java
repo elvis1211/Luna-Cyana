@@ -80,6 +80,13 @@ public class StaffFinanceController {
         return service.hold(user.userId(), payoutId, body == null ? null : body.reason());
     }
 
+    @PostMapping("/payouts/{payoutId}/unhold")
+    @PreAuthorize("hasAuthority('PAYOUT.APPROVE')")
+    public Map<String, Object> unhold(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String payoutId,
+                                      @RequestBody(required = false) ReasonRequest body) {
+        return service.unhold(user.userId(), payoutId, body == null ? null : body.reason());
+    }
+
     @GetMapping("/cod/orders")
     @PreAuthorize("hasAuthority('PAYMENT.RECONCILE')")
     public Map<String, Object> cod(@RequestParam(required = false) String tab, @RequestParam(required = false) String from,

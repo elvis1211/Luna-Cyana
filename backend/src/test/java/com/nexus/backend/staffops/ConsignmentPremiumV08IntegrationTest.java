@@ -227,6 +227,41 @@ class ConsignmentPremiumV08IntegrationTest {
         assertEquals("REJECTED", jdbc.queryForObject("select reason from ops.consignment_return where consignment_id = ?", String.class, id(c)));
     }
 
+    private String adjusted() {
+        String c = paidPremium();
+        receive(c, Map.of("missing_accessories", true), "Box and papers missing");
+        hold("PREMIUM_CHECK", id(c), auction);
+        staffConsignments.premiumCheck(auction, c, "ADJUST", "Value lower without papers",
+                new HashMap<>(Map.of("opening_bid", 2000000, "estimate_low", 3000000, "estimate_high", 4000000,
+                        "reserve_price", 3000000, "bid_increment", 100000)));
+        assertEquals("PROPOSED", status(c));
+        return c;
+    }
+
+    @Test
+    void withdrawingAfterAdjustKeepsInspectionFeeRefundsTheRestAndReturnsGoods() {
+        // QA nghi ngờ 27/11: Premium đã trả phí -> ADJUST -> rút thì trước đây không hoàn phí, không trả hàng
+        String c = adjusted();
+        BigDecimal before = wallet();
+        consignments.withdraw(seller, c);
+        assertEquals("WITHDRAWN", status(c));
+        assertEquals(0, new BigDecimal("399200").compareTo(wallet().subtract(before)), "giữ 20% phí kiểm định, hoàn 80% của 499.000");
+        assertEquals(1, jdbc.queryForObject("select count(*) from ops.consignment_return where consignment_id = ?", Integer.class, id(c)),
+                "hàng đang ở kho được trả về người bán");
+    }
+
+    @Test
+    void withdrawingAfterAskingToReviseAnAdjustedQuoteAlsoRefundsAndReturns() {
+        String c = adjusted();
+        String proposal = jdbc.queryForObject("select 'PRP-' || lpad(proposal_id::text, greatest(3, length(proposal_id::text)), '0') from ops.consignment_proposal where consignment_id = ? and status = 'ACTIVE'",
+                String.class, id(c));
+        consignments.requestRevision(seller, c, proposal, "Muốn xem lại giá sàn");
+        BigDecimal before = wallet();
+        consignments.withdraw(seller, c);
+        assertEquals(0, new BigDecimal("399200").compareTo(wallet().subtract(before)));
+        assertEquals(1, jdbc.queryForObject("select count(*) from ops.consignment_return where consignment_id = ?", Integer.class, id(c)));
+    }
+
     @Test
     void adjustToLowerTierRefundsDifferenceWhenSellerAgreesAgain() {
         String c = paidPremium();
@@ -241,6 +276,24 @@ class ConsignmentPremiumV08IntegrationTest {
         consignments.accept(seller, c, proposal);
         assertEquals("VERIFIED", status(c)); // không phải trả phí lần nữa
         assertEquals(0, new BigDecimal("701000").compareTo(wallet())); // hoàn 499.000 - 299.000
+    }
+
+    @Test
+    void customReserveRelistWorksWithoutBuyNowAndRejectsBadInputWith400() {
+        // AUC-02: báo giá không có giá Mua ngay (null) không được làm lỗi 500; đầu vào sai trả 400
+        String c = paidPremium();
+        jdbc.update("update ops.consignment set status = 'UNSOLD' where consignment_id = ?", id(c));
+        jdbc.update("update ops.consignment_proposal set buy_now_price = null where consignment_id = ?", id(c));
+        for (Object bad : java.util.Arrays.asList("abc", -1, 0, null)) {
+            Map<String, Object> input = new HashMap<>();
+            input.put("reserve_option", "CUSTOM");
+            input.put("reserve_price", bad);
+            ApiException ex = assertThrows(ApiException.class, () -> consignments.relist(seller, c, input), "giá " + bad);
+            assertEquals(org.springframework.http.HttpStatus.BAD_REQUEST, ex.getStatus(), "giá " + bad);
+        }
+        consignments.relist(seller, c, new HashMap<>(Map.of("reserve_option", "CUSTOM", "reserve_price", 4000000)));
+        assertEquals("4000000", jdbc.queryForObject("select relist_request->>'reserve_price' from ops.consignment where consignment_id = ?",
+                String.class, id(c)));
     }
 
     @Test

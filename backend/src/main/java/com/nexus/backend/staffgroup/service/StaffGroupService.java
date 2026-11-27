@@ -122,6 +122,8 @@ public class StaffGroupService {
                 || !userRepository.findRoleNamesByUserId(userId).contains(STAFF_ROLE)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "User not found or not a STAFF");
         }
+        // Xếp hàng với các lần nhận task đang chạy của Staff này (claim khoá cùng dòng) trước khi đổi nhóm
+        staffAdminRepository.lockUser(userId);
         List<String> saved = replaceGroups(userId, codes, actorId);
         // Task IN_PROGRESS ở hàng của nhóm vừa bị gỡ về lại OPEN ngay, không chờ token hết hạn
         int releasedTasks = staffTaskService.releaseByAssignee(userId, saved);

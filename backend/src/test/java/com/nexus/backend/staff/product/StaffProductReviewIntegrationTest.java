@@ -295,6 +295,17 @@ class StaffProductReviewIntegrationTest {
     }
 
     @Test
+    void contentRevisionIsNotAppliedOnceTheProductIsConsigned() {
+        // QA nghi ngờ 27/11: bản sửa gửi trước khi ký gửi, duyệt sau khi đã lên lịch -> đổi nội dung lô đã định giá
+        long revision = revision();
+        jdbc.update("insert into ops.consignment(product_id, seller_id, service_type, status) values (?, ?, 'ONLINE', 'SCHEDULED')", product, seller);
+        claim("PRODUCT_REVISION_REVIEW", "PRODUCT_REVISION", revision, "1 hour");
+        assertStatus(HttpStatus.CONFLICT, () -> service.approve(reviewer, productId));
+        assertEquals("PENDING_REVIEW", jdbc.queryForObject("select status from catalog.product_revision where revision_id = ?", String.class, revision));
+        org.junit.jupiter.api.Assertions.assertNotEquals("Updated", name(), "nội dung lô không đổi");
+    }
+
+    @Test
     void contentOnlyRevisionKeepsTheLatestPriceAndReplacesImages() {
         // v0.8 BR-MOD-04: bản sửa chỉ có nội dung + ảnh; giá Seller đổi sau đó (áp dụng ngay) không bị ghi đè khi duyệt
         jdbc.update("update catalog.product set review_status = 'APPROVED', status = 'ACTIVE' where product_id = ?", product);

@@ -34,6 +34,9 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class StaffSessionService {
 
+    /** Trạng thái lô đã kết thúc (dùng chung cho tab danh sách và KPI): bán được, không đạt giá sàn, huỷ, không hoàn tất */
+    static final List<String> TERMINAL_LOT_STATUSES = List.of("ENDED", "UNSOLD", "CANCELLED", "NOT_COMPLETED");
+
     private static final BigDecimal MIN_PERCENT = new BigDecimal("5");
     private static final BigDecimal DEPOSIT_RATE = new BigDecimal("0.10");
 
@@ -125,9 +128,19 @@ public class StaffSessionService {
         out.put("editing", editing);
         out.put("defaults", defaults());
         out.put("categories", jdbc.queryForList("select category_name from catalog.category where status = 'ACTIVE' order by category_name", String.class));
+        // AUC-01: lô đang có task do đồng nghiệp giữ (còn lease) -> ghi tên để giao diện khoá, không cho chọn
+        Map<String, String> heldBy = new LinkedHashMap<>();
+        jdbc.query("""
+                select t.ref_id, coalesce(p.full_name, u.user_name) as name from ops.staff_task t
+                join identity.users u on u.user_id = t.assignee_id left join identity.profile p on p.user_id = t.assignee_id
+                where t.ref_type = 'CONSIGNMENT' and t.status = 'IN_PROGRESS' and t.assignee_id <> ?
+                  and (t.lease_expires_at is null or t.lease_expires_at > now())""",
+                (org.springframework.jdbc.core.RowCallbackHandler) rs -> heldBy.putIfAbsent(Ops.id(Ops.CONSIGNMENT, rs.getLong("ref_id")), rs.getString("name")),
+                staffId);
         out.put("eligible_lots", eligibleLots(include).values().stream().map(l -> {
             Map<String, Object> copy = new LinkedHashMap<>(l);
             copy.keySet().removeIf(k -> k.startsWith("_"));
+            copy.put("held_by", heldBy.get((String) l.get("consignment_id")));
             return copy;
         }).toList());
         out.put("deposit_rate_options", List.of(DEPOSIT_RATE));
@@ -312,6 +325,16 @@ public class StaffSessionService {
 
     /** Tạo phiên SCHEDULED cho một lô, gắn hồ sơ ký gửi (nhớ trạng thái trước đó để gỡ ra được), đóng task, audit */
     private void scheduleLot(long staffId, long sessionId, long id, Map<String, Object> lot, Draft d, boolean antiSnipe) {
+        // AUC-01: hồ sơ đang có task do đồng nghiệp giữ (còn lease) thì chỉ người đó được lên lịch; đồng nghiệp chỉ đọc
+        List<String> heldByOthers = jdbc.queryForList("""
+                select coalesce(p.full_name, u.user_name) from ops.staff_task t
+                join identity.users u on u.user_id = t.assignee_id left join identity.profile p on p.user_id = t.assignee_id
+                where t.ref_type = 'CONSIGNMENT' and t.ref_id = ? and t.status = 'IN_PROGRESS'
+                  and t.assignee_id <> ? and (t.lease_expires_at is null or t.lease_expires_at > now())""", String.class, id, staffId);
+        if (!heldByOthers.isEmpty()) {
+            throw Ops.conflict("Lô " + Ops.id(Ops.CONSIGNMENT, id) + " đang do " + heldByOthers.get(0)
+                    + " xử lý; chỉ người đang giữ task mới lên lịch được lô này");
+        }
         BigDecimal start = (BigDecimal) lot.get("opening_bid");
         BigDecimal percent = (BigDecimal) lot.get("bid_increment_percent");
         BigDecimal increment = (BigDecimal) lot.get("bid_increment");
@@ -473,7 +496,8 @@ public class StaffSessionService {
                 : Comparator.comparing((Map<String, Object> m) -> (OffsetDateTime) m.get("starts_at")).reversed());
         OffsetDateTime today = Ops.startOfTodayVn();
         OffsetDateTime monthStart = today.withDayOfMonth(1);
-        long endedLots = jdbc.queryForObject("select count(*) from auction.auction where session_id is not null and status = 'ENDED' and closed_at >= ?", Long.class, monthStart);
+        // UI-01: mẫu số gồm mọi lô đã chốt (bán được ENDED + không đạt giá sàn UNSOLD), không chỉ lô có người thắng
+        long endedLots = jdbc.queryForObject("select count(*) from auction.auction where session_id is not null and status in ('ENDED', 'UNSOLD') and closed_at >= ?", Long.class, monthStart);
         long soldLots = jdbc.queryForObject("select count(*) from auction.auction where session_id is not null and status = 'ENDED' and winner_id is not null and closed_at >= ?", Long.class, monthStart);
         BigDecimal opening = sessions.stream().filter(m -> !((OffsetDateTime) m.get("starts_at")).isBefore(monthStart))
                 .map(m -> (BigDecimal) m.get("total_opening")).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -511,7 +535,8 @@ public class StaffSessionService {
                 where a.session_id = ? order by a.auction_id""", sessionId);
         OffsetDateTime starts = (OffsetDateTime) row.get("starts_at");
         boolean live = lots.stream().anyMatch(l -> "ACTIVE".equals(l.get("status")));
-        boolean ended = !lots.isEmpty() && lots.stream().allMatch(l -> List.of("ENDED", "CANCELLED").contains(l.get("status")));
+        // UI-01: lô không đạt giá sàn (UNSOLD) cũng là lô đã kết thúc
+        boolean ended = !lots.isEmpty() && lots.stream().allMatch(l -> TERMINAL_LOT_STATUSES.contains(l.get("status")));
         boolean settled = ended && lots.stream().allMatch(l -> l.get("winner_id") == null || "COMPLETED".equals(l.get("settlement_status")));
         String status = live ? "LIVE" : ended ? (settled ? "SETTLED" : "CLOSED")
                 : starts.isBefore(now.plusHours(24)) ? "LOCKED" : "PREPARING";

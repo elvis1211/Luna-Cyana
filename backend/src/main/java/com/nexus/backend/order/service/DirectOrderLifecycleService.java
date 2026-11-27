@@ -624,6 +624,10 @@ public class DirectOrderLifecycleService {
             }
         }
         jdbc.update("update commerce.orders set payment_status = 'REFUNDED' where order_id = ?", o.id());
+        // Hoàn cả phần nợ cũ đã thu qua đơn này -> khoản nợ mở lại, không bị xoá mất (ORD-03 mục nghi ngờ WALLET + huỷ)
+        jdbc.update("""
+                update commerce.buyer_debt set status = 'OPEN', settled_order_id = null, settled_at = null, reserved_order_id = null
+                where settled_order_id = ? and status = 'SETTLED'""", o.id());
     }
 
     private void closeTask(String type, long orderId, long staffId, String result) {

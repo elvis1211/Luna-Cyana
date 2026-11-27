@@ -231,6 +231,15 @@ public class StaffProductReviewService {
                     measured.weightGrams(),measured.lengthCm(),measured.widthCm(),measured.heightCm(),id);
             return;
         }
+        // Sản phẩm đang ký gửi / đã lên lịch hoặc đang trong phiên: không đổi nội dung đã được định giá và công bố
+        if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists(select 1 from ops.consignment c where c.product_id = ?
+                                and c.status not in ('WITHDRAWN', 'REJECTED', 'UNSOLD', 'NOT_COMPLETED', 'CLOSED'))
+                    or exists(select 1 from auction.auction a where a.product_id = ? and a.status in ('SCHEDULED', 'ACTIVE'))
+                """, Boolean.class, id, id))) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Sản phẩm đang ký gửi hoặc đã lên lịch phiên; bản sửa nội dung không áp dụng được. Hãy từ chối bản sửa này.");
+        }
         String category = field(revision, "category_id", "categoryId", current.get("category_id").toString());
         Long categoryId = PublicId.parse(PublicId.CATEGORY, category);
         if (categoryId == null || !Boolean.TRUE.equals(jdbc.queryForObject("""

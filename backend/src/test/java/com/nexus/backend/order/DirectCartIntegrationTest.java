@@ -237,6 +237,30 @@ class DirectCartIntegrationTest {
     }
 
     @Test
+    void lateSuccessForExpiredGroupIsRefundedToTheWalletOnce() {
+        fillCart();
+        Map<String, Object> placed = cart.checkout(buyer, UUID.randomUUID(), List.of(), ADDRESS, "VNPAY", TOTAL, "127.0.0.1");
+        String checkout = (String) placed.get("checkout_id");
+        String ref = reference((String) placed.get("payment_url"));
+        long group = PublicId.parse(DirectCartService.GROUP_ID_PREFIX, checkout);
+        jdbc.update("update commerce.checkout_group set payment_deadline = now() - interval '1 minute' where group_id = ?", group);
+        jdbc.update("update commerce.orders set payment_deadline = now() - interval '1 minute' where checkout_group_id = ?", group);
+        assertTrue(cart.expireGroup(group));
+        BigDecimal before = jdbc.query("select balance from commerce.wallet where user_id = ?",
+                rs -> rs.next() ? rs.getBigDecimal(1) : BigDecimal.ZERO, buyer);
+
+        assertEquals("02", cart.ipn(ipn(ref, TOTAL, true)).get("RspCode"));
+        assertEquals("02", cart.ipn(ipn(ref, TOTAL, true)).get("RspCode"), "callback lặp không hoàn lần hai");
+
+        assertEquals("LATE_SUCCESS", jdbc.queryForObject("select state from commerce.group_payment_attempt where reference = ?", String.class, ref));
+        assertEquals(0, before.add(TOTAL).compareTo(jdbc.queryForObject("select balance from commerce.wallet where user_id = ?", BigDecimal.class, buyer)));
+        assertEquals(1, jdbc.queryForObject("""
+                select count(*) from commerce.wallet_transaction t join commerce.wallet w on w.wallet_id = t.wallet_id
+                where w.user_id = ? and t.transaction_type = 'REFUND' and t.amount = ?""", Integer.class, buyer, TOTAL));
+        groupOrders(checkout).forEach(o -> assertEquals("EXPIRED", o.get("order_status")));
+    }
+
+    @Test
     void codCheckoutCreatesIndependentUnpaidOrdersAndMultiLineWaybill() {
         fillCart();
         ApiException changed = assertThrows(ApiException.class,

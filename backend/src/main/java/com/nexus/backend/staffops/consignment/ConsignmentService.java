@@ -92,6 +92,11 @@ public class ConsignmentService {
         }
         long id;
         try {
+            // Bản sửa nội dung đang chờ REVIEW: duyệt sau khi đã định giá / lên lịch sẽ đổi nội dung lô mà Auction không thẩm định lại
+            if (jdbc.queryForObject("select count(*) from catalog.product_revision where product_id = ? and status = 'PENDING_REVIEW'",
+                    Long.class, pid) > 0) {
+                throw Ops.conflict("Product has a revision waiting for review; wait for the review result before consigning");
+            }
             id = jdbc.queryForObject("""
                     insert into ops.consignment (product_id, seller_id, service_type, status, desired_reserve)
                     values (?, ?, ?, 'SUBMITTED', ?) returning consignment_id""", Long.class, pid, sellerId, type, desiredReserve);
@@ -249,6 +254,11 @@ public class ConsignmentService {
             return new WithdrawCase(BigDecimal.ZERO, false, true);
         }
         if (premium && Set.of("RECEIVED", "DISCREPANCY", "VERIFIED").contains(status)) {
+            return new WithdrawCase(settings.premiumInspectionRetainRate, true, false);
+        }
+        // Báo giá điều chỉnh sau kiểm tra hàng Premium (ADJUST, mục 5.6): phí đã trả, hàng đã ở kho. Rút lúc này (kể cả sau khi
+        // xin xem lại) như hàng đã tới kho: giữ 20% phí kiểm định, hoàn 80%, trả hàng. Trước đây rơi vào nhánh "chưa trả phí".
+        if (premium && r.get("fee_paid_at") != null && Set.of("PROPOSED", "REVISION_REQUESTED").contains(status)) {
             return new WithdrawCase(settings.premiumInspectionRetainRate, true, false);
         }
         return null;
@@ -414,14 +424,26 @@ public class ConsignmentService {
         }
         String reserveOption = Ops.oneOf(str(input, "reserve_option", "KEEP"), "reserve_option", List.of("KEEP", "RECOMMENDED", "CUSTOM"));
         Object customReserve = input == null ? null : input.get("reserve_price");
-        if ("CUSTOM".equals(reserveOption) && customReserve != null) {
-            BigDecimal reserve = new BigDecimal(customReserve.toString());
-            BigDecimal buyNow = jdbc.query("""
+        if ("CUSTOM".equals(reserveOption)) {
+            // AUC-02: giá phải là số dương; đầu vào sai trả 400 thay vì 500
+            BigDecimal reserve;
+            try {
+                reserve = customReserve == null ? null : new BigDecimal(customReserve.toString().trim());
+            } catch (NumberFormatException ex) {
+                throw Ops.badRequest("reserve_price must be a number");
+            }
+            if (reserve == null || reserve.signum() <= 0 || reserve.stripTrailingZeros().scale() > 0) {
+                throw Ops.badRequest("reserve_price must be a positive whole VND amount");
+            }
+            // Giá Mua ngay là tuỳ chọn (có thể null): không dùng Stream.findFirst trên phần tử null (gây NPE)
+            List<BigDecimal> buyNows = jdbc.query("""
                     select buy_now_price from ops.consignment_proposal where consignment_id = ? and status = 'ACCEPTED'
-                    order by version desc limit 1""", (rs, i) -> rs.getBigDecimal(1), id).stream().findFirst().orElse(null);
+                    order by version desc limit 1""", (rs, i) -> rs.getBigDecimal(1), id);
+            BigDecimal buyNow = buyNows.isEmpty() ? null : buyNows.get(0);
             if (buyNow != null && reserve.compareTo(buyNow) >= 0) {
                 throw Ops.badRequest("reserve_price must stay below the buy now price");
             }
+            customReserve = reserve;
         }
         boolean free = !Boolean.TRUE.equals(r.get("relist_benefit_used"));
         BigDecimal fee = free ? BigDecimal.ZERO : acceptedFee(id);

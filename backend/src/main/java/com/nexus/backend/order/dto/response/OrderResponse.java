@@ -36,19 +36,21 @@ public record OrderResponse(
         @JsonProperty("shipments") List<OrderShipmentResponse> shipments,
         @JsonProperty("status_history") List<OrderStatusEntryResponse> statusHistory,
         /** SELLER_ITEMS omits checkout-wide amounts until fee allocation is specified. */
-        @JsonProperty("amounts_scope") String amountsScope) {
+        @JsonProperty("amounts_scope") String amountsScope,
+        /** UI-02: nợ phí ship cũ (Buyer từ chối nhận COD trước đó) đã cộng vào tổng của đơn này; 0 khi không có */
+        @JsonProperty("debt_collected") BigDecimal debtCollected) {
 
     public OrderResponse withItems(List<OrderItemResponse> newItems) {
         return new OrderResponse(orderId, sourceType, orderStatus, paymentStatus, paymentMethod, orderTime, buyerId, sellerId,
                 subtotalAmount, discountAmount, shippingFee, tax, platformFee, depositApplied, totalAmount, newItems,
-                voucherCode, paymentDeadline, shippingAddress, shipments, statusHistory, amountsScope);
+                voucherCode, paymentDeadline, shippingAddress, shipments, statusHistory, amountsScope, debtCollected);
     }
 
     public OrderResponse withDetail(ShippingAddressResponse address, List<OrderShipmentResponse> newShipments,
                                     List<OrderStatusEntryResponse> history) {
         return new OrderResponse(orderId, sourceType, orderStatus, paymentStatus, paymentMethod, orderTime, buyerId, sellerId,
                 subtotalAmount, discountAmount, shippingFee, tax, platformFee, depositApplied, totalAmount, items,
-                voucherCode, paymentDeadline, address, newShipments, history, amountsScope);
+                voucherCode, paymentDeadline, address, newShipments, history, amountsScope, debtCollected);
     }
 
     public OrderResponse forSeller(String seller) {
@@ -58,6 +60,6 @@ public record OrderResponse(
                 ? items.getFirst().sourceType() : "AUCTION";
         return new OrderResponse(orderId, ownSource, orderStatus, paymentStatus, paymentMethod, orderTime, buyerId, seller,
                 ownSubtotal, null, null, null, null, null, null, items, null, paymentDeadline,
-                shippingAddress, shipments, statusHistory, "SELLER_ITEMS");
+                shippingAddress, shipments, statusHistory, "SELLER_ITEMS", null);
     }
 }

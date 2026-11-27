@@ -64,7 +64,7 @@ public class CartService {
         Lot lot = repository.latestLot(productPk)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Auction product not found"));
         String status = lotStatus(lot, userId, OffsetDateTime.now(ZoneOffset.UTC));
-        if (!"AVAILABLE".equals(status)) throw new ApiException(HttpStatus.CONFLICT,
+        if (!"AVAILABLE".equals(status) && !"AWAITING_SELLER".equals(status)) throw new ApiException(HttpStatus.CONFLICT,
                 "Only your won, unpaid lots within the payment deadline can be added");
         long cartProductId = repository.add(repository.getOrCreate(userId), lot);
         return Map.of("cart_product_id", PublicId.format("CP", cartProductId), "quantity", 1);
@@ -78,6 +78,8 @@ public class CartService {
         // Đang có thanh toán VNPay chưa chốt: hiện trong giỏ nhưng không chọn/thanh toán lại được cho tới khi có kết quả.
         // Thất bại/hết hạn (đơn FAILED) thì lô tự trở lại AVAILABLE.
         if (repository.paymentPending(lot.productId())) return "PAYMENT_PENDING";
+        // CHK-01: người bán còn thiếu số đo đóng gói -> chưa có hạn, chưa thanh toán được (giữ trong giỏ, giữ cọc)
+        if (lot.payFrom() == null) return repository.ordered(lot.productId()) ? "UNAVAILABLE" : "AWAITING_SELLER";
         // Đang chờ người bán bổ sung dữ liệu: chưa có hạn nên không thể hết hạn (V64)
         if (lot.payFrom() != null && !lot.payFrom().plusHours(paymentHours).isAfter(now)) return "EXPIRED";
         if (repository.ordered(lot.productId())) return "UNAVAILABLE";
@@ -135,6 +137,7 @@ public class CartService {
         result.put("pagination", Map.of("page", page, "size", size, "total_items", rows.size(), "total_pages", totalPages));
         result.put("voucher", null);
         result.put("summary", summary(rows));
+        result.put("payment_window_hours", paymentHours); // cấu hình app.cart.payment-window-hours, giao diện không tự ghi 24 giờ
         return result;
     }
 
@@ -255,6 +258,10 @@ public class CartService {
         List<Map<String,Object>> rows = repository.items(userId).stream().filter(Item::selected)
             .map(i -> response(i, userId, now)).toList();
         if (rows.isEmpty()) throw new ApiException(HttpStatus.CONFLICT, "Select at least one lot before checkout");
+        if (repository.items(userId).stream().filter(Item::selected).map(i -> response(i, userId, now))
+                .anyMatch(row -> "AWAITING_SELLER".equals(row.get("item_status"))))
+            throw new ApiException(HttpStatus.CONFLICT, "SELLER_DATA_PENDING: Người bán đang bổ sung số đo đóng gói cho lô này. "
+                    + "Thời hạn thanh toán chưa bắt đầu tính; bạn sẽ nhận email khi có thể thanh toán.");
         if (rows.stream().anyMatch(row -> !"AVAILABLE".equals(row.get("item_status"))))
             throw new ApiException(HttpStatus.CONFLICT, "Selected lots are expired or unavailable. Review your cart");
         return rows;

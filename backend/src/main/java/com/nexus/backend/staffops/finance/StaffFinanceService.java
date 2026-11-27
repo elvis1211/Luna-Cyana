@@ -176,6 +176,15 @@ public class StaffFinanceService {
         d.put("over_standard_limit", false);
         d.put("hold_reason", m.get("_hold_reason"));
         d.put("released_at", m.get("_released_at"));
+        // Ai đang giữ task duyệt khoản này (còn lease): giao diện chỉ mời người giữ task thao tác, đồng nghiệp chỉ xem
+        d.put("task_holder", jdbc.query("""
+                select coalesce(p.full_name, u.user_name) as name, t.assignee_id = ? as me from ops.staff_task t
+                join identity.users u on u.user_id = t.assignee_id left join identity.profile p on p.user_id = t.assignee_id
+                where t.task_type = ? and t.ref_type = 'PAYOUT' and t.ref_id = ? and t.status = 'IN_PROGRESS'
+                  and (t.lease_expires_at is null or t.lease_expires_at > now())
+                order by t.task_id desc limit 1""",
+                rs -> rs.next() ? map("name", rs.getString("name"), "me", rs.getBoolean("me")) : null,
+                viewerId, TaskTypes.PAYOUT_APPROVAL, id));
         return d;
     }
 
@@ -276,7 +285,36 @@ public class StaffFinanceService {
         throw Ops.conflict("No second approval step: payouts are released directly (spec v0.7)");
     }
 
-    /** Giữ lại khoản giải ngân (bắt buộc lý do) */
+    /** Lý do giữ do hệ thống đặt khi có khiếu nại; chỉ luồng khiếu nại được gỡ (không gỡ tay) */
+    static final String COMPLAINT_HOLD = "Đơn đang có khiếu nại";
+
+    /**
+     * FIN-01: thao tác trên khoản giải ngân phải do người giữ task PAYOUT_APPROVAL làm (đồng nghiệp chỉ đọc).
+     * Task còn OPEN thì người gọi nhận luôn; task của người khác thì 409.
+     */
+    private void requirePayoutTask(long staffId, long payoutId) {
+        Long taskId = tasks.activeTaskId(TaskTypes.PAYOUT_APPROVAL, "PAYOUT", payoutId);
+        if (taskId == null) {
+            return;
+        }
+        String taskStatus = jdbc.queryForObject("select status from ops.staff_task where task_id = ? for update", String.class, taskId);
+        // FIN-01: đồng nghiệp đang giữ task (còn lease) -> báo rõ ai đang xử lý thay vì lỗi lease chung
+        List<String> holder = jdbc.queryForList("""
+                select coalesce(p.full_name, u.user_name) from ops.staff_task t
+                join identity.users u on u.user_id = t.assignee_id left join identity.profile p on p.user_id = t.assignee_id
+                where t.task_id = ? and t.status = 'IN_PROGRESS' and t.assignee_id <> ?
+                  and (t.lease_expires_at is null or t.lease_expires_at > now())""", String.class, taskId, staffId);
+        if (!holder.isEmpty()) {
+            throw Ops.conflict("Khoản " + Ops.id(Ops.PAYOUT, payoutId) + " đang do " + holder.get(0)
+                    + " xử lý; chỉ người đang giữ task mới tạm giữ / bỏ giữ được");
+        }
+        if (StaffTask.OPEN.equals(taskStatus)) {
+            taskService.claim(taskId, staffId);
+        }
+        tasks.requireHeld(TaskTypes.PAYOUT_APPROVAL, "PAYOUT", payoutId, staffId);
+    }
+
+    /** Giữ lại khoản giải ngân (bắt buộc lý do). Task vẫn thuộc người giữ để xử lý tiếp (bỏ giữ rồi giải ngân). */
     @Transactional
     public Map<String, Object> hold(long staffId, String payoutId, String reason) {
         long id = Ops.parse(Ops.PAYOUT, payoutId);
@@ -288,8 +326,38 @@ public class StaffFinanceService {
         if (!List.of("NOT_ELIGIBLE", "ELIGIBLE").contains(status.get(0))) {
             throw Ops.conflict("Payout cannot be held in its current status");
         }
+        requirePayoutTask(staffId, id);
         jdbc.update("update commerce.payout set status = 'ON_HOLD', hold_reason = ? where payout_id = ?", why, id);
         audit.record(staffId, "PAYOUT_HELD", "PAYOUT", Ops.id(Ops.PAYOUT, id), why, null, map("status", status.get(0)), map("status", "ON_HOLD"));
+        return payout(staffId, Ops.id(Ops.PAYOUT, id));
+    }
+
+    /**
+     * Bỏ tạm giữ do Finance đặt tay (FIN-01: trước đây không có đường khôi phục). Khoản giữ vì khiếu nại chỉ được gỡ khi khiếu nại
+     * kết thúc. Trở về ELIGIBLE nếu đã qua thời gian giữ tiền, chưa thì NOT_ELIGIBLE.
+     */
+    @Transactional
+    public Map<String, Object> unhold(long staffId, String payoutId, String note) {
+        long id = Ops.parse(Ops.PAYOUT, payoutId);
+        String why = Ops.required(note, "reason");
+        List<Map<String, Object>> rows = jdbc.queryForList("select status, hold_reason, order_id from commerce.payout where payout_id = ? for update", id);
+        if (rows.isEmpty()) {
+            throw Ops.notFound();
+        }
+        Map<String, Object> p = rows.get(0);
+        if (!"ON_HOLD".equals(p.get("status"))) {
+            throw Ops.conflict("Payout is not on hold");
+        }
+        boolean openComplaint = p.get("order_id") != null && jdbc.queryForObject(
+                "select count(*) from ops.complaint where order_id = ? and status in ('NEW', 'AWAITING_RETURN')", Long.class, p.get("order_id")) > 0;
+        if (COMPLAINT_HOLD.equals(p.get("hold_reason")) || openComplaint) {
+            throw Ops.conflict("Payout is held by an open complaint; it is released when the complaint ends");
+        }
+        requirePayoutTask(staffId, id);
+        String next = jdbc.queryForObject("""
+                update commerce.payout set status = case when eligible_at <= now() then 'ELIGIBLE' else 'NOT_ELIGIBLE' end, hold_reason = null
+                where payout_id = ? returning status""", String.class, id);
+        audit.record(staffId, "PAYOUT_UNHELD", "PAYOUT", Ops.id(Ops.PAYOUT, id), why, null, map("status", "ON_HOLD"), map("status", next));
         return payout(staffId, Ops.id(Ops.PAYOUT, id));
     }
 
@@ -388,10 +456,8 @@ public class StaffFinanceService {
             // COD chỉ PAID sau đối soát (BR-COD-01); đơn có cộng nợ cũ của Buyer thì khoản nợ đó coi như đã thu
             jdbc.update("update commerce.orders set payment_status = 'PAID' where order_id = ? and payment_status <> 'PAID'", id);
             jdbc.update("""
-                    update commerce.buyer_debt d set status = 'SETTLED', settled_order_id = o.order_id, settled_at = now()
-                    from commerce.orders o
-                    where o.order_id = ? and o.debt_collected > 0 and d.buyer_id = o.user_id and d.status = 'OPEN'
-                      and d.created_at <= o.order_time""", id);
+                    update commerce.buyer_debt d set status = 'SETTLED', settled_order_id = ?, settled_at = now()
+                    where d.reserved_order_id = ? and d.status = 'OPEN'""", id, id);
             audit.record(staffId, "COD_RECONCILED", "ORDER", Ops.id(Ops.ORDER, id), null, null, null, map("received_amount", amount));
             count++;
             total = total.add(amount);
@@ -407,6 +473,8 @@ public class StaffFinanceService {
                 select c.complaint_id, c.decision_note, c.decision_at, p.product_name, coalesce(bp.full_name, bu.user_name) as buyer_name,
                        o.total_amount, op.unit_price, o.shipping_fee, c.quantity, c.return_to,
                        (select coalesce(sum(x.quantity), 0) from trading.order_product x where x.order_id = c.order_id) as order_quantity,
+                       (select coalesce(sum(o2.quantity), 0) from ops.complaint o2
+                        where o2.order_id = c.order_id and o2.status = 'REFUNDED' and o2.complaint_id <> c.complaint_id) as refunded_qty,
                        (select mt.method_name from commerce.payment pm join commerce.payment_method mt on mt.method_id = pm.method_id
                         where pm.order_id = c.order_id order by pm.payment_id desc limit 1) as method
                 from ops.complaint c
@@ -422,7 +490,8 @@ public class StaffFinanceService {
                 order by coalesce(r.completed_at, c.returned_at), c.complaint_id""", (rs, i) -> {
             // Hoàn đúng phần trả; phí ship lượt đi chỉ hoàn khi trả toàn bộ đơn (mục 7.2 bước 5)
             int qty = rs.getInt("quantity");
-            boolean whole = qty >= rs.getInt("order_quantity");
+            // ORD-01: trả toàn bộ qua nhiều yêu cầu -> yêu cầu hoàn sau cùng nhận phí ship lượt đi (đúng một lần)
+            boolean whole = qty + rs.getInt("refunded_qty") >= rs.getInt("order_quantity");
             BigDecimal price = rs.getBigDecimal("unit_price") == null ? BigDecimal.ZERO
                     : rs.getBigDecimal("unit_price").multiply(BigDecimal.valueOf(qty));
             BigDecimal ship = !whole || rs.getBigDecimal("shipping_fee") == null ? BigDecimal.ZERO : rs.getBigDecimal("shipping_fee");
@@ -452,6 +521,9 @@ public class StaffFinanceService {
     public Map<String, Object> recordRefund(long staffId, String claimId, BigDecimal amount, String note) {
         long id = Ops.parse(Ops.COMPLAINT, Ops.required(claimId, "claim_id"));
         long taskId = tasks.requireHeld(TaskTypes.REFUND_APPROVAL, "COMPLAINT", id, staffId);
+        // Khoá đơn trước: hai yêu cầu của cùng đơn hoàn đồng thời không thể cùng bỏ sót (hoặc cùng nhận) phí ship
+        jdbc.queryForList("select o.order_id from commerce.orders o join ops.complaint c on c.order_id = o.order_id where c.complaint_id = ? for update of o",
+                Long.class, id);
         jdbc.queryForList("select complaint_id from ops.complaint where complaint_id = ? for update", Long.class, id);
         Map<String, Object> claim = refundClaims().stream().filter(c -> Ops.id(Ops.COMPLAINT, id).equals(c.get("claim_id")))
                 .findFirst().orElseThrow(() -> Ops.conflict("Claim is not waiting for a refund"));

@@ -56,7 +56,7 @@ class OrderServiceTest {
     private static OrderResponse order(long id, String orderStatus, String paymentStatus) {
         return new OrderResponse(String.format("ORD-%03d", id), "AUCTION", orderStatus, paymentStatus, "COD", OffsetDateTime.now(),
                 "USR-007", "USR-009", BigDecimal.TEN, BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ZERO,
-                BigDecimal.ZERO, BigDecimal.TEN, List.of(), null, null, null, null, null, "ORDER");
+                BigDecimal.ZERO, BigDecimal.TEN, List.of(), null, null, null, null, null, "ORDER", BigDecimal.ZERO);
     }
 
     @Test
