@@ -118,6 +118,7 @@ function CartView() {
   }
 
   const items = cart.items
+  const hours = cart.payment_window_hours ?? 24
   const selectable = items.filter((i) => payable(i, now))
   const selected = selectable.filter((i) => i.is_selected)
   const allSelected = selectable.length > 0 && selected.length === selectable.length
@@ -131,7 +132,7 @@ function CartView() {
       {notice && <Banner tone="ok" icon="check_circle" action={<button type="button" onClick={() => setNotice('')} className={btnGhost}>Đóng</button>}>{notice}</Banner>}
 
       {!items.length ? (
-        <EmptyBlock icon="shopping_bag" title="Giỏ đồ đang trống" text="Lô bạn thắng đấu giá sẽ tự vào giỏ để thanh toán trong 24 giờ.">
+        <EmptyBlock icon="shopping_bag" title="Giỏ đồ đang trống" text={`Lô bạn thắng đấu giá sẽ tự vào giỏ để thanh toán trong ${hours} giờ.`}>
           <Link to="/buyer/auctions" className={btnPrimary}>Xem phiên đấu giá</Link>
         </EmptyBlock>
       ) : (
@@ -171,8 +172,8 @@ function CartView() {
               </button>
             </section>
             <section className="rounded-luna border border-luna-primary/30 bg-luna-primary/10 p-5 text-sm leading-relaxed text-luna-body">
-              <h3 className="mb-1 flex items-center gap-2 font-semibold text-luna-primary-soft"><Icon name="schedule" className="text-lg" />Hạn thanh toán 24 giờ</h3>
-              Mỗi lô phải thanh toán trong 24 giờ kể từ lúc phiên kết thúc. Quá hạn hoặc bỏ lô khỏi giỏ, tiền cọc bị giữ lại và tài khoản bị trừ điểm uy tín.
+              <h3 className="mb-1 flex items-center gap-2 font-semibold text-luna-primary-soft"><Icon name="schedule" className="text-lg" />Hạn thanh toán {hours} giờ</h3>
+              Mỗi lô phải thanh toán trong {hours} giờ kể từ lúc phiên kết thúc (lô chờ người bán bổ sung thông tin thì tính từ lúc thông tin đầy đủ). Quá hạn hoặc bỏ lô khỏi giỏ, tiền cọc bị giữ lại và tài khoản bị trừ điểm uy tín.
             </section>
           </aside>
 
@@ -219,6 +220,7 @@ function CartRow({ item, busy, onSelect, onRemove }: { item: CartItem; busy: boo
   const urgent = ok && !!left && left.h < 2
   // Đang chờ kết quả VNPay: hiện trong giỏ, không chọn hay bỏ được cho tới khi giao dịch thành công/thất bại
   const pending = item.item_status === 'PAYMENT_PENDING'
+  const awaitingSeller = item.item_status === 'AWAITING_SELLER'
   return (
     <article className={`flex gap-4 rounded-luna border p-4 transition-colors ${ok ? (item.is_selected ? 'border-luna-primary/40 bg-luna-elevated/60' : 'border-luna-line bg-luna-elevated/40') : 'border-luna-line bg-luna-card/60 opacity-75'}`}>
       <input type="checkbox" aria-label={`Chọn ${item.product_name}`} checked={ok && item.is_selected} disabled={busy || !ok} onChange={onSelect} className="mt-9 size-4 shrink-0 accent-luna-primary" />
@@ -235,8 +237,9 @@ function CartRow({ item, busy, onSelect, onRemove }: { item: CartItem; busy: boo
                 <Icon name="hourglass_top" className="text-sm" />
                 Còn <span className="luna-num font-semibold">{left ? `${pad2(left.h)}:${pad2(left.m)}:${pad2(left.s)}` : '—'}</span>
                 {item.deadline?.expires_at && <span className="text-luna-body">· hạn {relativeDay(item.deadline.expires_at, true)}</span>}
-                {item.deadline?.type === 'AWAITING_SELLER' && <span className="text-luna-warning">· chờ người bán bổ sung thông tin, chưa tính giờ thanh toán</span>}
               </span>
+            ) : awaitingSeller ? (
+              <Pill tone="warn" icon="pending" dot>Chờ người bán bổ sung thông tin · chưa tính giờ thanh toán</Pill>
             ) : pending ? (
               <Pill tone="warn" icon="hourglass_top" dot>Đang chờ thanh toán VNPay</Pill>
             ) : (

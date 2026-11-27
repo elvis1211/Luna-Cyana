@@ -165,7 +165,13 @@ function History() {
           icon="timer"
           tone={summary && summary.won_awaiting_payment > 0 ? 'alert' : 'cyan'}
           value={<>{summary?.won_awaiting_payment ?? '—'} <span className="text-sm font-medium opacity-80">phiên thắng</span></>}
-          sub={summary && summary.won_awaiting_payment > 0 ? 'Thanh toán trước hạn để không mất cọc' : 'Không có phiên nào cần thanh toán'}
+          sub={
+            !summary || summary.won_awaiting_payment === 0
+              ? 'Không có phiên nào cần thanh toán'
+              : summary.won_awaiting_payment > (summary.won_awaiting_seller ?? 0)
+                ? 'Thanh toán trước hạn để không mất cọc'
+                : 'Chờ người bán bổ sung thông tin, chưa tính giờ'
+          }
           action={summary && summary.won_awaiting_payment > 0 ? <button type="button" onClick={() => update({ status: 'WON' })} className="font-semibold text-luna-danger hover:underline">Xem</button> : undefined}
         />
         <StatTile

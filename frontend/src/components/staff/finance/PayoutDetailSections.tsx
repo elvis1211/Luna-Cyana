@@ -245,7 +245,15 @@ function Person({ name, title, sub }: { name: string; title?: string; sub: strin
 const stepSub = (step: ApprovalStep) => formatVnDateTime(step.at)
 
 /** Quy trình duyệt: 2 bước (đề xuất + người duyệt thứ hai) cho khoản lớn, 1 bước cho khoản nhỏ */
-export function ApprovalCard({ payout, threshold, myName }: { payout: PayoutDetail; threshold: number; myName: string }) {
+export function ApprovalCard({ payout, threshold, myName, heldBy = null, canAct = true }: {
+  payout: PayoutDetail
+  threshold: number
+  myName: string
+  /** Tên đồng nghiệp đang giữ task duyệt khoản này */
+  heldBy?: string | null
+  /** Người xem có quyền và đang (hoặc có thể) giữ task */
+  canAct?: boolean
+}) {
   const twoStep = payout.required_approvals >= 2
   const [first, second] = payout.approvals
   const open = payout.status === 'ELIGIBLE' || payout.status === 'PENDING_APPROVAL'
@@ -268,7 +276,10 @@ export function ApprovalCard({ payout, threshold, myName }: { payout: PayoutDeta
           {first ? (
             <Person name={first.name} title={first.title} sub={stepSub(first)} />
           ) : (
-            <Person name={myName} sub={open ? 'Bạn có thể thực hiện bước này' : 'Chưa thực hiện'} />
+            <Person
+              name={heldBy ?? (canAct ? myName : 'Nhân viên tài chính')}
+              sub={!open ? 'Chưa thực hiện' : heldBy ? 'Đang xử lý bước này' : canAct ? 'Bạn có thể thực hiện bước này' : 'Chờ nhân viên tài chính thực hiện'}
+            />
           )}
         </TimelineStep>
         {twoStep && (
@@ -280,7 +291,9 @@ export function ApprovalCard({ payout, threshold, myName }: { payout: PayoutDeta
           >
             {second ? (
               <Person name={second.name} title={second.title} sub={stepSub(second)} />
-            ) : payout.status === 'PENDING_APPROVAL' && !payout.proposed_by_me ? (
+            ) : payout.status === 'PENDING_APPROVAL' && heldBy ? (
+              <Person name={heldBy} sub="Đang xử lý bước này" />
+            ) : payout.status === 'PENDING_APPROVAL' && !payout.proposed_by_me && canAct ? (
               <Person name={myName} sub="Chờ bạn xác nhận giao dịch" />
             ) : (
               <p className="text-sm text-luna-body">

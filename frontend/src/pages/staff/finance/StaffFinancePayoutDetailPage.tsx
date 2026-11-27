@@ -45,6 +45,7 @@ export function StaffFinancePayoutDetailPage() {
   const [tick, setTick] = useState(0)
   const [confirm, setConfirm] = useState<PayoutAction | null>(null)
   const [holding, setHolding] = useState(false)
+  const [unholding, setUnholding] = useState(false)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -72,7 +73,7 @@ export function StaffFinancePayoutDetailPage() {
     return () => window.clearTimeout(id)
   }, [notice])
 
-  async function run(action: PayoutAction | 'hold', reason?: string) {
+  async function run(action: PayoutAction | 'hold' | 'unhold', reason?: string) {
     setBusy(true)
     setActionError(null)
     try {
@@ -83,14 +84,18 @@ export function StaffFinancePayoutDetailPage() {
             ? await financeService.approvePayout(payoutId)
             : action === 'release'
               ? await financeService.releasePayout(payoutId)
-              : await financeService.holdPayout(payoutId, reason ?? '')
+              : action === 'unhold'
+                ? await financeService.unholdPayout(payoutId, reason ?? '')
+                : await financeService.holdPayout(payoutId, reason ?? '')
       setPayout(next)
       setConfirm(null)
       setHolding(false)
-      const done = action === 'hold' ? `Đã tạm giữ khoản giải ngân của ${next.seller_name}.` : DONE_MESSAGE[action](next)
+      setUnholding(false)
+      const done = action === 'hold' ? `Đã tạm giữ khoản giải ngân của ${next.seller_name}.`
+        : action === 'unhold' ? `Đã bỏ tạm giữ khoản giải ngân của ${next.seller_name}.` : DONE_MESSAGE[action](next)
       setNotice(done)
-      // Tạm giữ chưa phải xong việc; đề xuất / duyệt / giải ngân thì về hàng đợi task của mình
-      if (action !== 'hold') backToMyTasks(done)
+      // Tạm giữ / bỏ giữ chưa phải xong việc; đề xuất / duyệt / giải ngân thì về hàng đợi task của mình
+      if (action !== 'hold' && action !== 'unhold') backToMyTasks(done)
     } catch (cause) {
       setActionError(getErrorMessage(cause))
     } finally {
@@ -101,6 +106,7 @@ export function StaffFinancePayoutDetailPage() {
   const closeDialogs = useCallback(() => {
     setConfirm(null)
     setHolding(false)
+    setUnholding(false)
     setActionError(null)
   }, [])
 
@@ -128,9 +134,14 @@ export function StaffFinancePayoutDetailPage() {
 
   // Thao tác chính ở thanh dưới cùng theo trạng thái
   const twoStep = (payout?.required_approvals ?? 1) >= 2
+  // Đồng nghiệp đang giữ task duyệt khoản này: chỉ xem, không mời thao tác (backend cũng chặn)
+  const heldByOther = payout?.task_holder && !payout.task_holder.me ? payout.task_holder.name : null
+  const mayAct = canApprove && !heldByOther
   let primary: { action: PayoutAction; label: string; icon: string } | null = null
   let blocked: string | null = null
-  if (payout && canApprove) {
+  if (payout && canApprove && heldByOther) {
+    blocked = `Đang do ${heldByOther} xử lý`
+  } else if (payout && canApprove) {
     if (payout.status === 'ELIGIBLE') {
       primary = twoStep ? { action: 'propose', label: 'Đề xuất giải ngân', icon: 'send' } : { action: 'release', label: 'Giải ngân', icon: 'account_balance' }
     } else if (payout.status === 'PENDING_APPROVAL') {
@@ -140,7 +151,10 @@ export function StaffFinancePayoutDetailPage() {
       blocked = 'Chưa đủ điều kiện'
     }
   }
-  const canHold = canApprove && (payout?.status === 'ELIGIBLE' || payout?.status === 'PENDING_APPROVAL')
+  const canHold = mayAct && (payout?.status === 'ELIGIBLE' || payout?.status === 'PENDING_APPROVAL')
+  // Khoản giữ vì khiếu nại chỉ tự gỡ khi khiếu nại kết thúc; khoản Finance giữ tay thì bỏ giữ được
+  const complaintHold = payout?.hold_reason === 'Đơn đang có khiếu nại'
+  const canUnhold = mayAct && payout?.status === 'ON_HOLD' && !complaintHold
 
   return (
     <div className="flex flex-col gap-8 pb-32 sm:pb-24">
@@ -177,7 +191,7 @@ export function StaffFinancePayoutDetailPage() {
         <div role="status" className="flex items-start gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/50 px-5 py-4">
           <Icon name="pan_tool" className="mt-0.5 text-xl text-luna-danger" />
           <div>
-            <p className="font-bold text-luna-danger">Đang giữ do khiếu nại</p>
+            <p className="font-bold text-luna-danger">{complaintHold ? 'Đang giữ do khiếu nại' : 'Đang tạm giữ'}</p>
             <p className="mt-0.5 text-sm text-luna-text">{payout.hold_reason}</p>
           </div>
         </div>
@@ -204,7 +218,7 @@ export function StaffFinancePayoutDetailPage() {
           <div className="flex min-w-0 flex-col gap-6">
             <SellerOrderCard payout={payout} />
             <ConditionsCard payout={payout} />
-            <ApprovalCard payout={payout} threshold={DUAL_APPROVAL_THRESHOLD} myName={myName} />
+            <ApprovalCard payout={payout} threshold={DUAL_APPROVAL_THRESHOLD} myName={myName} heldBy={heldByOther} canAct={mayAct} />
           </div>
           <div className="flex min-w-0 flex-col gap-6 xl:sticky xl:top-28">
             <CalculationCard payout={payout} />
@@ -231,6 +245,15 @@ export function StaffFinancePayoutDetailPage() {
               </div>
             </div>
             <div className="flex gap-3">
+              {canUnhold && (
+                <button
+                  type="button"
+                  onClick={() => setUnholding(true)}
+                  className="min-h-11 flex-1 rounded-lg border border-luna-primary/40 px-5 text-sm font-semibold text-luna-primary transition hover:bg-luna-primary/10 sm:flex-none"
+                >
+                  Bỏ tạm giữ
+                </button>
+              )}
               {canHold && (
                 <button
                   type="button"
@@ -282,6 +305,20 @@ export function StaffFinancePayoutDetailPage() {
           placeholder="Ví dụ: Người mua mở khiếu nại về tình trạng sản phẩm, cần xác minh trước khi giải ngân…"
           requiredMessage="Vui lòng nhập lý do tạm giữ."
           submitLabel="Tạm giữ"
+        />
+      )}
+      {payout && unholding && (
+        <RejectReviewDialog
+          busy={busy}
+          error={actionError}
+          onCancel={closeDialogs}
+          onConfirm={(reason) => void run('unhold', reason)}
+          title="Bỏ tạm giữ khoản giải ngân"
+          description={`Khoản ${formatDong(payout.net_amount)} của ${payout.seller_name} sẽ trở lại hàng chờ giải ngân.`}
+          label="Kết quả xác minh"
+          placeholder="Ví dụ: Đã xác minh với người bán, không có vấn đề…"
+          requiredMessage="Vui lòng ghi kết quả xác minh."
+          submitLabel="Bỏ tạm giữ"
         />
       )}
     </div>

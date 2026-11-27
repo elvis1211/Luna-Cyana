@@ -327,6 +327,8 @@ export interface EligibleLot {
   /** Cọc = 10% Starting, làm tròn lên 10.000đ (v0.8 mục 6.3) */
   deposit: number
   buy_now_price?: number | null
+  /** Đồng nghiệp đang giữ task của lô (còn lease): chỉ người đó lên lịch được */
+  held_by?: string | null
 }
 
 export interface SessionDraft {

@@ -61,6 +61,8 @@ export interface ApiOrder {
   platform_fee?: number
   deposit_applied?: number
   total_amount?: number
+  /** Nợ phí ship cũ (từ chối nhận COD trước đó) đã cộng vào tổng đơn này */
+  debt_collected?: number | null
   items: OrderItem[]
   voucher_code?: string
   payment_deadline?: string

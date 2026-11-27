@@ -42,6 +42,10 @@ export const releasePayout = (payoutId: string) =>
 export const holdPayout = (payoutId: string, reason: string) =>
   request<PayoutDetail>('POST', `/staff/payouts/${encodeURIComponent(payoutId)}/hold`, { reason })
 
+/** POST /staff/payouts/{id}/unhold — bỏ tạm giữ do Finance đặt (khoản giữ vì khiếu nại chỉ gỡ khi khiếu nại kết thúc) */
+export const unholdPayout = (payoutId: string, reason: string) =>
+  request<PayoutDetail>('POST', `/staff/payouts/${encodeURIComponent(payoutId)}/unhold`, { reason })
+
 /** GET /staff/cod/orders — đơn COD theo tab (chưa / đã đối soát), khoảng ngày giao, từ khóa (đề xuất, PAYOUT.VIEW) */
 export const listCodOrders = (params: CodListParams) =>
   request<CodListResponse>('GET', `/staff/cod/orders${toQuery({ ...params })}`)
