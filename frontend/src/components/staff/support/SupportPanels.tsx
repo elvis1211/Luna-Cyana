@@ -25,7 +25,7 @@ const GRID = 'md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.8fr)_minmax(0,1fr
 export function ComplaintTable({ items, now, showStatus = false }: { items: Complaint[]; now: number; showStatus?: boolean }) {
   return (
     <div role="table" aria-label="Danh sách khiếu nại" className="flex flex-col gap-3">
-      <div role="row" className={`hidden px-6 pb-1 font-mono text-xs font-bold uppercase tracking-[0.12em] text-luna-muted ${GRID}`}>
+      <div role="row" className={`hidden px-6 pb-1 text-xs font-medium uppercase tracking-wider text-luna-body ${GRID}`}>
         <span role="columnheader">Sản phẩm</span>
         <span role="columnheader">Lý do</span>
         <span role="columnheader">Người mua</span>
@@ -54,7 +54,7 @@ export function ComplaintTable({ items, now, showStatus = false }: { items: Comp
           </div>
           <div role="cell" className="min-w-0">
             <p className="truncate text-base text-luna-text">{c.buyer_name}</p>
-            <p className="font-mono text-xs text-luna-muted">{agoText(c.created_at, now)}</p>
+            <p className="luna-num mt-0.5 text-xs text-luna-muted">{agoText(c.created_at, now)}</p>
           </div>
           <div role="cell" className="md:text-right">
             <Link

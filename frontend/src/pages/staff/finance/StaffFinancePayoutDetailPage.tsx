@@ -159,7 +159,7 @@ export function StaffFinancePayoutDetailPage() {
           )}
         </nav>
         {payout && (
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-luna-muted">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-luna-body">
             <span className="inline-flex items-center gap-1.5">
               <Icon name="schedule" className="text-base" /> Kỳ giải ngân: {payout.period_label}
             </span>
@@ -220,7 +220,7 @@ export function StaffFinancePayoutDetailPage() {
             <div className="flex items-center gap-6">
               <div>
                 <p className="text-xs text-luna-muted">Thực nhận chuyển khoản</p>
-                <p className="font-mono text-lg font-bold text-luna-text">
+                <p className="luna-num text-lg font-bold text-luna-text">
                   <Money value={payout.net_amount} unitClassName="text-xs text-luna-muted" />
                 </p>
               </div>

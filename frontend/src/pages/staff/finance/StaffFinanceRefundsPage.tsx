@@ -91,8 +91,8 @@ export function StaffFinanceRefundsPage() {
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Ghi hoàn tiền</h1>
-        <p className="mt-1 text-base text-luna-body">Ghi nhận khoản hoàn tiền cho khiếu nại trả hàng đã được chấp nhận.</p>
+        <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Ghi hoàn tiền</h1>
+        <p className="mt-2 text-sm leading-relaxed text-luna-body">Ghi nhận khoản hoàn tiền cho khiếu nại trả hàng đã được chấp nhận.</p>
       </header>
 
       <p className="flex items-start gap-3 rounded-xl border border-luna-primary/10 bg-luna-card/70 px-5 py-3.5 text-sm text-luna-text">
@@ -112,10 +112,10 @@ export function StaffFinanceRefundsPage() {
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <section aria-labelledby="claims-title" className={`${financeCard} p-6`}>
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="claims-title" className="bm-ui-title text-2xl text-luna-text sm:text-[1.75rem]">
+            <h2 id="claims-title" className="text-xl font-semibold text-luna-text">
               Khiếu nại chờ ghi hoàn tiền
             </h2>
-            {claims && <span className="shrink-0 font-mono text-xs uppercase tracking-[0.12em] text-luna-muted">{claims.length} hồ sơ</span>}
+            {claims && <span className="shrink-0 text-xs font-medium uppercase tracking-wider text-luna-muted">{claims.length} hồ sơ</span>}
           </div>
 
           {!claims ? (
@@ -163,7 +163,7 @@ export function StaffFinanceRefundsPage() {
 
         <section aria-labelledby="record-title" className={`${financeCard} p-6`}>
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="record-title" className="bm-ui-title text-2xl text-luna-text sm:text-[1.75rem]">
+            <h2 id="record-title" className="text-xl font-semibold text-luna-text">
               Ghi nhận hoàn tiền
             </h2>
             {selected && <span className="max-w-48 shrink-0 truncate rounded-md bg-luna-bg px-2.5 py-1 text-sm text-luna-body">{selected.buyer_name}</span>}
@@ -241,7 +241,7 @@ export function StaffFinanceRefundsPage() {
                     disabled={!canRecord || !heldByMe}
                     aria-invalid={amountError ? true : undefined}
                     aria-describedby="refund-amount-hint"
-                    className={`h-12 w-full rounded-lg border bg-luna-card pl-4 pr-10 text-base font-bold tabular-nums text-luna-text focus:outline-none disabled:opacity-60 ${
+                    className={`h-12 w-full rounded-lg border bg-luna-card pl-4 pr-10 text-base font-bold luna-num text-luna-text focus:outline-none disabled:opacity-60 ${
                       amountError ? 'border-luna-danger focus:border-luna-danger' : 'border-transparent focus:border-luna-primary/60'
                     }`}
                   />
@@ -249,7 +249,7 @@ export function StaffFinanceRefundsPage() {
                     đ
                   </span>
                 </div>
-                <p id="refund-amount-hint" className={`mt-2 text-xs ${amountError ? 'text-luna-danger' : 'font-mono text-luna-muted'}`}>
+                <p id="refund-amount-hint" className={`mt-2 text-xs ${amountError ? 'text-luna-danger' : 'luna-num text-luna-muted'}`}>
                   {amountError ?? `Số tiền được duyệt: ${formatDong(selected.proposed_amount)} — cộng vào ví người mua.`}
                 </p>
               </div>

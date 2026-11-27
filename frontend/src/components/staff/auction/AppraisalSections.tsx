@@ -33,12 +33,12 @@ export function AppraisalGallery({ appraisal }: { appraisal: ConsignmentAppraisa
         <span className="text-xs text-luna-muted">Bấm ảnh nhỏ để xem lớn</span>
       </div>
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
-        <figure className="relative overflow-hidden rounded-xl bg-luna-bg">
+        <figure className="relative overflow-hidden rounded-md bg-luna-bg">
           {current && <Photo key={current.url} url={current.url} alt={`${appraisal.title} — ${current.caption}`} className="aspect-[4/3] w-full object-cover sm:aspect-auto sm:h-[420px]" />}
           <figcaption className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2">
             <span className="rounded-lg bg-luna-bg/85 px-3 py-1.5 text-sm font-semibold text-luna-text">{current?.caption}</span>
             {appraisal.dimensions && (
-              <span className="rounded-lg bg-luna-bg/85 px-3 py-1.5 text-sm tabular-nums text-luna-primary">{appraisal.dimensions}</span>
+              <span className="rounded-lg bg-luna-bg/85 px-3 py-1.5 text-sm luna-num text-luna-primary">{appraisal.dimensions}</span>
             )}
           </figcaption>
         </figure>
@@ -50,7 +50,7 @@ export function AppraisalGallery({ appraisal }: { appraisal: ConsignmentAppraisa
                   <button
                     type="button"
                     onClick={() => setIndex(i)}
-                    className="group relative block w-full overflow-hidden rounded-xl bg-luna-bg ring-luna-primary/60 transition hover:ring-2"
+                    className="group relative block w-full overflow-hidden rounded-md bg-luna-bg ring-luna-primary/60 transition hover:ring-2"
                   >
                     <Photo url={image.url} alt={image.caption} className="aspect-square w-full object-cover sm:aspect-auto sm:h-[130px]" />
                     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-luna-bg to-transparent px-2 pb-1.5 pt-5 text-left text-xs font-semibold text-luna-text">
@@ -103,14 +103,14 @@ export function ProvenanceSection({ appraisal }: { appraisal: ConsignmentApprais
       </div>
       <dl className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {facts.map((f) => (
-          <div key={f.label} className="rounded-xl bg-luna-bg/70 p-3">
+          <div key={f.label} className="rounded-md bg-luna-bg/70 p-3">
             <dt className="text-xs text-luna-muted">{f.label}</dt>
             <dd className="mt-1 text-sm font-semibold leading-6 text-luna-text">{f.value}</dd>
           </div>
         ))}
       </dl>
       {appraisal.analysis && (
-        <div className="mt-4 rounded-xl bg-luna-bg/70 p-4">
+        <div className="mt-4 rounded-md bg-luna-bg/70 p-4">
           <p className="text-xs font-semibold text-luna-muted">{appraisal.analysis.title}</p>
           <p className="mt-2 text-sm leading-7 text-luna-text">{appraisal.analysis.summary}</p>
         </div>
@@ -151,14 +151,14 @@ export function OwnerSection({ appraisal }: { appraisal: ConsignmentAppraisal })
         </p>
       </div>
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-xl bg-luna-bg/70 p-4">
+        <div className="rounded-md bg-luna-bg/70 p-4">
           <p className="text-xs text-luna-muted">Kỳ vọng của chủ hàng</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-luna-text">{formatDong(appraisal.seller_target)}</p>
+          <p className="mt-1 text-2xl font-bold luna-num text-luna-text">{formatDong(appraisal.seller_target)}</p>
           <p className="mt-1 text-xs text-luna-muted">Mong muốn chốt giá gõ búa tối đa</p>
         </div>
-        <div className="rounded-xl bg-luna-bg/70 p-4">
+        <div className="rounded-md bg-luna-bg/70 p-4">
           <p className="text-xs text-luna-muted">Giá bảo lưu tối thiểu cam kết</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-luna-danger">{formatDong(appraisal.seller_reserve)}</p>
+          <p className="mt-1 text-2xl font-bold luna-num text-luna-danger">{formatDong(appraisal.seller_reserve)}</p>
           <p className="mt-1 text-xs text-luna-muted">Không bán nếu dưới ngưỡng này</p>
         </div>
       </div>
@@ -177,7 +177,7 @@ export function PriceHistoryCard({ appraisal }: { appraisal: ConsignmentAppraisa
   return (
     <section aria-labelledby="price-history" className={`${auctionCard} p-5`}>
       <div className="flex items-start justify-between gap-3">
-        <h2 id="price-history" className="text-xs font-bold uppercase tracking-[0.12em] text-luna-body">
+        <h2 id="price-history" className="text-xs font-medium uppercase tracking-wider text-luna-body">
           Tham chiếu giá gõ búa ({appraisal.price_history_label})
         </h2>
         {growth != null && (
@@ -193,7 +193,7 @@ export function PriceHistoryCard({ appraisal }: { appraisal: ConsignmentAppraisa
       <ul className="mt-5 grid grid-cols-4 items-end gap-3">
         {rows.map((r) => (
           <li key={r.label} className="flex flex-col items-center gap-2" title={`${r.label}: ${formatDong(r.value)}`}>
-            <span className={`text-[0.6875rem] tabular-nums ${r.forecast ? 'font-semibold text-luna-primary' : 'text-luna-muted'}`}>{shortMoney(r.value)}</span>
+            <span className={`text-[0.6875rem] luna-num ${r.forecast ? 'font-semibold text-luna-primary' : 'text-luna-muted'}`}>{shortMoney(r.value)}</span>
             <span className="flex h-24 w-full items-end">
               <span
                 className={`w-full rounded-t-md ${r.forecast ? 'bg-luna-primary shadow-[0_0_14px_rgb(116_220_229/0.45)]' : 'bg-luna-elevated'}`}

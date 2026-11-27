@@ -14,10 +14,8 @@ const PAGE_SIZE = 5
 const POLL_MS = 30_000
 const TZ = 'Asia/Ho_Chi_Minh'
 const hm = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false })
-const percent = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 2 })
-const decimal = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
 
-const card = 'rounded-2xl border border-white/5 bg-luna-surface'
+const card = 'rounded-lg border border-luna-line bg-luna-elevated/40'
 const WARN = 'text-[#f5b94a]'
 
 const REASON: Record<ReturnReason, { label: string; icon: string }> = {
@@ -124,71 +122,31 @@ export function StaffReturnsPage() {
     }
   }
 
-  const s = data?.summary
-  const c = data?.counts
+  const total = data?.pagination.total_items ?? 0
+  const inputBase =
+    'h-10 rounded-md border border-luna-line bg-luna-bg text-sm text-luna-text transition-colors placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none'
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-luna-primary">Kho & vận hành · Trạm tiếp nhận hoàn trả</p>
-          <h1 className="bm-ui-title mt-1 text-[2rem] text-luna-text sm:text-[2.5rem]">Nhận hàng trả về</h1>
-          <p className="mt-1 max-w-2xl text-base text-luna-body">
-            Tiếp nhận, kiểm tra hiện trạng và bóc tách niêm phong các kiện hoàn trả đã được CSKH chấp thuận khiếu nại.
-          </p>
-        </div>
-        {s && (
-          <span className={`inline-flex items-center gap-2 self-start rounded-lg border px-3.5 py-2 text-sm font-semibold lg:self-auto ${s.camera_online ? 'border-luna-success/30 bg-luna-success/[0.07] text-luna-success' : 'border-luna-danger/40 bg-luna-danger-fill/60 text-luna-danger'}`}>
-            <span aria-hidden className={`size-2 rounded-full ${s.camera_online ? 'bg-luna-success' : 'bg-luna-danger'}`} />
-            {s.camera_name}: {s.camera_online ? 'đang hoạt động' : 'mất kết nối'}
+      <header className="flex flex-col gap-3">
+        <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Nhận hàng trả về</h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-luna-body">
+          Tiếp nhận, kiểm tra hiện trạng và bóc tách niêm phong các kiện hoàn trả đã được CSKH chấp thuận khiếu nại.
+        </p>
+        {/* Quy chế: một dòng ghi chú, không đóng khung */}
+        <p className="flex max-w-[90ch] items-start gap-2 text-xs leading-5 text-luna-body">
+          <Icon name="shield" className="mt-px shrink-0 text-base text-luna-primary" />
+          <span>
+            <b className="font-semibold text-luna-text">Quy chế kho:</b> “Xác nhận đã nhận hàng” là bước kiểm đếm vật lý độc lập tại kho,{' '}
+            <b className="font-semibold text-luna-danger">không</b> đổi trạng thái vận đơn GHN và <b className="font-semibold text-luna-danger">không</b> tự hoàn tiền cho người mua
+            hay giải ngân cho người bán. Mọi kiện phải được quay video liên tục từ trước khi rạch tem niêm phong.
           </span>
-        )}
+        </p>
       </header>
 
-      <section aria-labelledby="rule-title" className={`${card} flex gap-4 p-5 sm:p-6`}>
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-luna-card text-luna-primary">
-          <Icon name="shield" className="text-2xl!" />
-        </span>
-        <div>
-          <h2 id="rule-title" className="text-base font-bold text-luna-primary">Quy chế vận hành kho</h2>
-          <p className="mt-1.5 max-w-[85ch] text-sm leading-6 text-luna-body">
-            <b className="text-luna-text">"Xác nhận đã nhận hàng"</b> là bước kiểm đếm vật lý độc lập tại kho: <b className="text-luna-danger">không</b> thay đổi trạng thái vận đơn trên hệ thống GHN
-            và <b className="text-luna-danger">không</b> tự động hoàn tiền cho người mua hay giải ngân cho người bán. Mọi kiện phải được quay video liên tục từ trước khi rạch tem niêm phong.
-          </p>
-        </div>
-      </section>
-
-      <section aria-label="Tổng quan" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label="Đang vận chuyển về kho" icon="local_shipping" value={c?.IN_TRANSIT} unit="kiện" note="Vận đơn hoàn GHN đang trung chuyển" />
-        <Kpi label="Đã tới bưu cục / chờ nhập" icon="inventory_2" value={c?.AT_HUB} unit="kiện" note="Bưu tá đang mang tới cửa kho" tone="cyan" />
-        <Kpi label="Đã nhận & kiểm định hôm nay" icon="verified" value={s?.completed_today} unit="kiện" note={s ? `Thời gian kiểm định TB ${decimal.format(s.avg_inspect_minutes)} phút` : ''} />
-        <Kpi
-          label="Sai lệch niêm phong / hiện trạng"
-          icon="warning"
-          value={s?.seal_mismatch}
-          unit="biên bản"
-          note={s ? `Tỷ lệ ${percent.format(s.mismatch_rate)} · khoá hoàn tiền chờ CSKH đối soát` : ''}
-          tone="coral"
-        />
-      </section>
-
-      <div className={`${card} flex flex-col gap-3 p-3 xl:flex-row xl:items-center`}>
-        <form role="search" onSubmit={search} className="relative w-full xl:max-w-xs">
-          <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value)
-              if (!e.target.value && submitted) refilter(() => setSubmitted(''))
-            }}
-            maxLength={100}
-            aria-label="Tìm kiện hoàn trả"
-            placeholder="Tìm hiện vật, người mua, mã vận đơn…"
-            className="h-11 w-full rounded-lg border border-white/10 bg-luna-bg pl-9 pr-3 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none"
-          />
-        </form>
-        <nav aria-label="Lọc theo bước" className="flex flex-1 flex-wrap gap-1">
+      <div className="flex flex-col gap-3">
+        {/* Bước xử lý: tab gạch chân, là bộ lọc chính của danh sách */}
+        <nav aria-label="Lọc theo bước" className="flex gap-1 overflow-x-auto [scrollbar-width:none] shadow-[inset_0_-1px_0_var(--color-luna-line)]">
           {TABS.map((t) => {
             const active = t.id === tab
             return (
@@ -197,24 +155,51 @@ export function StaffReturnsPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => refilter(() => setTab(t.id))}
-                className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition ${
-                  active ? 'bg-luna-card text-luna-primary' : 'text-luna-body hover:text-luna-text'
+                className={`inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors ${
+                  active ? 'border-luna-primary text-luna-text' : 'border-transparent text-luna-body hover:text-luna-text'
                 }`}
               >
                 {t.label}
-                {data && <span className="rounded-md bg-white/5 px-1.5 text-xs tabular-nums text-luna-body">{tabCount(data, t.id)}</span>}
+                {data && <span className={`luna-num text-xs ${active ? 'text-luna-primary' : 'text-luna-muted'}`}>{tabCount(data, t.id)}</span>}
               </button>
             )
           })}
         </nav>
-        <label className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 text-sm text-luna-text">
-          <input type="checkbox" checked={premiumOnly} onChange={(e) => refilter(() => setPremiumOnly(e.target.checked))} className="size-4 accent-luna-primary" />
-          Chỉ hàng Premium
-        </label>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <form role="search" onSubmit={search} className="relative min-w-0 flex-1 sm:max-w-md">
+            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                if (!e.target.value && submitted) refilter(() => setSubmitted(''))
+              }}
+              maxLength={100}
+              aria-label="Tìm kiện hoàn trả"
+              placeholder="Tìm hiện vật, người mua, mã vận đơn…"
+              className={`${inputBase} w-full pl-9 pr-3`}
+            />
+          </form>
+          <label
+            className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-luna-primary/60 ${
+              premiumOnly ? 'border-luna-primary/50 bg-luna-primary/10 text-luna-text' : 'border-luna-line text-luna-body hover:text-luna-text'
+            }`}
+          >
+            <input type="checkbox" checked={premiumOnly} onChange={(e) => refilter(() => setPremiumOnly(e.target.checked))} className="size-4 accent-luna-primary" />
+            Chỉ hàng Premium
+          </label>
+          {data && (
+            <p className="ml-auto text-sm text-luna-body">
+              <span className="luna-num font-semibold text-luna-text">{total}</span> kiện
+            </p>
+          )}
+        </div>
       </div>
 
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-luna-danger/40 bg-luna-danger-fill/60 px-4 py-2.5 text-sm text-luna-danger">
           <span>{error}</span>
           <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold text-luna-danger underline underline-offset-4 hover:text-luna-text">
             Thử lại
@@ -222,7 +207,7 @@ export function StaffReturnsPage() {
         </div>
       )}
       {notice && (
-        <div role="status" className="flex items-start justify-between gap-3 rounded-xl border border-luna-success/30 bg-luna-success/[0.07] px-4 py-3 text-sm text-luna-success">
+        <div role="status" className="flex items-start justify-between gap-3 rounded-md border border-luna-success/30 bg-luna-success/[0.07] px-4 py-2.5 text-sm text-luna-success">
           <span className="flex items-start gap-2">
             <Icon name="check_circle" className="mt-px text-lg!" /> {notice}
           </span>
@@ -232,22 +217,26 @@ export function StaffReturnsPage() {
         </div>
       )}
 
-      <section aria-label="Danh sách kiện hoàn trả" className={`flex flex-col gap-4 ${loading ? 'opacity-60' : ''}`}>
+      <section aria-label="Danh sách kiện hoàn trả" className={`overflow-hidden rounded-lg border border-luna-line bg-luna-elevated/40 transition-opacity ${loading ? 'opacity-60' : ''}`}>
         {!data ? (
-          !error && <div className={`${card} h-64 animate-pulse`} />
+          !error && <div className="h-64 animate-pulse bg-white/[0.02]" />
         ) : data.data.length === 0 ? (
-          <div className={`${card} flex flex-col items-center gap-2 px-6 py-14 text-center`}>
-            <Icon name={submitted ? 'search_off' : 'assignment_return'} className="text-3xl! text-luna-muted" />
-            <p className="font-semibold text-luna-text">{submitted ? `Không có kiện nào khớp "${submitted}"` : 'Không có kiện nào ở bước này'}</p>
-            <p className="text-sm text-luna-muted">Kiện hoàn mới sẽ hiện ở đây khi khiếu nại được CSKH chấp thuận.</p>
+          <div className="flex flex-col items-center gap-1.5 px-6 py-12 text-center">
+            <Icon name={submitted ? 'search_off' : 'assignment_return'} className="text-2xl! text-luna-muted" />
+            <p className="font-medium text-luna-text">{submitted ? `Không có kiện nào khớp "${submitted}"` : 'Không có kiện nào ở bước này'}</p>
+            <p className="text-sm text-luna-body">Kiện hoàn mới sẽ hiện ở đây khi khiếu nại được CSKH chấp thuận.</p>
           </div>
         ) : (
-          data.data.map((r) => <ReturnCard key={r.return_id} item={r} active={selected?.return_id === r.return_id} busy={arriving === r.return_id} onArrive={confirmArrival} onInspect={inspect} />)
+          <ul className="divide-y divide-luna-line">
+            {data.data.map((r) => (
+              <ReturnRow key={r.return_id} item={r} active={selected?.return_id === r.return_id} busy={arriving === r.return_id} onArrive={confirmArrival} onInspect={inspect} />
+            ))}
+          </ul>
         )}
         {data && data.data.length > 0 && (
-          <div className="flex flex-col items-center justify-between gap-3 text-sm text-luna-muted sm:flex-row">
+          <div className="flex flex-col items-center justify-between gap-3 border-t border-luna-line px-4 py-3 text-sm text-luna-body sm:flex-row">
             <span>
-              Hiển thị <b className="text-luna-text">{data.data.length}</b> trên tổng số <b className="text-luna-text">{data.pagination.total_items}</b> kiện
+              Hiển thị <span className="luna-num font-semibold text-luna-text">{data.data.length}</span> trên <span className="luna-num font-semibold text-luna-text">{total}</span> kiện
             </span>
             <Pagination page={page} totalPages={data.pagination.total_pages} onChange={setPage} />
           </div>
@@ -269,154 +258,140 @@ export function StaffReturnsPage() {
             }}
           />
         ) : (
-          <div className={`${card} flex items-center gap-4 p-5 text-sm text-luna-muted`}>
-            <Icon name="touch_app" className="shrink-0 text-2xl! text-luna-muted" />
-            <span>
-              Chọn <b className="text-luna-text">Kiểm định</b> ở một kiện đã nhận để mở khung quay video và tiêu chí nghiệm thu.
-            </span>
-          </div>
+          <p className="flex items-center gap-2 text-sm text-luna-body">
+            <Icon name="touch_app" className="shrink-0 text-lg! text-luna-muted" />
+            Chọn <b className="font-semibold text-luna-text">Kiểm định</b> ở một kiện đã nhận để mở khung quay video và tiêu chí nghiệm thu.
+          </p>
         )}
       </section>
     </div>
   )
 }
 
-function Kpi({ label, icon, value, unit, note, tone }: { label: string; icon: string; value: number | undefined; unit: string; note: string; tone?: 'cyan' | 'coral' }) {
-  const color = tone === 'coral' ? 'text-luna-danger' : tone === 'cyan' ? 'text-luna-primary' : 'text-luna-text'
-  return (
-    <div className={`${card} flex flex-col gap-3 p-5 ${tone === 'coral' ? 'border-luna-danger/30' : ''}`}>
-      <p className="flex items-start justify-between gap-3 text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
-        <span className={tone === 'coral' ? 'text-luna-danger' : ''}>{label}</span>
-        <Icon name={icon} className={`text-xl ${color}`} />
-      </p>
-      <p className="flex items-baseline gap-2">
-        <span className={`text-[2.25rem] font-bold leading-none tabular-nums ${color}`}>{value === undefined ? '–' : String(value).padStart(2, '0')}</span>
-        <span className="text-sm text-luna-body">{unit}</span>
-      </p>
-      <p className="text-xs text-luna-muted">{note}</p>
-    </div>
-  )
-}
-
+/** Cột vận chuyển của kiện chưa nhận: vận đơn, trạng thái GHN, các chặng, nút xác nhận */
 function Tracker({ item, busy, onArrive }: { item: ReturnItem; busy: boolean; onArrive: (r: ReturnItem) => void }) {
   const atHub = item.transit !== 'IN_TRANSIT'
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-luna-bg p-4">
-      <p className="flex items-center justify-between gap-2 text-sm">
-        <span className="flex min-w-0 items-center gap-2 font-mono font-semibold text-luna-text">
-          <Icon name="local_shipping" className="text-base! text-luna-primary" />
-          <span className="truncate">
-            {item.carrier} · {item.tracking_code}
-          </span>
-        </span>
-        {item.insured && <span className="shrink-0 rounded bg-luna-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-luna-primary">Có bảo hiểm</span>}
-      </p>
+    <div className="flex flex-col gap-3">
+      <Waybill item={item} />
       {item.transit_status && (
-        <div className="rounded-lg bg-luna-surface px-3 py-2">
-          <p className="flex items-center gap-2 text-sm font-semibold text-luna-text">
-            <span aria-hidden className={`size-2 rounded-full ${atHub ? 'bg-luna-primary' : 'bg-luna-muted'}`} />
+        <div>
+          <p className="flex items-center gap-2 text-sm font-medium text-luna-text">
+            <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${atHub ? 'bg-luna-primary' : 'bg-luna-muted'}`} />
             {item.transit_status}
           </p>
-          {item.transit_detail && <p className="mt-0.5 pl-4 text-xs text-luna-muted">{item.transit_detail}</p>}
+          {item.transit_detail && <p className="mt-0.5 pl-3.5 text-xs text-luna-body">{item.transit_detail}</p>}
         </div>
       )}
       {item.route && (
         <ol className="grid grid-cols-3 gap-1 text-center">
           {item.route.map((p, i) => (
-            <li key={p.label} className="relative flex flex-col items-center gap-1">
-              {i > 0 && <span aria-hidden className={`absolute right-1/2 top-2 h-px w-full ${p.done ? 'bg-luna-primary/60' : 'bg-white/10'}`} />}
-              <span aria-hidden className={`relative grid size-4 place-items-center rounded-full ${p.done ? 'bg-luna-primary text-luna-on-primary' : 'border border-white/20 bg-luna-bg'}`}>
-                {p.done && <Icon name="check" className="text-[11px]!" />}
-              </span>
-              <span className={`text-[11px] font-semibold ${p.done ? 'text-luna-text' : 'text-luna-muted'}`}>{p.label}</span>
-              <span className="font-mono text-[10px] text-luna-muted">{p.at && p.done ? dm.format(new Date(p.at)) : '—'}</span>
+            <li key={p.label} className="relative flex flex-col items-center gap-0.5">
+              {i > 0 && <span aria-hidden className={`absolute right-1/2 top-1.5 h-px w-full ${p.done ? 'bg-luna-primary/60' : 'bg-white/10'}`} />}
+              <span aria-hidden className={`relative size-3 rounded-full ${p.done ? 'bg-luna-primary' : 'border border-white/25 bg-luna-bg'}`} />
+              <span className={`mt-1 text-[11px] font-medium ${p.done ? 'text-luna-text' : 'text-luna-muted'}`}>{p.label}</span>
+              <span className="luna-num text-[10px] text-luna-muted">{p.at && p.done ? dm.format(new Date(p.at)) : '—'}</span>
             </li>
           ))}
         </ol>
       )}
       {atHub ? (
-        <button type="button" onClick={() => onArrive(item)} disabled={busy} className="nx-gold inline-flex min-h-11 items-center justify-center gap-2 px-3 text-sm disabled:opacity-50">
+        <button type="button" onClick={() => onArrive(item)} disabled={busy} className="nx-gold inline-flex min-h-10 items-center justify-center gap-2 px-3 text-sm disabled:opacity-50">
           <Icon name="inventory" className="text-lg" /> {busy ? 'Đang ghi nhận…' : 'Xác nhận đã nhận hàng'}
         </button>
       ) : (
-        <button type="button" disabled className="inline-flex min-h-11 cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-white/5 px-3 text-sm text-luna-muted">
-          <Icon name="schedule" className="text-lg" /> Chưa tới kho (đang vận chuyển)
-        </button>
+        <p className="flex items-center gap-1.5 text-sm text-luna-muted">
+          <Icon name="schedule" className="text-base" /> Chưa tới kho, đang vận chuyển
+        </p>
       )}
     </div>
   )
 }
 
-function ReturnCard({ item, active, busy, onArrive, onInspect }: { item: ReturnItem; active: boolean; busy: boolean; onArrive: (r: ReturnItem) => void; onInspect: (r: ReturnItem) => void }) {
+function Waybill({ item }: { item: ReturnItem }) {
+  return (
+    <p className="flex items-center justify-between gap-2 text-sm">
+      <span className="flex min-w-0 items-center gap-2 text-luna-text">
+        <Icon name="local_shipping" className="shrink-0 text-base! text-luna-primary" />
+        <span className="truncate">
+          {item.carrier} · <span className="luna-num">{item.tracking_code}</span>
+        </span>
+      </span>
+      {item.insured && <span className="shrink-0 rounded-sm border border-luna-primary/30 px-1.5 text-[11px] font-medium text-luna-primary">Có bảo hiểm</span>}
+    </p>
+  )
+}
+
+function ReturnRow({ item, active, busy, onArrive, onInspect }: { item: ReturnItem; active: boolean; busy: boolean; onArrive: (r: ReturnItem) => void; onInspect: (r: ReturnItem) => void }) {
   const reason = REASON[item.reason]
   return (
-    <article className={`${card} relative grid gap-5 overflow-hidden p-5 lg:grid-cols-[minmax(0,1fr)_360px] ${active ? 'border-luna-primary/40' : ''}`}>
-      {item.stage === 'AWAITING' && item.transit !== 'IN_TRANSIT' && <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-luna-primary" />}
-      <div className="flex min-w-0 flex-col gap-4 sm:flex-row">
-        <div className="relative shrink-0 self-start">
-          {item.image_url ? (
-            <Photo url={item.image_url} alt="" className="size-28 rounded-xl border border-white/10 object-cover" />
-          ) : (
-            <span className="grid size-28 place-items-center rounded-xl bg-luna-card text-luna-muted">
-              <Icon name="package_2" />
-            </span>
-          )}
-          <span className="absolute bottom-1.5 right-1.5 rounded bg-luna-bg/90 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-luna-primary">{item.category}</span>
-        </div>
+    <li className={`grid gap-4 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-6 ${active ? 'bg-luna-primary/[0.05]' : ''}`}>
+      <div className="flex min-w-0 gap-4">
+        {item.image_url ? (
+          <Photo url={item.image_url} alt="" className="size-16 shrink-0 rounded-md border border-luna-line object-cover sm:size-20" />
+        ) : (
+          <span className="grid size-16 shrink-0 place-items-center rounded-md bg-luna-card text-luna-muted sm:size-20">
+            <Icon name="package_2" />
+          </span>
+        )}
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 className="text-base font-semibold leading-snug text-luna-text">{item.item_name}</h3>
             {item.premium && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-luna-primary/30 bg-luna-primary/10 px-2 py-0.5 font-semibold uppercase text-luna-primary">
-                <Icon name="workspace_premium" className="text-sm!" /> Hàng Premium do Luna Cyana nhận
+              <span title="Hàng Premium do Luna Cyana nhận" className="inline-flex items-center gap-1 rounded-sm border border-luna-primary/30 px-1.5 text-[11px] font-medium text-luna-primary">
+                <Icon name="workspace_premium" className="text-sm!" /> Premium
               </span>
             )}
-            {item.approved_at && <span className="text-luna-muted">CSKH duyệt {dm.format(new Date(item.approved_at))}</span>}
-          </p>
-          <h3 className="mt-2 text-lg font-bold leading-snug text-luna-text">{item.item_name}</h3>
-          <dl className="mt-2 space-y-1 text-sm">
+          </div>
+          <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-luna-body">
+            <span className="text-luna-muted">{item.category}</span>
             {item.seller_name && (
-              <div className="flex flex-wrap gap-x-1.5">
-                <dt className="text-luna-muted">Người bán:</dt>
-                <dd className="text-luna-text">{item.seller_name}</dd>
-              </div>
+              <span>
+                Người bán <span className="text-luna-text">{item.seller_name}</span>
+              </span>
             )}
-            <div className="flex flex-wrap gap-x-1.5">
-              <dt className="text-luna-muted">Người hoàn:</dt>
-              <dd className="text-luna-text">
-                {item.buyer_name}
-                {item.buyer_tier && <span className="text-luna-primary"> ({item.buyer_tier})</span>} · {item.buyer_city}
-              </dd>
-            </div>
-            {item.refund_value !== undefined && (
-              <div className="flex flex-wrap items-baseline gap-x-1.5">
-                <dt className="text-luna-muted">Trị giá hoàn:</dt>
-                <dd className="text-lg font-bold text-luna-primary">{vnd(item.refund_value)}</dd>
-              </div>
+            <span>
+              Người hoàn <span className="text-luna-text">{item.buyer_name}</span>
+              {item.buyer_tier && <span className="text-luna-primary"> ({item.buyer_tier})</span>} · {item.buyer_city}
+            </span>
+            {item.approved_at && (
+              <span className="text-luna-muted">
+                CSKH duyệt <span className="luna-num">{dm.format(new Date(item.approved_at))}</span>
+              </span>
             )}
-          </dl>
-          <p className="mt-3 flex items-start gap-2 rounded-lg bg-luna-bg px-3 py-2 text-sm">
-            <Icon name={reason.icon} className={`mt-0.5 text-base! ${item.reason === 'DAMAGED' ? 'text-luna-danger' : 'text-luna-muted'}`} />
+          </p>
+          {item.refund_value !== undefined && (
+            <p className="mt-2 text-sm text-luna-body">
+              Trị giá hoàn <span className="luna-num font-semibold text-luna-primary">{vnd(item.refund_value)}</span>
+            </p>
+          )}
+          <p className="mt-2 flex items-start gap-1.5 text-sm">
+            <Icon name={reason.icon} className={`mt-0.5 shrink-0 text-base! ${item.reason === 'DAMAGED' ? 'text-luna-danger' : 'text-luna-muted'}`} />
             <span className="min-w-0">
-              <span className="font-semibold text-luna-text">{reason.label}:</span> <i className="text-luna-body">“{item.reason_note}”</i>
+              <span className="font-medium text-luna-text">{reason.label}:</span> <span className="text-luna-body">“{item.reason_note}”</span>
             </span>
           </p>
         </div>
       </div>
-      {item.stage === 'AWAITING' ? (
-        <Tracker item={item} busy={busy} onArrive={onArrive} />
-      ) : (
-        <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-luna-bg p-4">
-          <div className="flex flex-col gap-2">
-            <p className="flex items-center gap-2 font-mono text-sm text-luna-body">
-              <Icon name="local_shipping" className="text-base! text-luna-primary" /> {item.carrier} · {item.tracking_code}
-            </p>
-            {item.arrived_at && <p className="text-xs text-luna-muted">Nhận tại kho lúc {dm.format(new Date(item.arrived_at))}</p>}
-            <CheckCell item={item} />
+      <div className="border-t border-luna-line pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+        {item.stage === 'AWAITING' ? (
+          <Tracker item={item} busy={busy} onArrive={onArrive} />
+        ) : (
+          <div className="flex h-full flex-col justify-between gap-3">
+            <div className="flex flex-col gap-2">
+              <Waybill item={item} />
+              {item.arrived_at && (
+                <p className="text-xs text-luna-body">
+                  Nhận tại kho lúc <span className="luna-num">{dm.format(new Date(item.arrived_at))}</span>
+                </p>
+              )}
+              <CheckCell item={item} />
+            </div>
+            <RowAction item={item} onInspect={onInspect} />
           </div>
-          <RowAction item={item} onInspect={onInspect} />
-        </div>
-      )}
-    </article>
+        )}
+      </div>
+    </li>
   )
 }
 
@@ -424,12 +399,12 @@ function CheckCell({ item }: { item: ReturnItem }) {
   const chip = item.stage === 'COMPLETED' && item.resolution ? RESOLUTION[item.resolution] : CHECK[item.check]
   return (
     <div className="flex flex-col items-start gap-1">
-      <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold whitespace-nowrap ${chip.chip}`}>
+      <span className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${chip.chip}`}>
         {'icon' in chip && <Icon name={chip.icon as string} className="text-sm!" />} {chip.label}
       </span>
-      <span className="text-xs text-luna-muted">
+      <span className="text-xs text-luna-body">
         {item.check_note}
-        {item.stage === 'COMPLETED' && item.completed_at && ` · ${hm.format(new Date(item.completed_at))}`}
+        {item.stage === 'COMPLETED' && item.completed_at && <span className="luna-num"> · {hm.format(new Date(item.completed_at))}</span>}
       </span>
     </div>
   )
@@ -438,7 +413,7 @@ function CheckCell({ item }: { item: ReturnItem }) {
 function RowAction({ item, onInspect }: { item: ReturnItem; onInspect: (r: ReturnItem) => void }) {
   if (item.stage === 'INSPECTING') {
     return (
-      <button type="button" onClick={() => onInspect(item)} className="nx-gold inline-flex min-h-11 items-center justify-center gap-1.5 px-3 text-sm! whitespace-nowrap">
+      <button type="button" onClick={() => onInspect(item)} className="nx-gold inline-flex min-h-10 items-center justify-center gap-1.5 px-3 text-sm! whitespace-nowrap">
         <Icon name="videocam" className="text-base!" /> Kiểm định
       </button>
     )
@@ -520,7 +495,7 @@ function Workspace({ item, onClose, onChanged }: { item: ReturnItem; onClose: ()
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-bold text-luna-text">
+        <h2 className="flex items-center gap-2 text-xl font-semibold text-luna-text">
           <Icon name="biotech" className="text-2xl! text-luna-primary" /> Kiểm định: {item.item_name}
         </h2>
         <button type="button" onClick={onClose} disabled={busy} className="inline-flex items-center gap-1 text-sm font-semibold text-luna-muted hover:text-luna-text">
@@ -531,7 +506,7 @@ function Workspace({ item, onClose, onChanged }: { item: ReturnItem; onClose: ()
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <section aria-labelledby="cam-title" className={`${card} p-5 sm:p-6`}>
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 id="cam-title" className="flex items-center gap-2 font-bold text-luna-text">
+            <h3 id="cam-title" className="flex items-center gap-2 font-semibold text-luna-text">
               <Icon name="360" className="text-xl! text-luna-primary" /> Khung quay bàn kiểm tra
             </h3>
             <span className={`text-sm ${video ? 'text-luna-success' : WARN}`}>{video ? 'Đã có video bóc hộp' : 'Bắt buộc có video trước khi nghiệm thu'}</span>
@@ -553,7 +528,7 @@ function Workspace({ item, onClose, onChanged }: { item: ReturnItem; onClose: ()
 
         <section aria-labelledby="criteria-title" className={`${card} flex flex-col gap-4 p-5 sm:p-6`}>
           <div>
-            <h3 id="criteria-title" className="flex items-center gap-2 font-bold text-luna-text">
+            <h3 id="criteria-title" className="flex items-center gap-2 font-semibold text-luna-text">
               <Icon name="checklist" className="text-xl! text-luna-primary" /> Tiêu chí nghiệm thu
             </h3>
             <p className="mt-1 text-sm text-luna-muted">Đủ 3 tiêu chí và có video thì mới lập biên bản và giải toả tiền cho người mua hoặc người bán.</p>
@@ -561,7 +536,7 @@ function Workspace({ item, onClose, onChanged }: { item: ReturnItem; onClose: ()
 
           <Criterion checked={packagingOk} onChange={setPackagingOk} disabled={busy} title="Bao bì & niêm phong vận chuyển" text="Vỏ thùng nguyên vẹn, tem bưu tá không rách." />
 
-          <div className={`rounded-xl border p-3.5 ${tagMatched ? 'border-luna-success/30 bg-luna-success/[0.05]' : suspected ? 'border-luna-danger/40 bg-luna-danger-fill/30' : 'border-white/5 bg-luna-bg/60'}`}>
+          <div className={`rounded-md border p-3.5 ${tagMatched ? 'border-luna-success/30 bg-luna-success/[0.05]' : suspected ? 'border-luna-danger/40 bg-luna-danger-fill/30' : 'border-white/5 bg-luna-bg/60'}`}>
             <p className="flex items-center justify-between gap-2 font-semibold text-luna-text">
               Thẻ RFID / NFC chống tráo
               <span className={`text-xs font-bold ${tagMatched ? 'text-luna-success' : suspected ? 'text-luna-danger' : 'text-luna-muted'}`}>
@@ -643,7 +618,7 @@ function Workspace({ item, onClose, onChanged }: { item: ReturnItem; onClose: ()
 
           <p className="flex items-center justify-between rounded-lg bg-luna-bg/60 px-3.5 py-2.5 text-sm text-luna-muted">
             Tiến độ tiêu chí
-            <b className={`tabular-nums ${done === 3 ? 'text-luna-success' : 'text-luna-text'}`}>{done}/3</b>
+            <b className={`luna-num ${done === 3 ? 'text-luna-success' : 'text-luna-text'}`}>{done}/3</b>
           </p>
 
           {error && (
@@ -705,7 +680,7 @@ function Criterion({
 }) {
   return (
     <label
-      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-luna-primary/60 ${
+      className={`flex cursor-pointer items-start gap-3 rounded-md border p-3.5 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-luna-primary/60 ${
         checked ? 'border-luna-success/30 bg-luna-success/[0.05]' : 'border-white/5 bg-luna-bg/60 hover:border-white/15'
       }`}
     >

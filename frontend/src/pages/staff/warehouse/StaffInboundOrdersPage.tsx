@@ -49,20 +49,6 @@ const STATUS_STYLE: Record<InboundStatus, { label: string; icon: string; chip: s
   ISSUE: { label: 'Có sai lệch', icon: 'report', chip: 'border-luna-danger/40 bg-luna-danger-fill text-luna-danger' },
 }
 
-/** Mục "Nhận hàng" dùng lại danh sách này, mặc định lọc kiện đã tới cửa nhập */
-const VARIANT = {
-  all: {
-    title: 'Đơn gửi kho',
-    description: 'Theo dõi và tiếp nhận các hiện vật ký gửi từ người bán và nhà sưu tầm gửi về trung tâm kiểm định.',
-    status: undefined as InboundStatus | undefined,
-  },
-  receive: {
-    title: 'Nhận hàng',
-    description: 'Kiện đã tới cửa nhập. Mở từng kiện để kiểm đếm ngoại quan, chụp ảnh khui kiện và xếp vào vị trí lưu kho.',
-    status: 'ARRIVED' as InboundStatus | undefined,
-  },
-}
-
 const METHOD_STYLE: Record<InboundMethod, { label: string; icon: string }> = {
   CARRIER: { label: 'Gửi qua GHN', icon: 'local_shipping' },
   DROP_OFF: { label: 'Tự mang đến kho', icon: 'storefront' },
@@ -71,10 +57,12 @@ const METHOD_STYLE: Record<InboundMethod, { label: string; icon: string }> = {
 const fieldBase =
   'h-11 rounded-lg border border-white/10 bg-luna-bg text-sm text-luna-text transition focus:border-luna-primary/60 focus:outline-none'
 
-/** Đơn gửi kho: theo dõi hiện vật đang về kho, đã tới cửa nhập và đã nhập kho (nhóm OPERATIONS). */
-export function StaffInboundOrdersPage({ variant = 'all' }: { variant?: keyof typeof VARIANT }) {
-  const copy = VARIANT[variant]
-  const [status, setStatus] = useState<InboundStatus | undefined>(copy.status)
+/**
+ * Nhập kho (nhóm OPERATIONS): một danh sách duy nhất cho mọi đơn gửi kho, chia theo tab trạng thái
+ * đang về kho → đã tới cửa nhập (chờ tiếp nhận) → đã nhập kho. Mở một kiện để tiếp nhận.
+ */
+export function StaffInboundOrdersPage() {
+  const [status, setStatus] = useState<InboundStatus | undefined>(undefined)
   const [range, setRange] = useState<InboundRange>('ALL')
   const [method, setMethod] = useState<InboundMethod | ''>('')
   const [query, setQuery] = useState('')
@@ -167,8 +155,10 @@ export function StaffInboundOrdersPage({ variant = 'all' }: { variant?: keyof ty
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">{copy.title}</h1>
-          <p className="mt-1 max-w-2xl text-base text-luna-body">{copy.description}</p>
+          <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Nhập kho</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-luna-body">
+            Theo dõi hiện vật ký gửi đang về kho. Kiện đã tới cửa nhập nằm ở tab “Đã đến kho – Chờ nhận”: mở từng kiện để kiểm đếm, chụp ảnh khui kiện và xếp vị trí lưu kho.
+          </p>
           {data && (
             <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-luna-muted">
               <span className="inline-flex items-center gap-2 font-semibold text-luna-primary">
@@ -176,20 +166,11 @@ export function StaffInboundOrdersPage({ variant = 'all' }: { variant?: keyof ty
                 {data.summary.hub_name}
               </span>
               <span>
-                Cập nhật lúc <time className="tabular-nums text-luna-text" dateTime={data.summary.synced_at}>{clock.format(new Date(data.summary.synced_at))}</time>
+                Cập nhật lúc <time className="luna-num text-luna-text" dateTime={data.summary.synced_at}>{clock.format(new Date(data.summary.synced_at))}</time>
               </span>
             </p>
           )}
         </div>
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 sm:flex">
-          <SummaryTile label="Đang chờ xử lý">
-            <span className="text-2xl font-bold tabular-nums text-luna-primary">{data?.summary.pending_items ?? '–'}</span>
-            <span className="text-sm text-luna-body"> hiện vật</span>
-          </SummaryTile>
-          <SummaryTile label="Tổng giá trị tạm tính">
-            <span className="text-xl font-bold tabular-nums whitespace-nowrap text-luna-text sm:text-2xl">{data ? formatDong(data.summary.pending_value) : '–'}</span>
-          </SummaryTile>
-        </dl>
       </header>
 
       <nav aria-label="Lọc theo trạng thái" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
@@ -322,15 +303,6 @@ export function StaffInboundOrdersPage({ variant = 'all' }: { variant?: keyof ty
           </div>
         )}
       </section>
-    </div>
-  )
-}
-
-function SummaryTile({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="rounded-xl border border-white/5 bg-luna-surface px-4 py-3">
-      <dt className="text-sm font-semibold text-luna-muted">{label}</dt>
-      <dd className="mt-1">{children}</dd>
     </div>
   )
 }

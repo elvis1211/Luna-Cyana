@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../../../components/common/Icon'
 import { Photo } from '../../../components/staff/review/ReviewGallery'
+import { StaffDashboardHeader, StaffSectionHeading } from '../../../components/staff/common/StaffDashboardUi'
+import { WarehouseFlowPanel, WarehouseSidePanel } from '../../../components/staff/warehouse/WarehouseFlowPanel'
+import { inventoryAdjustmentService } from '../../../services/inventoryAdjustmentService'
+import type { AdjustmentList } from '../../../types/inventoryAdjustment'
 import { getErrorMessage } from '../../../services/apiError'
 import { warehouseService } from '../../../services/warehouseService'
-import type { HandoverRun, PendingPackage, VaultZone, WarehouseDashboard } from '../../../types/warehouse'
-import { formatCount, formatDong } from '../../../utils/format'
+import type { HandoverRun, InboundListResponse, OutboundListResponse, PendingPackage, ReturnListResponse, WarehouseDashboard } from '../../../types/warehouse'
+import { formatCount } from '../../../utils/format'
 import { STAFF_WAREHOUSE_PATHS } from '../../../utils/staffPaths'
 
 /** Tự làm mới số liệu kho mỗi 30 giây */
@@ -14,15 +18,12 @@ const POLL_MS = 30_000
 const PAGE_SIZE = 4
 
 const clock = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
-const temp = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
-const card = 'rounded-2xl border border-white/5 bg-luna-surface'
-const panelTitle = 'text-xl font-bold text-luna-text'
+const card = 'rounded-luna border border-luna-line bg-luna-elevated/50 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)]'
 /** Màu cảnh báo (chờ xử lý) — không có trong thang Tailwind đã ghi đè */
 const WARN = 'text-[#f5b94a]'
-const WARN_BG = 'bg-[#f5b94a]'
 
-/** Dashboard ca trực của Staff nhóm OPERATIONS: kiện chờ xử lý, lịch bàn giao, môi trường kho. */
+/** Dashboard ca trực của Staff nhóm OPERATIONS: kiện chờ xử lý và lịch bàn giao vận chuyển. */
 export function StaffWarehouseDashboardPage() {
   const [data, setData] = useState<WarehouseDashboard | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -31,6 +32,11 @@ export function StaffWarehouseDashboardPage() {
   const [submitted, setSubmitted] = useState('')
   const [tick, setTick] = useState(0)
   const searchRef = useRef<HTMLInputElement>(null)
+  /** Số liệu của hai màn Nhập kho và Xuất kho, kéo về để thấy ngay trên dashboard (undefined: đang tải, null: lỗi) */
+  const [inbound, setInbound] = useState<Pick<InboundListResponse, 'counts' | 'summary'> | null>()
+  const [outbound, setOutbound] = useState<Pick<OutboundListResponse, 'counts' | 'summary'> | null>()
+  const [returns, setReturns] = useState<Pick<ReturnListResponse, 'counts' | 'summary'> | null>()
+  const [adjustments, setAdjustments] = useState<Pick<AdjustmentList, 'summary' | 'l2_threshold'> | null>()
 
   useEffect(() => {
     let active = true
@@ -46,6 +52,26 @@ export function StaffWarehouseDashboardPage() {
       active = false
     }
   }, [page, submitted, tick])
+
+  // Chỉ cần bộ đếm và phần tóm tắt nên xin 1 dòng; mỗi chặng lỗi riêng, không kéo sập cả bảng
+  useEffect(() => {
+    let active = true
+    void Promise.allSettled([
+      warehouseService.listInboundOrders({ page: 1, size: 1 }),
+      warehouseService.listOutboundOrders({ page: 1, size: 1 }),
+      warehouseService.listReturns({ page: 1, size: 1 }),
+      inventoryAdjustmentService.listAdjustments({ page: 1 }),
+    ]).then(([inb, outb, ret, adj]) => {
+      if (!active) return
+      setReturns(ret.status === 'fulfilled' ? ret.value : null)
+      setAdjustments(adj.status === 'fulfilled' ? adj.value : null)
+      setInbound(inb.status === 'fulfilled' ? inb.value : null)
+      setOutbound(outb.status === 'fulfilled' ? outb.value : null)
+    })
+    return () => {
+      active = false
+    }
+  }, [tick])
 
   useEffect(() => {
     const id = window.setInterval(() => setTick((t) => t + 1), POLL_MS)
@@ -66,29 +92,27 @@ export function StaffWarehouseDashboardPage() {
 
   const kpis = data?.kpis
   const totalPages = data ? Math.max(1, Math.ceil(data.pending_total / PAGE_SIZE)) : 1
-  const targetMet = kpis ? kpis.done_today >= kpis.daily_target : false
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0">
-          <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Bảng điều khiển kho</h1>
-          <p className="mt-1 max-w-2xl text-base text-luna-body">
-            Tổng quan tình trạng tiếp nhận, lưu trữ hiện vật và điều phối vận chuyển trong ngày.
-          </p>
-          {data && (
-            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-luna-muted">
-              <span className="inline-flex items-center gap-2 font-semibold text-luna-primary">
-                <span aria-hidden className="size-2 rounded-full bg-luna-primary shadow-[0_0_0_3px_rgb(116_220_229/0.18)]" />
+      <StaffDashboardHeader
+        title="Bảng điều khiển kho"
+        text="Tổng quan tình trạng tiếp nhận, lưu trữ hiện vật và điều phối vận chuyển trong ngày."
+        meta={
+          data && (
+            <>
+              <span className="inline-flex items-center gap-2 font-medium text-luna-primary">
+                <span aria-hidden className="size-2 rounded-full bg-luna-primary" />
                 {data.shift.warehouse_name} · {data.shift.shift_name}
               </span>
               <span>
-                Đồng bộ lúc <time className="tabular-nums text-luna-text" dateTime={data.shift.synced_at}>{clock.format(new Date(data.shift.synced_at))}</time>
+                Đồng bộ lúc <time className="luna-num text-luna-text" dateTime={data.shift.synced_at}>{clock.format(new Date(data.shift.synced_at))}</time>
               </span>
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+            </>
+          )
+        }
+        aside={
+          <>
           <button
             type="button"
             onClick={focusScanner}
@@ -99,8 +123,9 @@ export function StaffWarehouseDashboardPage() {
           <Link to={STAFF_WAREHOUSE_PATHS.inbound} className="nx-gold inline-flex min-h-11 items-center gap-2 px-5 text-base!">
             <Icon name="add_box" className="text-xl!" /> Tạo phiếu nhập
           </Link>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {error && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
@@ -111,80 +136,15 @@ export function StaffWarehouseDashboardPage() {
         </div>
       )}
 
-      <section aria-label="Số liệu ca trực" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi
-          title="Hàng chờ nhập kho"
-          icon="move_to_inbox"
-          value={kpis?.inbound_waiting}
-          unit="kiện"
-          note={
-            kpis && (
-              <>
-                <b className="text-luna-text">{kpis.inbound_vip}</b> đơn ký gửi VIP · <b className="text-luna-text">{kpis.inbound_returns}</b> hàng hoàn
-              </>
-            )
-          }
-        />
-        <Kpi
-          title="Đang lưu kho an toàn"
-          icon="enhanced_encryption"
-          value={kpis?.stored_items}
-          unit="hiện vật"
-          plainUnit
-          note={
-            kpis && (
-              <>
-                Bảo hiểm <b className="tabular-nums text-luna-text">{formatDong(kpis.insured_value)}</b>
-              </>
-            )
-          }
-        />
-        <Kpi
-          title="Chờ bàn giao GHN"
-          icon="outbox"
-          value={kpis?.outbound_waiting}
-          unit="kiện"
-          warn
-          note={
-            kpis && (
-              <span className="flex items-start gap-2">
-                <span aria-hidden className={`mt-[0.45rem] size-1.5 shrink-0 rounded-full ${WARN_BG}`} />
-                {kpis.outbound_note}
-              </span>
-            )
-          }
-        />
-        <Kpi
-          title="Đã hoàn tất hôm nay"
-          icon="task_alt"
-          value={kpis?.done_today}
-          unit="đơn"
-          note={
-            kpis && (
-              <>
-                Chỉ tiêu ca trực{' '}
-                <b className={targetMet ? 'text-luna-success' : 'text-luna-text'}>
-                  {Math.round((kpis.done_today / kpis.daily_target) * 100)}%{targetMet ? ' · Đạt' : ''}
-                </b>
-              </>
-            )
-          }
-        />
-      </section>
+      <div className="flex flex-col gap-4">
+        <WarehouseFlowPanel kpis={kpis} inbound={inbound} outbound={outbound} />
+        <WarehouseSidePanel returns={returns} adjustments={adjustments} />
+      </div>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <section aria-labelledby="pending-title" className={`${card} overflow-hidden`}>
+        <section aria-labelledby="pending-title" className={`${card} overflow-hidden`}>
             <div className="flex flex-col gap-4 border-b border-white/5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-              <div className="flex items-center gap-3">
-                <span aria-hidden className="h-7 w-1.5 rounded-full bg-luna-primary" />
-                <h2 id="pending-title" className={panelTitle}>Kiện hàng cần xử lý ngay</h2>
-                {data && (
-                  <span className="rounded-full bg-luna-primary/10 px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-luna-primary">
-                    {data.pending_total} kiện
-                  </span>
-                )}
-              </div>
+              <StaffSectionHeading id="pending-title" title="Kiện hàng cần xử lý ngay" count={data && <>{formatCount(data.pending_total)} kiện</>} />
               <form role="search" onSubmit={search} className="relative w-full sm:max-w-xs">
                 <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
                 <input
@@ -232,12 +192,12 @@ export function StaffWarehouseDashboardPage() {
 
             {data && data.pending.length > 0 && (
               <div className="flex items-center justify-between gap-3 border-t border-white/5 px-5 py-3 text-sm text-luna-muted sm:px-6">
-                <span>
+                <span className="luna-num">
                   {data.pending.length}/{data.pending_total} kiện
                 </span>
                 <nav aria-label="Phân trang kiện hàng" className="flex items-center gap-1">
                   <PageButton label="Trang trước" icon="chevron_left" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} />
-                  <span className="px-1 whitespace-nowrap tabular-nums text-luna-text sm:px-2">
+                  <span className="luna-num px-1 whitespace-nowrap text-luna-text sm:px-2">
                     Trang {page} / {totalPages}
                   </span>
                   <PageButton label="Trang sau" icon="chevron_right" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} />
@@ -246,37 +206,8 @@ export function StaffWarehouseDashboardPage() {
             )}
           </section>
 
-          {data && (
-            <section aria-label="Thiết bị quét RFID" className={`${card} flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6`}>
-              <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-luna-card text-luna-primary">
-                <Icon name="contactless" className="text-2xl!" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-lg font-bold text-luna-text">Chế độ kiểm kho nhanh (RFID)</h2>
-                <p className="text-sm text-luna-body">
-                  Đã kết nối thiết bị quét không dây {data.rfid.device} tại {data.rfid.gate}
-                </p>
-              </div>
-              <span
-                className={`inline-flex items-center gap-2 self-start rounded-lg border px-3 py-1.5 text-sm font-semibold sm:self-auto ${
-                  data.rfid.ready ? 'border-luna-success/30 bg-luna-success/10 text-luna-success' : 'border-luna-danger/40 text-luna-danger'
-                }`}
-              >
-                <Icon name={data.rfid.battery > 20 ? 'battery_5_bar' : 'battery_alert'} className="text-lg!" />
-                Pin {data.rfid.battery}% · {data.rfid.ready ? 'Sẵn sàng' : 'Mất kết nối'}
-              </span>
-            </section>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-1">
-          <section aria-labelledby="handover-title" className={`${card} p-5 sm:p-6`}>
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="handover-title" className={`${panelTitle} flex items-center gap-2`}>
-                <Icon name="local_shipping" className="text-2xl! text-luna-primary" /> Lịch trình bàn giao
-              </h2>
-              <span className="text-xs font-semibold text-luna-muted">Hôm nay</span>
-            </div>
+        <section aria-labelledby="handover-title" className={`${card} p-5 sm:p-6`}>
+            <StaffSectionHeading id="handover-title" icon="local_shipping" title="Lịch trình bàn giao" aside={<span className="text-xs font-medium text-luna-body">Hôm nay</span>} />
             {data ? (
               <ol className="relative mt-5 flex flex-col gap-4 before:absolute before:inset-y-3 before:left-[0.4375rem] before:w-px before:bg-white/10">
                 {data.handovers.map((run) => (
@@ -293,44 +224,7 @@ export function StaffWarehouseDashboardPage() {
               Xem toàn bộ lịch trình 7 ngày tới <Icon name="arrow_forward" className="text-lg!" />
             </Link>
           </section>
-
-          {data && <VaultPanel zones={data.vault.zones} gasOk={data.vault.inert_gas_ok} gasStability={data.vault.inert_gas_stability} />}
-        </div>
       </div>
-    </div>
-  )
-}
-
-function Kpi({
-  title,
-  icon,
-  value,
-  unit,
-  note,
-  warn = false,
-  plainUnit = false,
-}: {
-  title: string
-  icon: string
-  value: number | undefined
-  unit: string
-  note: ReactNode
-  warn?: boolean
-  plainUnit?: boolean
-}) {
-  return (
-    <div className={`${card} flex flex-col p-5`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-semibold text-luna-body">{title}</p>
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-luna-card text-luna-primary">
-          <Icon name={icon} className="text-xl!" />
-        </span>
-      </div>
-      <p className="mt-3 flex items-baseline gap-2">
-        <span className="text-4xl font-bold tabular-nums text-luna-text">{value == null ? '–' : formatCount(value)}</span>
-        <span className={`text-lg font-semibold ${warn ? WARN : plainUnit ? 'text-luna-text' : 'text-luna-primary'}`}>{unit}</span>
-      </p>
-      <p className="mt-4 border-t border-white/5 pt-3 text-sm leading-6 text-luna-muted">{note ?? ' '}</p>
     </div>
   )
 }
@@ -444,58 +338,5 @@ function HandoverItem({ run }: { run: HandoverRun }) {
         )}
       </div>
     </li>
-  )
-}
-
-function VaultPanel({ zones, gasOk, gasStability }: { zones: VaultZone[]; gasOk: boolean; gasStability: number }) {
-  const allOk = zones.every((z) => z.temperature >= z.target_min && z.temperature <= z.target_max)
-  return (
-    <section aria-labelledby="vault-title" className={`${card} p-5 sm:p-6`}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="vault-title" className={`${panelTitle} flex items-center gap-2`}>
-          <Icon name="thermostat" className="text-2xl! text-luna-primary" /> Môi trường kho bảo mật
-        </h2>
-        <span
-          className={`shrink-0 rounded px-2 py-0.5 text-xs font-bold ${allOk ? 'bg-luna-success/10 text-luna-success' : 'bg-luna-danger-fill text-luna-danger'}`}
-        >
-          {allOk ? 'Đạt chuẩn' : 'Lệch chuẩn'}
-        </span>
-      </div>
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        {zones.map((z) => {
-          const ok = z.temperature >= z.target_min && z.temperature <= z.target_max
-          return (
-            <div key={z.zone_id} className="rounded-xl border border-white/5 bg-luna-bg/60 p-4">
-              <p className="flex items-start justify-between gap-2 text-sm font-semibold text-luna-body">
-                {z.name}
-                <Icon name={z.icon} className="text-lg! text-luna-muted" />
-              </p>
-              <p className={`mt-2 text-2xl font-bold tabular-nums ${ok ? 'text-luna-text' : 'text-luna-danger'}`}>{temp.format(z.temperature)}°C</p>
-              <p className="text-xs tabular-nums text-luna-muted">
-                Chuẩn {z.target_min}–{z.target_max}°C
-              </p>
-              <div className="mt-3 flex items-center justify-between text-xs text-luna-muted">
-                <span>Độ ẩm</span>
-                <b className="tabular-nums text-luna-success">{z.humidity}%</b>
-              </div>
-              <div
-                className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/5"
-                role="meter"
-                aria-label={`Độ ẩm ${z.name}`}
-                aria-valuenow={z.humidity}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
-                <div className="h-full rounded-full bg-luna-success" style={{ width: `${z.humidity}%` }} />
-              </div>
-            </div>
-          )
-        })}
-      </div>
-      <p className={`mt-3 flex items-center gap-2 rounded-lg bg-luna-bg/60 px-4 py-3 text-sm ${gasOk ? 'text-luna-body' : 'text-luna-danger'}`}>
-        <span aria-hidden className={`size-2 shrink-0 rounded-full ${gasOk ? 'bg-luna-success' : 'bg-luna-danger'}`} />
-        Hệ thống khí trơ N₂: {gasOk ? 'ổn định' : 'cần kiểm tra'} ({temp.format(gasStability)}%)
-      </p>
-    </section>
   )
 }

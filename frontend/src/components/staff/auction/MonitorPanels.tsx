@@ -29,10 +29,10 @@ function PriceSteps({ bids }: { bids: MonitorBid[] }) {
   const y = (v: number) => (max === min ? H / 2 : H - 8 - ((v - min) / (max - min)) * (H - 24))
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.amount).toFixed(1)}`).join(' ')
   return (
-    <figure className="rounded-xl bg-luna-bg/70 p-4">
+    <figure className="rounded-md bg-luna-bg/70 p-4">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
         <span className="font-bold uppercase tracking-wider text-luna-body">Biểu đồ bước nhảy giá</span>
-        <span className="tabular-nums text-luna-muted">
+        <span className="luna-num text-luna-muted">
           Thấp nhất <b className="text-luna-text">{shortMoney(min)}</b> · Cao nhất <b className="text-luna-primary">{shortMoney(max)}</b>
         </span>
       </figcaption>
@@ -94,14 +94,14 @@ export function BidHistory({ monitor, pollSeconds }: { monitor: AuctionMonitor; 
           return (
             <li
               key={b.bid_id}
-              className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-4 py-3 sm:grid-cols-[5rem_7rem_minmax(0,1fr)_auto_auto] ${
+              className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-4 py-3 sm:grid-cols-[5rem_7rem_minmax(0,1fr)_auto_auto] ${
                 b.status === 'LEADING' ? 'bg-luna-primary/[0.06] ring-1 ring-luna-primary/25' : 'bg-luna-bg/70'
               }`}
             >
-              <time className="text-xs tabular-nums text-luna-muted">{time.format(new Date(b.at))}</time>
+              <time className="text-xs luna-num text-luna-muted">{time.format(new Date(b.at))}</time>
               <span className="truncate text-sm font-bold text-luna-text">{bidderLabel(b.bidder_alias)}</span>
               <span className="hidden truncate text-xs text-luna-muted sm:block">{b.channel}</span>
-              <span className={`col-span-2 text-right text-base font-bold tabular-nums sm:col-span-1 ${b.status === 'RETRACTED' ? 'text-luna-muted line-through' : b.status === 'LEADING' ? 'text-luna-primary' : 'text-luna-text'}`}>
+              <span className={`col-span-2 text-right text-base font-bold luna-num sm:col-span-1 ${b.status === 'RETRACTED' ? 'text-luna-muted line-through' : b.status === 'LEADING' ? 'text-luna-primary' : 'text-luna-text'}`}>
                 {formatDong(b.amount)}
               </span>
               <span className={`justify-self-end rounded-md px-2 py-0.5 text-xs font-semibold ${st.className}`}>{st.text}</span>
@@ -141,7 +141,7 @@ export function UpcomingLots({ monitor }: { monitor: AuctionMonitor }) {
       </div>
       <ul className="mt-4 flex flex-col gap-3">
         {monitor.upcoming.map((lot) => (
-          <li key={lot.lot_no} className="flex items-center gap-3 rounded-xl bg-luna-bg/70 p-3">
+          <li key={lot.lot_no} className="flex items-center gap-3 rounded-md bg-luna-bg/70 p-3">
             <Photo url={lot.image_url} alt={lot.title} className="size-14 shrink-0 rounded-lg object-cover" />
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-2 text-xs text-luna-muted">
@@ -150,7 +150,7 @@ export function UpcomingLots({ monitor }: { monitor: AuctionMonitor }) {
               </p>
               <p className="truncate font-bold text-luna-text">{lot.title}</p>
               <p className="text-xs text-luna-muted">
-                Khởi điểm: <b className="tabular-nums text-luna-text">{formatDong(lot.opening_bid)}</b>
+                Khởi điểm: <b className="luna-num text-luna-text">{formatDong(lot.opening_bid)}</b>
               </p>
             </div>
             <Link

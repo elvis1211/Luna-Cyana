@@ -3,13 +3,14 @@ import { Icon } from '../../../components/common/Icon'
 import { Pagination } from '../../../components/common/Pagination'
 import { RejectReviewDialog } from '../../../components/staff/common/RejectReviewDialog'
 import { AdjustmentForm } from '../../../components/staff/warehouse/AdjustmentForm'
+import { StaffDashboardHeader } from '../../../components/staff/common/StaffDashboardUi'
 import { ADJ_TYPE } from '../../../components/staff/warehouse/adjustmentConfig'
 import { getErrorMessage } from '../../../services/apiError'
 import { inventoryAdjustmentService } from '../../../services/inventoryAdjustmentService'
 import type { AdjustmentInput, AdjustmentList, AdjustmentStatus, InventoryAdjustment, VaultItem } from '../../../types/inventoryAdjustment'
-import { formatViDateTime, pad2 } from '../../../utils/format'
+import { formatViDateTime } from '../../../utils/format'
 
-const card = 'rounded-2xl border border-white/5 bg-luna-surface'
+const card = 'rounded-luna border border-luna-line bg-luna-elevated/50 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)]'
 const vnd = new Intl.NumberFormat('vi-VN')
 const money = (n: number) => `${vnd.format(n)} đ`
 
@@ -26,26 +27,6 @@ const TABS: { id?: AdjustmentStatus; label: string }[] = [
   { id: 'APPROVED', label: 'Đã duyệt' },
   { id: 'REJECTED', label: 'Từ chối' },
 ]
-
-function Kpi({ label, icon, count, unit, amount, amountLabel, tone }: { label: string; icon: string; count: number | undefined; unit: string; amount: number | undefined; amountLabel: string; tone: 'plain' | 'orange' | 'cyan' | 'coral' }) {
-  const color = { plain: 'text-luna-text', orange: 'text-luna-warning', cyan: 'text-luna-primary', coral: 'text-luna-danger' }[tone]
-  return (
-    <div className={`${card} flex flex-col gap-3 p-5 ${tone === 'orange' ? 'border-luna-warning/30' : ''}`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-luna-text">{label}</p>
-        <Icon name={icon} className={`text-xl ${color}`} />
-      </div>
-      <p className="flex items-baseline gap-2">
-        <span className={`text-[2.25rem] font-bold leading-none tabular-nums ${color}`}>{count === undefined ? '–' : pad2(count)}</span>
-        <span className="text-sm text-luna-body">{unit}</span>
-      </p>
-      <p className="flex items-baseline justify-between gap-2 border-t border-white/5 pt-3 text-xs text-luna-muted">
-        {amountLabel}
-        <b className={`font-mono text-sm ${color}`}>{amount === undefined ? '…' : money(amount)}</b>
-      </p>
-    </div>
-  )
-}
 
 function rule(a: InventoryAdjustment) {
   if (a.status === 'APPROVED') {
@@ -149,25 +130,23 @@ export function StaffInventoryAdjustmentsPage() {
     }
   }
 
-  const s = data?.summary
   /** Backend trả ngưỡng null: không có bước duyệt (Đặc tả v0.8 bỏ duyệt kép), ẩn cột và tab L1/L2 */
   const dual = data?.l2_threshold != null
   const pg = data?.pagination
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-luna-primary">Kho bảo mật Luna Cyana · Vận hành</p>
-        <h1 className="bm-ui-title mt-2 text-[2rem] text-luna-text sm:text-[2.5rem]">Điều chỉnh tồn kho hiện vật</h1>
-        <p className="mt-1 max-w-3xl text-base text-luna-body">Ghi nhận biến động giá trị do hư hại, phục chế, xuất huỷ hoặc sai lệch kiểm kê của hiện vật trong kho bảo mật.</p>
-      </header>
+      <StaffDashboardHeader
+        title="Điều chỉnh tồn kho hiện vật"
+        text="Ghi nhận biến động giá trị do hư hại, phục chế, xuất huỷ hoặc sai lệch kiểm kê của hiện vật trong kho bảo mật."
+      />
 
       <section className={`${card} flex items-start gap-4 p-5`}>
         <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-luna-primary/10 text-luna-primary">
           <Icon name="shield" className="text-2xl" />
         </span>
         <div>
-          <h2 className="flex flex-wrap items-center gap-2 text-base font-bold text-luna-text">
+          <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold text-luna-text">
             Quy tắc kiểm soát rủi ro kho
             {dual && <span className="rounded border border-white/10 bg-luna-card px-1.5 py-0.5 text-[11px] font-semibold text-luna-body">Mức đề xuất</span>}
           </h2>
@@ -179,7 +158,7 @@ export function StaffInventoryAdjustmentsPage() {
             </p>
           ) : (
             <p className="mt-1 text-sm leading-6 text-luna-body">
-              Điều chỉnh từ <b className="text-luna-text">{data && data.l2_threshold != null ? money(data.l2_threshold) : '…'}</b> bắt buộc <b className="text-luna-primary">2 người duyệt khác nhau</b>. Người tạo yêu cầu không được
+              Điều chỉnh từ <b className="luna-num font-semibold text-luna-text">{data && data.l2_threshold != null ? money(data.l2_threshold) : '…'}</b> bắt buộc <b className="text-luna-primary">2 người duyệt khác nhau</b>. Người tạo yêu cầu không được
               duyệt; người đã duyệt L1 không được duyệt L2. Giá trị kho chỉ thay đổi khi duyệt đủ cấp.
             </p>
           )}
@@ -195,16 +174,10 @@ export function StaffInventoryAdjustmentsPage() {
         </div>
       )}
 
-      <section aria-label="Tổng quan" className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${dual ? 'xl:grid-cols-4' : ''}`}>
-        {dual && <Kpi label="Chờ duyệt L1" icon="hourglass_top" tone="plain" count={s?.pending_l1.count} unit="yêu cầu" amount={s?.pending_l1.amount} amountLabel="Tổng giá trị" />}
-        {dual && <Kpi label="Cần người duyệt thứ hai" icon="group" tone="orange" count={s?.pending_l2.count} unit="yêu cầu" amount={s?.pending_l2.amount} amountLabel="Giá trị rủi ro cao" />}
-        <Kpi label={dual ? 'Đã duyệt hôm nay' : 'Đã áp dụng hôm nay'} icon="verified" tone="cyan" count={s?.approved_today.count} unit="biến động" amount={s?.approved_today.amount} amountLabel="Đã ghi sổ kho" />
-        <Kpi label="Từ chối / cần làm lại" icon="cancel" tone="coral" count={s?.rejected.count} unit="yêu cầu" amount={s?.rejected.amount} amountLabel="Thiếu chứng từ" />
-      </section>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[400px_minmax(0,1fr)]">
         <section aria-labelledby="form-title" className={`${card} p-5`}>
-          <h2 id="form-title" className="mb-4 flex items-center gap-2 text-lg font-bold text-luna-text">
+          <h2 id="form-title" className="mb-5 flex items-center gap-2 text-xl font-semibold text-luna-text">
             <Icon name="edit_note" className="text-xl text-luna-primary" /> Tạo yêu cầu điều chỉnh
           </h2>
           <AdjustmentForm items={items} threshold={data?.l2_threshold ?? null} busy={creating} serverError={createError} onSubmit={create} />
@@ -228,7 +201,7 @@ export function StaffInventoryAdjustmentsPage() {
                   }}
                   className={`min-h-9 rounded-lg px-3 text-sm font-semibold ${status === t.id ? 'bg-luna-primary text-luna-on-primary' : 'bg-luna-bg text-luna-body hover:text-luna-text'}`}
                 >
-                  {t.label} ({data ? data.counts[t.id ?? 'all'] : '…'})
+                  {t.label} <span className="luna-num opacity-80">{data ? data.counts[t.id ?? 'all'] : '…'}</span>
                 </button>
               ))}
             </div>
@@ -273,15 +246,15 @@ export function StaffInventoryAdjustmentsPage() {
                       {a.created_by.name}
                       {a.created_by_me && <span className="text-luna-primary"> (bạn)</span>}
                     </p>
-                    <p className="text-luna-muted">{formatViDateTime(a.created_by.at)}</p>
-                    <p className="text-luna-muted">{a.evidence.length} tệp bằng chứng</p>
+                    <p className="luna-num mt-0.5 text-luna-muted">{formatViDateTime(a.created_by.at)}</p>
+                    <p className="text-luna-muted"><span className="luna-num">{a.evidence.length}</span> tệp bằng chứng</p>
                   </div>
                   <div className="md:text-right">
-                    <p className={`font-mono text-lg font-bold ${a.delta < 0 ? 'text-luna-danger' : 'text-luna-success'}`}>
+                    <p className={`luna-num whitespace-nowrap text-lg font-bold tracking-tight ${a.delta < 0 ? 'text-luna-danger' : 'text-luna-success'}`}>
                       {a.delta < 0 ? '−' : '+'}
                       {money(Math.abs(a.delta))}
                     </p>
-                    <p className="text-xs text-luna-muted">{rule(a)}</p>
+                    <p className="mt-0.5 text-xs text-luna-muted">{rule(a)}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-end">
                     <span className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS[a.status].cls}`}>{STATUS[a.status].label}</span>
@@ -315,7 +288,7 @@ export function StaffInventoryAdjustmentsPage() {
           </ul>
           {pg && pg.total_items > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/5 px-4 py-3">
-              <p className="font-mono text-xs text-luna-muted">
+              <p className="luna-num text-xs text-luna-body">
                 Hiển thị {(pg.page - 1) * pg.size + 1} – {Math.min(pg.page * pg.size, pg.total_items)} / {pg.total_items} yêu cầu
               </p>
               <Pagination page={pg.page} totalPages={pg.total_pages} onChange={setPage} />

@@ -8,6 +8,8 @@ export const STAFF_WAREHOUSE_PATHS = {
   consignments: '/staff/warehouse/consignments',
   inbound: '/staff/warehouse/inbound',
   outbound: '/staff/warehouse/outbound',
+  /** Đơn Mua trên sàn do người bán gửi GHN: tab thứ hai của "Xuất kho & Vận chuyển" */
+  directOrders: '/staff/warehouse/direct-orders',
   returns: '/staff/warehouse/returns',
   adjustments: '/staff/warehouse/adjustments',
 } as const

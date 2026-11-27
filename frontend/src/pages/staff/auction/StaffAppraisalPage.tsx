@@ -122,7 +122,7 @@ function AppraisalDetail({ consignmentId }: { consignmentId: string }) {
   if (loadError && !data) {
     return (
       <section className={`${auctionCard} p-6`}>
-        <h1 className="bm-ui-title text-2xl text-luna-text">Không mở được hồ sơ</h1>
+        <h1 className="text-2xl font-semibold text-luna-text">Không mở được hồ sơ</h1>
         <p className="mt-2 text-sm text-luna-danger">{loadError}</p>
         <div className="mt-5 flex gap-3">
           <button type="button" onClick={() => setTick((t) => t + 1)} className={auctionGhostButton}>
@@ -144,16 +144,14 @@ function AppraisalDetail({ consignmentId }: { consignmentId: string }) {
             type="button"
             onClick={() => navigate(STAFF_AUCTION_PATHS.consignments)}
             aria-label="Về hàng đợi ký gửi"
-            className="mt-1 grid size-11 shrink-0 place-items-center rounded-xl bg-luna-card text-luna-text transition hover:text-luna-primary"
+            className="mt-1 grid size-11 shrink-0 place-items-center rounded-md bg-luna-card text-luna-text transition hover:text-luna-primary"
           >
             <Icon name="arrow_back" className="text-xl" />
           </button>
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-luna-muted">
-              Hồ sơ thẩm định{data && <span className="normal-case tracking-normal text-luna-primary"> · {data.title}</span>}
-            </p>
-            <h1 className="bm-ui-title mt-1 text-[1.625rem] leading-tight text-luna-text sm:text-[2rem]">Xét duyệt yêu cầu ký gửi & Đề xuất định giá</h1>
-            <p className="mt-1 max-w-3xl text-base text-luna-body">
+            <h1 className="text-3xl font-semibold leading-tight text-luna-text sm:text-4xl">Xét duyệt yêu cầu ký gửi & Đề xuất định giá</h1>
+            {data && <p className="mt-2 text-sm font-medium text-luna-primary">{data.title}</p>}
+            <p className="mt-1 max-w-3xl text-sm leading-relaxed text-luna-body">
               Thẩm định thông tin hiện vật, đối chiếu hồ sơ xuất xứ và thiết lập dải giá khởi điểm, bước giá cho phiên đấu giá.
             </p>
           </div>
@@ -221,28 +219,28 @@ function HoldStatus({ appraisal, held }: { appraisal: ConsignmentAppraisal; held
   return (
     <div className="flex flex-wrap gap-3 lg:justify-end">
       {held && appraisal.lease_expires_at && left ? (
-        <span className="inline-flex items-center gap-3 rounded-xl border border-luna-primary/30 bg-luna-card px-4 py-2.5">
+        <span className="inline-flex items-center gap-3 rounded-md border border-luna-primary/30 bg-luna-card px-4 py-2.5">
           <Icon name="schedule" className="text-xl text-luna-primary" />
           <span>
-            <span className="block text-xs font-bold uppercase tracking-wider text-luna-muted">Hạn quyền thẩm định</span>
-            <span className={`text-base font-bold tabular-nums ${left.done ? 'text-luna-danger' : 'text-luna-primary'}`}>
+            <span className="block text-xs font-medium uppercase tracking-wider text-luna-body">Hạn quyền thẩm định</span>
+            <span className={`text-base font-bold luna-num ${left.done ? 'text-luna-danger' : 'text-luna-primary'}`}>
               {pad2(left.h)}:{pad2(left.m)}:{pad2(left.s)}
             </span>
           </span>
         </span>
       ) : held && minutes != null ? (
-        <span className="inline-flex items-center gap-3 rounded-xl border border-luna-primary/30 bg-luna-card px-4 py-2.5">
+        <span className="inline-flex items-center gap-3 rounded-md border border-luna-primary/30 bg-luna-card px-4 py-2.5">
           <Icon name="timelapse" className="text-xl text-luna-primary" />
           <span>
-            <span className="block text-xs font-bold uppercase tracking-wider text-luna-muted">Đã nhận được</span>
-            <span className="text-base font-bold tabular-nums text-luna-primary">
+            <span className="block text-xs font-medium uppercase tracking-wider text-luna-body">Đã nhận được</span>
+            <span className="text-base font-bold luna-num text-luna-primary">
               {minutes < 60 ? `${minutes} phút` : `${Math.floor(minutes / 60)} giờ ${pad2(minutes % 60)}`}
             </span>
           </span>
         </span>
       ) : null}
       {appraisal.assignee && (
-        <span className="inline-flex items-center gap-2 rounded-xl bg-luna-surface px-4 py-2.5 text-sm font-semibold text-luna-text">
+        <span className="inline-flex items-center gap-2 rounded-md bg-luna-surface px-4 py-2.5 text-sm font-semibold text-luna-text">
           <span aria-hidden className="size-2 rounded-full bg-luna-primary" />
           Chuyên viên: {appraisal.assignee.full_name}
         </span>
@@ -364,7 +362,7 @@ function PricingForm({
     >
       <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-luna-primary shadow-[0_0_14px_rgb(116_220_229/0.6)]" />
       <div className="flex items-start justify-between gap-3">
-        <h2 id="pricing-title" className="flex items-center gap-3 text-xl font-bold text-luna-text">
+        <h2 id="pricing-title" className="flex items-center gap-3 text-xl font-semibold text-luna-text">
           <Icon name="price_change" className="text-2xl text-luna-primary" />
           Thiết lập dải giá thẩm định
         </h2>
@@ -380,12 +378,12 @@ function PricingForm({
         </Field>
 
         {rules && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-luna-primary/20 bg-luna-primary/[0.04] p-4">
+          <div className="flex items-center justify-between gap-3 rounded-md border border-luna-primary/20 bg-luna-primary/[0.04] p-4">
             <div>
               <p className="text-sm font-bold text-luna-text">Phí ký gửi {rules.service_type === 'PREMIUM' ? 'Premium' : 'Online'} báo cho Seller</p>
               <p className="mt-0.5 text-xs text-luna-muted">{tier ? `${tier.code} · giá trị thị trường ${formatDong(tier.market)}` : 'Nhập dải giá để xem bậc phí'}</p>
             </div>
-            <p className="shrink-0 text-base font-bold tabular-nums text-luna-primary">{tier ? formatDong(tier.fee) : '—'}</p>
+            <p className="shrink-0 text-base font-bold luna-num text-luna-primary">{tier ? formatDong(tier.fee) : '—'}</p>
           </div>
         )}
 
@@ -426,12 +424,12 @@ function PricingForm({
           <MoneyInput id="buy-now" value={form.buy_now_price ?? 0} onChange={(v) => set('buy_now_price', { buy_now_price: v > 0 ? v : null })} invalid={!!show('buy_now_price')} />
         </Field>
 
-        <div className="flex items-center justify-between gap-3 rounded-xl bg-luna-bg/70 p-4">
+        <div className="flex items-center justify-between gap-3 rounded-md bg-luna-bg/70 p-4">
           <div>
             <p className="text-sm font-bold text-luna-text">Tiền cọc người tham gia ({Math.round(appraisal.deposit_rate * 100)}% giá khởi điểm)</p>
             <p className="mt-0.5 text-xs text-luna-muted">Hệ thống tự tính, khoá trong ví người đặt giá</p>
           </div>
-          <p className="shrink-0 text-base font-bold tabular-nums text-luna-primary">{formatDong(Math.round(form.opening_bid * appraisal.deposit_rate))}</p>
+          <p className="shrink-0 text-base font-bold luna-num text-luna-primary">{formatDong(Math.round(form.opening_bid * appraisal.deposit_rate))}</p>
         </div>
 
         <Field
@@ -444,7 +442,7 @@ function PricingForm({
               id="session"
               value={form.session_id}
               onChange={(e) => onChange({ session_id: e.target.value })}
-              className="h-12 w-full appearance-none rounded-xl border border-white/10 bg-luna-bg pl-4 pr-10 text-sm font-semibold text-luna-text focus:border-luna-primary/60 focus:outline-none"
+              className="h-12 w-full appearance-none rounded-md border border-white/10 bg-luna-bg pl-4 pr-10 text-sm font-semibold text-luna-text focus:border-luna-primary/60 focus:outline-none"
             >
               <option value="">Chưa chọn phiên</option>
               {appraisal.sessions.map((s) => (
@@ -457,7 +455,7 @@ function PricingForm({
           </div>
         </Field>
 
-        <Field label="Biên bản nhận định chuyên môn" hint={<span className="tabular-nums">{form.appraisal_note.length}/{MAX_NOTE}</span>}>
+        <Field label="Biên bản nhận định chuyên môn" hint={<span className="luna-num">{form.appraisal_note.length}/{MAX_NOTE}</span>}>
           <textarea
             id="note"
             rows={4}
@@ -465,12 +463,12 @@ function PricingForm({
             value={form.appraisal_note}
             onChange={(e) => onChange({ appraisal_note: e.target.value })}
             placeholder="Tình trạng bảo quản, điểm đặc trưng, căn cứ đưa ra dải giá…"
-            className="w-full resize-y rounded-xl border border-white/10 bg-luna-bg px-4 py-3 text-sm leading-6 text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none"
+            className="w-full resize-y rounded-md border border-white/10 bg-luna-bg px-4 py-3 text-sm leading-6 text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none"
           />
         </Field>
 
         {check.warnings.length > 0 && (
-          <ul className="flex flex-col gap-1.5 rounded-xl border border-[#f5b94a]/30 bg-[#f5b94a]/5 p-3 text-sm text-[#f5b94a]">
+          <ul className="flex flex-col gap-1.5 rounded-md border border-[#f5b94a]/30 bg-[#f5b94a]/5 p-3 text-sm text-[#f5b94a]">
             {check.warnings.map((w) => (
               <li key={w} className="flex items-start gap-2">
                 <Icon name="warning" className="mt-0.5 text-base" /> {w}
@@ -479,12 +477,12 @@ function PricingForm({
           </ul>
         )}
         {submitted && check.errors.length > 0 && (
-          <p role="alert" className="flex items-start gap-2 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 p-3 text-sm text-luna-danger">
+          <p role="alert" className="flex items-start gap-2 rounded-md border border-luna-danger/40 bg-luna-danger-fill/70 p-3 text-sm text-luna-danger">
             <Icon name="error" className="mt-0.5 text-base" /> Còn {check.errors.length} ô chưa hợp lệ, xem dòng đỏ dưới từng ô.
           </p>
         )}
         {error && (
-          <p role="alert" className="flex items-start gap-2 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 p-3 text-sm text-luna-danger">
+          <p role="alert" className="flex items-start gap-2 rounded-md border border-luna-danger/40 bg-luna-danger-fill/70 p-3 text-sm text-luna-danger">
             <Icon name="error" className="mt-0.5 text-base" /> {error}
           </p>
         )}
@@ -493,7 +491,7 @@ function PricingForm({
           <button
             type="submit"
             disabled={busy != null}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-luna-primary px-4 text-base font-bold text-luna-on-primary shadow-[0_0_24px_rgb(116_220_229/0.3)] transition hover:bg-luna-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-luna-primary px-4 text-base font-bold text-luna-on-primary shadow-[0_0_24px_rgb(116_220_229/0.3)] transition hover:bg-luna-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Icon name="check_circle" className="text-xl" />
             {busy === 'submit' ? 'Đang gửi báo giá…' : 'Gửi báo giá cho Seller'}
@@ -578,7 +576,7 @@ function MoneyInput({
         onBlur={() => setDraft(null)}
         aria-invalid={invalid || undefined}
         placeholder="0"
-        className={`w-full rounded-xl border bg-luna-bg pl-4 pr-9 font-bold tabular-nums focus:outline-none ${
+        className={`w-full rounded-md border bg-luna-bg pl-4 pr-9 font-bold luna-num focus:outline-none ${
           large ? 'h-14 text-2xl' : 'h-12 text-base'
         } ${accent === 'coral' ? 'text-luna-danger' : large ? 'text-luna-primary' : 'text-luna-text'} ${
           invalid ? 'border-luna-danger' : 'border-white/10 focus:border-luna-primary/60'
@@ -594,7 +592,7 @@ function NotHeldCard({ appraisal, busy, error, onClaim }: { appraisal: Consignme
   const open = appraisal.task_status === 'OPEN'
   return (
     <section className={`${auctionCard} p-5 sm:p-6`}>
-      <h2 className="flex items-center gap-3 text-xl font-bold text-luna-text">
+      <h2 className="flex items-center gap-3 text-xl font-semibold text-luna-text">
         <Icon name={open ? 'lock_open' : 'lock_person'} className="text-2xl text-luna-primary" />
         {open ? 'Hồ sơ đang chờ nhận việc' : 'Hồ sơ đang được thẩm định'}
       </h2>
@@ -614,7 +612,7 @@ function NotHeldCard({ appraisal, busy, error, onClaim }: { appraisal: Consignme
             type="button"
             onClick={onClaim}
             disabled={busy}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-luna-primary px-5 text-sm font-bold text-luna-on-primary transition hover:bg-luna-primary-hover disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-luna-primary px-5 text-sm font-bold text-luna-on-primary transition hover:bg-luna-primary-hover disabled:opacity-60"
           >
             <Icon name="bolt" className="text-lg" /> {busy ? 'Đang nhận…' : 'Nhận hồ sơ này'}
           </button>
@@ -660,7 +658,7 @@ function OutcomeCard({ appraisal }: { appraisal: ConsignmentAppraisal }) {
 
   return (
     <section role="status" className={`${auctionCard} p-5 sm:p-6`}>
-      <h2 className={`flex items-center gap-3 text-xl font-bold ${meta.tone}`}>
+      <h2 className={`flex items-center gap-3 text-xl font-semibold ${meta.tone}`}>
         <Icon name={meta.icon} className="text-2xl" /> {meta.title}
       </h2>
       <p className="mt-2 text-sm leading-6 text-luna-body">{meta.text}</p>
@@ -672,13 +670,13 @@ function OutcomeCard({ appraisal }: { appraisal: ConsignmentAppraisal }) {
             ['Giá bảo lưu', formatDong(p.reserve_price)],
             ['Bước giá', formatDong(p.bid_increment)],
           ].map(([k, v]) => (
-            <div key={k} className="rounded-xl bg-luna-bg/70 p-3">
+            <div key={k} className="rounded-md bg-luna-bg/70 p-3">
               <dt className="text-xs text-luna-muted">{k}</dt>
-              <dd className="mt-1 font-bold tabular-nums text-luna-text">{v}</dd>
+              <dd className="mt-1 font-bold luna-num text-luna-text">{v}</dd>
             </div>
           ))}
           {session && (
-            <div className="col-span-2 rounded-xl bg-luna-bg/70 p-3">
+            <div className="col-span-2 rounded-md bg-luna-bg/70 p-3">
               <dt className="text-xs text-luna-muted">Phiên đấu giá</dt>
               <dd className="mt-1 font-bold text-luna-text">
                 {session.name} · {sessionTime.format(new Date(session.starts_at))}
@@ -687,7 +685,7 @@ function OutcomeCard({ appraisal }: { appraisal: ConsignmentAppraisal }) {
           )}
         </dl>
       )}
-      {outcome.note && <p className="mt-4 rounded-xl bg-luna-bg/70 p-3 text-sm leading-6 text-luna-body">{outcome.note}</p>}
+      {outcome.note && <p className="mt-4 rounded-md bg-luna-bg/70 p-3 text-sm leading-6 text-luna-body">{outcome.note}</p>}
       {error && (
         <p role="alert" className="mt-3 text-sm text-luna-danger">
           {error}
@@ -698,7 +696,7 @@ function OutcomeCard({ appraisal }: { appraisal: ConsignmentAppraisal }) {
           type="button"
           onClick={() => void next()}
           disabled={busy}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-luna-primary px-5 text-sm font-bold text-luna-on-primary transition hover:bg-luna-primary-hover disabled:opacity-60"
+          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-luna-primary px-5 text-sm font-bold text-luna-on-primary transition hover:bg-luna-primary-hover disabled:opacity-60"
         >
           <Icon name="bolt" className="text-lg" /> {busy ? 'Đang nhận…' : 'Nhận việc tiếp theo'}
         </button>
@@ -727,8 +725,8 @@ function HeldPicker() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Xét duyệt & Đề xuất giá</h1>
-        <p className="mt-1 max-w-2xl text-base text-luna-body">Chọn một hồ sơ bạn đang giữ để thẩm định, hoặc nhận hồ sơ mới từ hàng đợi ký gửi.</p>
+        <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Xét duyệt & Đề xuất giá</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-luna-body">Chọn một hồ sơ bạn đang giữ để thẩm định, hoặc nhận hồ sơ mới từ hàng đợi ký gửi.</p>
       </header>
       {error && <p className="text-sm text-luna-danger">{error}</p>}
       {!items && !error && <div className={`${auctionCard} h-40 animate-pulse`} />}

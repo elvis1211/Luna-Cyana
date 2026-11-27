@@ -85,8 +85,8 @@ export function FeeTierDialog({ tier, others, suggestedMin, busy, error, onCance
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="fee-tier-title" className="fixed inset-0 z-50 grid place-items-center bg-luna-bg/80 p-4">
-      <form onSubmit={submit} className="flex max-h-[90vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-2xl border border-white/10 bg-luna-surface p-6">
-        <h2 id="fee-tier-title" className="flex items-center gap-2 text-lg font-bold text-luna-text"><Icon name="request_quote" className="text-xl text-luna-primary" />{tier ? 'Sửa bậc phí' : 'Thêm bậc phí'}</h2>
+      <form onSubmit={submit} className="flex max-h-[90vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-lg border border-white/10 bg-luna-surface p-6">
+        <h2 id="fee-tier-title" className="flex items-center gap-2 text-lg font-semibold text-luna-text"><Icon name="request_quote" className="text-xl text-luna-primary" />{tier ? 'Sửa bậc phí' : 'Thêm bậc phí'}</h2>
         <Field id="ft-name" label="Tên bậc" error={show('name')}>
           <input id="ft-name" value={d.name} onChange={(e) => setD((x) => ({ ...x, name: e.target.value }))} placeholder="Ví dụ: Từ 5.000.000đ đến dưới 20.000.000đ" className={inputCls(show('name'))} />
         </Field>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CodPanel, FinanceFooter, FinanceKpi, PayoutTable } from '../../../components/staff/finance/FinancePanels'
 import { financeCard } from '../../../components/staff/finance/financeStyles'
+import { StaffDashboardHeader, StaffSectionHeading } from '../../../components/staff/common/StaffDashboardUi'
 import { getErrorMessage } from '../../../services/apiError'
 import { financeService } from '../../../services/financeService'
 import type { FinanceDashboard } from '../../../types/finance'
@@ -42,12 +43,7 @@ export function StaffFinanceDashboardPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <header>
-        <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Bảng điều khiển</h1>
-        <p className="mt-1 max-w-2xl text-base text-luna-body">
-          Tổng quan dòng tiền giải ngân, đối soát COD và các khoản cần xử lý trong ngày.
-        </p>
-      </header>
+      <StaffDashboardHeader title="Bảng điều khiển" text="Tổng quan dòng tiền giải ngân, đối soát COD và các khoản cần xử lý trong ngày." />
 
       {error && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
@@ -58,7 +54,7 @@ export function StaffFinanceDashboardPage() {
         </div>
       )}
 
-      <section aria-label="Chỉ số tài chính" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Chỉ số tài chính" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <FinanceKpi
           title="Chờ duyệt giải ngân"
           tag={kpis && `${formatCount(kpis.pending_payout_count)} khoản`}
@@ -77,19 +73,12 @@ export function StaffFinanceDashboardPage() {
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <section aria-labelledby="priority-title" className={`${financeCard} flex min-w-0 flex-col gap-6 p-6 sm:p-8`}>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h2 id="priority-title" className="bm-ui-title text-2xl text-luna-text sm:text-[1.75rem]">
-                Khoản cần xử lý
-              </h2>
-              <p className="mt-2 text-base text-luna-muted">Các khoản giải ngân gần nhất cần đề xuất hoặc phê duyệt.</p>
-            </div>
-            {priority && (
-              <span className="shrink-0 self-start rounded-lg border border-white/5 bg-luna-bg px-3 py-1.5 font-mono text-xs text-luna-body">
-                {priority.length} giao dịch ưu tiên
-              </span>
-            )}
-          </div>
+          <StaffSectionHeading
+            id="priority-title"
+            title="Khoản cần xử lý"
+            text="Các khoản giải ngân gần nhất cần đề xuất hoặc phê duyệt."
+            count={priority && <>{priority.length} giao dịch ưu tiên</>}
+          />
           <PayoutTable items={priority} />
         </section>
 

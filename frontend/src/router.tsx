@@ -62,7 +62,7 @@ import { SellerProfilePage } from './pages/guest/SellerProfilePage'
 import { StaffFinancePayoutDetailPage } from './pages/staff/finance/StaffFinancePayoutDetailPage'
 import { StaffSupportComplaintsPage } from './pages/staff/support/StaffSupportComplaintsPage'
 import { StaffSupportComplaintDetailPage } from './pages/staff/support/StaffSupportComplaintDetailPage'
-import { STAFF_REVIEW_PATH } from './utils/staffPaths'
+import { STAFF_REVIEW_PATH, STAFF_WAREHOUSE_PATHS } from './utils/staffPaths'
 import { StaffGroupGuard } from './components/layout/StaffGroupGuard'
 import { BuyerBidHistoryPage } from './pages/buyer/BuyerBidHistoryPage'
 import { SellerAuctionsPage } from './pages/seller/SellerAuctionsPage'
@@ -256,8 +256,9 @@ export const router = createBrowserRouter([
       { path: 'review/:requestId', element: <StaffGroupGuard area="review"><StaffReviewDetailPage /></StaffGroupGuard> },
       // KHO & VẬN HÀNH (nhóm OPERATIONS)
       // key khác nhau để hai mục không dùng chung state bộ lọc khi chuyển qua lại
-      { path: 'warehouse/consignments', element: <StaffGroupGuard area="warehouse"><StaffInboundOrdersPage key="all" /></StaffGroupGuard> },
-      { path: 'warehouse/inbound', element: <StaffGroupGuard area="warehouse"><StaffInboundOrdersPage key="receive" variant="receive" /></StaffGroupGuard> },
+      // "Đơn gửi kho" cũ đã gộp vào "Nhập kho": giữ đường dẫn cũ để link/bookmark không gãy
+      { path: 'warehouse/consignments', element: <Navigate to={STAFF_WAREHOUSE_PATHS.inbound} replace /> },
+      { path: 'warehouse/inbound', element: <StaffGroupGuard area="warehouse"><StaffInboundOrdersPage /></StaffGroupGuard> },
       { path: 'warehouse/inbound/:orderId', element: <StaffGroupGuard area="warehouse"><StaffInboundReceivePage /></StaffGroupGuard> },
       { path: 'warehouse/outbound', element: <StaffGroupGuard area="warehouse"><StaffOutboundPage /></StaffGroupGuard> },
       { path: 'warehouse/returns', element: <StaffGroupGuard area="warehouse"><StaffReturnsPage /></StaffGroupGuard> },

@@ -92,7 +92,7 @@ function ShipmentTracking({ data }: { data: AdminDashboard }) {
               <span className="size-2 rounded-xs" style={{ background: STATUS_COLORS[status] }} />
               {STATUS_LABEL[status]}
             </span>
-            <span className="font-display text-lg font-semibold text-luna-text">{formatCount(data.shipment_status[status])}</span>
+            <span className="luna-num tracking-tight text-lg font-semibold text-luna-text">{formatCount(data.shipment_status[status])}</span>
           </button>
         ))}
       </div>

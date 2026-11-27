@@ -40,7 +40,7 @@ export function SegmentedBar({ label, segments }: { label: string; segments: Seg
               <span className="size-2 shrink-0 rounded-xs" style={{ background: segment.color }} />
               {segment.name}
             </span>
-            <span className="whitespace-nowrap tabular-nums text-luna-text">{segment.detail}</span>
+            <span className="whitespace-nowrap luna-num text-luna-text">{segment.detail}</span>
           </li>
         ))}
       </ul>

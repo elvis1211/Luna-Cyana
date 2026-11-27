@@ -22,11 +22,11 @@ export function DetailCard({ icon, title, aside, children }: { icon: string; tit
   return (
     <section className={`${financeCard} p-6`}>
       <div className="flex items-center justify-between gap-3 border-b border-white/5 pb-5">
-        <h2 className="flex items-center gap-3 text-xl font-bold text-luna-text">
+        <h2 className="flex items-center gap-3 text-xl font-semibold text-luna-text">
           <Icon name={icon} className="text-2xl text-luna-primary" />
           {title}
         </h2>
-        {aside && <span className="hidden shrink-0 text-right font-mono sm:inline text-xs uppercase tracking-[0.12em] text-luna-muted">{aside}</span>}
+        {aside && <span className="hidden shrink-0 text-right luna-num sm:inline text-xs uppercase tracking-[0.12em] text-luna-muted">{aside}</span>}
       </div>
       <div className="pt-5">{children}</div>
     </section>
@@ -58,17 +58,17 @@ export function SellerOrderCard({ payout }: { payout: PayoutDetail }) {
           <span className="line-clamp-2">{payout.product_name}</span>
         </Field>
         <Field label="Ngày giao hàng thành công">
-          <span className="tabular-nums">{formatVnDateTime(payout.delivered_at)}</span>
+          <span className="luna-num">{formatVnDateTime(payout.delivered_at)}</span>
         </Field>
         <Field label="Phương thức thanh toán">
           {payout.payment_method === 'COD' ? (
             <span className="flex flex-wrap items-center gap-2 text-sm font-normal text-luna-body">
-              <span className="rounded bg-luna-primary/10 px-2 py-0.5 font-mono text-xs font-semibold text-luna-primary">COD</span>
+              <span className="rounded bg-luna-primary/10 px-2 py-0.5 luna-num text-xs font-semibold text-luna-primary">COD</span>
               (Thu hộ bằng tiền mặt)
             </span>
           ) : (
             <span className="flex flex-wrap items-center gap-2 text-sm font-normal text-luna-body">
-              <span className="rounded bg-luna-card px-2 py-0.5 font-mono text-xs font-semibold text-luna-text">Ví</span>
+              <span className="rounded bg-luna-card px-2 py-0.5 luna-num text-xs font-semibold text-luna-text">Ví</span>
               (Thanh toán trực tuyến)
             </span>
           )}
@@ -114,9 +114,9 @@ function CalcRow({ label, tag, children, negative = false }: { label: string; ta
     <div className="flex items-center justify-between gap-4 py-3">
       <dt className="flex flex-wrap items-center gap-2 text-base text-luna-text">
         {label}
-        {tag && <span className="rounded bg-luna-card px-1.5 py-0.5 font-mono text-xs text-luna-muted">{tag}</span>}
+        {tag && <span className="rounded bg-luna-card px-1.5 py-0.5 luna-num text-xs text-luna-muted">{tag}</span>}
       </dt>
-      <dd className={`font-mono text-base ${negative ? 'text-luna-danger' : 'text-luna-text'}`}>{children}</dd>
+      <dd className={`luna-num text-base ${negative ? 'text-luna-danger' : 'text-luna-text'}`}>{children}</dd>
     </div>
   )
 }
@@ -133,11 +133,11 @@ function SoldLines({ lines }: { lines: NonNullable<PayoutDetail['lines']> }) {
             <p className="font-semibold text-luna-text">{l.product_name}</p>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-luna-muted">
               <span className="rounded bg-luna-card px-1.5 py-0.5 text-xs">{l.price_kind}{l.auction_id ? ` · ${l.auction_id}` : ''}</span>
-              <span className="font-mono">{l.quantity} × <Money value={l.unit_price} unitClassName="text-xs" /></span>
+              <span className="luna-num">{l.quantity} × <Money value={l.unit_price} unitClassName="text-xs" /></span>
               {l.refunded_quantity > 0 && <span className="text-luna-danger">đã hoàn {l.refunded_quantity} (Return), không tính</span>}
             </p>
           </div>
-          <span className="shrink-0 font-mono text-base text-luna-text"><Money value={l.amount} unitClassName="text-xs text-luna-muted" /></span>
+          <span className="shrink-0 luna-num text-base text-luna-text"><Money value={l.amount} unitClassName="text-xs text-luna-muted" /></span>
         </li>
       ))}
     </ul>
@@ -168,12 +168,12 @@ export function CalculationCard({ payout }: { payout: PayoutDetail }) {
       <p className="mt-1 text-xs text-luna-muted">Phí vận chuyển GHN do người mua trả cho GHN, không nằm trong khoản giải ngân.</p>
       <div className="mt-4 rounded-xl border border-luna-primary/15 bg-luna-card/70 px-5 py-4">
         <p className="text-base font-bold text-luna-text">Thực nhận</p>
-        <p className="mt-2 text-right font-mono text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-tight text-luna-primary">
+        <p className="mt-2 text-right luna-num text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-tight tracking-tight text-luna-primary">
           <Money value={payout.net_amount} unitClassName="text-xl" />
         </p>
-        <p className="mt-1 text-right font-mono text-xs text-luna-muted">Tài khoản đích: {payout.payee_account}</p>
+        <p className="mt-1 text-right luna-num text-xs text-luna-muted">Tài khoản đích: {payout.payee_account}</p>
       </div>
-      <dl className="mt-4 flex flex-col gap-2 rounded-lg border border-white/5 bg-luna-bg/70 px-4 py-3 font-mono text-xs">
+      <dl className="mt-4 flex flex-col gap-2 rounded-lg border border-white/5 bg-luna-bg/70 px-4 py-3 luna-num text-xs">
         <div className="flex justify-between gap-3">
           <dt className="text-luna-muted">Tài khoản trích nợ:</dt>
           <dd className="text-right text-luna-text">{payout.debit_account}</dd>
@@ -214,7 +214,7 @@ function TimelineStep({ index, heading, state, badge, children }: { index: numbe
       </span>
       <div className="rounded-lg border border-white/5 bg-luna-bg/60 px-4 py-3.5">
         <div className="flex items-center justify-between gap-3">
-          <p className="font-mono text-xs uppercase tracking-[0.1em] text-luna-muted">
+          <p className="text-xs font-medium uppercase tracking-wider text-luna-muted">
             Bước {index}: {heading}
           </p>
           {badge}
@@ -236,7 +236,7 @@ function Person({ name, title, sub }: { name: string; title?: string; sub: strin
           {name}
           {title && <span className="font-normal text-luna-body"> ({title})</span>}
         </p>
-        <p className="font-mono text-xs text-luna-muted">{sub}</p>
+        <p className="luna-num text-xs text-luna-muted">{sub}</p>
       </div>
     </div>
   )
@@ -249,8 +249,8 @@ export function ApprovalCard({ payout, threshold, myName }: { payout: PayoutDeta
   const twoStep = payout.required_approvals >= 2
   const [first, second] = payout.approvals
   const open = payout.status === 'ELIGIBLE' || payout.status === 'PENDING_APPROVAL'
-  const waitBadge = (text: string) => <span className="font-mono text-xs font-semibold text-luna-warning">{text}</span>
-  const doneBadge = <span className="font-mono text-xs font-semibold text-luna-primary">Đã xong</span>
+  const waitBadge = (text: string) => <span className="luna-num text-xs font-semibold text-luna-warning">{text}</span>
+  const doneBadge = <span className="luna-num text-xs font-semibold text-luna-primary">Đã xong</span>
 
   return (
     <DetailCard
@@ -357,7 +357,7 @@ export function ConfirmPayoutDialog({
         <span className="grid size-12 place-items-center rounded-full bg-luna-primary/10 text-luna-primary">
           <Icon name={action === 'propose' ? 'send' : 'account_balance'} className="text-2xl" />
         </span>
-        <h2 id="confirm-payout-title" className="mt-4 text-xl font-bold text-luna-text">
+        <h2 id="confirm-payout-title" className="mt-4 text-xl font-semibold text-luna-text">
           {c.title}
         </h2>
         <dl className="mt-4 flex flex-col gap-2 rounded-lg border border-white/5 bg-luna-bg/70 px-4 py-3 text-sm">
@@ -367,11 +367,11 @@ export function ConfirmPayoutDialog({
           </div>
           <div className="flex justify-between gap-3">
             <dt className="text-luna-muted">Tài khoản đích</dt>
-            <dd className="text-right font-mono text-luna-text">{payout.payee_account}</dd>
+            <dd className="text-right luna-num text-luna-text">{payout.payee_account}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-3 border-t border-white/5 pt-2">
             <dt className="text-luna-muted">Thực nhận</dt>
-            <dd className="font-mono text-lg font-bold text-luna-primary">
+            <dd className="luna-num text-lg font-bold text-luna-primary">
               <Money value={payout.net_amount} unitClassName="text-xs" />
             </dd>
           </div>

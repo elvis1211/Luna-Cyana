@@ -2,9 +2,9 @@
 import type { AdminStaff, AdminTask, AdminTaskType, AuditAction } from '../../types/adminStaff'
 import type { StaffGroupCode } from '../../types/user'
 
-export const adminCard = 'rounded-2xl border border-white/5 bg-luna-surface'
-export const adminTag = 'inline-flex shrink-0 items-center rounded-md border px-2.5 py-1 font-mono text-xs leading-4'
-export const adminPill = 'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold leading-4'
+export const adminCard = 'rounded-lg border border-luna-line bg-luna-elevated/40'
+export const adminTag = 'luna-num inline-flex shrink-0 items-center rounded-sm border px-2 py-0.5 text-xs leading-4'
+export const adminPill = 'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-sm border px-2 py-0.5 text-xs font-medium leading-4'
 
 /** 5 nhóm Staff độc lập: mỗi nhóm có hàng đợi task riêng, không chia việc cho nhau */
 export const GROUP_META: Record<StaffGroupCode, { label: string; icon: string; description: string }> = {

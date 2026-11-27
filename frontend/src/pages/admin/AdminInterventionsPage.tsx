@@ -13,38 +13,11 @@ import { adminStaffService } from '../../services/adminStaffService'
 import { interventionService } from '../../services/interventionService'
 import type { AdminTask } from '../../types/adminStaff'
 import type { CancelEscalation, InterventionSummary } from '../../types/intervention'
-import { formatDong, pad2 } from '../../utils/format'
+import { formatCount, formatDong } from '../../utils/format'
 
 const MIN_REASON = 20
 const reasonLabel = (code: CancelEscalation['reason_code']) => CANCEL_REASONS.find((r) => r.value === code)?.label ?? code
 const fileSize = (bytes: number) => (bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.round(bytes / 1000)} KB`)
-
-function Kpi({ label, value, icon, note, tone }: { label: string; value: string | undefined; icon: string; note: string; tone: 'coral' | 'cyan' | 'plain' }) {
-  const noteCls = tone === 'coral' ? 'text-luna-danger' : tone === 'cyan' ? 'text-luna-primary' : 'text-luna-body'
-  const line = tone === 'coral' ? 'from-luna-danger/70' : 'from-luna-primary/70'
-  return (
-    <div className={`${adminCard} relative flex flex-col gap-4 overflow-hidden p-5`}>
-      <span aria-hidden className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${line} via-transparent to-transparent`} />
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-semibold text-luna-text">{label}</p>
-        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg border border-white/10 bg-luna-card text-luna-text">
-          <Icon name={icon} className="text-xl" />
-        </span>
-      </div>
-      <div className="flex items-end justify-between gap-3">
-        {value === undefined ? (
-          <span className="h-10 w-16 animate-pulse rounded-md bg-white/5" />
-        ) : (
-          <p className={`text-[2.5rem] font-bold leading-none tabular-nums ${tone === 'cyan' ? 'text-luna-primary' : 'text-luna-text'}`}>{value}</p>
-        )}
-        <p className={`flex items-center gap-1.5 text-sm font-semibold ${noteCls}`}>
-          {tone !== 'plain' && <span aria-hidden className="size-1.5 rounded-full bg-current" />}
-          {note}
-        </p>
-      </div>
-    </div>
-  )
-}
 
 function EscalationCard({ item, selected, now, onSelect }: { item: CancelEscalation; selected: boolean; now: number; onSelect: () => void }) {
   return (
@@ -54,9 +27,9 @@ function EscalationCard({ item, selected, now, onSelect }: { item: CancelEscalat
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-luna-muted">{reasonLabel(item.reason_code)}</p>
-            <h3 className="mt-1 text-lg font-bold leading-snug text-luna-text">{item.product_name}</h3>
+            <h3 className="mt-1 text-lg font-semibold leading-snug text-luna-text">{item.product_name}</h3>
           </div>
-          <span className="shrink-0 rounded-md border border-white/10 bg-luna-card px-2 py-1 font-mono text-xs text-luna-primary">Chờ Admin duyệt</span>
+          <span className="shrink-0 rounded-md border border-white/10 bg-luna-card px-2 py-1 luna-num text-xs text-luna-primary">Chờ Admin duyệt</span>
         </div>
         <p className="flex items-center gap-2 text-sm text-luna-body">
           <Icon name="person" className="text-base text-luna-muted" />
@@ -67,7 +40,7 @@ function EscalationCard({ item, selected, now, onSelect }: { item: CancelEscalat
           <span className="line-clamp-2">Lý do: {item.reason_detail}</span>
         </p>
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-luna-muted">Tài liệu bằng chứng kèm theo ({item.evidence.length})</p>
+          <p className="text-xs font-medium uppercase tracking-wider text-luna-body">Tài liệu bằng chứng kèm theo ({item.evidence.length})</p>
           <ul className="mt-2 grid grid-cols-3 gap-2">
             {item.evidence.map((f) => (
               <li key={f.name} className="overflow-hidden rounded-lg border border-white/5 bg-luna-bg">
@@ -82,7 +55,7 @@ function EscalationCard({ item, selected, now, onSelect }: { item: CancelEscalat
             ))}
           </ul>
         </div>
-        <div className="flex items-center justify-between gap-3 font-mono text-xs">
+        <div className="flex items-center justify-between gap-3 luna-num text-xs">
           <span className="flex items-center gap-1.5 text-luna-muted">
             <Icon name="history" className="text-sm!" />
             {timeAgo(item.requested_at, now)}
@@ -108,7 +81,7 @@ function Stat({ label, value, note, tone = 'plain' }: { label: string; value: Re
     <div>
       <dt className="text-sm text-luna-body">{label}</dt>
       <dd className={`mt-1 text-xl font-bold ${cls}`}>{value}</dd>
-      <dd className="mt-1 font-mono text-xs leading-5 text-luna-muted">{note}</dd>
+      <dd className="mt-1 luna-num text-xs leading-5 text-luna-muted">{note}</dd>
     </div>
   )
 }
@@ -146,10 +119,10 @@ function ConfirmCancelDialog({
         onSubmit={submit}
         noValidate
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-xl border border-luna-danger/30 bg-luna-surface p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
+        className="w-full max-w-md rounded-md border border-luna-danger/30 bg-luna-surface p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
       >
-        <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-luna-danger">Bước 2/2 · Không thể hoàn tác</p>
-        <h2 id="confirm-cancel-title" className="mt-1 text-xl font-bold text-luna-text">Huỷ toàn bộ phiên</h2>
+        <p className="text-xs font-medium uppercase tracking-wider text-luna-danger">Bước 2/2 · Không thể hoàn tác</p>
+        <h2 id="confirm-cancel-title" className="mt-1 text-xl font-semibold text-luna-text">Huỷ toàn bộ phiên</h2>
         <p className="mt-2 text-sm leading-6 text-luna-body">
           <b className="text-luna-text">{item.product_name}</b>. Hoàn {formatDong(item.deposit_refund_total)} tiền cọc cho {item.bidder_count} người tham gia và ghi audit
           bất biến.
@@ -211,21 +184,21 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
     <section aria-labelledby="decision-title" className={`${adminCard} flex flex-col gap-5 p-6 sm:p-7`}>
       <div className="flex flex-col gap-3 border-b border-white/5 pb-5 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-luna-primary">Quyết định can thiệp cấp cao</p>
-          <h2 id="decision-title" className="mt-1 text-2xl font-bold leading-snug text-luna-text">
+          <p className="text-xs font-medium uppercase tracking-wider text-luna-primary">Quyết định can thiệp cấp cao</p>
+          <h2 id="decision-title" className="mt-1 text-2xl font-semibold leading-snug text-luna-text">
             Hồ sơ đề nghị huỷ phiên: {item.product_name}
           </h2>
         </div>
       </div>
 
-      <dl className="grid gap-5 rounded-xl bg-luna-bg p-5 sm:grid-cols-3">
+      <dl className="grid gap-5 rounded-md bg-luna-bg p-5 sm:grid-cols-3">
         <Stat label="Tiền cọc cần hoàn trả" value={formatDong(item.deposit_refund_total)} note="Hoàn 100% tự động" tone="cyan" />
-        <Stat label="Người tham gia cần báo" value={`${pad2(item.bidder_count)} người đặt giá`} note="Thông báo khi phiên bị huỷ" />
+        <Stat label="Người tham gia cần báo" value={`${formatCount(item.bidder_count)} người`} note="Thông báo khi phiên bị huỷ" />
         <Stat label="Giá sàn của phiên" value={item.reserve_price != null ? formatDong(item.reserve_price) : '—'} note="Từ 50 triệu phải qua Admin duyệt" tone="coral" />
       </dl>
 
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-luna-muted">Lý do từ nhóm Đấu giá</p>
+        <p className="text-xs font-medium uppercase tracking-wider text-luna-body">Lý do từ nhóm Đấu giá</p>
         <p className="mt-1.5 text-sm leading-6 text-luna-text">{item.reason_detail}</p>
         <ul className="mt-2 flex flex-wrap gap-2">
           {item.evidence.map((f) => (
@@ -249,7 +222,7 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
           <label htmlFor="admin-reason" className="text-sm font-semibold text-luna-text">
             Lý do huỷ phiên của Quản trị viên <span className="text-luna-danger">*</span>
           </label>
-          <span className="font-mono text-xs text-luna-muted">Bắt buộc lưu vết audit bất biến</span>
+          <span className="luna-num text-xs text-luna-muted">Bắt buộc lưu vết audit bất biến</span>
         </div>
         <textarea
           id="admin-reason"
@@ -285,13 +258,13 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
           }}
         />
         {file ? (
-          <div className="mt-2 flex items-center gap-3 rounded-xl border border-white/10 bg-luna-bg p-3">
+          <div className="mt-2 flex items-center gap-3 rounded-md border border-white/10 bg-luna-bg p-3">
             <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-lg bg-luna-card text-luna-primary">
               <Icon name="picture_as_pdf" className="text-xl" />
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-luna-text">{file.name}</p>
-              <p className="font-mono text-xs text-luna-muted">{fileSize(file.size)}</p>
+              <p className="luna-num text-xs text-luna-muted">{fileSize(file.size)}</p>
             </div>
             <button type="button" onClick={() => fileRef.current?.click()} aria-label="Đổi tệp" title="Đổi tệp" className="grid size-9 place-items-center rounded-lg text-luna-body hover:bg-white/5 hover:text-luna-primary">
               <Icon name="sync" className="text-xl" />
@@ -301,7 +274,7 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className={`mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-5 text-sm font-semibold transition ${
+            className={`mt-2 flex w-full items-center justify-center gap-2 rounded-md border border-dashed px-4 py-5 text-sm font-semibold transition ${
               errors.file ? 'border-luna-danger text-luna-danger' : 'border-white/15 text-luna-body hover:border-luna-primary/50 hover:text-luna-primary'
             }`}
           >
@@ -312,7 +285,7 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
         {errors.file && <p className="mt-1.5 text-sm text-luna-danger">{errors.file}</p>}
       </div>
 
-      <div className="flex items-start gap-3 rounded-xl border border-luna-primary/20 bg-luna-primary/[0.04] p-4">
+      <div className="flex items-start gap-3 rounded-md border border-luna-primary/20 bg-luna-primary/[0.04] p-4">
         <Icon name="warning" className="text-xl text-luna-primary" />
         <div>
           <p className="text-sm font-semibold text-luna-primary">Lưu ý quy chế toàn vẹn hệ thống</p>
@@ -385,7 +358,7 @@ function StaleTasks({ tasks, now, onReassign, onRevoke }: { tasks: AdminTask[] |
   }
   return (
     <section className={`${adminCard} p-6 sm:p-8`}>
-      <h2 className="text-lg font-bold text-luna-text">Task giữ lease quá hạn</h2>
+      <h2 className="text-lg font-semibold text-luna-text">Task giữ lease quá hạn</h2>
       <p className="mt-1 text-sm text-luna-muted">Task REVIEW hết lease 2 giờ, hoặc task ở hàng không có lease đã giữ quá 2 giờ. Thu hồi để trả về hàng đợi, hoặc giao cho người cùng nhóm.</p>
       <ul className="mt-5 flex flex-col border-t border-white/5">
         {tasks.map((t) => (
@@ -474,33 +447,24 @@ export function AdminInterventionsPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="bm-ui-title flex flex-wrap items-center gap-3 text-[2rem] text-luna-text sm:text-[2.5rem]">
+          <h1 className="flex flex-wrap items-center gap-3 text-3xl font-semibold text-luna-text sm:text-4xl">
             Can thiệp ngoại lệ
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-luna-card px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-luna-primary">
-              <span aria-hidden className="size-1.5 rounded-full bg-luna-primary" /> Cấp quản trị viên
-            </span>
           </h1>
-          <p className="mt-1 max-w-3xl text-base text-luna-body">
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-luna-body">
             Xử lý các ngoại lệ vượt thẩm quyền của Staff: thu hồi task bị treo và huỷ phiên vi phạm có kiểm toán. Không can thiệp thủ công trạng thái đơn hàng
             và thanh toán.
           </p>
         </div>
-        <span className="inline-flex items-center gap-2 self-start rounded-lg border border-white/10 bg-luna-surface px-3 py-2 font-mono text-xs text-luna-body lg:self-auto">
+        <span className="inline-flex items-center gap-2 self-start rounded-lg border border-white/10 bg-luna-surface px-3 py-2 luna-num text-xs text-luna-body lg:self-auto">
           <Icon name="verified_user" className="text-base text-luna-primary" />
           Mọi thao tác được ghi audit
         </span>
       </header>
 
-      <section aria-label="Tổng quan can thiệp" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label="Phiên leo thang chờ xử lý" icon="error" value={summary ? pad2(summary.pending_cancellations) : undefined} note="Cần duyệt huỷ" tone="coral" />
-        <Kpi label="Task giữ lease quá hạn" icon="schedule" value={stale ? pad2(stale.length) : undefined} note="Nghẽn hàng đợi" tone="coral" />
-        <Kpi label="Đã can thiệp trong tháng" icon="check_circle" value={summary ? String(summary.interventions_this_month) : undefined} note="Đủ lý do & audit" tone="plain" />
-        <Kpi label="Kiểm toán bắt buộc" icon="shield" value="100%" note="Ghi log bất biến" tone="cyan" />
-      </section>
 
       <Notice message={notice} onClose={clearNotice} />
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>Không tải được dữ liệu. {error}</span>
           <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold underline underline-offset-4">
             Thử lại
@@ -512,12 +476,12 @@ export function AdminInterventionsPage() {
         <button type="button" role="tab" aria-selected={tab === 'cancellations'} onClick={() => setParams({})} className={tabBtn(tab === 'cancellations')}>
           <Icon name="gavel" className="text-lg" />
           Huỷ phiên vượt quyền
-          <span className="rounded bg-luna-bg px-2 py-0.5 font-mono text-xs text-luna-primary">{items ? pad2(items.length) : '…'} yêu cầu</span>
+          <span className="rounded bg-luna-bg px-2 py-0.5 luna-num text-xs text-luna-primary">{items ? formatCount(items.length) : '…'} yêu cầu</span>
         </button>
         <button type="button" role="tab" aria-selected={tab === 'tasks'} onClick={() => setParams({ tab: 'tasks' })} className={tabBtn(tab === 'tasks')}>
           <Icon name="published_with_changes" className="text-lg" />
           Chuyển giao / giải phóng task
-          <span className="rounded bg-luna-bg px-2 py-0.5 font-mono text-xs text-luna-danger">{stale ? pad2(stale.length) : '…'} task quá hạn</span>
+          <span className="rounded bg-luna-bg px-2 py-0.5 luna-num text-xs text-luna-danger">{stale ? formatCount(stale.length) : '…'} task quá hạn</span>
         </button>
       </div>
 
@@ -533,9 +497,9 @@ export function AdminInterventionsPage() {
       ) : (
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,480px)_minmax(0,1fr)]">
           <section aria-labelledby="escalation-list-title" className="flex flex-col gap-4">
-            <h2 id="escalation-list-title" className="flex items-center justify-between gap-3 text-sm font-bold uppercase tracking-[0.08em] text-luna-text">
+            <h2 id="escalation-list-title" className="flex items-center justify-between gap-3 text-sm font-semibold uppercase tracking-[0.08em] text-luna-text">
               Danh sách phiên leo thang
-              <span className="font-mono text-xs font-normal normal-case tracking-normal text-luna-muted">
+              <span className="luna-num text-xs font-normal normal-case tracking-normal text-luna-muted">
                 Hiển thị {items.length} / {summary?.pending_cancellations ?? items.length}
               </span>
             </h2>

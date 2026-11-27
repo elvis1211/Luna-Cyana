@@ -21,9 +21,9 @@ export function StepCard({ step, title, subtitle, icon, children, aside }: { ste
   return (
     <section aria-labelledby={`step-${step}`} className={`${auctionCard} p-5 sm:p-6`}>
       <div className="flex items-start gap-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-luna-primary/15 text-sm font-bold text-luna-primary">{pad2(step)}</span>
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-luna-primary/15 text-sm font-semibold text-luna-primary">{step}</span>
         <div className="min-w-0 flex-1">
-          <h2 id={`step-${step}`} className="text-lg font-bold text-luna-text">
+          <h2 id={`step-${step}`} className="text-lg font-semibold text-luna-text">
             {title}
           </h2>
           <p className="text-xs text-luna-muted">{subtitle}</p>
@@ -53,7 +53,7 @@ export function GeneralSection({ draft, onChange, categories, host }: { draft: S
           <label htmlFor="session-name" className={label}>
             Tên định danh phiên đấu giá <span className="text-luna-danger">*</span>
           </label>
-          <span className="text-xs tabular-nums text-luna-muted">
+          <span className="text-xs luna-num text-luna-muted">
             {draft.name.length}/{MAX_SESSION_NAME} ký tự
           </span>
         </div>
@@ -102,7 +102,7 @@ export function GeneralSection({ draft, onChange, categories, host }: { draft: S
           <label htmlFor="foreword" className={label}>
             Lời tựa & thuyết minh catalogue
           </label>
-          <span className="text-xs tabular-nums text-luna-muted">
+          <span className="text-xs luna-num text-luna-muted">
             {draft.foreword.length}/{MAX_FOREWORD}
           </span>
         </div>
@@ -124,7 +124,7 @@ function DateTimePair({ id, title, tone, value, onChange }: { id: string; title:
   const { date, time } = splitVn(value)
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className={`mb-2 text-xs font-bold uppercase tracking-wider ${tone === 'cyan' ? 'text-luna-primary' : 'text-luna-danger'}`}>
+      <legend className={`mb-2 text-xs font-medium uppercase tracking-wider ${tone === 'cyan' ? 'text-luna-primary' : 'text-luna-danger'}`}>
         {title} <span className="font-normal normal-case tracking-normal text-luna-muted">· giờ Việt Nam (GMT+7)</span>
       </legend>
       <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2">
@@ -155,7 +155,7 @@ export function ScheduleSection({ draft, onChange }: { draft: SessionDraft; onCh
         <DateTimePair id="start" title="Mở phiên" tone="cyan" value={draft.starts_at} onChange={(v) => onChange({ starts_at: v })} />
         <DateTimePair id="end" title="Đóng phiên (dự kiến)" tone="coral" value={draft.ends_at} onChange={(v) => onChange({ ends_at: v })} />
       </div>
-      <div className="rounded-xl border border-white/5 bg-luna-bg/70 p-4">
+      <div className="rounded-md border border-white/5 bg-luna-bg/70 p-4">
         <div className="flex items-start justify-between gap-3">
           <p className="flex items-start gap-2 font-bold text-luna-text">
             <Icon name="more_time" className="text-xl text-luna-primary" /> Cơ chế bù giờ tự động (chống bắn tỉa)
@@ -164,8 +164,8 @@ export function ScheduleSection({ draft, onChange }: { draft: SessionDraft; onCh
         </div>
         <>
             <p className="mt-3 text-sm leading-6 text-luna-body">
-              Tự động gia hạn thêm <b className="tabular-nums text-luna-primary">{a.extend_minutes} phút</b> nếu có lượt đặt giá hợp lệ (kể cả Auto-bid) trong{' '}
-              <b className="tabular-nums text-luna-primary">{windowMinutes} phút cuối</b> của từng lô, <b className="text-luna-primary">không giới hạn số lần</b>.
+              Tự động gia hạn thêm <b className="luna-num text-luna-primary">{a.extend_minutes} phút</b> nếu có lượt đặt giá hợp lệ (kể cả Auto-bid) trong{' '}
+              <b className="luna-num text-luna-primary">{windowMinutes} phút cuối</b> của từng lô, <b className="text-luna-primary">không giới hạn số lần</b>.
             </p>
             <p className="mt-2 flex items-center gap-1.5 text-xs text-luna-muted">
               <span aria-hidden className="size-1.5 rounded-full bg-luna-primary" /> Thời gian gia hạn theo quy định của sàn. Đồng hồ được đồng bộ thời gian thực tới người tham gia.
@@ -191,12 +191,12 @@ export function FinanceSection({ lots }: { lots: EligibleLot[] }) {
   return (
     <StepCard step={3} title="Cọc & bước giá" subtitle="Lấy tự động từ báo giá từng lô, không chỉnh ở bước này" icon="account_balance">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-white/5 bg-luna-bg/70 p-4">
+        <div className="rounded-md border border-white/5 bg-luna-bg/70 p-4">
           <p className={label}>Tiền cọc</p>
           <p className="mt-1 text-sm font-bold text-luna-text">10% giá khởi điểm, làm tròn lên 10.000đ</p>
           <p className="mt-1 text-xs leading-5 text-luna-muted">Buyer khoá cọc một lần trước khi bid, Auto-bid hoặc Mua ngay. Người thua được hoàn cọc khi phiên kết thúc.</p>
         </div>
-        <div className="rounded-xl border border-white/5 bg-luna-bg/70 p-4">
+        <div className="rounded-md border border-white/5 bg-luna-bg/70 p-4">
           <p className={label}>Bước giá</p>
           <p className="mt-1 text-sm font-bold text-luna-text">Một bước cố định cho mỗi lô, tối thiểu 5% giá khởi điểm</p>
           <p className="mt-1 text-xs leading-5 text-luna-muted">Lấy từ báo giá Seller đã đồng ý. Bid hợp lệ thấp nhất = giá hiện tại + 1 bước. Muốn đổi bước giá thì sửa ở báo giá.</p>
@@ -204,11 +204,11 @@ export function FinanceSection({ lots }: { lots: EligibleLot[] }) {
       </div>
 
       <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-luna-body">Cọc & bước giá từng lô</p>
+        <p className="text-xs font-medium uppercase tracking-wider text-luna-body">Cọc & bước giá từng lô</p>
         {lots.length ? (
-          <div className="mt-2 overflow-x-auto rounded-xl border border-white/5">
+          <div className="mt-2 overflow-x-auto rounded-md border border-white/5">
             <table className="w-full min-w-[560px] text-left text-sm">
-              <thead className="bg-luna-bg text-xs uppercase tracking-wider text-luna-muted">
+              <thead className="bg-luna-bg text-xs uppercase tracking-wider text-luna-body">
                 <tr>
                   <th scope="col" className="px-3 py-2.5 font-bold">Lô</th>
                   <th scope="col" className="px-3 py-2.5 text-right font-bold">Khởi điểm</th>
@@ -222,16 +222,16 @@ export function FinanceSection({ lots }: { lots: EligibleLot[] }) {
                   <tr key={l.consignment_id} className="border-t border-white/5">
                     <td className="max-w-[16rem] px-3 py-2.5">
                       <span className="block truncate text-luna-text" title={l.title}>
-                        <span className="tabular-nums text-luna-muted">{pad2(i + 1)}.</span> {l.title}
+                        <span className="luna-num text-luna-muted">{pad2(i + 1)}.</span> {l.title}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-luna-text">{formatDong(l.opening_bid)}</td>
+                    <td className="px-3 py-2.5 text-right luna-num text-luna-text">{formatDong(l.opening_bid)}</td>
                     <td className="px-3 py-2.5 text-right">
-                      <span className="block font-bold tabular-nums text-luna-primary">{formatDong(l.bid_increment)}</span>
-                      <span className="block text-[0.6875rem] tabular-nums text-luna-muted">{decimal1.format(pct(l))}% khởi điểm</span>
+                      <span className="block font-bold luna-num text-luna-primary">{formatDong(l.bid_increment)}</span>
+                      <span className="block text-[0.6875rem] luna-num text-luna-muted">{decimal1.format(pct(l))}% khởi điểm</span>
                     </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-luna-text">{formatDong(l.deposit)}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-luna-body">{l.buy_now_price ? formatDong(l.buy_now_price) : '—'}</td>
+                    <td className="px-3 py-2.5 text-right luna-num text-luna-text">{formatDong(l.deposit)}</td>
+                    <td className="px-3 py-2.5 text-right luna-num text-luna-body">{l.buy_now_price ? formatDong(l.buy_now_price) : '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -242,9 +242,9 @@ export function FinanceSection({ lots }: { lots: EligibleLot[] }) {
         )}
       </div>
 
-      <div className="rounded-xl bg-luna-bg/70 p-4">
+      <div className="rounded-md bg-luna-bg/70 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-luna-body">Ước tính giá trị phiên</p>
+          <p className="text-xs font-medium uppercase tracking-wider text-luna-body">Ước tính giá trị phiên</p>
           {lots.length > 0 && (
             <span className="text-xs text-luna-muted">
               Trung bình dải giá thị trường {uplift >= 0 ? 'cao hơn' : 'thấp hơn'} tổng khởi điểm{' '}
@@ -262,7 +262,7 @@ export function FinanceSection({ lots }: { lots: EligibleLot[] }) {
               ].map(([k, v]) => (
                 <div key={k as string} className="rounded-lg bg-white/[0.03] p-2">
                   <dt className="text-[0.6875rem] text-luna-muted">{k}</dt>
-                  <dd className="mt-0.5 text-sm font-bold tabular-nums text-luna-text">{shortMoney(v as number)}</dd>
+                  <dd className="mt-0.5 text-sm font-bold luna-num text-luna-text">{shortMoney(v as number)}</dd>
                 </div>
               ))}
             </dl>
@@ -299,9 +299,9 @@ export function LotsSection({
         <div className="flex items-start gap-3">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-luna-primary/15 text-sm font-bold text-luna-primary">04</span>
           <div>
-            <h2 id="step-4" className="flex flex-wrap items-center gap-2 text-lg font-bold text-luna-text">
+            <h2 id="step-4" className="flex flex-wrap items-center gap-2 text-lg font-semibold text-luna-text">
               Danh mục hiện vật đã thẩm định gán vào phiên
-              <span className="rounded-md bg-luna-card px-2 py-0.5 text-xs font-semibold text-luna-body">{pad2(lots.length)} lô</span>
+              <span className="luna-num text-sm text-luna-body">{lots.length} lô</span>
             </h2>
             <p className="text-xs text-luna-muted">Các hiện vật đã được duyệt giá, sẵn sàng lên sàn trực tiếp</p>
           </div>
@@ -322,7 +322,7 @@ export function LotsSection({
       </div>
       <div className="relative overflow-x-auto">
         <table className="w-full min-w-[760px] text-left">
-          <thead className="bg-luna-bg text-xs uppercase tracking-wider text-luna-muted">
+          <thead className="bg-luna-bg text-xs uppercase tracking-wider text-luna-body">
             <tr>
               <th scope="col" className="w-20 px-5 py-3 font-bold">Thứ tự</th>
               <th scope="col" className="px-4 py-3 font-bold">Hiện vật & hồ sơ</th>
@@ -343,7 +343,7 @@ export function LotsSection({
             )}
             {lots.map((l, i) => (
               <tr key={l.consignment_id} className="border-t border-white/5 odd:bg-white/[0.015]">
-                <td className="whitespace-nowrap px-5 py-3 text-sm font-bold tabular-nums text-luna-primary">Lô {pad2(i + 1)}</td>
+                <td className="whitespace-nowrap px-5 py-3 text-sm font-bold luna-num text-luna-primary">Lô {pad2(i + 1)}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <Photo url={l.image_url} alt={l.title} className="size-12 shrink-0 rounded-lg object-cover" />
@@ -356,7 +356,7 @@ export function LotsSection({
                 <td className="px-4 py-3">
                   <span className="whitespace-nowrap rounded-md bg-luna-card px-2 py-1 text-xs text-luna-body">{l.category}</span>
                 </td>
-                <td className="px-4 py-3 text-right text-base font-bold tabular-nums text-luna-primary">{formatDong(l.opening_bid)}</td>
+                <td className="px-4 py-3 text-right text-base font-bold luna-num text-luna-primary">{formatDong(l.opening_bid)}</td>
                 <td className="px-5 py-3">
                   <div className="flex justify-end gap-1">
                     <IconButton icon="arrow_upward" label={`Đưa ${l.title} lên trước`} disabled={i === 0} onClick={() => onMove(i, -1)} />
@@ -375,7 +375,7 @@ export function LotsSection({
         </p>
         <p className="shrink-0 text-right">
           <span className="block text-xs text-luna-muted">Tổng khởi điểm ({lots.length} lô)</span>
-          <span className="text-xl font-bold tabular-nums text-luna-primary">{formatDong(total)}</span>
+          <span className="text-xl font-bold luna-num text-luna-primary">{formatDong(total)}</span>
         </p>
       </div>
     </section>
@@ -413,10 +413,10 @@ export function LotPickerDialog({ lots, onClose, onConfirm }: { lots: EligibleLo
         aria-modal="true"
         aria-labelledby="picker-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl border border-luna-primary/10 bg-luna-surface shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
+        className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-md border border-luna-primary/10 bg-luna-surface shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
       >
         <div className="border-b border-white/5 p-5">
-          <h2 id="picker-title" className="text-xl font-bold text-luna-text">
+          <h2 id="picker-title" className="text-xl font-semibold text-luna-text">
             Thêm hiện vật đã duyệt giá
           </h2>
           <p className="mt-1 text-xs text-luna-muted">Chỉ hiện vật đã có đề xuất giá được chủ hàng xác nhận và chưa thuộc phiên nào.</p>
@@ -435,7 +435,7 @@ export function LotPickerDialog({ lots, onClose, onConfirm }: { lots: EligibleLo
                       {l.category} · Ước tính {shortMoney(l.estimate_low)} – {shortMoney(l.estimate_high)}
                     </span>
                   </span>
-                  <span className="shrink-0 text-sm font-bold tabular-nums text-luna-primary">{formatDong(l.opening_bid)}</span>
+                  <span className="shrink-0 text-sm font-bold luna-num text-luna-primary">{formatDong(l.opening_bid)}</span>
                 </label>
               </li>
             )

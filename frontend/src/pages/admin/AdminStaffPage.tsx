@@ -49,17 +49,17 @@ function StatCard({ label, value, icon, tone = 'plain', live = false }: { label:
   return (
     <div className={`${adminCard} flex items-center justify-between gap-4 p-5`}>
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-luna-body">{label}</p>
+        <p className="text-xs font-medium uppercase tracking-wider text-luna-body">{label}</p>
         {value === undefined ? (
           <span className="mt-2 inline-block h-8 w-14 animate-pulse rounded-md bg-white/5" />
         ) : (
-          <p className={`mt-1 flex items-center gap-2 text-[2rem] font-bold leading-tight tabular-nums ${valueCls}`}>
+          <p className={`mt-1 flex items-center gap-2 text-[2rem] font-bold leading-tight luna-num ${valueCls}`}>
             {tone === 'coral' ? pad2(value) : formatCount(value)}
             {live && <span aria-hidden className="size-2 rounded-full bg-luna-primary shadow-[0_0_0_4px_rgb(116_220_229/0.18)]" />}
           </p>
         )}
       </div>
-      <span aria-hidden className={`grid size-12 shrink-0 place-items-center rounded-xl border ${iconCls}`}>
+      <span aria-hidden className={`grid size-12 shrink-0 place-items-center rounded-md border ${iconCls}`}>
         <Icon name={icon} className="text-2xl" />
       </span>
     </div>
@@ -97,11 +97,11 @@ function PolicyPanel() {
     <section className={`${adminCard} p-5 sm:p-6`}>
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex items-start gap-4">
-          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-xl border border-white/10 bg-luna-card text-luna-text">
+          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-md border border-white/10 bg-luna-card text-luna-text">
             <Icon name="shield" className="text-2xl" />
           </span>
           <div>
-            <h2 className="text-lg font-bold text-luna-text">Phân quyền theo 3 lớp: Role → Nhóm Staff → Permission + Scope</h2>
+            <h2 className="text-lg font-semibold text-luna-text">Phân quyền theo 3 lớp: Role → Nhóm Staff → Permission + Scope</h2>
             <p className="mt-1 text-sm text-luna-muted">Hệ thống kiểm tra theo permission, không theo tên nhóm. Mỗi nhóm chỉ thấy hàng đợi của riêng mình.</p>
           </div>
         </div>
@@ -119,28 +119,28 @@ function PolicyPanel() {
       {open && (
         <dl id="policy-detail" className="mt-5 grid gap-3 border-t border-white/5 pt-5 md:grid-cols-2 xl:grid-cols-3">
           {GROUP_ORDER.map((g) => (
-            <div key={g} className="rounded-xl border border-white/5 bg-luna-bg p-4">
+            <div key={g} className="rounded-md border border-white/5 bg-luna-bg p-4">
               <dt className="flex items-center gap-2">
                 <Chip className={GROUP_CHIP[g]}>{g}</Chip>
                 <span className="text-sm font-semibold text-luna-text">{GROUP_META[g].label}</span>
               </dt>
               <dd className="mt-3 flex flex-wrap gap-1.5">
                 {GROUP_PERMISSIONS[g].map((p) => (
-                  <span key={p} className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[11px] text-luna-body">
+                  <span key={p} className="rounded bg-white/5 px-1.5 py-0.5 luna-num text-[11px] text-luna-body">
                     {p}
                   </span>
                 ))}
               </dd>
             </div>
           ))}
-          <div className="rounded-xl border border-luna-primary/20 bg-luna-primary/5 p-4">
+          <div className="rounded-md border border-luna-primary/20 bg-luna-primary/5 p-4">
             <dt className="flex items-center gap-2">
               <Chip className="border-luna-primary/50 bg-luna-primary text-luna-on-primary">ADMIN</Chip>
               <span className="text-sm font-semibold text-luna-text">Quản trị viên</span>
             </dt>
             <dd className="mt-3 text-sm text-luna-body">
-              Toàn bộ quyền. Chỉ Admin có <span className="font-mono text-xs">TASK.REASSIGN</span>, <span className="font-mono text-xs">STAFF_GROUP.MANAGE</span>,{' '}
-              <span className="font-mono text-xs">AUDIT_LOG.VIEW</span>.
+              Toàn bộ quyền. Chỉ Admin có <span className="luna-num text-xs">TASK.REASSIGN</span>, <span className="luna-num text-xs">STAFF_GROUP.MANAGE</span>,{' '}
+              <span className="luna-num text-xs">AUDIT_LOG.VIEW</span>.
             </dd>
           </div>
         </dl>
@@ -240,13 +240,8 @@ export function AdminStaffPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <nav aria-label="Breadcrumb" className="text-xs font-semibold uppercase tracking-[0.12em] text-luna-muted">
-            <Link to={ADMIN_PATHS.dashboard} className="hover:text-luna-text">Bảng điều khiển</Link>
-            <span aria-hidden className="mx-1.5">/</span>
-            <span className="text-luna-primary">Nhân viên</span>
-          </nav>
-          <h1 className="bm-ui-title mt-2 text-[2rem] text-luna-text sm:text-[2.5rem]">Quản lý nhân viên</h1>
-          <p className="mt-1 max-w-2xl text-base text-luna-body">Danh sách tài khoản nội bộ và cấp phát tài khoản cho các nhóm tác nghiệp toàn sàn.</p>
+          <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Quản lý nhân viên</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-luna-body">Danh sách tài khoản nội bộ và cấp phát tài khoản cho các nhóm tác nghiệp toàn sàn.</p>
         </div>
         <Link to={ADMIN_PATHS.createStaff} className="nx-gold inline-flex min-h-11 shrink-0 items-center gap-2 self-start px-5">
           <Icon name="person_add" className="text-lg" />
@@ -309,7 +304,7 @@ export function AdminStaffPage() {
 
       <section aria-label="Danh sách nhân viên" className={`${adminCard} flex min-w-0 flex-col overflow-hidden`}>
         {error && (
-          <p role="alert" className="m-5 flex flex-wrap items-center gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
+          <p role="alert" className="m-5 flex flex-wrap items-center gap-3 rounded-md border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
             Không tải được danh sách nhân viên. {error}
             <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold underline underline-offset-4">
               Thử lại
@@ -385,7 +380,7 @@ export function AdminStaffPage() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[1040px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-white/5 bg-luna-bg/60 text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
+                <tr className="border-b border-white/5 bg-luna-bg/60 text-xs font-medium uppercase tracking-wider text-luna-body">
                   <th scope="col" className="py-4 pl-6 pr-4 font-semibold">Họ và tên</th>
                   <th scope="col" className="px-3 py-4 font-semibold">Role</th>
                   <th scope="col" className="px-3 py-4 font-semibold">Nhóm Staff</th>

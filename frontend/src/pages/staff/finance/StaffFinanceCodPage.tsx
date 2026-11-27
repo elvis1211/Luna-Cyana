@@ -164,8 +164,8 @@ export function StaffFinanceCodPage() {
   return (
     <div className={`flex flex-col gap-8 ${selected.size ? 'pb-28' : ''}`}>
       <header>
-        <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Đối soát COD</h1>
-        <p className="mt-1 text-base text-luna-body">Xác nhận tiền thu hộ từ đơn vị vận chuyển.</p>
+        <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Đối soát COD</h1>
+        <p className="mt-2 text-sm leading-relaxed text-luna-body">Xác nhận tiền thu hộ từ đơn vị vận chuyển.</p>
       </header>
 
       <section aria-label="Bộ lọc" className={`${financeCard} flex flex-wrap items-center gap-3 p-3`}>
@@ -184,7 +184,7 @@ export function StaffFinanceCodPage() {
                 }`}
               >
                 {t.label}
-                {data && <span className="tabular-nums"> ({data.counts[t.value]})</span>}
+                {data && <span className="luna-num"> ({data.counts[t.value]})</span>}
               </button>
             )
           })}
@@ -200,7 +200,7 @@ export function StaffFinanceCodPage() {
               value={from}
               max={to}
               onChange={(e) => e.target.value && update({ from: e.target.value })}
-              className="min-w-0 bg-transparent tabular-nums [color-scheme:dark] focus:outline-none"
+              className="min-w-0 bg-transparent luna-num [color-scheme:dark] focus:outline-none"
             />
             <span aria-hidden className="text-luna-muted">–</span>
             <label className="sr-only" htmlFor="cod-to">Đến ngày</label>
@@ -210,7 +210,7 @@ export function StaffFinanceCodPage() {
               value={to}
               min={from}
               onChange={(e) => e.target.value && update({ to: e.target.value })}
-              className="min-w-0 bg-transparent tabular-nums [color-scheme:dark] focus:outline-none"
+              className="min-w-0 bg-transparent luna-num [color-scheme:dark] focus:outline-none"
             />
           </fieldset>
           <label className="relative flex items-center sm:w-72">
@@ -254,7 +254,7 @@ export function StaffFinanceCodPage() {
             <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
               <table className="w-full min-w-[900px] border-collapse text-left">
                 <thead>
-                  <tr className="text-xs font-semibold uppercase tracking-[0.08em] text-luna-muted">
+                  <tr className="text-xs font-medium uppercase tracking-wider text-luna-body">
                     {selectable && (
                       <th scope="col" className="w-14 py-4 pl-6 pr-2">
                         <input
@@ -300,11 +300,11 @@ export function StaffFinanceCodPage() {
                           </td>
                         )}
                         <td className={`py-4 pr-3 ${selectable ? '' : 'pl-6'}`}>
-                          <p className="font-mono text-sm text-luna-body">{o.tracking_code}</p>
+                          <p className="luna-num text-sm text-luna-body">{o.tracking_code}</p>
                           <p className="text-xs text-luna-muted">{o.carrier}</p>
                         </td>
                         <td className="px-3 py-4 text-base text-luna-text">{o.seller_name}</td>
-                        <td className="px-3 py-4 tabular-nums text-luna-muted">{vnDate.format(new Date(o.delivered_at))}</td>
+                        <td className="px-3 py-4 luna-num text-luna-muted">{vnDate.format(new Date(o.delivered_at))}</td>
                         <td className="px-3 py-4 text-right">
                           <Money value={o.cod_amount} className="text-base text-luna-text" unitClassName="ml-0! text-xs text-luna-muted" />
                         </td>
@@ -446,7 +446,7 @@ function ConfirmReconcileDialog({
         <span className="grid size-12 place-items-center rounded-full bg-luna-primary/10 text-luna-primary">
           <Icon name="price_check" className="text-2xl" />
         </span>
-        <h2 id="reconcile-title" className="mt-4 text-xl font-bold text-luna-text">
+        <h2 id="reconcile-title" className="mt-4 text-xl font-semibold text-luna-text">
           Xác nhận đã nhận tiền
         </h2>
         <p className="mt-3 flex items-baseline justify-between gap-3 rounded-lg border border-white/5 bg-luna-bg/70 px-4 py-3">

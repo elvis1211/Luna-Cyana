@@ -1,5 +1,5 @@
 // Danh mục permission (mã theo V23__staff_groups_permissions.sql và API_LIST v0.6 S-01) và mô tả nghiệp vụ từng nhóm.
-import type { GroupPolicyUpdate, PolicyGroup } from '../../types/permission'
+import type { GroupPolicy, GroupPolicyUpdate, PolicyGroup } from '../../types/permission'
 import type { StaffGroupCode } from '../../types/user'
 
 export type PermissionSection = 'QUEUE' | 'LOOKUP' | 'ADMIN'
@@ -128,3 +128,11 @@ export function defaultPolicy(group: PolicyGroup): GroupPolicyUpdate {
 
 /** Chỉ hàng REVIEW có lease 2 giờ (app.task.lease.REVIEW=2h) */
 export const LEASE_HOURS: Partial<Record<PolicyGroup, number>> = { REVIEW: 2 }
+
+/** Quyền đang bật thật sự của nhóm: Admin luôn đủ quyền; nhóm khác theo chính sách đã lưu (chưa tải thì theo mặc định V23) */
+export function isGranted(group: PolicyGroup, policy: GroupPolicy | undefined, def: PermissionDef) {
+  if (!ownsPermission(group, def)) return false
+  if (group === 'ADMIN') return true
+  const codes = policy?.permissions ?? defaultPolicy(group).permissions
+  return codes.includes(def.code)
+}

@@ -17,7 +17,7 @@ import type {
   ConsignmentQueueTab,
   OwnerTier,
 } from '../../../types/staffAuction'
-import { formatDong, formatRate, pad2 } from '../../../utils/format'
+import { formatCount, formatDong, pad2 } from '../../../utils/format'
 import { MISSING_CONSIGNMENT_MESSAGE, pricingPathAfterClaim, staffAuctionPricingPath } from '../../../utils/staffPaths'
 import { sameUser } from '../../../utils/sameUser'
 
@@ -145,12 +145,9 @@ export function StaffConsignmentQueuePage() {
     }
   }
 
-  const summary = data?.summary
   const pageInfo = data?.pagination
   const from = pageInfo && pageInfo.total_items ? (pageInfo.page - 1) * pageInfo.size + 1 : 0
   const to = pageInfo ? Math.min(pageInfo.page * pageInfo.size, pageInfo.total_items) : 0
-  const totalTasks = summary ? summary.open + summary.in_progress + summary.done_today : 0
-  const ratio = (n: number) => (totalTasks ? n / totalTasks : 0)
   const isMine = (item: ConsignmentQueueItem) => !!user && sameUser(item.assignee?.user_id, user.user_id)
   const held = data?.mine[0]
 
@@ -158,12 +155,8 @@ export function StaffConsignmentQueuePage() {
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-3 text-xs font-bold uppercase tracking-[0.16em]">
-            <span className="rounded-md bg-luna-primary/10 px-2 py-1 text-luna-primary">Hàng đợi ký gửi</span>
-            <span className="text-luna-muted">Phân bổ tự động · FIFO</span>
-          </p>
-          <h1 className="bm-ui-title mt-3 text-[2rem] text-luna-text sm:text-[2.5rem]">Hàng đợi ký gửi đấu giá</h1>
-          <p className="mt-1 max-w-2xl text-base text-luna-body">
+          <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Hàng đợi ký gửi đấu giá</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-luna-body">
             Hiện vật khách hàng gửi yêu cầu ký gửi lên sàn đấu giá Luna Cyana, phân bổ theo cơ chế nhận việc FIFO và ưu tiên hạng VIP.
           </p>
         </div>
@@ -171,7 +164,7 @@ export function StaffConsignmentQueuePage() {
           type="button"
           onClick={() => void claim()}
           disabled={busy != null || !data?.next_up}
-          className="group flex min-h-16 items-center gap-4 rounded-2xl border border-luna-primary/25 bg-luna-card px-5 py-3 text-left shadow-[0_0_24px_rgb(116_220_229/0.12)] transition hover:border-luna-primary/60 disabled:cursor-not-allowed disabled:opacity-50 lg:max-w-sm"
+          className="group flex min-h-16 items-center gap-4 rounded-lg border border-luna-primary/25 bg-luna-card px-5 py-3 text-left shadow-[0_0_24px_rgb(116_220_229/0.12)] transition hover:border-luna-primary/60 disabled:cursor-not-allowed disabled:opacity-50 lg:max-w-sm"
         >
           <span aria-hidden className="size-2 shrink-0 rounded-full bg-luna-primary shadow-[0_0_0_3px_rgb(116_220_229/0.2)]" />
           <Icon name="bolt" className="text-2xl text-luna-primary" />
@@ -187,7 +180,7 @@ export function StaffConsignmentQueuePage() {
       </header>
 
       {(error || actionError) && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>{error ? `Không tải được hàng đợi. ${error}` : actionError}</span>
           <button
             type="button"
@@ -202,42 +195,10 @@ export function StaffConsignmentQueuePage() {
         </div>
       )}
 
-      <section aria-label="Số liệu hàng đợi" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <QueueKpi
-          title="Chờ tiếp nhận"
-          tag={summary && `+${summary.open_new_today} hồ sơ mới`}
-          value={summary && pad2(summary.open)}
-          unit="yêu cầu"
-          progress={summary && ratio(summary.open)}
-        />
-        <QueueKpi
-          title="Đang định giá"
-          tag={summary && `${summary.appraisers} chuyên viên`}
-          value={summary && pad2(summary.in_progress)}
-          unit="hồ sơ"
-          progress={summary && ratio(summary.in_progress)}
-          muted
-        />
-        <QueueKpi
-          title="Đã duyệt hôm nay"
-          tag={summary && `${formatRate(summary.sla_rate, 0)} SLA`}
-          value={summary && pad2(summary.done_today)}
-          unit="hiện vật"
-          progress={summary?.sla_rate}
-        />
-        <QueueKpi
-          title="Giá trị ước tính sàn"
-          tag={summary?.batch_label}
-          value={summary && formatDong(summary.estimated_floor_value)}
-          progress={summary && Math.min(1, summary.estimated_floor_value / summary.batch_target_value)}
-          small
-        />
-      </section>
-
       <section aria-label="Danh sách hồ sơ ký gửi" className="flex flex-col gap-4">
         <div className={`${auctionCard} flex flex-col gap-4 p-4 sm:p-5`}>
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <div role="tablist" aria-label="Trạng thái hồ sơ" className="relative flex gap-1 overflow-x-auto rounded-xl bg-luna-bg p-1">
+            <div role="tablist" aria-label="Trạng thái hồ sơ" className="relative flex gap-1 overflow-x-auto rounded-md bg-luna-bg p-1">
               {TABS.map((t) => (
                 <button
                   key={t.value}
@@ -250,14 +211,14 @@ export function StaffConsignmentQueuePage() {
                   }`}
                 >
                   {t.label}
-                  <span className="rounded-full bg-white/5 px-2 py-0.5 text-xs tabular-nums text-luna-body">{data ? pad2(data.counts[t.value]) : '–'}</span>
+                  <span className="luna-num text-xs text-luna-muted">{data ? formatCount(data.counts[t.value]) : '–'}</span>
                 </button>
               ))}
             </div>
             <p className="inline-flex items-center gap-2 text-sm text-luna-muted">
               <Icon name="sync" className="text-lg text-luna-primary" />
               Đồng bộ lúc{' '}
-              <time className="font-semibold tabular-nums text-luna-text">{data ? clock.format(new Date(data.synced_at)) : '–'}</time>
+              <time className="font-semibold luna-num text-luna-text">{data ? clock.format(new Date(data.synced_at)) : '–'}</time>
             </p>
           </div>
 
@@ -296,7 +257,7 @@ export function StaffConsignmentQueuePage() {
           <div className="relative overflow-x-auto">
             <table className="w-full min-w-[920px] border-collapse text-left">
               <thead>
-                <tr className="text-xs font-bold uppercase tracking-[0.12em] text-luna-muted">
+                <tr className="text-xs font-medium uppercase tracking-wider text-luna-body">
                   <th scope="col" className="px-5 py-4 font-bold">Hình ảnh & hiện vật</th>
                   <th scope="col" className="px-4 py-4 font-bold">Chủ sở hữu / Phân hạng</th>
                   <th scope="col" className="px-4 py-4 text-right font-bold">Giá đề xuất</th>
@@ -332,8 +293,8 @@ export function StaffConsignmentQueuePage() {
           {pageInfo && pageInfo.total_items > 0 && (
             <div className="flex flex-col items-center justify-between gap-3 border-t border-white/5 px-5 py-4 sm:flex-row">
               <p className="text-sm text-luna-muted">
-                Hiển thị <b className="tabular-nums text-luna-text">{from} – {to}</b> trong tổng số{' '}
-                <b className="tabular-nums text-luna-primary">{pageInfo.total_items}</b> hồ sơ ký gửi
+                Hiển thị <b className="luna-num text-luna-text">{from} – {to}</b> trong tổng số{' '}
+                <b className="luna-num text-luna-primary">{pageInfo.total_items}</b> hồ sơ ký gửi
               </p>
               <Pagination page={pageInfo.page} totalPages={pageInfo.total_pages} onChange={setPage} />
             </div>
@@ -349,45 +310,6 @@ export function StaffConsignmentQueuePage() {
           onRelease={() => void release(held.task_id)}
         />
       )}
-    </div>
-  )
-}
-
-function QueueKpi({
-  title,
-  tag,
-  value,
-  unit,
-  progress,
-  muted = false,
-  small = false,
-}: {
-  title: string
-  tag: string | undefined
-  value: string | undefined
-  unit?: string
-  progress: number | undefined
-  muted?: boolean
-  small?: boolean
-}) {
-  return (
-    <div className={`${auctionCard} flex flex-col p-5`}>
-      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="text-xs font-bold uppercase tracking-[0.12em] text-luna-body">{title}</span>
-        {tag && <span className="text-xs font-bold text-luna-primary">{tag}</span>}
-      </p>
-      <p className="mt-3 flex items-baseline gap-2">
-        <span className={`font-bold tabular-nums text-luna-text ${small ? 'text-2xl sm:text-[1.75rem]' : 'text-4xl'}`}>{value ?? '–'}</span>
-        {unit && <span className="text-base text-luna-muted">{unit}</span>}
-      </p>
-      <div className="mt-auto pt-4">
-        <div className="h-1 overflow-hidden rounded-full bg-white/5">
-          <div
-            className={`h-full rounded-full transition-[width] duration-500 ${muted ? 'bg-luna-muted' : 'bg-luna-primary'}`}
-            style={{ width: `${Math.round((progress ?? 0) * 100)}%` }}
-          />
-        </div>
-      </div>
     </div>
   )
 }
@@ -500,7 +422,7 @@ function QueueRow({
         )}
       </td>
       <td className="px-4 py-4 text-right">
-        <p className={`text-lg font-bold tabular-nums ${vip ? 'text-luna-primary' : 'text-luna-text'}`}>{formatDong(item.proposed_price)}</p>
+        <p className={`text-lg font-bold luna-num ${vip ? 'text-luna-primary' : 'text-luna-text'}`}>{formatDong(item.proposed_price)}</p>
         <p className="mt-1 text-xs text-luna-muted">Bảo hiểm tạm: {shortMoney(item.insured_value)}</p>
       </td>
       <td className="px-4 py-4">
@@ -532,9 +454,9 @@ function HeldTaskBar({ item, extra, busy, onRelease }: { item: ConsignmentQueueI
   return (
     <section
       aria-label="Hồ sơ đang giữ"
-      className={`${auctionCard} sticky bottom-4 z-10 flex flex-col gap-4 border-l-4 border-l-luna-primary p-4 shadow-[0_12px_40px_rgb(1_10_17/0.45)] sm:p-5 lg:flex-row lg:items-center`}
+      className="sticky bottom-4 z-10 flex flex-col gap-4 rounded-lg border border-luna-primary/40 bg-luna-surface p-4 shadow-[0_12px_40px_rgb(1_10_17/0.55)] sm:p-5 lg:flex-row lg:items-center"
     >
-      <span className="hidden size-12 shrink-0 place-items-center rounded-xl bg-luna-card text-luna-primary sm:grid">
+      <span className="hidden size-12 shrink-0 place-items-center rounded-md bg-luna-card text-luna-primary sm:grid">
         <Icon name="lock_person" className="text-2xl" />
       </span>
       <div className="min-w-0 flex-1">
@@ -564,8 +486,8 @@ function HeldTime({ item }: { item: ConsignmentQueueItem }) {
   if (item.lease_expires_at && left) {
     return (
       <div className="shrink-0 lg:text-right">
-        <p className="text-xs font-bold uppercase tracking-wider text-luna-muted">Hạn xử lý còn lại</p>
-        <p className={`inline-flex items-center gap-1.5 text-2xl font-bold tabular-nums ${left.done ? 'text-luna-danger' : 'text-luna-danger'}`}>
+        <p className="text-xs font-medium uppercase tracking-wider text-luna-body">Hạn xử lý còn lại</p>
+        <p className={`inline-flex items-center gap-1.5 text-2xl font-bold luna-num ${left.done ? 'text-luna-danger' : 'text-luna-danger'}`}>
           <Icon name="hourglass_top" className="text-xl" />
           {pad2(left.h)}:{pad2(left.m)}:{pad2(left.s)}
         </p>
@@ -576,8 +498,8 @@ function HeldTime({ item }: { item: ConsignmentQueueItem }) {
   const minutes = Math.max(0, Math.floor((now - Date.parse(item.claimed_at)) / 60_000))
   return (
     <div className="shrink-0 lg:text-right">
-      <p className="text-xs font-bold uppercase tracking-wider text-luna-muted">Đã nhận được</p>
-      <p className="inline-flex items-center gap-1.5 text-2xl font-bold tabular-nums text-luna-text">
+      <p className="text-xs font-medium uppercase tracking-wider text-luna-body">Đã nhận được</p>
+      <p className="inline-flex items-center gap-1.5 text-2xl font-bold luna-num text-luna-text">
         <Icon name="timelapse" className="text-xl text-luna-primary" />
         {minutes < 60 ? `${minutes} phút` : `${Math.floor(minutes / 60)} giờ ${pad2(minutes % 60)}`}
       </p>

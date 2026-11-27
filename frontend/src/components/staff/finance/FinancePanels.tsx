@@ -9,7 +9,7 @@ import { financeCard, financePill, financeTag } from './financeStyles'
 /** "1.428.650.000" + chữ "đ" nhỏ, giống mockup */
 export function Money({ value, className = '', unitClassName = '' }: { value: number; className?: string; unitClassName?: string }) {
   return (
-    <span className={`whitespace-nowrap tabular-nums ${className}`}>
+    <span className={`luna-num whitespace-nowrap ${className}`}>
       {formatCount(value)}
       <span className={`ml-1 font-semibold ${unitClassName}`}>đ</span>
     </span>
@@ -51,16 +51,16 @@ export function FinanceKpi({
   return (
     <div className={`${financeCard} relative flex min-w-0 flex-col gap-5 overflow-hidden p-6 [container-type:inline-size]`}>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-base leading-6 text-luna-text">{title}</p>
+        <p className="text-xs font-medium uppercase leading-5 tracking-wider text-luna-body">{title}</p>
         {tag && <span className={`${financeTag} ${KPI_TAG[tone]}`}>{tag}</span>}
-        {!tag && icon && <Icon name={icon} className="text-2xl text-luna-body" />}
+        {!tag && icon && <Icon name={icon} className="text-xl text-luna-primary" />}
       </div>
       {/* Cỡ chữ theo bề rộng thẻ để số tiền hàng chục tỷ không tràn ở lưới 4 cột */}
-      <p className={`text-[clamp(1.25rem,9.5cqi,2rem)] font-bold leading-tight ${KPI_VALUE[tone]}`}>
+      <p className={`text-[clamp(1.25rem,8.5cqi,1.75rem)] font-bold leading-tight tracking-tight ${KPI_VALUE[tone]}`}>
         {value === undefined ? (
           <span className="inline-block h-9 w-48 animate-pulse rounded-md bg-white/5 align-middle" />
         ) : (
-          <Money value={value} unitClassName="text-xl" />
+          <Money value={value} unitClassName="text-base font-medium text-luna-body" />
         )}
       </p>
       <span aria-hidden className={`absolute inset-x-6 bottom-0 h-0.5 rounded-full bg-gradient-to-r ${KPI_LINE[tone]}`} />
@@ -124,8 +124,8 @@ export function PayoutAction({ item }: { item: PayoutItem }) {
       aria-label={`${actionable ? 'Xử lý' : 'Xem'} khoản giải ngân của ${item.seller_name}`}
       className={
         actionable
-          ? 'nx-gold inline-flex min-h-10 shrink-0 items-center px-4'
-          : 'inline-flex min-h-10 shrink-0 items-center rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text transition hover:border-luna-primary/40 hover:text-luna-primary'
+          ? 'nx-gold inline-flex min-h-10 shrink-0 items-center whitespace-nowrap px-4'
+          : 'inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text transition hover:border-luna-primary/40 hover:text-luna-primary'
       }
     >
       {actionable ? 'Xử lý' : 'Xem'}
@@ -177,7 +177,7 @@ export function PayoutTable({ items }: { items: PayoutItem[] | undefined }) {
     <div className="-mx-6 hidden overflow-x-auto px-6 sm:-mx-8 sm:block sm:px-8">
       <table className="w-full min-w-[560px] border-collapse text-left">
         <thead>
-          <tr className="border-y border-white/5 text-xs font-semibold uppercase tracking-[0.08em] text-luna-muted">
+          <tr className="border-y border-white/5 text-xs font-medium uppercase tracking-wider text-luna-body">
             <th scope="col" className="py-4 pr-4 font-semibold">Người bán</th>
             <th scope="col" className="px-4 py-4 text-right font-semibold">Thực nhận</th>
             <th scope="col" className="px-4 py-4 text-center font-semibold">Trạng thái</th>
@@ -223,11 +223,11 @@ const COD_STATUS: Record<CodBatchStatus, { label: (b: CodBatch) => string; class
 
 export function CodPanel({ batches }: { batches: CodBatch[] | undefined }) {
   return (
-    <section aria-labelledby="cod-title" className={`${financeCard} flex flex-col p-6 sm:p-8`}>
-      <h2 id="cod-title" className="bm-ui-title text-2xl text-luna-text sm:text-[1.75rem]">
+    <section aria-labelledby="cod-title" className={`${financeCard} flex flex-col p-5 sm:p-7`}>
+      <h2 id="cod-title" className="text-xl font-semibold text-luna-text">
         Đối soát COD gần đây
       </h2>
-      <p className="mt-2 text-base leading-6 text-luna-muted">Các đợt đối soát tiền thu hộ từ đối tác vận chuyển.</p>
+      <p className="mt-1 text-sm text-luna-body">Các đợt đối soát tiền thu hộ từ đối tác vận chuyển.</p>
       <ul className="mt-6 flex flex-col border-t border-white/5">
         {!batches &&
           Array.from({ length: 3 }, (_, i) => (
@@ -249,8 +249,8 @@ export function CodPanel({ batches }: { batches: CodBatch[] | undefined }) {
                 <span className={`${financePill} ${s.className}`}>{s.label(b)}</span>
               </div>
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-base text-luna-body">
-                  Số đơn: <b className="font-bold tabular-nums text-luna-text">{formatCount(b.order_count)} đơn</b>
+                <span className="text-sm text-luna-body">
+                  Số đơn: <b className="luna-num font-semibold text-luna-text">{formatCount(b.order_count)} đơn</b>
                 </span>
                 <Money value={b.amount} className="text-lg font-bold text-luna-text" unitClassName="text-xs text-luna-muted" />
               </div>
@@ -267,13 +267,9 @@ export function CodPanel({ batches }: { batches: CodBatch[] | undefined }) {
 export function FinanceFooter() {
   return (
     <footer className="flex flex-col gap-2 border-t border-white/5 pt-6 text-sm text-luna-muted sm:flex-row sm:items-center sm:justify-between">
-      <p className="font-semibold">© 2026 Luna Cyana Finance Station · Internal Operations Only</p>
-      <p className="flex items-center gap-4 font-mono text-xs uppercase tracking-[0.12em]">
-        <span className="inline-flex items-center gap-2 text-luna-primary">
-          <span aria-hidden className="size-1.5 rounded-full bg-luna-primary" /> Live secure
-        </span>
-        <span aria-hidden className="h-4 w-px bg-white/10" />
-        <span>Station ID: HN-FIN-02</span>
+      <p>© 2026 Luna Cyana Finance Station · Internal Operations Only</p>
+      <p className="text-xs text-luna-muted">
+        Mã trạm <span className="luna-num text-luna-body">HN-FIN-02</span>
       </p>
     </footer>
   )

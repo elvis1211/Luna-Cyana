@@ -125,14 +125,14 @@ function RevenueReportView() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-4">
-        <p className="flex items-center gap-2 font-mono text-xs text-luna-muted">
-          <Icon name="lock" className="text-sm!" /> Chỉ nhân viên Tài chính được ủy quyền và Quản trị viên xem được báo cáo này.
-        </p>
         <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Báo cáo doanh thu</h1>
-            <p className="mt-1 font-mono text-sm text-luna-muted">
-              {dmy(from)} – {dmy(to)}
+            <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Báo cáo doanh thu</h1>
+            <p className="mt-2 text-sm text-luna-body">
+              Kỳ báo cáo <span className="luna-num font-semibold text-luna-text">{dmy(from)} – {dmy(to)}</span>
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-luna-muted">
+              <Icon name="lock" className="text-sm!" /> Chỉ nhân viên Tài chính được ủy quyền và Quản trị viên xem được báo cáo này.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -171,7 +171,7 @@ function RevenueReportView() {
                 value={from}
                 max={to}
                 onChange={(e) => e.target.value && setCustom({ from: e.target.value })}
-                className="bg-transparent tabular-nums [color-scheme:dark] focus:outline-none"
+                className="bg-transparent luna-num [color-scheme:dark] focus:outline-none"
               />
             </label>
             <label className="flex items-center gap-2">
@@ -182,7 +182,7 @@ function RevenueReportView() {
                 min={from}
                 max={today}
                 onChange={(e) => e.target.value && setCustom({ to: e.target.value })}
-                className="bg-transparent tabular-nums [color-scheme:dark] focus:outline-none"
+                className="bg-transparent luna-num [color-scheme:dark] focus:outline-none"
               />
             </label>
           </fieldset>
@@ -208,7 +208,7 @@ function RevenueReportView() {
       {empty ? (
         <section className={`${financeCard} flex flex-col items-center gap-3 px-6 py-14 text-center`}>
           <Icon name="inbox" className="text-4xl! text-luna-muted" />
-          <h2 className="text-xl font-bold text-luna-text">Chưa có bản ghi</h2>
+          <h2 className="text-xl font-semibold text-luna-text">Chưa có bản ghi</h2>
           <p className="max-w-md text-sm leading-6 text-luna-body">
             Không có dữ liệu trong khoảng thời gian được chọn. Vui lòng chọn lại khoảng thời gian khác.
           </p>
@@ -223,14 +223,14 @@ function RevenueReportView() {
       ) : (
         <>
           <section aria-labelledby="chart-title" className={`${financeCard} p-6 sm:p-8 ${loading && report ? 'opacity-60' : ''}`}>
-            <h2 id="chart-title" className="bm-ui-title mb-6 text-2xl text-luna-text sm:text-[1.75rem]">
+            <h2 id="chart-title" className="mb-6 text-xl font-semibold text-luna-text">
               Biểu đồ doanh thu theo ngày
             </h2>
             {report ? <RevenueChart days={report.daily} /> : <div className="h-64 animate-pulse rounded-lg bg-white/[0.03]" />}
           </section>
 
           <section aria-labelledby="table-title" className={`${financeCard} p-6 sm:p-8 ${loading && report ? 'opacity-60' : ''}`}>
-            <h2 id="table-title" className="bm-ui-title mb-6 text-2xl text-luna-text sm:text-[1.75rem]">
+            <h2 id="table-title" className="mb-6 text-xl font-semibold text-luna-text">
               Bảng chi tiết theo ngày
             </h2>
             {!report ? (
@@ -239,7 +239,7 @@ function RevenueReportView() {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] border-collapse text-right">
                   <thead>
-                    <tr className="bg-luna-card/60 font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-luna-muted">
+                    <tr className="bg-luna-card/60 text-xs font-medium uppercase tracking-wider text-luna-body">
                       <th scope="col" className="rounded-l-lg px-5 py-3 text-left font-semibold">Ngày</th>
                       <th scope="col" className="px-5 py-3 font-semibold">Phí bán trực tiếp</th>
                       <th scope="col" className="px-5 py-3 font-semibold">Hoa hồng đấu giá</th>
@@ -276,7 +276,7 @@ function RevenueReportView() {
 function DayRow({ day }: { day: RevenueDay }) {
   return (
     <tr className="border-b border-white/5 text-sm">
-      <th scope="row" className="px-5 py-3.5 text-left font-mono text-xs font-normal text-luna-body">{dmy(day.date)}</th>
+      <th scope="row" className="px-5 py-3.5 text-left luna-num text-xs font-normal text-luna-body">{dmy(day.date)}</th>
       <td className="px-5 py-3.5 text-luna-text"><Money value={day.direct_fee} unitClassName="text-xs text-luna-muted" /></td>
       <td className="px-5 py-3.5 text-luna-text"><Money value={day.auction_commission} unitClassName="text-xs text-luna-muted" /></td>
       <td className="px-5 py-3.5 text-luna-text"><Money value={day.consignment_fee} unitClassName="text-xs text-luna-muted" /></td>
@@ -289,9 +289,9 @@ function RevenueKpi({ title, metric, accent = false }: { title: string; metric: 
   const change = metric?.change
   return (
     <div className={`${financeCard} flex min-w-0 flex-col gap-3 p-5 [container-type:inline-size]`}>
-      <p className="text-sm text-luna-text">{title}</p>
-      <p className={`text-[clamp(1.25rem,10cqi,2rem)] font-bold leading-tight ${accent ? 'text-luna-primary' : 'text-luna-text'}`}>
-        {metric ? <Money value={metric.value} unitClassName="text-xl" /> : <span className="inline-block h-9 w-44 animate-pulse rounded-md bg-white/5 align-middle" />}
+      <p className="text-xs font-medium uppercase tracking-wider text-luna-body">{title}</p>
+      <p className={`luna-num text-[clamp(1.25rem,8.5cqi,1.75rem)] font-bold leading-tight tracking-tight ${accent ? 'text-luna-primary' : 'text-luna-text'}`}>
+        {metric ? <Money value={metric.value} unitClassName="text-base font-medium text-luna-body" /> : <span className="inline-block h-9 w-44 animate-pulse rounded-md bg-white/5 align-middle" />}
       </p>
       {metric &&
         (change == null ? (
@@ -315,7 +315,7 @@ function RestrictedReport() {
         <span className="grid size-12 place-items-center rounded-full bg-luna-card text-luna-body">
           <Icon name="lock" className="text-2xl" />
         </span>
-        <h1 className="bm-ui-title text-2xl text-luna-text">Quyền truy cập bị giới hạn</h1>
+        <h1 className="text-2xl font-semibold text-luna-text">Quyền truy cập bị giới hạn</h1>
         <p className="text-sm text-luna-body">Bạn chưa được ủy quyền xem báo cáo này.</p>
         <Link to="/staff/home" className="nx-gold mt-2 inline-flex min-h-10 items-center px-5">
           Về bảng điều khiển

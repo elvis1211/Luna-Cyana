@@ -33,93 +33,100 @@ function waited(fromIso: string, now: number) {
   return `${Math.floor(minutes / 60)} giờ ${pad2(minutes % 60)} phút`
 }
 
-/** Dòng thông tin phụ của phiên: người dẫn đầu, xác thực, nhịp đặt giá… */
-function SessionMeta({ session }: { session: LiveSession }) {
-  const parts: { icon: string; text: string; strong?: string }[] = []
-  if (session.leader_alias) {
-    parts.push({ icon: 'workspace_premium', text: 'Dẫn đầu:', strong: session.leader_tier ? `${session.leader_tier} (${session.leader_alias})` : session.leader_alias })
-  }
-  if (session.bid_increment) parts.push({ icon: 'stairs', text: 'Bước giá:', strong: `+${shortMoney(session.bid_increment)}` })
-  if (session.deposit) parts.push({ icon: 'account_balance_wallet', text: 'Cọc:', strong: shortMoney(session.deposit) })
-  if (session.verified_by) parts.push({ icon: 'verified', text: `Kiểm định ${session.verified_by}` })
-  if (session.bids_per_minute) {
-    parts.push({ icon: 'local_fire_department', text: 'Tần suất trả giá cao:', strong: `${decimal1.format(session.bids_per_minute)} lượt/phút` })
+const COLS = 'lg:grid lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_minmax(0,1.1fr)_minmax(0,0.9fr)_auto] lg:items-center lg:gap-4'
+
+/**
+ * Bảng giám sát các phiên đang chạy: mỗi phiên một dòng, xếp theo giờ kết thúc gần nhất.
+ * Cột cố định để nhìn dọc so được giá, lượt trả giá và thời gian còn lại giữa các phiên.
+ */
+export function LiveSessionTable({ sessions, now, emptyText = 'Hiện không có phiên nào đang chạy.' }: { sessions: LiveSession[]; now: number; emptyText?: string }) {
+  if (sessions.length === 0) {
+    return <p className="px-5 py-10 text-center text-sm text-luna-body">{emptyText}</p>
   }
   return (
-    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-luna-muted">
-      {parts.map((p) => (
-        <li key={p.icon} className="inline-flex items-center gap-1.5">
-          <Icon name={p.icon} className="text-base text-luna-primary" />
-          {p.text}
-          {p.strong && <b className="font-semibold text-luna-text">{p.strong}</b>}
-        </li>
-      ))}
-    </ul>
+    <div role="table" aria-label="Phiên đang diễn ra">
+      <div role="row" className={`hidden border-b border-luna-line px-5 py-2.5 text-xs font-medium uppercase tracking-wider text-luna-body ${COLS}`}>
+        <span role="columnheader">Phiên</span>
+        <span role="columnheader" className="text-right">Giá hiện tại</span>
+        <span role="columnheader" className="text-right">Lượt giá</span>
+        <span role="columnheader">Dẫn đầu</span>
+        <span role="columnheader" className="text-right">Còn lại</span>
+        <span role="columnheader" className="sr-only">Thao tác</span>
+      </div>
+      <div role="rowgroup" className="divide-y divide-luna-line">
+        {sessions.map((s) => (
+          <LiveSessionLine key={s.auction_id} session={s} now={now} />
+        ))}
+      </div>
+    </div>
   )
 }
 
-/** Một phiên đang chạy trong danh sách giám sát */
-export function LiveSessionRow({ session, now }: { session: LiveSession; now: number }) {
-  const left = Date.parse(session.ends_at) - now
+function LiveSessionLine({ session: s, now }: { session: LiveSession; now: number }) {
+  const left = Date.parse(s.ends_at) - now
   const ended = left <= 0
   const urgent = !ended && left <= ENDING_SOON_MS
-  const flag = session.flag && FLAG_LABEL[session.flag]
-  const accent = session.flag === 'EARLY_END' ? 'before:bg-luna-danger' : session.priority ? 'before:bg-luna-primary' : 'before:bg-transparent'
-
+  const flag = s.flag && FLAG_LABEL[s.flag]
   return (
-    <article
-      className={`${auctionCard} relative flex flex-col gap-4 overflow-hidden p-4 before:absolute before:inset-y-0 before:left-0 before:w-1 sm:flex-row sm:p-5 ${accent}`}
-    >
-      <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-xl bg-luna-bg sm:h-24 sm:w-24">
-        <Photo url={session.image_url} alt={session.title} className="size-full object-cover" />
-        <span className="absolute bottom-1.5 left-1.5 rounded bg-luna-bg/85 px-1.5 py-0.5 text-[0.6875rem] font-semibold tabular-nums text-luna-text">
-          {session.bid_count} lượt
-        </span>
-      </div>
-
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-          <div className="min-w-0">
-            <span className={`inline-flex rounded-md px-2 py-0.5 text-xs font-bold ${flag ? `uppercase ${flag.className}` : 'bg-luna-card text-luna-body'}`}>
-              {flag ? flag.text : session.category}
-            </span>
-            <h3 className="mt-1.5 truncate text-lg font-bold text-luna-text" title={session.title}>
-              {session.title}
-            </h3>
-          </div>
-          <div className="shrink-0 md:text-right">
-            <p className="text-xs text-luna-muted">Giá cao nhất hiện thời</p>
-            <p className="text-xl font-bold tabular-nums text-luna-primary sm:text-2xl">{formatDong(session.current_price)}</p>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <SessionMeta session={session} />
-          <div className="flex shrink-0 items-center gap-2">
-            <span
-              className={`inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold tabular-nums ${
-                urgent ? 'bg-luna-danger-fill text-luna-danger' : 'bg-luna-card text-luna-text'
-              }`}
-              title="Thời gian còn lại"
-            >
-              <Icon name={urgent ? 'timer' : 'schedule'} className="text-base" />
-              {ended ? 'Đang chốt' : countdown(left)}
-            </span>
-            <Link to={staffAuctionMonitorPath(session.auction_id)} className={auctionGhostButton}>
-              Giám sát
-            </Link>
-            <Link
-              to={`${STAFF_AUCTION_PATHS.sessions}?auction=${encodeURIComponent(session.auction_id)}`}
-              aria-label={`Cấu hình phiên ${session.title}`}
-              title="Cấu hình phiên"
-              className={`${auctionGhostButton} w-10 px-0!`}
-            >
-              <Icon name="tune" className="text-lg" />
-            </Link>
-          </div>
+    <div role="row" className={`grid grid-cols-2 gap-x-4 gap-y-3 px-5 py-3.5 transition-colors hover:bg-white/[0.02] ${COLS}`}>
+      <div role="cell" className="col-span-2 flex min-w-0 items-center gap-3 lg:col-span-1">
+        <Photo url={s.image_url} alt="" className="size-11 shrink-0 rounded-md object-cover" />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-luna-text" title={s.title}>
+            {s.title}
+          </p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-luna-body">
+            <span>{s.category}</span>
+            {s.verified_by && <span className="text-luna-muted">Kiểm định {s.verified_by}</span>}
+            {flag && <span className={`rounded-sm px-1.5 font-medium ${flag.className}`}>{flag.text}</span>}
+            {s.priority && <span className="rounded-sm border border-luna-primary/40 px-1.5 font-medium text-luna-primary">Ưu tiên</span>}
+          </p>
         </div>
       </div>
-    </article>
+
+      <div role="cell" className="lg:text-right">
+        <p className="text-xs text-luna-body lg:hidden">Giá hiện tại</p>
+        <p className="luna-num text-base font-semibold tracking-tight text-luna-primary">{formatDong(s.current_price)}</p>
+        {s.bid_increment ? <p className="luna-num text-xs text-luna-muted">Bước +{shortMoney(s.bid_increment)}</p> : null}
+      </div>
+
+      <div role="cell" className="lg:text-right">
+        <p className="text-xs text-luna-body lg:hidden">Lượt giá</p>
+        <p className="luna-num text-sm font-semibold text-luna-text">{s.bid_count}</p>
+        {s.bids_per_minute ? <p className="luna-num text-xs text-luna-muted">{decimal1.format(s.bids_per_minute)}/phút</p> : null}
+      </div>
+
+      <div role="cell" className="min-w-0">
+        <p className="text-xs text-luna-body lg:hidden">Dẫn đầu</p>
+        <p className="truncate text-sm text-luna-text">{s.leader_alias ? (s.leader_tier ? `${s.leader_alias} · ${s.leader_tier}` : s.leader_alias) : '—'}</p>
+        {s.deposit ? <p className="luna-num text-xs text-luna-muted">Cọc {shortMoney(s.deposit)}</p> : null}
+      </div>
+
+      <div role="cell" className="lg:text-right">
+        <p className="text-xs text-luna-body lg:hidden">Còn lại</p>
+        <p className={`luna-num inline-flex items-center gap-1 text-sm font-semibold ${urgent ? 'text-luna-danger' : ended ? 'text-luna-muted' : 'text-luna-text'}`}>
+          {urgent && <Icon name="timer" className="text-base" />}
+          {ended ? 'Đang chốt' : countdown(left)}
+        </p>
+      </div>
+
+      <div role="cell" className="col-span-2 flex items-center justify-end gap-1.5 lg:col-span-1">
+        <Link
+          to={staffAuctionMonitorPath(s.auction_id)}
+          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-luna-primary/40 px-3 text-sm font-semibold text-luna-primary transition-colors hover:bg-luna-primary/10"
+        >
+          <Icon name="visibility" className="text-base" /> Giám sát
+        </Link>
+        <Link
+          to={`${STAFF_AUCTION_PATHS.sessions}?auction=${encodeURIComponent(s.auction_id)}`}
+          aria-label={`Cấu hình phiên ${s.title}`}
+          title="Cấu hình phiên"
+          className="grid size-9 place-items-center rounded-md text-luna-body transition-colors hover:bg-white/5 hover:text-luna-primary"
+        >
+          <Icon name="tune" className="text-lg" />
+        </Link>
+      </div>
+    </div>
   )
 }
 
@@ -128,7 +135,7 @@ export function AppraisalPanel({ items, total, now }: { items: UrgentAppraisal[]
   return (
     <section aria-labelledby="urgent-appraisal" className={`${auctionCard} flex flex-col gap-4 p-5`}>
       <div className="flex items-start justify-between gap-3">
-        <h2 id="urgent-appraisal" className="flex items-start gap-3 text-xl font-bold text-luna-text">
+        <h2 id="urgent-appraisal" className="flex items-start gap-3 text-xl font-semibold text-luna-text">
           <Icon name="assignment_late" className="mt-0.5 text-2xl text-luna-primary" />
           Ký gửi cần thẩm định gấp
         </h2>
@@ -137,18 +144,18 @@ export function AppraisalPanel({ items, total, now }: { items: UrgentAppraisal[]
         )}
       </div>
 
-      {!items && <div className="h-48 animate-pulse rounded-xl bg-luna-bg/70" />}
+      {!items && <div className="h-48 animate-pulse rounded-md bg-luna-bg/70" />}
       {items?.length === 0 && <p className="text-sm text-luna-muted">Không có hồ sơ nào cần định giá gấp.</p>}
       <ul className="flex flex-col gap-3">
         {items?.map((item) => (
-          <li key={item.consignment_id} className="flex gap-3 rounded-xl bg-luna-bg/70 p-3">
+          <li key={item.consignment_id} className="flex gap-3 rounded-md bg-luna-bg/70 p-3">
             <Photo url={item.image_url} alt={item.title} className="size-16 shrink-0 rounded-lg object-cover" />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-start justify-between gap-2">
                 <p className="truncate font-bold text-luna-text" title={item.title}>
                   {item.title}
                 </p>
-                <span className={`shrink-0 text-xs tabular-nums ${item.vip ? 'font-semibold text-luna-primary' : 'text-luna-muted'}`}>
+                <span className={`shrink-0 text-xs luna-num ${item.vip ? 'font-semibold text-luna-primary' : 'text-luna-muted'}`}>
                   {waited(item.submitted_at, now)}
                 </span>
               </div>
@@ -157,7 +164,7 @@ export function AppraisalPanel({ items, total, now }: { items: UrgentAppraisal[]
                 {item.owner_tier && ` (${item.owner_tier})`}
               </p>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold tabular-nums text-luna-text">
+                <span className="text-sm font-semibold luna-num text-luna-text">
                   {shortMoney(item.estimate_low)} – {shortMoney(item.estimate_high)}
                 </span>
                 <Link
@@ -188,9 +195,9 @@ export function AnomalyPanel({ anomaly, engine }: { anomaly: BidAnomaly | null; 
   return (
     <section
       aria-labelledby="bid-anomaly"
-      className="flex flex-col gap-4 rounded-2xl border border-luna-danger/15 bg-[linear-gradient(160deg,#2a1520_0%,#061b2a_45%)] p-5"
+      className="flex flex-col gap-4 rounded-lg border border-luna-danger/25 bg-luna-elevated/40 p-5"
     >
-      <h2 id="bid-anomaly" className="flex items-start gap-3 text-xl font-bold text-luna-text">
+      <h2 id="bid-anomaly" className="flex items-start gap-3 text-xl font-semibold text-luna-text">
         <Icon name="report" className="mt-0.5 text-2xl text-luna-danger" />
         Cảnh báo bước giá bất thường
       </h2>
@@ -198,19 +205,19 @@ export function AnomalyPanel({ anomaly, engine }: { anomaly: BidAnomaly | null; 
       {!anomaly ? (
         <p className="text-sm text-luna-muted">Chưa ghi nhận phiên nào có bước giá vượt biên độ cho phép.</p>
       ) : (
-        <div className="flex flex-col gap-3 rounded-xl bg-luna-bg/80 p-4">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-luna-danger">
+        <div className="flex flex-col gap-3 rounded-md bg-luna-bg/80 p-4">
+          <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-luna-danger">
             <span aria-hidden className="size-2 animate-pulse rounded-full bg-luna-danger" />
             Biên độ đột biến (+{Math.round(anomaly.spike_ratio * 100)}%)
           </p>
           <p className="text-base font-bold text-luna-text">{anomaly.title}</p>
           <p className="flex items-center justify-between gap-2 text-sm text-luna-body">
             <span>
-              Từ: <b className="tabular-nums text-luna-text">{shortMoney(anomaly.price_from)}</b>
+              Từ: <b className="luna-num text-luna-text">{shortMoney(anomaly.price_from)}</b>
             </span>
             <Icon name="trending_up" className="text-lg text-luna-danger" />
             <span>
-              Lên: <b className="tabular-nums text-luna-danger">{shortMoney(anomaly.price_to)}</b>
+              Lên: <b className="luna-num text-luna-danger">{shortMoney(anomaly.price_to)}</b>
             </span>
           </p>
           <p className="rounded-lg bg-white/[0.03] p-3 text-sm leading-6 text-luna-muted">

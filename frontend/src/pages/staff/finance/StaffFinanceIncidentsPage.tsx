@@ -60,7 +60,7 @@ function countdown(deadline: string, now: number) {
 function Countdown({ deadline, now, prefix = 'Còn ' }: { deadline: string; now: number; prefix?: string }) {
   const { left, text } = countdown(deadline, now)
   const tone = left === 0 ? 'bg-luna-card text-luna-muted' : left < URGENT_MS ? 'bg-luna-danger-fill text-luna-danger' : 'bg-luna-card text-luna-primary'
-  return <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-1 font-mono text-xs tabular-nums ${tone}`}>{left === 0 ? 'Đã quá hạn' : `${prefix}${text}`}</span>
+  return <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-1 luna-num text-xs ${tone}`}>{left === 0 ? 'Đã quá hạn' : `${prefix}${text}`}</span>
 }
 
 function Kpi({ label, icon, value, unit, foot, tone }: { label: string; icon: string; value: string; unit: string; foot: React.ReactNode; tone: 'cyan' | 'green' | 'coral' | 'plain' }) {
@@ -68,13 +68,13 @@ function Kpi({ label, icon, value, unit, foot, tone }: { label: string; icon: st
   return (
     <div className={`${financeCard} flex flex-col gap-3 p-5`}>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">{label}</p>
+        <p className="text-xs font-medium uppercase tracking-wider text-luna-body">{label}</p>
         <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-lg bg-luna-card ${color}`}>
           <Icon name={icon} className="text-xl" />
         </span>
       </div>
       <p className="flex items-baseline gap-2">
-        <span className={`text-[2.25rem] font-bold leading-none tabular-nums ${color}`}>{value}</span>
+        <span className={`luna-num text-2xl font-bold leading-none tracking-tight sm:text-[28px] ${color}`}>{value}</span>
         <span className="text-sm text-luna-body">{unit}</span>
       </p>
       <div className="text-xs text-luna-muted">{foot}</div>
@@ -132,7 +132,7 @@ function CaseCard({ c, active, now, onSelect }: { c: GatewayCase; active: boolea
         </span>
         {c.status === 'PENDING' ? <Countdown deadline={c.deadline_at} now={now} /> : <span className={`${financePill} ${STATUS[c.status].className}`}>{STATUS[c.status].label}</span>}
       </span>
-      <span className="grid grid-cols-2 gap-2 rounded-lg bg-luna-bg px-3 py-2 font-mono text-xs">
+      <span className="grid grid-cols-2 gap-2 rounded-lg bg-luna-bg px-3 py-2 luna-num text-xs">
         <span className="text-luna-muted">Giá chốt</span>
         <span className="text-right text-luna-text">
           <Money value={c.hammer_price} />
@@ -148,7 +148,7 @@ function CaseCard({ c, active, now, onSelect }: { c: GatewayCase; active: boolea
             <Icon name="error" className="text-sm! text-luna-danger" />
             {c.attempts.length} lần thanh toán không thành công
           </span>
-          <span className={`rounded px-1.5 py-0.5 font-mono ${KIND_META[attemptKind(last)].cls}`}>
+          <span className={`rounded px-1.5 py-0.5 luna-num ${KIND_META[attemptKind(last)].cls}`}>
             {last.response_code ? `VNPAY ${last.response_code}` : last.error_code}
           </span>
         </span>
@@ -249,11 +249,8 @@ export function StaffFinanceIncidentsPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-md border border-luna-primary/30 bg-luna-primary/5 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-luna-primary">
-            <span aria-hidden className="size-1.5 rounded-full bg-luna-primary" /> Hàng đợi rà soát cổng thanh toán
-          </p>
-          <h1 className="bm-ui-title mt-2 text-[2rem] text-luna-text sm:text-[2.5rem]">Xác minh lỗi cổng thanh toán</h1>
-          <p className="mt-1 max-w-3xl text-base text-luna-body">
+          <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Xác minh lỗi cổng thanh toán</h1>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-luna-body">
             Thẩm định các giao dịch người thắng đấu giá gặp sự cố kết nối, đối soát mã lỗi VNPAY và mốc thời gian trước hạn 24 giờ để bảo đảm quyền lợi chính đáng cho khách hàng.
           </p>
         </div>
@@ -277,7 +274,7 @@ export function StaffFinanceIncidentsPage() {
           <Icon name="gavel" className="text-2xl" />
         </span>
         <div>
-          <h2 className="flex flex-wrap items-center gap-2 text-base font-bold text-luna-primary">
+          <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold text-luna-primary">
             Quy tắc không phạt khi lỗi cổng
             <span className={`${financeTag} border-white/10 bg-luna-card text-luna-body`}>Mức đề xuất</span>
           </h2>
@@ -321,16 +318,16 @@ export function StaffFinanceIncidentsPage() {
       {cases && cases.length === 0 ? (
         <section className={`${financeCard} flex flex-col items-center gap-3 px-6 py-16 text-center`}>
           <Icon name="verified" className="text-4xl! text-luna-primary" />
-          <h2 className="text-xl font-bold text-luna-text">Không có phiên nào cần xác minh</h2>
+          <h2 className="text-xl font-semibold text-luna-text">Không có phiên nào cần xác minh</h2>
           <p className="text-sm text-luna-muted">Các phiên có giao dịch lỗi cổng thanh toán sẽ xuất hiện ở đây.</p>
         </section>
       ) : (
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
           <section aria-labelledby="cases-title" className="flex flex-col gap-3">
             <div className={`${financeCard} p-4`}>
-              <h2 id="cases-title" className="flex items-center justify-between gap-2 text-lg font-bold text-luna-text">
+              <h2 id="cases-title" className="flex items-center justify-between gap-2 text-lg font-semibold text-luna-text">
                 Danh sách nghi vấn
-                <span className="rounded bg-luna-card px-2 py-0.5 font-mono text-xs text-luna-body">{visible?.length ?? 0} mục</span>
+                <span className="rounded bg-luna-card px-2 py-0.5 luna-num text-xs text-luna-body">{visible?.length ?? 0} mục</span>
               </h2>
               <div role="tablist" aria-label="Lọc hồ sơ" className="mt-3 flex flex-wrap gap-1.5">
                 {FILTERS.map((f) => (
@@ -357,33 +354,33 @@ export function StaffFinanceIncidentsPage() {
               <section aria-labelledby="case-title" className={`${financeCard} flex flex-col gap-5 p-6`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-mono text-xs uppercase tracking-[0.1em] text-luna-primary">Hồ sơ đối soát kỹ thuật</p>
-                    <h2 id="case-title" className="mt-1 text-xl font-bold text-luna-text">{selected.product_name}</h2>
+                    <h2 id="case-title" className="text-xl font-semibold text-luna-text">{selected.product_name}</h2>
+                    <p className="mt-0.5 text-sm text-luna-body">Hồ sơ đối soát kỹ thuật</p>
                   </div>
                   <span className={`${financePill} ${STATUS[selected.status].className}`}>{STATUS[selected.status].label}</span>
                 </div>
 
                 <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
                   <div className="rounded-lg bg-luna-bg/70 px-3 py-2.5">
-                    <dt className="text-xs uppercase tracking-[0.06em] text-luna-muted">Người thắng</dt>
+                    <dt className="text-xs font-medium uppercase tracking-wider text-luna-body">Người thắng</dt>
                     <dd className="mt-1 font-semibold text-luna-text">{selected.winner_alias}</dd>
                     {selected.winner_tier && <dd className="text-xs text-luna-muted">{selected.winner_tier}</dd>}
                   </div>
                   <div className="rounded-lg bg-luna-bg/70 px-3 py-2.5">
-                    <dt className="text-xs uppercase tracking-[0.06em] text-luna-muted">Điểm uy tín</dt>
-                    <dd className="mt-1 font-mono font-semibold text-luna-success">{selected.reputation_score ?? '—'} / 100</dd>
+                    <dt className="text-xs font-medium uppercase tracking-wider text-luna-body">Điểm uy tín</dt>
+                    <dd className="mt-1 luna-num font-semibold text-luna-success">{selected.reputation_score ?? '—'} / 100</dd>
                     {selected.reputation_score === 100 && <dd className="text-xs text-luna-muted">Chưa từng vi phạm</dd>}
                   </div>
                   <div className="rounded-lg bg-luna-bg/70 px-3 py-2.5">
-                    <dt className="text-xs uppercase tracking-[0.06em] text-luna-muted">Tiền cọc</dt>
+                    <dt className="text-xs font-medium uppercase tracking-wider text-luna-body">Tiền cọc</dt>
                     <dd className="mt-1 font-semibold text-luna-text">
                       <Money value={selected.deposit} unitClassName="text-xs text-luna-muted" />
                     </dd>
                     <dd className="text-xs text-luna-success">Đang giữ</dd>
                   </div>
                   <div className="rounded-lg bg-luna-bg/70 px-3 py-2.5">
-                    <dt className="text-xs uppercase tracking-[0.06em] text-luna-muted">Hạn 24h gốc</dt>
-                    <dd className="mt-1 font-mono text-sm font-semibold text-luna-danger">{baseDeadline ? formatVnDateTime(baseDeadline) : '—'}</dd>
+                    <dt className="text-xs font-medium uppercase tracking-wider text-luna-body">Hạn 24h gốc</dt>
+                    <dd className="mt-1 luna-num text-sm font-semibold text-luna-danger">{baseDeadline ? formatVnDateTime(baseDeadline) : '—'}</dd>
                     {selected.status === 'PENDING' && <dd className="mt-1"><Countdown deadline={selected.deadline_at} now={now} /></dd>}
                   </div>
                 </dl>
@@ -395,9 +392,9 @@ export function StaffFinanceIncidentsPage() {
                     </p>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/5 bg-luna-surface px-3 py-2.5">
                       <span className="text-sm text-luna-body">
-                        Lần thanh toán cuối: <b className="font-mono text-luna-text">{formatVnDateTime(lastAttempt.at)}</b>
+                        Lần thanh toán cuối: <b className="luna-num text-luna-text">{formatVnDateTime(lastAttempt.at)}</b>
                       </span>
-                      <span className={`rounded-md px-2 py-1 font-mono text-xs font-semibold ${lead > 0 ? 'bg-luna-success/10 text-luna-success' : 'bg-luna-danger-fill text-luna-danger'}`}>
+                      <span className={`rounded-md px-2 py-1 luna-num text-xs font-semibold ${lead > 0 ? 'bg-luna-success/10 text-luna-success' : 'bg-luna-danger-fill text-luna-danger'}`}>
                         {lead > 0 ? `Trước hạn ${span(lead)}` : `Sau hạn ${span(lead)}`}
                       </span>
                     </div>
@@ -407,29 +404,29 @@ export function StaffFinanceIncidentsPage() {
                           <Icon name="account_balance" className="text-base" /> Tài khoản khách đã bị phong toả{' '}
                           <Money value={selected.account_hold.amount} className="font-semibold" />
                         </span>
-                        <span className="font-mono text-xs text-luna-warning">IPN: {selected.account_hold.ipn_status}</span>
+                        <span className="luna-num text-xs text-luna-warning">IPN: {selected.account_hold.ipn_status}</span>
                       </p>
                     )}
                   </div>
                 )}
 
                 <div>
-                  <h3 className="flex items-center justify-between gap-2 text-sm font-bold uppercase tracking-[0.06em] text-luna-text">
+                  <h3 className="flex items-center justify-between gap-2 text-sm font-semibold text-luna-text">
                     Lịch sử thanh toán & mã phản hồi
-                    <span className="font-mono text-xs font-normal normal-case text-luna-muted">{selected.attempts.length} lần thử</span>
+                    <span className="luna-num text-xs font-normal normal-case text-luna-muted">{selected.attempts.length} lần thử</span>
                   </h3>
                   <ol className="mt-3 flex flex-col gap-2">
                     {selected.attempts.map((a) => {
                       const k = attemptKind(a)
                       return (
                         <li key={a.attempt_no} className={`flex gap-3 rounded-lg border p-3 ${k === 'GATEWAY' ? 'border-luna-danger/30 bg-luna-danger-fill/20' : 'border-white/5 bg-luna-bg/60'}`}>
-                          <span className={`grid size-7 shrink-0 place-items-center rounded-md font-mono text-xs font-bold ${k === 'GATEWAY' ? 'bg-luna-danger text-luna-on-primary' : 'bg-luna-card text-luna-text'}`}>{a.attempt_no}</span>
+                          <span className={`grid size-7 shrink-0 place-items-center rounded-md luna-num text-xs font-bold ${k === 'GATEWAY' ? 'bg-luna-danger text-luna-on-primary' : 'bg-luna-card text-luna-text'}`}>{a.attempt_no}</span>
                           <div className="min-w-0 flex-1">
                             <p className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-mono text-xs text-luna-text">
+                              <span className="luna-num text-xs text-luna-text">
                                 {formatVnDateTime(a.at)} · {a.channel ?? a.gateway}
                               </span>
-                              <span className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold ${KIND_META[k].cls}`}>
+                              <span className={`rounded px-1.5 py-0.5 luna-num text-[11px] font-semibold ${KIND_META[k].cls}`}>
                                 {a.response_code ? `Code ${a.response_code}` : a.error_code}
                               </span>
                             </p>
@@ -444,7 +441,7 @@ export function StaffFinanceIncidentsPage() {
               </section>
 
               <section aria-labelledby="verdict-title" className={`${financeCard} flex flex-col gap-4 p-6`}>
-                <h2 id="verdict-title" className="flex items-center gap-2 text-lg font-bold text-luna-primary">
+                <h2 id="verdict-title" className="flex items-center gap-2 text-lg font-semibold text-luna-primary">
                   <Icon name="fact_check" className="text-xl" /> Kết luận thẩm định & xác nhận
                 </h2>
 

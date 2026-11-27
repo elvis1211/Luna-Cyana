@@ -22,7 +22,7 @@ function KpiPlate({ kpi, lit, onSelect, comparison }: { kpi: Kpi; lit: boolean; 
     return (
       <div className="nx-plate flex min-w-0 flex-col px-4 py-3.5 text-left">
         <span className="min-h-9 text-xs font-medium leading-tight text-luna-body">{kpi.label}</span>
-        <span className="mt-1 font-display text-lg leading-tight text-luna-muted">Chưa ghi nhận</span>
+        <span className="mt-1 text-base leading-tight text-luna-muted">Chưa ghi nhận</span>
       </div>
     )
   }
@@ -39,11 +39,11 @@ function KpiPlate({ kpi, lit, onSelect, comparison }: { kpi: Kpi; lit: boolean; 
         {kpi.label}
         {lit && <Lantern lit className="nx-lantern-glow h-6 w-4 shrink-0 text-luna-primary" />}
       </span>
-      <span className="mt-1 whitespace-nowrap font-display text-2xl font-semibold leading-tight text-luna-text">
+      <span className="mt-1 whitespace-nowrap luna-num tracking-tight text-2xl font-semibold leading-tight text-luna-text">
         {formatKpiValue(kpi.unit, kpi.value)}
       </span>
       <span className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-luna-muted">
-        <span className={`inline-flex items-center font-semibold tabular-nums ${good ? 'text-luna-success' : 'text-luna-danger'}`}>
+        <span className={`inline-flex items-center font-semibold luna-num ${good ? 'text-luna-success' : 'text-luna-danger'}`}>
           <Icon name={rising ? 'arrow_upward' : 'arrow_downward'} className="text-sm" />
           {text}
         </span>
@@ -67,7 +67,7 @@ export function KpiBand({ kpis, comparison }: { kpis: Kpi[]; comparison: string 
       </div>
       <div className="rounded-lg bg-luna-card p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
-          <h2 className="nx-title font-display text-lg font-semibold text-luna-text">{selected.label}</h2>
+          <h2 className="text-base font-semibold text-luna-text">{selected.label}</h2>
           <p className="text-xs text-luna-muted">{selected.definition}</p>
         </div>
         <TrendChart

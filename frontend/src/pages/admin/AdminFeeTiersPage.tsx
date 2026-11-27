@@ -20,7 +20,7 @@ function TierTable({ tiers, editable, onEdit, onDelete }: { tiers: FeeTier[]; ed
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="text-xs uppercase tracking-wider text-luna-muted">
+        <thead className="text-xs uppercase tracking-wider text-luna-body">
           <tr><th className="py-2 pr-3">Bậc</th><th className="py-2 pr-3">Giá trị thẩm định</th><th className="py-2 pr-3 text-right">Online</th><th className="py-2 pr-3 text-right">Premium</th>{editable && <th className="py-2" />}</tr>
         </thead>
         <tbody className="divide-y divide-white/5">
@@ -98,7 +98,7 @@ export function AdminFeeTiersPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="bm-ui-title text-[2rem] text-luna-text">Biểu phí ký gửi</h1>
+          <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Biểu phí ký gửi</h1>
           <p className="mt-1 text-sm text-luna-body">Phí cố định theo bậc giá trị thẩm định. Hoa hồng đấu giá 6% và phí Mua trên sàn 6% + 3.000đ không chỉnh ở đây.</p>
         </div>
         {!draft && (
@@ -111,7 +111,7 @@ export function AdminFeeTiersPage() {
 
       <section className={`${adminCard} flex flex-col gap-3 p-5`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold text-luna-text">{data.active ? 'Đang áp dụng' : 'Đang dùng mức trong cấu hình'}</h2>
+          <h2 className="text-lg font-semibold text-luna-text">{data.active ? 'Đang áp dụng' : 'Đang dùng mức trong cấu hình'}</h2>
           {data.active && <ScheduleMeta s={data.active} />}
         </div>
         <TierTable tiers={base} editable={false} />
@@ -120,7 +120,7 @@ export function AdminFeeTiersPage() {
       {draft && (
         <section className={`${adminCard} flex flex-col gap-3 border-luna-primary/30 p-5`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold text-luna-text">Bản nháp {draft.version}</h2>
+            <h2 className="text-lg font-semibold text-luna-text">Bản nháp {draft.version}</h2>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => { setActionError(null); setPending({ kind: 'add' }) }} className="rounded-lg border border-luna-line px-3 py-1.5 text-sm text-luna-text hover:border-luna-primary/60"><Icon name="add" className="text-base" />Thêm bậc</button>
               <button type="button" disabled={busy} onClick={() => void run(() => feeScheduleService.discardDraft(), 'Đã bỏ bản nháp.')} className="rounded-lg border border-luna-line px-3 py-1.5 text-sm text-luna-body">Bỏ bản nháp</button>
@@ -138,7 +138,7 @@ export function AdminFeeTiersPage() {
 
       {data.history.length > 0 && (
         <section className={`${adminCard} flex flex-col gap-3 p-5`}>
-          <h2 className="text-lg font-bold text-luna-text">Lịch sử</h2>
+          <h2 className="text-lg font-semibold text-luna-text">Lịch sử</h2>
           <ul className="flex flex-col gap-3">
             {data.history.map((h) => (
               <li key={h.version} className="flex flex-col gap-2 rounded-lg border border-white/5 p-3">
