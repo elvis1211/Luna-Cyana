@@ -137,7 +137,7 @@ export function CreateStaffForm() {
   return (
     <section aria-labelledby="create-staff-title" className="nx-plate flex max-w-3xl flex-col gap-5 p-5 sm:p-8">
       <div className="flex flex-col gap-1">
-        <h2 id="create-staff-title" className="font-display text-2xl font-normal text-luna-text">Tạo tài khoản nhân viên</h2>
+        <h2 id="create-staff-title" className="text-xl font-semibold text-luna-text">Tạo tài khoản nhân viên</h2>
         <p className="text-sm leading-5 text-luna-body">Tài khoản mới luôn có vai trò Nhân viên. Chọn nhóm nhân viên để quyết định tài khoản được làm gì.</p>
       </div>
 

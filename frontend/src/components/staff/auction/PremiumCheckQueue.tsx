@@ -10,7 +10,7 @@ import { formatViDateTime } from '../../../utils/format'
 import { sameUser } from '../../../utils/sameUser'
 import { TASK_TYPE_LABEL } from '../../../utils/staffTaskLinks'
 
-const card = 'rounded-xl border border-white/5 bg-luna-surface'
+const card = 'rounded-md border border-white/5 bg-luna-surface'
 const TYPES = ['PREMIUM_CHECK', 'RELIST_INQUIRY']
 
 type Row = StaffTask & { title: string }
@@ -61,8 +61,8 @@ export function PremiumCheckQueue() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="bm-ui-title text-[1.75rem] text-luna-text">Kiểm tra hàng Premium</h1>
-        <p className="mt-1 text-base text-luna-body">
+        <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Kiểm tra hàng Premium</h1>
+        <p className="mt-2 text-sm leading-relaxed text-luna-body">
           Kiện Premium Operations đã nhập kho, chờ nhóm Đấu giá đối chiếu ảnh và checklist với hồ sơ. Nhận task rồi mở hồ sơ để kết luận.
         </p>
       </header>
@@ -83,7 +83,7 @@ export function PremiumCheckQueue() {
             return (
               <li key={t.task_id} className={`${card} flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between`}>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-luna-muted">{t.consignment_id} · {TASK_TYPE_LABEL[t.task_type] ?? t.task_type}</p>
+                  <p className="text-xs font-medium uppercase tracking-wider text-luna-body">{t.consignment_id} · {TASK_TYPE_LABEL[t.task_type] ?? t.task_type}</p>
                   <p className="mt-1 truncate font-semibold text-luna-text">{t.title}</p>
                   <p className="mt-1 text-xs text-luna-body">
                     Tạo lúc {formatViDateTime(t.created_at)}{t.sla_due_at ? ` · hạn xử lý ${formatViDateTime(t.sla_due_at)}` : ''}

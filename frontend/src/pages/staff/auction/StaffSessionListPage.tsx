@@ -3,21 +3,18 @@ import type { FormEvent, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../../../components/common/Icon'
 import { Pagination } from '../../../components/common/Pagination'
-import { Photo } from '../../../components/staff/review/ReviewGallery'
 import { auctionCard, auctionGhostButton } from '../../../components/staff/auction/auctionOpsStyles'
-import { useNow } from '../../../hooks/useNow'
 import { getErrorMessage } from '../../../services/apiError'
 import { staffAuctionService } from '../../../services/staffAuctionService'
 import type { SessionKind, SessionListItem, SessionListResponse, SessionSort, SessionStatus, SessionTab } from '../../../types/staffAuction'
-import { formatDong, formatRate, pad2 } from '../../../utils/format'
+import { formatCount, formatDong, formatRate } from '../../../utils/format'
 import { STAFF_AUCTION_PATHS, staffAuctionMonitorPath, staffSessionDraftPath, staffSessionEditPath } from '../../../utils/staffPaths'
 
-const PAGE_SIZE = 5
+const PAGE_SIZE = 10
 const POLL_MS = 15_000
 
 const hm = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false })
 const dmy = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' })
-const decimal1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
 
 const TABS: { value: SessionTab; label: string }[] = [
   { value: 'ALL', label: 'Tất cả' },
@@ -39,7 +36,7 @@ const STATUS: Record<SessionStatus, { label: string; className: string; dot: str
 const KIND_LABEL: Record<SessionKind, string> = { REGULAR: 'Định kỳ', SPECIAL: 'Đặc biệt' }
 
 const select =
-  'h-11 w-full appearance-none rounded-lg border border-white/5 bg-luna-bg pl-4 pr-10 text-sm font-semibold text-luna-text focus:border-luna-primary/60 focus:outline-none'
+  'h-10 w-full appearance-none rounded-md border border-luna-line bg-luna-bg pl-3 pr-10 text-sm text-luna-text focus:border-luna-primary/60 focus:outline-none'
 
 /** Danh sách & quản lý toàn bộ phiên đấu giá (Staff nhóm AUCTION) */
 export function StaffSessionListPage() {
@@ -52,20 +49,18 @@ export function StaffSessionListPage() {
   const [page, setPage] = useState(1)
   const [tick, setTick] = useState(0)
   const [data, setData] = useState<SessionListResponse | null>(null)
-  const [focus, setFocus] = useState<SessionListItem | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
-  const now = useNow()
 
   useEffect(() => {
     let active = true
     const params = { tab, sort, page, size: PAGE_SIZE, q: submitted || undefined, status: status || undefined, kind: kind || undefined }
-    Promise.all([staffAuctionService.listSessions(params), staffAuctionService.listSessions({ tab: 'LIVE', sort: 'RECENT', page: 1, size: 1 })])
-      .then(([list, live]) => {
+    staffAuctionService
+      .listSessions(params)
+      .then((list) => {
         if (!active) return
         setData(list)
-        setFocus(live.data[0] ?? null)
         setError(null)
       })
       .catch((cause) => active && setError(getErrorMessage(cause)))
@@ -132,13 +127,11 @@ export function StaffSessionListPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.14em]">
-            <span className="text-luna-primary">Điều hành sàn đấu giá</span>
-            <span className="text-luna-line">/</span>
-            <span className="text-luna-muted">Chu kỳ tháng {data?.month_label ?? ''}</span>
+          <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Quản lý phiên đấu giá</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-luna-body">
+            Theo dõi toàn bộ phiên đấu giá trực tuyến của sàn Luna Cyana theo chu kỳ và trạng thái vận hành.
+            {data?.month_label && <> Chu kỳ tháng <span className="luna-num font-semibold text-luna-text">{data.month_label}</span>.</>}
           </p>
-          <h1 className="bm-ui-title mt-2 text-[2rem] text-luna-text sm:text-[2.5rem]">Quản lý phiên đấu giá</h1>
-          <p className="mt-1 max-w-2xl text-base text-luna-body">Theo dõi toàn bộ phiên đấu giá trực tuyến của sàn Luna Cyana theo chu kỳ và trạng thái vận hành.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <button type="button" onClick={() => void exportReport()} disabled={exporting || !data} className={`${auctionGhostButton} min-h-11`}>
@@ -151,7 +144,7 @@ export function StaffSessionListPage() {
       </header>
 
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>Không tải được danh sách phiên. {error}</span>
           <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold text-luna-danger underline underline-offset-4">
             Thử lại
@@ -159,28 +152,9 @@ export function StaffSessionListPage() {
         </div>
       )}
 
-      <section aria-label="Chỉ số chu kỳ" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi title="Phiên trực tiếp" icon="sensors" value={k && pad2(k.live_now)} unit={k && `/ ${pad2(k.sessions_today)} hôm nay`} note="Băng thông đặt giá ổn định" accentValue />
-        <Kpi title="Lô chờ sàn" icon="inventory_2" value={k && String(k.lots_waiting_week)} unit="hiện vật quý" note={k && `${formatRate(k.appraisal_complete_rate, 0)} giám định hoàn tất`} />
-        <Kpi
-          title="Khởi điểm tích lũy"
-          icon="paid"
-          value={k && `${decimal1.format(k.opening_total / 1e9)} tỷ đ`}
-          note={k && `${k.opening_growth >= 0 ? '+' : '−'}${decimal1.format(Math.abs(k.opening_growth) * 100)}% so với kỳ trước`}
-        />
-        <Kpi
-          title="Tỷ lệ búa gõ thành công"
-          icon="gavel"
-          value={k && formatRate(k.hammer_rate)}
-          unit="lô bán được"
-          coral
-          note={k && (k.hammer_rate >= k.hammer_target ? `Vượt mục tiêu ${formatRate(k.hammer_target, 0)}` : `Dưới mục tiêu ${formatRate(k.hammer_target, 0)}`)}
-        />
-      </section>
-
-      <section className={`${auctionCard} flex flex-col gap-4 p-4 sm:p-5`}>
+      <section aria-label="Bộ lọc phiên" className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div role="tablist" aria-label="Nhóm phiên" className="relative flex gap-1 overflow-x-auto rounded-xl bg-luna-bg p-1">
+          <div role="tablist" aria-label="Nhóm phiên" className="relative flex gap-1 overflow-x-auto [scrollbar-width:none] shadow-[inset_0_-1px_0_var(--color-luna-line)]">
             {TABS.map((t) => (
               <button
                 key={t.value}
@@ -188,12 +162,12 @@ export function StaffSessionListPage() {
                 role="tab"
                 aria-selected={tab === t.value}
                 onClick={() => reset(() => setTab(t.value))}
-                className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition ${
-                  tab === t.value ? 'bg-luna-card text-luna-primary' : 'text-luna-body hover:text-luna-text'
+                className={`inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors ${
+                  tab === t.value ? 'border-luna-primary text-luna-text' : 'border-transparent text-luna-body hover:text-luna-text'
                 }`}
               >
                 {t.label}
-                <span className="rounded-full bg-white/5 px-2 py-0.5 text-xs tabular-nums">{data ? pad2(data.counts[t.value] ?? 0) : '–'}</span>
+                <span className={`luna-num text-xs ${tab === t.value ? 'text-luna-primary' : 'text-luna-muted'}`}>{data ? formatCount(data.counts[t.value] ?? 0) : '–'}</span>
               </button>
             ))}
           </div>
@@ -216,7 +190,7 @@ export function StaffSessionListPage() {
               maxLength={100}
               aria-label="Tìm phiên"
               placeholder="Tìm theo tên phiên, người phụ trách, danh mục…"
-              className="h-11 w-full rounded-lg border border-white/5 bg-luna-bg pl-10 pr-3 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none"
+              className="h-10 w-full rounded-md border border-luna-line bg-luna-bg pl-10 pr-3 text-sm text-luna-text placeholder:text-luna-muted focus:border-luna-primary/60 focus:outline-none"
             />
           </form>
           <label className="relative">
@@ -246,14 +220,14 @@ export function StaffSessionListPage() {
       <section className={`${auctionCard} overflow-hidden`}>
         <div className="relative overflow-x-auto">
           <table className="w-full min-w-[1000px] text-left">
-            <thead className="text-xs font-bold uppercase tracking-[0.12em] text-luna-muted">
+            <thead className="border-b border-luna-line text-xs font-medium uppercase tracking-wider text-luna-body">
               <tr>
-                <th scope="col" className="px-5 py-4 font-bold">Tên phiên đấu giá</th>
-                <th scope="col" className="px-4 py-4 font-bold">Danh mục / Lô</th>
-                <th scope="col" className="px-4 py-4 font-bold">Khung thời gian</th>
-                <th scope="col" className="px-4 py-4 text-right font-bold">Tổng khởi điểm / Doanh số</th>
-                <th scope="col" className="px-4 py-4 font-bold">Trạng thái</th>
-                <th scope="col" className="px-5 py-4 text-right font-bold">Thao tác</th>
+                <th scope="col" className="px-5 py-3 font-medium">Tên phiên đấu giá</th>
+                <th scope="col" className="px-4 py-3 font-medium">Danh mục / Lô</th>
+                <th scope="col" className="px-4 py-3 font-medium">Khung thời gian</th>
+                <th scope="col" className="px-4 py-3 text-right font-medium">Tổng khởi điểm / Doanh số</th>
+                <th scope="col" className="px-4 py-3 font-medium">Trạng thái</th>
+                <th scope="col" className="px-5 py-3 text-right font-medium">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -284,17 +258,17 @@ export function StaffSessionListPage() {
         {info && info.total_items > 0 && (
           <div className="flex flex-col gap-3 border-t border-white/5 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
             <p className="text-sm text-luna-body">
-              Doanh số dự kiến tháng {data.month_label}: <b className="tabular-nums text-luna-primary">{formatDong(data.month_expected_revenue)}</b>
+              Doanh số dự kiến tháng {data.month_label}: <b className="luna-num font-semibold text-luna-primary">{formatDong(data.month_expected_revenue)}</b>
               {k && (
                 <>
                   {' '}
-                  · Tỷ lệ thành công <b className="text-luna-danger">{formatRate(k.hammer_rate)}</b>
+                  · Tỷ lệ thành công <b className="luna-num font-semibold text-luna-text">{formatRate(k.hammer_rate)}</b>
                 </>
               )}
             </p>
             <div className="flex flex-col items-center gap-3 sm:flex-row">
               <span className="text-sm text-luna-muted">
-                Hiển thị {from} – {to} trong tổng số {info.total_items} phiên
+                Hiển thị <span className="luna-num text-luna-text">{from} – {to}</span> trong tổng số <span className="luna-num text-luna-text">{info.total_items}</span> phiên
               </span>
               <Pagination
                 page={info.page}
@@ -309,43 +283,23 @@ export function StaffSessionListPage() {
         )}
       </section>
 
-      <section aria-label="Thông tin vận hành" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <LiveFocus session={focus} now={now} />
-        <div className="flex flex-col rounded-2xl border border-luna-danger/15 bg-[linear-gradient(160deg,#2a1520_0%,#061b2a_60%)] p-5">
-          <p className="text-xs font-bold uppercase tracking-wider text-luna-muted">Hỗ trợ phiên đấu giá</p>
-          <p className="mt-2 text-lg font-bold text-luna-text">Phiên gặp sự cố?</p>
-          <p className="mt-2 flex-1 text-sm leading-6 text-luna-body">
-            Theo dõi phiên là chỉ đọc: không tạm dừng, không rút bid, không khoá bidder. Khi có sự cố thật, huỷ phiên: Reserve dưới 50 triệu bạn tự quyết, từ 50 triệu gửi Admin duyệt; cọc được hoàn 100%.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:whitespace-nowrap">
-            <Link to={focus?.live_lot ? staffAuctionMonitorPath(focus.live_lot.auction_id) : STAFF_AUCTION_PATHS.monitor} className={`${auctionGhostButton} min-h-11`}>
-              <Icon name="visibility" className="text-lg" /> Theo dõi phiên
-            </Link>
-            <Link
-              to={focus?.live_lot ? `${STAFF_AUCTION_PATHS.cancellations}?auction=${encodeURIComponent(focus.live_lot.auction_id)}` : STAFF_AUCTION_PATHS.cancellations}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-luna-danger/90 px-3 text-sm font-bold text-luna-on-primary transition hover:bg-luna-danger"
-            >
-              <Icon name="cancel" className="text-lg" /> Huỷ phiên
-            </Link>
-          </div>
-        </div>
-      </section>
-    </div>
-  )
-}
-
-function Kpi({ title, icon, value, unit, note, accentValue = false, coral = false }: { title: string; icon: string; value?: string; unit?: string; note: ReactNode; accentValue?: boolean; coral?: boolean }) {
-  return (
-    <div className={`${auctionCard} flex flex-col p-5`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-bold uppercase tracking-[0.12em] text-luna-body">{title}</p>
-        <Icon name={icon} className="text-xl text-luna-primary" />
-      </div>
-      <p className="mt-3 flex flex-wrap items-baseline gap-2">
-        <span className={`text-3xl font-bold tabular-nums ${coral ? 'text-luna-danger' : accentValue ? 'text-luna-primary' : 'text-luna-text'}`}>{value ?? '–'}</span>
-        {unit && <span className="text-sm text-luna-muted">{unit}</span>}
+      <p className="flex flex-wrap items-start gap-x-3 gap-y-2 text-sm text-luna-body">
+        <Icon name="info" className="mt-0.5 text-base text-luna-muted" />
+        <span className="min-w-0 flex-1">
+          Theo dõi phiên là chỉ đọc: không tạm dừng, không rút bid, không khoá bidder. Khi có sự cố thật, huỷ phiên: Reserve dưới 50 triệu bạn tự quyết, từ 50 triệu gửi Admin duyệt; cọc được hoàn 100%.
+        </span>
+        <span className="flex gap-2">
+          <Link to={STAFF_AUCTION_PATHS.monitor} className={auctionGhostButton}>
+            <Icon name="visibility" className="text-lg" /> Theo dõi phiên
+          </Link>
+          <Link
+            to={STAFF_AUCTION_PATHS.cancellations}
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-luna-danger/40 px-3 text-sm font-semibold text-luna-danger transition-colors hover:bg-luna-danger-fill"
+          >
+            <Icon name="cancel" className="text-lg" /> Huỷ phiên
+          </Link>
+        </span>
       </p>
-      <p className="mt-3 text-xs text-luna-muted">{note ?? ' '}</p>
     </div>
   )
 }
@@ -386,36 +340,35 @@ function SessionRow({ session: s, expanded, onToggle }: { session: SessionListIt
   return (
     <tr className={`border-t border-white/5 transition hover:bg-white/[0.02] ${s.status === 'LIVE' ? 'bg-luna-primary/[0.03]' : ''}`}>
       <td className="relative py-4 pl-5 pr-4">
-        {s.status === 'LIVE' && <span aria-hidden className="absolute inset-y-4 left-0 w-1 rounded-r-full bg-luna-primary" />}
-        <p className="font-bold text-luna-text">{s.name}</p>
+        <p className="font-semibold text-luna-text">{s.name}</p>
         <p className="mt-1 text-xs text-luna-muted">
           Phụ trách: {s.host_name} · {KIND_LABEL[s.kind]}
         </p>
       </td>
       <td className="px-4 py-4">
-        <span className="inline-block rounded-md bg-luna-card px-2 py-1 text-xs text-luna-text">{s.category_label}</span>
-        <p className={`mt-1.5 text-xs ${ended ? 'font-semibold text-luna-danger' : 'text-luna-muted'}`}>
-          {ended && s.lots_sold != null ? `Đã bán ${s.lots_sold}/${s.lot_count} lô` : `${s.lot_count} lô`}
+        <span className="text-sm text-luna-text">{s.category_label}</span>
+        <p className={`mt-1 text-xs ${ended ? 'font-semibold text-luna-text' : 'text-luna-muted'}`}>
+          <span className="luna-num">{ended && s.lots_sold != null ? `Đã bán ${s.lots_sold}/${s.lot_count} lô` : `${s.lot_count} lô`}</span>
         </p>
       </td>
       <td className="px-4 py-4 text-sm">
-        <p className="flex items-center gap-1.5 whitespace-nowrap tabular-nums text-luna-text">
+        <p className="flex items-center gap-1.5 whitespace-nowrap luna-num text-luna-text">
           <Icon name={ended ? 'task_alt' : s.status === 'LIVE' ? 'play_circle' : 'event'} className={`text-base ${s.status === 'LIVE' ? 'text-luna-primary' : 'text-luna-muted'}`} />
           {hm.format(new Date(s.starts_at))} – {hm.format(new Date(s.ends_at))}
         </p>
-        <p className="mt-1 text-xs tabular-nums text-luna-muted">
+        <p className="mt-1 text-xs luna-num text-luna-muted">
           {dmy.format(new Date(s.starts_at))}
           {!sameDay && ` → ${dmy.format(new Date(s.ends_at))}`}
         </p>
       </td>
       <td className="px-4 py-4 text-right">
-        <p className={`text-lg font-bold tabular-nums ${ended ? 'text-luna-danger' : 'text-luna-text'}`}>{formatDong(s.hammer_total ?? s.total_opening)}</p>
+        <p className={`luna-num text-base font-semibold tracking-tight ${ended ? 'text-luna-primary' : 'text-luna-text'}`}>{formatDong(s.hammer_total ?? s.total_opening)}</p>
         <p className={`mt-1 text-xs ${s.status === 'LIVE' ? 'text-luna-primary' : 'text-luna-muted'}`}>
           {ended ? `Khởi điểm: ${formatDong(s.total_opening)}` : s.ops_note}
         </p>
       </td>
       <td className="px-4 py-4">
-        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${st.className}`}>
+        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-0.5 text-xs font-medium ring-1 ${st.className}`}>
           <span aria-hidden className={`size-1.5 rounded-full ${st.dot}`} /> {st.label}
         </span>
       </td>
@@ -445,50 +398,13 @@ function DetailRow({ session: s }: { session: SessionListItem }) {
       <td colSpan={6} className="px-5 pb-5 pt-1">
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {items.map(([k, v]) => (
-            <div key={k} className="rounded-xl bg-white/[0.03] p-3">
-              <dt className="text-xs text-luna-muted">{k}</dt>
-              <dd className="mt-1 text-sm font-bold tabular-nums text-luna-text">{v}</dd>
+            <div key={k}>
+              <dt className="text-xs font-medium uppercase tracking-wider text-luna-body">{k}</dt>
+              <dd className="luna-num mt-1 text-sm font-semibold text-luna-text">{v}</dd>
             </div>
           ))}
         </dl>
       </td>
     </tr>
-  )
-}
-
-function LiveFocus({ session, now }: { session: SessionListItem | null; now: number }) {
-  const lot = session?.live_lot
-  if (!session || !lot) {
-    return (
-      <div className={`${auctionCard} p-5`}>
-        <p className="text-xs font-bold uppercase tracking-wider text-luna-body">Tâm điểm live</p>
-        <p className="mt-4 text-sm text-luna-muted">Hiện không có phiên nào đang diễn ra.</p>
-      </div>
-    )
-  }
-  const left = Math.max(0, Math.floor((Date.parse(lot.ends_at) - now) / 1000))
-  return (
-    <Link to={staffAuctionMonitorPath(lot.auction_id)} className={`${auctionCard} flex flex-col p-5 transition hover:border-luna-primary/30`}>
-      <p className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-luna-body">
-        <span className="inline-flex items-center gap-2">
-          <Icon name="timer" className="text-lg text-luna-primary" /> Tâm điểm live · Lô {pad2(lot.lot_no)}
-        </span>
-        <span className="truncate normal-case tracking-normal text-luna-primary">{session.name}</span>
-      </p>
-      <div className="mt-4 flex items-center gap-3">
-        <Photo url={lot.image_url} alt={lot.title} className="size-16 shrink-0 rounded-lg object-cover" />
-        <div className="min-w-0">
-          <p className="truncate font-bold text-luna-text">{lot.title}</p>
-          <p className="text-xs text-luna-muted">Giá hiện tại chạm trần</p>
-          <p className="text-xl font-bold tabular-nums text-luna-primary">{formatDong(lot.current_price)}</p>
-        </div>
-      </div>
-      <p className="mt-4 flex items-center justify-between text-xs text-luna-muted">
-        <span>{session.ops_note}</span>
-        <span className="font-bold tabular-nums text-luna-primary">
-          {pad2(Math.floor(left / 3600))}:{pad2(Math.floor((left % 3600) / 60))}:{pad2(left % 60)}
-        </span>
-      </p>
-    </Link>
   )
 }

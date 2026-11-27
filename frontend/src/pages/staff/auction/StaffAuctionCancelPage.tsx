@@ -5,7 +5,7 @@ import { staffV08Service } from '../../../services/staffV08Service'
 import type { CancelPolicy, CancelRequest } from '../../../services/api/staffV08Api'
 import { formatViDateTime } from '../../../utils/format'
 
-const card = 'rounded-2xl border border-white/5 bg-luna-surface'
+const card = 'rounded-lg border border-white/5 bg-luna-surface'
 const vnd = (n: number | null | undefined) => (n == null ? '—' : `${n.toLocaleString('vi-VN')} đ`)
 const STATUS: Record<string, string> = { PENDING: 'Chờ Admin duyệt', APPROVED: 'Đã huỷ phiên', REJECTED: 'Admin từ chối', WITHDRAWN: 'Đã rút đơn', VOID: 'Hết hiệu lực' }
 
@@ -77,7 +77,7 @@ export function StaffAuctionCancelPage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="bm-ui-title text-[2rem] text-luna-text">Huỷ phiên đấu giá</h1>
+        <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Huỷ phiên đấu giá</h1>
         <p className="mt-1 text-sm text-luna-body">Reserve dưới ngưỡng: bạn tự quyết. Từ ngưỡng trở lên: gửi Admin duyệt. Phiên có bid được hoàn 100% cọc, không phạt ai.</p>
       </header>
 
@@ -116,13 +116,13 @@ export function StaffAuctionCancelPage() {
       </section>
 
       <section className={`${card} p-5`}>
-        <h2 className="text-lg font-bold text-luna-text">Đơn huỷ phiên</h2>
+        <h2 className="text-lg font-semibold text-luna-text">Đơn huỷ phiên</h2>
         {!rows ? <div className="mt-3 h-24 animate-pulse rounded-lg bg-luna-bg" /> : rows.length === 0 ? <p className="mt-2 text-sm text-luna-muted">Chưa có đơn huỷ nào.</p> : (
           <ul className="mt-3 flex flex-col gap-2">
             {rows.map((r) => (
               <li key={r.request_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-luna-line p-3 text-sm">
                 <span className="min-w-0">
-                  <span className="block font-semibold text-luna-text">{r.product_name} <span className="font-mono text-xs font-normal text-luna-muted">{r.auction_id} · {r.request_id}</span></span>
+                  <span className="block font-semibold text-luna-text">{r.product_name} <span className="luna-num text-xs font-normal text-luna-muted">{r.auction_id} · {r.request_id}</span></span>
                   <span className="block text-xs text-luna-muted">{r.requested_by.name} · {formatViDateTime(r.created_at)} · Reserve {vnd(r.reserve_price)}{r.direct ? ' · huỷ trực tiếp' : ''}</span>
                   <span className="block text-xs text-luna-body">{r.reason}{r.decision_note ? ` · Admin: ${r.decision_note}` : ''}</span>
                 </span>

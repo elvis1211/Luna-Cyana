@@ -35,7 +35,7 @@ function Kpi({ label, icon, tone, children, foot }: { label: string; icon: strin
   return (
     <div className={`${adminCard} flex flex-col gap-4 p-5`}>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-luna-body">{label}</p>
+        <p className="text-xs font-medium uppercase tracking-wider text-luna-body">{label}</p>
         <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-lg ${iconCls}`}>
           <Icon name={icon} className="text-xl" />
         </span>
@@ -95,14 +95,14 @@ function RunsDrawer({ job, onClose }: { job: BackgroundJob; onClose: () => void 
       >
         <header className="flex items-start justify-between gap-3 border-b border-white/5 p-5">
           <div className="min-w-0">
-            <h2 id="job-title" className="flex flex-wrap items-center gap-2 font-mono text-base font-bold text-luna-text">
+            <h2 id="job-title" className="flex flex-wrap items-center gap-2 luna-num text-base font-semibold text-luna-text">
               {job.name}
               <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-sans text-[11px] font-semibold ${s.pill}`}>
                 <Icon name={s.icon} className="text-xs!" />
                 {s.label}
               </span>
             </h2>
-            <p className="mt-1 break-all font-mono text-xs text-luna-muted">{job.handler}</p>
+            <p className="mt-1 break-all luna-num text-xs text-luna-muted">{job.handler}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-9 place-items-center rounded-lg text-luna-body hover:bg-white/5 hover:text-luna-text">
             <Icon name="close" className="text-xl" />
@@ -117,12 +117,12 @@ function RunsDrawer({ job, onClose }: { job: BackgroundJob; onClose: () => void 
               ['Lần gần nhất', fmtDuration(job.duration_ms)],
             ].map(([k, v]) => (
               <div key={k} className="rounded-lg bg-luna-bg px-2 py-2.5">
-                <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-luna-muted">{k}</dt>
-                <dd className="mt-1 font-mono text-xs font-semibold text-luna-text">{v}</dd>
+                <dt className="luna-num text-[10px] uppercase tracking-[0.08em] text-luna-muted">{k}</dt>
+                <dd className="mt-1 luna-num text-xs font-semibold text-luna-text">{v}</dd>
               </div>
             ))}
           </dl>
-          <h3 className="mt-6 text-xs font-semibold uppercase tracking-[0.1em] text-luna-body">Các lần chạy gần nhất</h3>
+          <h3 className="mt-6 text-xs font-medium uppercase tracking-wider text-luna-body">Các lần chạy gần nhất</h3>
           {error && <p className="mt-3 text-sm text-luna-danger">{error}</p>}
           {!data && !error && <div className="mt-3 h-64 animate-pulse rounded-lg bg-white/[0.03]" />}
           <ol className="mt-3 flex flex-col gap-2">
@@ -130,7 +130,7 @@ function RunsDrawer({ job, onClose }: { job: BackgroundJob; onClose: () => void 
               const rs = STATUS[r.status]
               return (
                 <li key={r.started_at} className={`rounded-lg border p-3 ${r.status === 'OK' ? 'border-white/5 bg-luna-bg' : r.status === 'FAILED' ? 'border-luna-danger/30 bg-luna-danger-fill/30' : 'border-luna-warning/30 bg-luna-warning/[0.06]'}`}>
-                  <div className="flex items-center justify-between gap-2 font-mono text-xs">
+                  <div className="flex items-center justify-between gap-2 luna-num text-xs">
                     <span className="text-luna-text">{formatClock(r.started_at, true)}</span>
                     <span className={`flex items-center gap-1 ${rs.text === 'text-luna-text' ? 'text-luna-primary' : rs.text}`}>
                       <Icon name={rs.icon} className="text-sm!" />
@@ -223,17 +223,16 @@ export function AdminJobsPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <h1 className="bm-ui-title flex flex-wrap items-center gap-3 text-[2rem] text-luna-text sm:text-[2.5rem]">
+          <h1 className="flex flex-wrap items-center gap-3 text-3xl font-semibold text-luna-text sm:text-4xl">
             Giám sát tác vụ nền
-            <span className="rounded-md border border-white/10 bg-luna-card px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-luna-primary">Scheduler</span>
             {USE_MOCK && <span className="nx-tag nx-tag-rust">Dữ liệu mẫu</span>}
           </h1>
-          <p className="mt-1 max-w-3xl text-base text-luna-body">
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-luna-body">
             Theo dõi chu kỳ thực thi, thời gian xử lý và kết quả của các tác vụ tự động trong hệ thống sàn đấu giá Luna Cyana.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-luna-surface px-3 font-mono text-xs text-luna-body" aria-live="off">
+          <span className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-luna-surface px-3 luna-num text-xs text-luna-body" aria-live="off">
             <span aria-hidden className="size-2 rounded-full bg-luna-primary" />
             Tự động làm mới sau {remain}s
           </span>
@@ -254,7 +253,7 @@ export function AdminJobsPage() {
       </header>
 
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>Không tải được trạng thái tác vụ. {error}</span>
           <button type="button" onClick={refresh} className="font-semibold underline underline-offset-4">
             Thử lại
@@ -264,8 +263,8 @@ export function AdminJobsPage() {
 
       <section aria-label="Tổng quan" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label="Tổng số tác vụ nền" icon="memory" tone="plain" foot={data && `Kiểm tra lúc ${formatClock(data.checked_at)}`}>
-          <p className="text-[2.25rem] font-bold leading-none text-luna-text tabular-nums">{jobs ? pad2(jobs.length) : '–'}</p>
-          <span className="font-mono text-xs text-luna-muted">tác vụ định kỳ</span>
+          <p className="text-[28px] font-bold tracking-tight leading-none text-luna-text luna-num">{jobs ? pad2(jobs.length) : '–'}</p>
+          <span className="luna-num text-xs text-luna-muted">tác vụ định kỳ</span>
         </Kpi>
         <Kpi
           label="Chạy bình thường"
@@ -277,17 +276,17 @@ export function AdminJobsPage() {
             </span>
           }
         >
-          <p className="text-[2.25rem] font-bold leading-none text-luna-primary tabular-nums">{jobs ? pad2(count('OK')) : '–'}</p>
-          <span className="font-mono text-xs text-luna-primary/80">({formatRate(okRate)})</span>
+          <p className="text-[28px] font-bold tracking-tight leading-none text-luna-primary luna-num">{jobs ? pad2(count('OK')) : '–'}</p>
+          <span className="luna-num text-xs text-luna-primary/80">({formatRate(okRate)})</span>
         </Kpi>
         <Kpi
           label="Tác vụ bị chậm"
           icon="hourglass_top"
           tone="orange"
-          foot={lagging[0] && <span className="font-mono">Thời gian chạy {fmtDuration(lagging[0].duration_ms)} (ngưỡng {fmtDuration(lagging[0].sla_ms)})</span>}
+          foot={lagging[0] && <span className="luna-num">Thời gian chạy {fmtDuration(lagging[0].duration_ms)} (ngưỡng {fmtDuration(lagging[0].sla_ms)})</span>}
         >
-          <p className="text-[2.25rem] font-bold leading-none text-luna-warning tabular-nums">{jobs ? pad2(lagging.length) : '–'}</p>
-          {lagging[0] && <span className="font-mono text-xs text-luna-warning">{lagging[0].name}</span>}
+          <p className="text-[28px] font-bold tracking-tight leading-none text-luna-warning luna-num">{jobs ? pad2(lagging.length) : '–'}</p>
+          {lagging[0] && <span className="luna-num text-xs text-luna-warning">{lagging[0].name}</span>}
         </Kpi>
         <Kpi
           label="Tác vụ gặp lỗi"
@@ -304,8 +303,8 @@ export function AdminJobsPage() {
             )
           }
         >
-          <p className="text-[2.25rem] font-bold leading-none text-luna-danger tabular-nums">{jobs ? pad2(failed.length) : '–'}</p>
-          {failed[0] && <span className="font-mono text-xs text-luna-danger">{failed[0].name}</span>}
+          <p className="text-[28px] font-bold tracking-tight leading-none text-luna-danger luna-num">{jobs ? pad2(failed.length) : '–'}</p>
+          {failed[0] && <span className="luna-num text-xs text-luna-danger">{failed[0].name}</span>}
         </Kpi>
       </section>
 
@@ -371,7 +370,7 @@ export function AdminJobsPage() {
               return (
                 <li key={j.name} className={`flex flex-col gap-2 border-b border-white/5 p-4 last:border-b-0 ${s.row}`}>
                   <div className="flex items-start justify-between gap-2">
-                    <p className={`flex items-center gap-2 font-mono text-sm font-bold ${s.text}`}>
+                    <p className={`flex items-center gap-2 luna-num text-sm font-bold ${s.text}`}>
                       <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${s.dot}`} />
                       {j.name}
                     </p>
@@ -381,7 +380,7 @@ export function AdminJobsPage() {
                     </span>
                   </div>
                   <p className="text-xs leading-5 text-luna-muted">{j.description}</p>
-                  <p className="font-mono text-xs text-luna-body">
+                  <p className="luna-num text-xs text-luna-body">
                     {fmtInterval(j.interval_ms)} · {clock(j.last_run_at)} · {fmtDuration(j.duration_ms)}
                   </p>
                   <div className="flex items-center justify-between gap-2">
@@ -401,7 +400,7 @@ export function AdminJobsPage() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[980px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-white/5 bg-luna-bg/60 text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
+                <tr className="border-b border-white/5 bg-luna-bg/60 text-xs font-medium uppercase tracking-wider text-luna-body">
                   <th scope="col" className="py-4 pl-5 pr-3">Tên tác vụ</th>
                   <th scope="col" className="px-3 py-4">Chu kỳ</th>
                   <th scope="col" className="px-3 py-4">Lần chạy gần nhất</th>
@@ -418,16 +417,16 @@ export function AdminJobsPage() {
                   return (
                     <tr key={j.name} className={`border-b border-white/5 last:border-b-0 ${s.row}`}>
                       <td className="max-w-80 py-4 pl-5 pr-3">
-                        <p className={`flex items-center gap-2 font-mono text-sm font-bold ${s.text}`}>
+                        <p className={`flex items-center gap-2 luna-num text-sm font-bold ${s.text}`}>
                           <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${s.dot}`} />
                           {j.name}
                         </p>
                         <p className="mt-0.5 pl-3.5 text-xs leading-5 text-luna-muted">{j.description}</p>
                       </td>
                       <td className="px-3 py-4">
-                        <span className="whitespace-nowrap rounded bg-luna-bg px-2 py-1 font-mono text-xs text-luna-text">{fmtInterval(j.interval_ms)}</span>
+                        <span className="whitespace-nowrap rounded bg-luna-bg px-2 py-1 luna-num text-xs text-luna-text">{fmtInterval(j.interval_ms)}</span>
                       </td>
-                      <td className="px-3 py-4 font-mono text-sm">
+                      <td className="px-3 py-4 luna-num text-sm">
                         <p className="text-luna-text">{clock(j.last_run_at)}</p>
                         <p className={`text-xs ${j.status === 'FAILED' ? 'text-luna-danger' : 'text-luna-muted'}`}>
                           {j.status === 'FAILED' && j.attempt ? `Thất bại ${j.attempt}/${j.max_attempts} lần thử` : timeAgo(j.last_run_at, now)}
@@ -435,9 +434,9 @@ export function AdminJobsPage() {
                       </td>
                       <td className="max-w-60 px-3 py-4">
                         <p className={`text-sm font-semibold ${bad ? s.text : 'text-luna-text'}`}>{j.result_note}</p>
-                        <p className="mt-0.5 font-mono text-xs text-luna-muted">{j.processed_note}</p>
+                        <p className="mt-0.5 luna-num text-xs text-luna-muted">{j.processed_note}</p>
                       </td>
-                      <td className="px-3 py-4 font-mono text-sm">
+                      <td className="px-3 py-4 luna-num text-sm">
                         <p className={bad ? `font-bold ${s.text}` : 'text-luna-primary'}>{fmtDuration(j.duration_ms)}</p>
                         {bad && <p className="text-[11px] text-luna-muted">ngưỡng an toàn &lt; {fmtDuration(j.sla_ms)}</p>}
                       </td>
@@ -474,7 +473,7 @@ export function AdminJobsPage() {
             Chế độ giám sát: tác vụ chạy theo lịch của hệ thống, không kích hoạt thủ công ngoài chu kỳ.
           </p>
           {rows && jobs && (
-            <p className="font-mono">
+            <p className="luna-num">
               Hiển thị {rows.length} / {jobs.length} tác vụ
             </p>
           )}

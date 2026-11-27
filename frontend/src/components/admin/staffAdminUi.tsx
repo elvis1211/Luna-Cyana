@@ -83,7 +83,7 @@ function DialogShell({
         onSubmit={onSubmit}
         noValidate
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-luna-primary/10 bg-luna-surface p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-md border border-luna-primary/10 bg-luna-surface p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)]"
       >
         {children}
       </form>
@@ -181,7 +181,7 @@ export function ReassignDialog({
 
   return (
     <DialogShell titleId="reassign-title" busy={busy} onCancel={onCancel} onSubmit={submit}>
-      <h2 id="reassign-title" className="text-xl font-bold text-luna-text">Giao lại task</h2>
+      <h2 id="reassign-title" className="text-xl font-semibold text-luna-text">Giao lại task</h2>
       <p className="mt-1.5 text-sm leading-6 text-luna-muted">
         <span className="font-semibold text-luna-text">{task.title}</span> · {TASK_TYPE_LABEL[task.task_type]}. Chỉ giao được cho nhân viên nhóm{' '}
         {GROUP_META[task.queue].label}.{task.queue === 'REVIEW' && ' Người nhận có 2 giờ giữ task kể từ lúc giao.'}
@@ -235,7 +235,7 @@ export function RevokeDialog({
   }
   return (
     <DialogShell titleId="revoke-title" busy={busy} onCancel={onCancel} onSubmit={submit}>
-      <h2 id="revoke-title" className="text-xl font-bold text-luna-text">Thu hồi task</h2>
+      <h2 id="revoke-title" className="text-xl font-semibold text-luna-text">Thu hồi task</h2>
       <p className="mt-1.5 text-sm leading-6 text-luna-muted">
         <span className="font-semibold text-luna-text">{task.title}</span> sẽ quay về hàng đợi {GROUP_META[task.queue].label}
         {task.assignee && <> và {task.assignee.user_name} không thao tác tiếp được</>}.
@@ -285,7 +285,7 @@ export function StaffGroupsDialog({
 
   return (
     <DialogShell titleId="groups-title" busy={busy} onCancel={onCancel} onSubmit={submit}>
-      <h2 id="groups-title" className="text-xl font-bold text-luna-text">Đổi nhóm nhân viên</h2>
+      <h2 id="groups-title" className="text-xl font-semibold text-luna-text">Đổi nhóm nhân viên</h2>
       <p className="mt-1.5 text-sm leading-6 text-luna-muted">
         {staffName(person)} · {person.user_mail}. Quyền mới có hiệu lực khi nhân viên được cấp lại phiên (tối đa 15 phút).
       </p>
@@ -351,7 +351,7 @@ export function LockStaffDialog({
   }
   return (
     <DialogShell titleId="lock-title" busy={busy} onCancel={onCancel} onSubmit={submit}>
-      <h2 id="lock-title" className="text-xl font-bold text-luna-text">{locking ? 'Tạm khoá tài khoản' : 'Mở khoá tài khoản'}</h2>
+      <h2 id="lock-title" className="text-xl font-semibold text-luna-text">{locking ? 'Tạm khoá tài khoản' : 'Mở khoá tài khoản'}</h2>
       <p className="mt-1.5 text-sm leading-6 text-luna-muted">
         <span className="font-semibold text-luna-text">{staffName(person)}</span> · {person.user_mail}.{' '}
         {locking
@@ -384,7 +384,7 @@ export function Notice({ message, onClose }: { message: string | null; onClose: 
   }, [message, onClose])
   if (!message) return null
   return (
-    <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-luna-primary/30 bg-luna-primary/10 px-4 py-3 text-sm text-luna-primary">
+    <div role="status" className="flex items-center justify-between gap-3 rounded-md border border-luna-primary/30 bg-luna-primary/10 px-4 py-3 text-sm text-luna-primary">
       <span className="flex items-center gap-2">
         <Icon name="check_circle" className="text-base" />
         {message}

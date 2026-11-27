@@ -1,15 +1,16 @@
 import { Link } from 'react-router-dom'
 import { SellerLayout } from '../../components/seller/SellerLayout'
-import { Banner, PageHeader, Pill, StatTile } from '../../components/buyer/BuyerUi'
+import { Banner, PageHeader, Pill } from '../../components/buyer/BuyerUi'
 import type { PillTone } from '../../components/buyer/BuyerUi'
 import { btnGhost, btnPrimary, relativeDay } from '../../components/buyer/buyerStyles'
 import { FallbackImg } from '../../components/guest/LunaCards'
 import { EmptyBlock } from '../../components/guest/LunaUi'
-import { hmsLeft, money, startText, timeLeftText } from '../../components/guest/lunaFormat'
+import { hmsLeft, money, timeLeftText } from '../../components/guest/lunaFormat'
 import { useAsync } from '../../components/guest/useAsync'
 import { Icon } from '../../components/common/Icon'
 import { PAY_HOURS, awaitingPayment, consignmentHref, inventoryHref, loadSellerDashboard, productHref, sellerAuctionHref } from '../../components/seller/dashboard/dashboardData'
 import type { SellerDashboard } from '../../components/seller/dashboard/dashboardData'
+import { AuctionPerformance, AuctionStatusOverview, LiveAuctions, UpcomingAuctions } from '../../components/seller/dashboard/SellerOverviewSections'
 import { useNow } from '../../hooks/useNow'
 import { pad2 } from '../../utils/format'
 import type { SellerAuction } from '../../types/sellerAuction'
@@ -65,7 +66,7 @@ function Dashboard() {
     return (
       <div className="flex flex-col gap-6">
         {header}
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">{Array.from({ length: 5 }, (_, i) => <div key={i} className="h-32 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" />)}</div>
+        <div className="h-36 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" />
         <div className="h-96 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" />
       </div>
     )
@@ -86,7 +87,6 @@ function Dashboard() {
   const urgent = tasks.filter((t) => t.tone === 'alert').length
   const awaiting = d.ended.filter((a) => awaitingPayment(a, now))
   const consignOpen = d.consignments?.filter((c) => !['SCHEDULED', 'WITHDRAWN', 'UNSOLD'].includes(c.status)).length
-  const sold = d.ended.filter((a) => a.hammer_price != null)
 
   return (
     <div className="flex flex-col gap-8">
@@ -98,23 +98,40 @@ function Dashboard() {
         </Banner>
       )}
 
-      <section aria-label="Số liệu chính" className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
-        <StatTile label="Sản phẩm chờ duyệt" icon="fact_check" value={d.pendingProducts ?? '—'} sub="Bộ phận thẩm định đang xem" action={d.pendingProducts ? <Link to={inventoryHref('PENDING_REVIEW', d.pendingInventory)} className="shrink-0 text-luna-primary hover:underline">Xem</Link> : undefined} />
-        <StatTile label="Bị từ chối" icon="report" tone={d.rejectedProducts.length ? 'alert' : 'cyan'} value={d.rejectedProducts.length} sub={d.rejectedProducts.length ? 'Cần sửa và gửi lại' : 'Không có hồ sơ bị từ chối'} action={d.rejectedProducts.length ? <Link to={inventoryHref('REJECTED', d.rejectedInventory)} className="shrink-0 text-luna-danger hover:underline">Xem</Link> : undefined} />
-        <StatTile label="Phiên đang diễn ra" icon="gavel" value={d.summary?.live ?? d.live.length} sub={d.summary?.highest_live_bid ? <>Giá cao nhất <span className="luna-num text-luna-text">{money(d.summary.highest_live_bid)}</span></> : 'Chưa có lượt đặt giá'} />
-        <StatTile label="Phiên sắp mở" icon="event_upcoming" value={d.summary?.upcoming ?? d.upcoming.length} sub={d.summary?.next_open_time ? `Gần nhất: ${startText(d.summary.next_open_time)}` : 'Chưa có phiên lên lịch'} />
-        <StatTile label="Ký gửi đang xử lý" icon="move_to_inbox" value={consignOpen ?? '—'} sub={d.consignments ? 'Hồ sơ chưa lên lịch phiên' : 'Chưa kết nối được dữ liệu ký gửi'} />
+      <AuctionStatusOverview summary={d.summary} />
+
+      <section className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="min-w-0 lg:col-span-7">
+          <LiveAuctions live={d.live} total={d.summary?.live ?? d.live.length} now={now} />
+        </div>
+        <div className="min-w-0 lg:col-span-5">
+          <UpcomingAuctions upcoming={d.upcoming} total={d.summary?.upcoming ?? d.upcoming.length} />
+        </div>
       </section>
 
-      <section className="grid items-start gap-6 lg:grid-cols-12">
+      <section className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
         {/* Việc cần làm */}
         <div id="viec-can-lam" className="flex min-w-0 scroll-mt-24 flex-col gap-4 lg:col-span-7">
           <div className="flex items-end justify-between gap-3">
             <div>
               <h2 className="text-xl font-semibold text-luna-text">Việc cần làm</h2>
-              <p className="text-xs text-luna-body"><span className="luna-num">{tasks.length}</span> việc ưu tiên</p>
+              <p className="text-sm text-luna-body"><span className="luna-num">{tasks.length}</span> việc ưu tiên</p>
             </div>
           </div>
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-luna-body">
+            <span>
+              Chờ duyệt <span className="luna-num font-semibold text-luna-text">{d.pendingProducts ?? '—'}</span>
+              {d.pendingProducts ? <Link to={inventoryHref('PENDING_REVIEW', d.pendingInventory)} className="ml-1.5 text-luna-primary hover:underline">Xem</Link> : null}
+            </span>
+            <span>
+              Bị từ chối <span className={`luna-num font-semibold ${d.rejectedProducts.length ? 'text-luna-danger' : 'text-luna-text'}`}>{d.rejectedProducts.length}</span>
+              {d.rejectedProducts.length ? <Link to={inventoryHref('REJECTED', d.rejectedInventory)} className="ml-1.5 text-luna-danger hover:underline">Xem</Link> : null}
+            </span>
+            <span>
+              Ký gửi đang xử lý <span className="luna-num font-semibold text-luna-text">{consignOpen ?? '—'}</span>
+              {d.consignments && <Link to="/seller/consignments" className="ml-1.5 text-luna-primary hover:underline">Xem</Link>}
+            </span>
+          </p>
           {tasks.length === 0 ? (
             <div className="flex items-center gap-3 rounded-luna border border-luna-line bg-luna-elevated/40 p-5 text-sm text-luna-body">
               <Icon name="task_alt" className="text-2xl text-luna-success" />Không có việc nào cần xử lý lúc này.
@@ -143,41 +160,8 @@ function Dashboard() {
           {awaiting.length > 0 && <p className="text-xs text-luna-body">Tiền bán được chuyển cho bạn sau khi người mua thanh toán và nhận hàng.</p>}
         </div>
 
-        {/* Phiên đang diễn ra & sắp mở */}
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
-          <div className="flex items-end justify-between">
-            <h2 className="text-xl font-semibold text-luna-text">Phiên đang diễn ra</h2>
-            <Link to="/seller/auctions?tab=LIVE" className="flex items-center gap-1 text-sm text-luna-primary hover:underline">Xem tất cả<Icon name="arrow_forward" className="text-base" /></Link>
-          </div>
-          {d.live.length === 0 ? (
-            <div className="rounded-luna border border-luna-line bg-luna-elevated/40 p-5 text-sm text-luna-body">Không có phiên nào đang diễn ra.</div>
-          ) : (
-            d.live.slice(0, 3).map((a) => <LiveCard key={a.auction_id} a={a} now={now} />)
-          )}
-
-          <section className="rounded-luna border border-luna-line bg-luna-elevated/40 p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-semibold text-luna-text">Phiên sắp mở</h3>
-              <span className="text-xs text-luna-body"><span className="luna-num">{d.summary?.upcoming ?? d.upcoming.length}</span> phiên đã lên lịch</span>
-            </div>
-            {d.upcoming.length === 0 ? (
-              <p className="text-sm text-luna-body">Chưa có phiên nào được lên lịch.</p>
-            ) : (
-              <ul className="flex flex-col divide-y divide-luna-line/60">
-                {d.upcoming.map((a) => (
-                  <li key={a.auction_id}>
-                    <Link to={sellerAuctionHref(a.auction_id)} className="flex items-center justify-between gap-3 py-3 hover:text-luna-primary">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-luna-text">{a.product_name}</p>
-                        <p className="text-xs text-luna-body">Mở lúc {startText(a.start_time)}{a.starting_price ? <> · KĐ <span className="luna-num">{money(a.starting_price)}</span></> : null}</p>
-                      </div>
-                      <Pill tone="cyan">Đã lên lịch</Pill>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+        <div className="min-w-0 lg:col-span-5">
+          <AuctionPerformance ended={d.ended} now={now} />
         </div>
       </section>
 
@@ -228,11 +212,6 @@ function Dashboard() {
             </table>
           </div>
         )}
-        {sold.length > 0 && (
-          <p className="text-xs text-luna-body">
-            Tổng giá gõ búa của <span className="luna-num">{sold.length}</span> phiên có người thắng (tối đa 50 phiên gần nhất): <span className="luna-num font-semibold text-luna-text">{money(sold.reduce((s, a) => s + (a.hammer_price ?? 0), 0))}</span>
-          </p>
-        )}
       </section>
     </div>
   )
@@ -243,31 +222,4 @@ function Settlement({ a, now }: { a: SellerAuction; now: number }) {
   if (a.settlement_status === 'COMPLETED') return <Pill tone="ok" icon="check_circle">Người mua đã thanh toán</Pill>
   if (awaitingPayment(a, now)) return <Pill tone="warn">Chờ thanh toán · {timeLeftText(new Date(Date.parse(a.end_time) + PAY_HOURS * 3_600_000).toISOString(), now).replace('Còn ', 'còn ')}</Pill>
   return <Pill tone="alert">Quá hạn thanh toán</Pill>
-}
-
-function LiveCard({ a, now }: { a: SellerAuction; now: number }) {
-  const left = hmsLeft(a.end_time, now)
-  const closing = !left.done && left.h === 0 && left.m < 10
-  return (
-    <article className="flex gap-4 rounded-luna border border-luna-line bg-luna-elevated/50 p-4">
-      <div className="relative size-24 shrink-0 overflow-hidden rounded-luna-sm bg-luna-elevated">
-        <FallbackImg src={a.image_url} categoryName={a.category} alt="" />
-        <span className="absolute left-1 top-1 flex items-center gap-1 rounded-full bg-luna-danger px-1.5 py-0.5 text-[9px] font-bold text-luna-on-primary"><span className="size-1.5 rounded-full bg-luna-surface motion-safe:animate-pulse" />LIVE</span>
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="luna-num text-xs text-luna-body">Phiên #{a.auction_id}</p>
-        <h3 className="line-clamp-1 font-semibold text-luna-text">{a.product_name}</h3>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <p className="luna-num text-lg font-bold text-luna-primary">{money(a.current_bid ?? a.starting_price ?? null)}</p>
-          <p className="text-xs text-luna-body"><span className="luna-num text-luna-text">{a.bid_count}</span> lượt · <span className="luna-num text-luna-text">{a.bidder_count}</span> người</p>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className={`luna-num flex items-center gap-1 text-xs font-semibold ${closing ? 'text-luna-danger' : 'text-luna-primary-soft'}`}>
-            <Icon name="timer" className="text-sm" />{left.done ? 'Đang chốt kết quả' : `${closing ? 'Sắp gõ búa ' : 'Còn '}${pad2(left.h)}:${pad2(left.m)}:${pad2(left.s)}`}
-          </span>
-          <Link to={sellerAuctionHref(a.auction_id)} className="flex items-center gap-1 text-xs text-luna-primary hover:underline">Theo dõi<Icon name="open_in_new" className="text-sm" /></Link>
-        </div>
-      </div>
-    </article>
-  )
 }

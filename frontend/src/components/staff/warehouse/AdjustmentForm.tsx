@@ -86,7 +86,7 @@ export function AdjustmentForm({
     }
   }
 
-  const label = 'text-xs font-semibold uppercase tracking-[0.08em] text-luna-body'
+  const label = 'text-xs font-medium uppercase tracking-wider text-luna-body'
   const field = 'w-full rounded-lg border bg-luna-bg px-3 text-sm text-luna-text placeholder:text-luna-muted focus:outline-none [color-scheme:dark]'
   const border = (bad: string | null) => (bad ? 'border-luna-danger' : 'border-luna-line focus:border-luna-primary')
 
@@ -168,14 +168,14 @@ export function AdjustmentForm({
           Giá trị điều chỉnh (đ) <span className="text-luna-danger">*</span>
         </label>
         <div className="relative mt-1.5">
-          <span className={`absolute left-3 top-1/2 -translate-y-1/2 font-mono text-lg font-bold ${negative ? 'text-luna-danger' : 'text-luna-success'}`}>{type ? (negative ? '−' : '+') : ''}</span>
+          <span className={`absolute left-3 top-1/2 -translate-y-1/2 luna-num text-lg font-bold ${negative ? 'text-luna-danger' : 'text-luna-success'}`}>{type ? (negative ? '−' : '+') : ''}</span>
           <input
             id="adj-amount"
             inputMode="numeric"
             value={amount ? vnd.format(Number(amount)) : ''}
             onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 13))}
             placeholder="0"
-            className={`${field} ${border(show('amount'))} h-12 pl-8 pr-8 text-right font-mono text-lg font-semibold`}
+            className={`${field} ${border(show('amount'))} luna-num h-12 pl-8 pr-8 text-right text-lg font-semibold tracking-tight`}
           />
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-luna-muted">đ</span>
         </div>
@@ -193,7 +193,7 @@ export function AdjustmentForm({
           <span>
             Lý do <span className="text-luna-danger">*</span>
           </span>
-          <span className={`font-mono normal-case tracking-normal ${reason.trim().length >= MIN_REASON ? 'text-luna-primary' : 'text-luna-muted'}`}>
+          <span className={`luna-num normal-case tracking-normal ${reason.trim().length >= MIN_REASON ? 'text-luna-primary' : 'text-luna-muted'}`}>
             {reason.trim().length} / {MIN_REASON} ký tự tối thiểu
           </span>
         </label>
@@ -214,7 +214,7 @@ export function AdjustmentForm({
           <span>
             Bằng chứng đính kèm <span className="text-luna-danger">*</span>
           </span>
-          <span className="font-mono normal-case tracking-normal text-luna-muted">
+          <span className="luna-num normal-case tracking-normal text-luna-muted">
             {files.length}/{MAX_FILES} tệp
           </span>
         </p>
@@ -224,7 +224,7 @@ export function AdjustmentForm({
               <Icon name={f.type === 'application/pdf' ? 'picture_as_pdf' : 'image'} className="text-xl text-luna-primary" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm text-luna-text">{f.name}</span>
-                <span className="font-mono text-[11px] text-luna-muted">{size(f.size)}</span>
+                <span className="luna-num text-[11px] text-luna-muted">{size(f.size)}</span>
               </span>
               <button type="button" aria-label={`Bỏ ${f.name}`} onClick={() => setFiles(files.filter((x) => x !== f))} className="grid size-8 place-items-center rounded-md text-luna-muted hover:text-luna-danger">
                 <Icon name="close" className="text-lg" />

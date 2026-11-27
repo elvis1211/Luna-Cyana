@@ -3,7 +3,7 @@ export function Panel({ title, aside, children }: { title: string; aside?: React
   return (
     <section className="rounded-lg bg-luna-card p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="nx-title font-display text-lg font-semibold text-luna-text">{title}</h3>
+        <h3 className="text-base font-semibold text-luna-text">{title}</h3>
         {aside && <div className="text-xs text-luna-muted">{aside}</div>}
       </div>
       {children}
@@ -23,7 +23,7 @@ export function NotTracked({ title, reason }: { title: string; reason: string })
 export function SectionHeading({ children }: { children: ReactNode }) {
   return (
     <div className="mb-4">
-      <h2 className="font-display text-2xl text-luna-text">{children}</h2>
+      <h2 className="text-xl font-semibold text-luna-text">{children}</h2>
       <span aria-hidden className="nx-stroke mt-1 w-24" />
     </div>
   )
@@ -34,7 +34,7 @@ export function Figure({ label, value, note }: { label: string; value: string; n
   return (
     <div className="min-w-0">
       <dt className="text-xs text-luna-muted">{label}</dt>
-      <dd className="font-display text-xl font-semibold leading-snug text-luna-text">{value}</dd>
+      <dd className="luna-num tracking-tight text-xl font-semibold leading-snug text-luna-text">{value}</dd>
       {note && <dd className="text-xs text-luna-muted">{note}</dd>}
     </div>
   )

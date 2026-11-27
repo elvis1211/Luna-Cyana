@@ -11,7 +11,7 @@ import { sameUser } from '../../../utils/sameUser'
 import { PremiumCheckQueue } from '../../../components/staff/auction/PremiumCheckQueue'
 import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
-const card = 'rounded-2xl border border-white/5 bg-luna-surface'
+const card = 'rounded-lg border border-white/5 bg-luna-surface'
 const vnd = (n: unknown) => (typeof n === 'number' ? `${n.toLocaleString('vi-VN')} đ` : '—')
 
 const CHECK_LABEL: Record<string, string> = {
@@ -121,9 +121,9 @@ export function StaffPremiumCheckPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-luna-muted">{a.consignment_id} · {a.service_type ?? ''} · {a.status ?? ''}</p>
-          <h1 className="bm-ui-title mt-1 text-[1.75rem] text-luna-text">Kiểm tra hàng Premium</h1>
-          <p className="mt-1 text-base text-luna-body">{a.title}</p>
+          <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Kiểm tra hàng Premium</h1>
+          <p className="mt-2 text-sm font-medium text-luna-text">{a.title}</p>
+          <p className="luna-num mt-0.5 text-xs text-luna-muted">{[a.consignment_id, a.service_type, a.status].filter(Boolean).join(' · ')}</p>
         </div>
         <Link to="/staff/tasks" className="rounded-lg border border-luna-line px-3 py-2 text-sm text-luna-body hover:text-luna-text">Về hàng đợi task</Link>
       </header>
@@ -137,7 +137,7 @@ export function StaffPremiumCheckPage() {
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="flex flex-col gap-6">
           <section className={`${card} p-5`}>
-            <h2 className="text-lg font-bold text-luna-text">Ảnh Operations chụp khi nhận hàng</h2>
+            <h2 className="text-lg font-semibold text-luna-text">Ảnh Operations chụp khi nhận hàng</h2>
             {photos.length === 0 ? <p className="mt-2 text-sm text-luna-muted">Chưa có ảnh nhận hàng.</p> : (
               <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {photos.map((u) => <li key={u}><a href={u} target="_blank" rel="noreferrer"><img src={u} alt="Ảnh nhận hàng" className="aspect-square w-full rounded-lg object-cover" /></a></li>)}
@@ -146,7 +146,7 @@ export function StaffPremiumCheckPage() {
             {inbound?.received_at && <p className="mt-3 text-xs text-luna-muted">Nhận lúc {formatViDateTime(inbound.received_at)}</p>}
           </section>
           <section className={`${card} p-5`}>
-            <h2 className="text-lg font-bold text-luna-text">Checklist của Operations</h2>
+            <h2 className="text-lg font-semibold text-luna-text">Checklist của Operations</h2>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
               {Object.keys(CHECK_LABEL).map((k) => {
                 const ticked = !!checklist?.[k]
@@ -162,7 +162,7 @@ export function StaffPremiumCheckPage() {
           </section>
           {(a.images?.length ?? 0) > 0 && (
             <section className={`${card} p-5`}>
-              <h2 className="text-lg font-bold text-luna-text">Ảnh Seller đăng ký</h2>
+              <h2 className="text-lg font-semibold text-luna-text">Ảnh Seller đăng ký</h2>
               <ul className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-5">
                 {a.images!.map((img) => <li key={img.url}><img src={img.url} alt={img.caption} className="aspect-square w-full rounded-lg object-cover" /></li>)}
               </ul>

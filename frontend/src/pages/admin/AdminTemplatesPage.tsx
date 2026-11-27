@@ -78,7 +78,7 @@ function TemplateList({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onSelect(t.key)}
-                className={`flex w-full flex-col gap-1.5 rounded-xl border p-3 text-left transition ${active ? 'border-luna-primary/50 bg-luna-primary/10' : 'border-transparent hover:bg-white/[0.03]'}`}
+                className={`flex w-full flex-col gap-1.5 rounded-md border p-3 text-left transition ${active ? 'border-luna-primary/50 bg-luna-primary/10' : 'border-transparent hover:bg-white/[0.03]'}`}
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className={`text-sm font-semibold ${active ? 'text-luna-primary' : 'text-luna-text'}`}>{t.name}</span>
@@ -89,8 +89,8 @@ function TemplateList({
                   />
                 </span>
                 <span className="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span className="rounded bg-luna-card px-1.5 py-0.5 font-mono text-luna-text">{t.channels.map((c) => CHANNEL_LABEL[c]).join(' & ')}</span>
-                  <span className="font-mono text-luna-muted">v{t.version} · {formatViDate(t.updated_at)}</span>
+                  <span className="rounded bg-luna-card px-1.5 py-0.5 luna-num text-luna-text">{t.channels.map((c) => CHANNEL_LABEL[c]).join(' & ')}</span>
+                  <span className="luna-num text-luna-muted">v{t.version} · {formatViDate(t.updated_at)}</span>
                 </span>
                 <span className="text-[11px] text-luna-muted">Bởi: {t.updated_by}</span>
               </button>
@@ -241,8 +241,8 @@ export function AdminTemplatesPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Mẫu email & thông báo</h1>
-          <p className="mt-2 inline-flex items-center gap-2 rounded-full border border-luna-primary/30 bg-luna-primary/5 px-3 py-1 text-xs font-semibold uppercase tracking-[0.1em] text-luna-primary">
+          <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Mẫu email & thông báo</h1>
+          <p className="mt-2 inline-flex items-center gap-2 rounded-full border border-luna-primary/30 bg-luna-primary/5 px-3 py-1 text-xs font-medium uppercase tracking-wider text-luna-primary">
             <span aria-hidden className="size-1.5 rounded-full bg-luna-primary" /> Thông báo tự động theo sự kiện
           </p>
           <p className="mt-2 max-w-3xl text-base text-luna-body">
@@ -273,7 +273,7 @@ export function AdminTemplatesPage() {
 
       <Notice message={notice} onClose={() => setNotice(null)} />
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>Không tải được mẫu thông báo. {error}</span>
           <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold underline underline-offset-4">
             Thử lại
@@ -291,9 +291,9 @@ export function AdminTemplatesPage() {
                 <p className="text-xs text-luna-muted">
                   {AUDIENCE[template.audience]} · {template.trigger}
                 </p>
-                <h2 id="editor-title" className="mt-1 text-xl font-bold text-luna-text">{template.name}</h2>
+                <h2 id="editor-title" className="mt-1 text-xl font-semibold text-luna-text">{template.name}</h2>
               </div>
-              <span className={`shrink-0 rounded-md border px-2 py-1 font-mono text-xs ${isDirty ? 'border-luna-warning/40 text-luna-warning' : 'border-luna-primary/30 text-luna-primary'}`}>
+              <span className={`shrink-0 rounded-md border px-2 py-1 luna-num text-xs ${isDirty ? 'border-luna-warning/40 text-luna-warning' : 'border-luna-primary/30 text-luna-primary'}`}>
                 v{template.version} · {isDirty ? 'Đang sửa' : 'Đã lưu'}
               </span>
             </div>
@@ -321,7 +321,7 @@ export function AdminTemplatesPage() {
             )}
 
             <div>
-              <p className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
+              <p className="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-luna-body">
                 Chèn biến dữ liệu
                 <span className="font-normal normal-case tracking-normal text-luna-muted">Bấm để chèn vào ô đang soạn</span>
               </p>
@@ -333,7 +333,7 @@ export function AdminTemplatesPage() {
                     title={`${v.label} · mẫu: ${v.sample}`}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => insert(`{{${v.name}}}`, '', activeTab === 'SHORT' ? 'short' : focused.current === 'short' ? 'body' : focused.current)}
-                    className={`rounded border px-2 py-1 font-mono text-xs transition hover:border-luna-primary/60 hover:text-luna-primary ${
+                    className={`rounded border px-2 py-1 luna-num text-xs transition hover:border-luna-primary/60 hover:text-luna-primary ${
                       v.required ? 'border-luna-primary/30 text-luna-text' : 'border-white/10 text-luna-body'
                     }`}
                   >
@@ -347,9 +347,9 @@ export function AdminTemplatesPage() {
             {activeTab === 'EMAIL' && draft.email ? (
               <>
                 <div>
-                  <label htmlFor="tpl-subject" className="flex justify-between text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
+                  <label htmlFor="tpl-subject" className="flex justify-between text-xs font-medium uppercase tracking-wider text-luna-body">
                     <span>Tiêu đề email <span className="text-luna-danger">*</span></span>
-                    <span className={`font-mono normal-case ${draft.email.subject.length > SUBJECT_MAX ? 'text-luna-danger' : 'text-luna-muted'}`}>
+                    <span className={`luna-num normal-case ${draft.email.subject.length > SUBJECT_MAX ? 'text-luna-danger' : 'text-luna-muted'}`}>
                       {draft.email.subject.length}/{SUBJECT_MAX}
                     </span>
                   </label>
@@ -364,7 +364,7 @@ export function AdminTemplatesPage() {
                   />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
+                  <p className="text-xs font-medium uppercase tracking-wider text-luna-body">
                     Nội dung email <span className="font-normal normal-case tracking-normal text-luna-muted">(Markdown rút gọn · <code>!!</code> khối nổi bật · <code>!&gt;</code> cảnh báo)</span>
                   </p>
                   <div className="mt-1.5 overflow-hidden rounded-lg border border-luna-line focus-within:border-luna-primary">
@@ -393,12 +393,12 @@ export function AdminTemplatesPage() {
                       value={draft.email.body}
                       onFocus={() => (focused.current = 'body')}
                       onChange={(e) => patchEmail({ body: e.target.value })}
-                      className="block w-full resize-y bg-luna-bg px-3 py-3 font-mono text-[13px] leading-6 text-luna-text focus:outline-none"
+                      className="block w-full resize-y bg-luna-bg px-3 py-3 luna-num text-[13px] leading-6 text-luna-text focus:outline-none"
                     />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="tpl-cta" className="text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
+                  <label htmlFor="tpl-cta" className="text-xs font-medium uppercase tracking-wider text-luna-body">
                     Nút hành động <span className="font-normal normal-case tracking-normal text-luna-muted">(để trống nếu không cần)</span>
                   </label>
                   <input
@@ -414,10 +414,10 @@ export function AdminTemplatesPage() {
               </>
             ) : (
               <div>
-                <label htmlFor="tpl-short" className="flex justify-between text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">
+                <label htmlFor="tpl-short" className="flex justify-between text-xs font-medium uppercase tracking-wider text-luna-body">
                   <span>Nội dung SMS / Push <span className="text-luna-danger">*</span></span>
                   {check?.smsLength !== null && check?.smsLength !== undefined && (
-                    <span className={`font-mono normal-case ${check.smsLength > SMS_MAX ? 'text-luna-warning' : 'text-luna-muted'}`}>
+                    <span className={`luna-num normal-case ${check.smsLength > SMS_MAX ? 'text-luna-warning' : 'text-luna-muted'}`}>
                       {check.smsLength}/{SMS_MAX} ký tự (với giá trị mẫu)
                     </span>
                   )}
@@ -438,7 +438,7 @@ export function AdminTemplatesPage() {
 
             {check && (
               <div
-                className={`rounded-xl border p-4 text-sm ${
+                className={`rounded-md border p-4 text-sm ${
                   blocking ? 'border-luna-danger/40 bg-luna-danger-fill/30' : check.missingRequired.length ? 'border-luna-warning/40 bg-luna-warning/[0.06]' : 'border-luna-primary/30 bg-luna-primary/[0.04]'
                 }`}
               >
@@ -472,7 +472,7 @@ export function AdminTemplatesPage() {
 
         <section aria-labelledby="preview-title" className={`${adminCard} flex min-w-0 flex-col gap-4 p-5`}>
           <div className="flex items-center justify-between gap-3">
-            <h2 id="preview-title" className="flex items-center gap-2 text-base font-bold text-luna-text">
+            <h2 id="preview-title" className="flex items-center gap-2 text-base font-semibold text-luna-text">
               <span aria-hidden className="size-2 rounded-full bg-luna-primary" />
               Xem trước trực tiếp
             </h2>
@@ -506,7 +506,7 @@ export function AdminTemplatesPage() {
       {template && (
         <section aria-labelledby="publish-title" className={`${adminCard} flex flex-col gap-4 border-luna-primary/20 p-5 sm:p-6`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="publish-title" className="flex items-center gap-2 text-lg font-bold text-luna-text">
+            <h2 id="publish-title" className="flex items-center gap-2 text-lg font-semibold text-luna-text">
               <Icon name="verified_user" className="text-xl text-luna-primary" />
               Xuất bản phiên bản mới & ghi nhật ký audit
             </h2>

@@ -7,8 +7,10 @@ import { useAuth } from '../../../state/authStore'
 import { formatViDateTime } from '../../../utils/format'
 import { sameUser } from '../../../utils/sameUser'
 import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
+import { StaffDashboardHeader } from '../../../components/staff/common/StaffDashboardUi'
+import { ShippingTabs } from '../../../components/staff/warehouse/ShippingTabs'
 
-const card = 'rounded-2xl border border-white/5 bg-luna-surface'
+const card = 'rounded-luna border border-luna-line bg-luna-elevated/50'
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')} đ`
 const idNum = (v: unknown) => Number(String(v ?? '').replace(/\D/g, '')) || -1
 const STATUS: Record<string, string> = { CONFIRMED: 'Chờ GHN lấy hàng', SHIPPING: 'Đang giao', RETURNING: 'Đang hoàn về người bán' }
@@ -60,17 +62,18 @@ export function StaffDirectOrdersPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="bm-ui-title text-[2rem] text-luna-text">Vận chuyển đơn Mua trên sàn</h1>
-        <p className="mt-1 text-sm text-luna-body">GHN đang ở chế độ demo: ghi nhận lấy hàng, giao, giao thất bại, từ chối nhận, hoàn hàng tại đây.</p>
-      </header>
+      <ShippingTabs />
+      <StaffDashboardHeader
+        title="Vận chuyển đơn Mua trên sàn"
+        text="Người bán tự gửi hàng qua GHN; kho không đóng gói. GHN đang ở chế độ demo: ghi nhận lấy hàng, giao, giao thất bại, từ chối nhận, hoàn hàng tại đây."
+      />
       <label className="flex items-center gap-2 text-sm text-luna-body">
         <input type="checkbox" checked={delayed} onChange={(e) => { setDelayed(e.target.checked); setRows(null) }} className="accent-luna-primary" />
         Chỉ đơn GHN chưa lấy hàng sau 4 ngày
       </label>
       {notice && <p role="status" className="text-sm text-luna-success">{notice}</p>}
       {error && <p role="alert" className="text-sm text-luna-danger">{error}</p>}
-      {!rows ? <div className={`${card} h-40 animate-pulse`} /> : rows.length === 0 ? <p className={`${card} p-6 text-sm text-luna-muted`}>Không có đơn nào.</p> : (
+      {!rows ? (error ? null : <div className={`${card} h-40 animate-pulse`} />) : rows.length === 0 ? <p className={`${card} p-6 text-sm text-luna-muted`}>Không có đơn nào.</p> : (
         <ul className="flex flex-col gap-2">
           {rows.map((o) => {
             const t = tasks.find((x) => x.ref_id === idNum(o.order_id) && ['OPEN', 'IN_PROGRESS'].includes(x.status))
@@ -79,12 +82,12 @@ export function StaffDirectOrdersPage() {
               <li key={o.order_id} className={`${card} flex flex-col gap-3 p-4`}>
                 <div className="flex flex-wrap items-start justify-between gap-3 text-sm">
                   <span className="min-w-0">
-                    <span className="block font-semibold text-luna-text">{o.product_name}{o.line_count > 1 ? ` (+${o.line_count - 1})` : ''} <span className="font-mono text-xs font-normal text-luna-muted">{o.order_id}</span></span>
-                    <span className="block text-xs text-luna-muted">Vận đơn {o.waybill_code} · tạo {o.waybill_created_at ? formatViDateTime(o.waybill_created_at) : '—'} · {o.seller_name ?? '—'} → {o.buyer_name}</span>
-                    <span className="block text-xs text-luna-body">{o.payment_method === 'COD' ? `COD ${vnd(o.total_amount)}` : o.payment_method === 'NEXUS_WALLET' ? 'Đã thanh toán bằng Ví Luna Cyana' : 'Đã thanh toán VNPAY'}</span>
+                    <span className="block text-base font-semibold text-luna-text">{o.product_name}{o.line_count > 1 ? ` (+${o.line_count - 1})` : ''} <span className="luna-num text-xs font-normal text-luna-muted">{o.order_id}</span></span>
+                    <span className="mt-0.5 block text-xs text-luna-muted">Vận đơn <span className="luna-num text-luna-body">{o.waybill_code}</span> · tạo {o.waybill_created_at ? formatViDateTime(o.waybill_created_at) : '—'} · {o.seller_name ?? '—'} → {o.buyer_name}</span>
+                    <span className="mt-1 block text-xs text-luna-body">{o.payment_method === 'COD' ? <>COD <b className="luna-num font-semibold text-luna-text">{vnd(o.total_amount)}</b></> : o.payment_method === 'NEXUS_WALLET' ? 'Đã thanh toán bằng Ví Luna Cyana' : 'Đã thanh toán VNPAY'}</span>
                   </span>
                   <span className="flex items-center gap-2">
-                    {o.pickup_delayed && <span className="rounded-full border border-luna-danger/40 px-2 py-0.5 text-[10px] font-bold text-luna-danger">QUÁ 4 NGÀY</span>}
+                    {o.pickup_delayed && <span className="rounded-full border border-luna-danger/40 px-2 py-0.5 text-[11px] font-semibold text-luna-danger">Quá 4 ngày</span>}
                     <span className="rounded-full border border-luna-line px-2.5 py-0.5 text-xs text-luna-text">{STATUS[o.order_status] ?? o.order_status}</span>
                   </span>
                 </div>

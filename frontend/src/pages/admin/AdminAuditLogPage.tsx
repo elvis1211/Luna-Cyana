@@ -169,8 +169,8 @@ export function AdminAuditLogPage() {
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Nhật ký hoạt động</h1>
-        <p className="mt-1 max-w-2xl text-base text-luna-body">
+        <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Nhật ký hoạt động</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-luna-body">
           Ai đã làm gì, lúc nào. Nhật ký chỉ được ghi thêm, không sửa hay xoá được.
         </p>
       </header>
@@ -202,7 +202,7 @@ export function AdminAuditLogPage() {
         </div>
 
         {error && (
-          <p role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
+          <p role="alert" className="flex flex-wrap items-center gap-3 rounded-md border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
             Không tải được nhật ký. {error}
             <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold underline underline-offset-4">
               Thử lại
@@ -232,7 +232,7 @@ export function AdminAuditLogPage() {
               const title = typeof named === 'string' && named ? named : null
               return (
                 <li key={log.audit_id} className="flex flex-col gap-3 border-b border-white/5 py-4 last:border-b-0 md:flex-row md:gap-6">
-                  <time dateTime={log.created_at} className="shrink-0 font-mono text-xs text-luna-muted md:w-36 md:pt-1">
+                  <time dateTime={log.created_at} className="shrink-0 luna-num text-xs text-luna-muted md:w-36 md:pt-1">
                     {formatViDateTime(log.created_at)}
                   </time>
                   <div className="min-w-0 flex-1">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '../../components/common/Icon'
+import { StaffDashboardHeader, StaffSectionHeading, StaffStat } from '../../components/staff/common/StaffDashboardUi'
 import { Photo } from '../../components/staff/review/ReviewGallery'
 import { ReviewHistoryTable } from '../../components/staff/review/ReviewHistoryTable'
 import { reviewCard } from '../../components/staff/review/reviewStyles'
@@ -124,7 +125,7 @@ export function StaffHomePage() {
   if (available.length === 0) {
     return (
       <section className={reviewCard}>
-        <h1 className="bm-ui-title text-2xl text-luna-text">Bảng điều khiển cá nhân</h1>
+        <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Bảng điều khiển cá nhân</h1>
         <p className="mt-2 text-sm text-luna-muted">
           Tài khoản của bạn chưa thuộc nhóm nghiệp vụ nào nên chưa có bảng điều khiển. Liên hệ Admin nếu cần được phân quyền.
         </p>
@@ -202,12 +203,11 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Bảng điều khiển cá nhân</h1>
-          <p className="mt-1 max-w-xl text-base text-luna-body">Tổng quan công việc và nhiệm vụ kiểm duyệt sản phẩm hôm nay</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+      <StaffDashboardHeader
+        title="Bảng điều khiển cá nhân"
+        text="Tổng quan công việc và nhiệm vụ kiểm duyệt sản phẩm hôm nay"
+        aside={
+          <>
           <span className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-luna-surface px-4 text-sm font-semibold capitalize text-luna-text">
             <Icon name="calendar_today" className="text-lg!" />
             {todayLabel.format(new Date())}
@@ -221,8 +221,9 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
             <Icon name="sync" className={`text-lg! ${refreshing ? 'animate-spin' : ''}`} />
             Tải lại dữ liệu
           </button>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {error && (
         <div role="alert" className="rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
@@ -253,7 +254,7 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
               <span className="text-luna-danger">Không tải được: {errs.open}</span>
             ) : data?.avgWaitMinutes != null ? (
               <>
-                Thời gian chờ TB: <b className="text-luna-text">{waitText(data.avgWaitMinutes)}</b>
+                Thời gian chờ TB: <b className="luna-num font-semibold text-luna-text">{waitText(data.avgWaitMinutes)}</b>
               </>
             ) : (
               'Hàng đợi đang trống'
@@ -302,15 +303,7 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
 
       <section aria-labelledby="recent-title" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span aria-hidden className="h-7 w-1.5 rounded-full bg-luna-primary" />
-            <h2 id="recent-title" className="text-2xl font-bold text-luna-text">Hoàn thành gần đây</h2>
-            {data?.recent && (
-              <span className="rounded-full bg-luna-card px-2.5 py-0.5 font-mono text-[0.6875rem] font-bold text-luna-body">
-                {data.recent.length} HỒ SƠ
-              </span>
-            )}
-          </div>
+          <StaffSectionHeading id="recent-title" title="Hoàn thành gần đây" count={data?.recent && <>{data.recent.length} hồ sơ</>} />
           <div className="flex items-center gap-4 text-sm">
             <span className="flex items-center gap-1.5 text-luna-muted">
               <Icon name="sync_alt" className="text-base!" /> Cập nhật theo thời gian thực
@@ -349,21 +342,7 @@ function KpiCard({
   highlight?: boolean
   danger?: boolean
 }) {
-  return (
-    <div className={`rounded-xl border bg-luna-surface p-6 ${highlight ? 'border-luna-primary/40' : 'border-white/5'}`}>
-      <p className="text-base font-semibold text-luna-text">{title}</p>
-      <p className="mt-4 flex items-baseline gap-2">
-        <span className={`text-5xl font-bold tabular-nums ${danger ? 'text-luna-danger' : highlight ? 'text-luna-primary' : 'text-luna-text'}`}>
-          {value ?? '–'}
-        </span>
-        <span className="text-base text-luna-muted">{unit}</span>
-      </p>
-      <p className="mt-4 flex items-start gap-2 text-sm leading-6 text-luna-body">
-        <Icon name={icon} className={`mt-0.5 text-lg! ${danger ? 'text-luna-danger' : highlight ? 'text-luna-primary' : 'text-luna-muted'}`} />
-        <span>{note}</span>
-      </p>
-    </div>
-  )
+  return <StaffStat label={title} icon={icon} value={value} unit={unit} sub={note} tone={danger ? 'alert' : highlight ? 'cyan' : 'plain'} />
 }
 
 function CurrentTask({ task, detail, onReleased }: { task: ReviewQueueTask; detail: ReviewRequestDetail; onReleased: (name: string) => void }) {
@@ -408,8 +387,8 @@ function CurrentTask({ task, detail, onReleased }: { task: ReviewQueueTask; deta
           <Icon name="assignment_turned_in" className="text-2xl!" />
         </span>
         <div>
-          <h2 id="current-task-title" className="text-2xl font-bold text-luna-text">Task đang xử lý</h2>
-          <p className="text-base text-luna-body">Quyền xử lý độc quyền 2 giờ, tính từ lúc nhận task (lease)</p>
+          <h2 id="current-task-title" className="text-xl font-semibold text-luna-text">Task đang xử lý</h2>
+          <p className="mt-1 text-sm text-luna-body">Quyền xử lý độc quyền 2 giờ, tính từ lúc nhận task (lease)</p>
         </div>
       </div>
 
@@ -433,7 +412,7 @@ function CurrentTask({ task, detail, onReleased }: { task: ReviewQueueTask; deta
               <span className="mt-2 inline-block rounded bg-luna-primary/10 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-luna-primary">
                 {product.category} · {INVENTORY_LABEL[detail.inventory_type]}
               </span>
-              <h3 className="mt-2 text-xl font-bold leading-snug text-luna-text">{product.name}</h3>
+              <h3 className="mt-2 text-lg font-semibold leading-snug text-luna-text">{product.name}</h3>
               <p className="mt-1 line-clamp-2 text-sm leading-6 text-luna-body">{product.description}</p>
               <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
                 <span className="flex items-center gap-1.5 text-luna-muted">
@@ -441,7 +420,7 @@ function CurrentTask({ task, detail, onReleased }: { task: ReviewQueueTask; deta
                 </span>
                 <b className="text-luna-text">{seller?.name ?? detail.seller_name ?? 'Không rõ'}</b>
                 {seller && (
-                  <span className="rounded bg-luna-bg px-2.5 py-1 font-mono text-[0.6875rem] font-bold text-luna-primary">
+                  <span className="luna-num rounded bg-luna-bg px-2.5 py-1 text-[0.6875rem] font-semibold text-luna-primary">
                     UY TÍN {seller.reputation_score != null ? `${formatCount(seller.reputation_score)}/100` : 'CHƯA CÓ'}
                   </span>
                 )}
@@ -462,11 +441,11 @@ function CurrentTask({ task, detail, onReleased }: { task: ReviewQueueTask; deta
 
         <aside aria-label="Hạn giữ quyền" className="flex flex-col gap-4 rounded-xl bg-luna-card/60 p-5">
           <div className="flex items-center justify-between">
-            <p className="font-mono text-xs font-bold tracking-wider text-luna-body">HẠN GIỮ QUYỀN (LEASE)</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-luna-body">Hạn giữ quyền (lease)</p>
             <Icon name="timer" className="text-xl! text-luna-primary" />
           </div>
           <div className={`rounded-lg border p-4 text-center ${expired ? 'border-luna-danger/50' : 'border-luna-primary/20'}`}>
-            <p role="timer" className={`font-mono text-[2.75rem] font-bold leading-none tabular-nums ${expired ? 'text-luna-danger' : 'text-luna-primary'}`}>
+            <p role="timer" className={`luna-num text-4xl font-bold leading-none tracking-tight ${expired ? 'text-luna-danger' : 'text-luna-primary'}`}>
               {leaseText}
             </p>
             <p className="mt-2 text-xs text-luna-muted">{expired ? 'Quyền xử lý đã hết hạn' : 'Đếm ngược tự động trả quyền xử lý'}</p>
@@ -477,7 +456,7 @@ function CurrentTask({ task, detail, onReleased }: { task: ReviewQueueTask; deta
           <p className="flex items-start gap-2 rounded-lg bg-luna-bg/70 p-3 text-sm leading-6 text-luna-text">
             <Icon name="info" className="mt-0.5 text-base! text-luna-muted" />
             <span>
-              Quyền xử lý sẽ tự động trả về hàng đợi chung nếu không hoàn tất trong <b className="font-mono text-luna-primary">{leaseText}</b> để tránh giữ task.
+              Quyền xử lý sẽ tự động trả về hàng đợi chung nếu không hoàn tất trong <b className="luna-num font-semibold text-luna-primary">{leaseText}</b> để tránh giữ task.
             </span>
           </p>
           {error && <p role="alert" className="text-xs text-luna-danger">{error}</p>}
@@ -506,8 +485,8 @@ function CurrentTask({ task, detail, onReleased }: { task: ReviewQueueTask; deta
 function Stat({ label, value, accent = false, strong = false }: { label: string; value: string; accent?: boolean; strong?: boolean }) {
   return (
     <div className="rounded-lg bg-luna-card/60 px-4 py-3">
-      <dt className="text-sm text-luna-body">{label}</dt>
-      <dd className={`mt-1 tabular-nums ${strong ? 'text-xl font-bold text-luna-text' : accent ? 'text-lg font-bold text-luna-primary' : 'text-lg font-bold text-luna-text'}`}>
+      <dt className="text-xs font-medium uppercase tracking-wider text-luna-body">{label}</dt>
+      <dd className={`luna-num mt-1.5 text-lg font-bold tracking-tight ${accent ? 'text-luna-primary' : 'text-luna-text'} ${strong ? 'sm:text-xl' : ''}`}>
         {value}
       </dd>
     </div>

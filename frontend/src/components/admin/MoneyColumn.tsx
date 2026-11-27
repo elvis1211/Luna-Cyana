@@ -37,7 +37,7 @@ export function MoneyColumn({ data }: { data: AdminDashboard }) {
         {escrow ? (
           <Panel title="Tiền đang giữ" aside="Hiện tại, mọi kỳ">
             <p className="mb-3 flex flex-wrap items-baseline gap-x-2">
-              <span className="font-display text-3xl font-semibold text-luna-text">{formatVndCompact(escrow.total)}</span>
+              <span className="luna-num tracking-tight text-3xl font-semibold text-luna-text">{formatVndCompact(escrow.total)}</span>
               <span className="text-xs text-luna-muted">tiền của người mua đang giữ trên {formatCount(escrow.orders)} đơn, giải ngân sau 7 ngày kể từ khi giao thành công</span>
             </p>
             <SegmentedBar

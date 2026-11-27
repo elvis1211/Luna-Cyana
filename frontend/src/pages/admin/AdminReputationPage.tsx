@@ -24,7 +24,7 @@ export function AdminReputationPage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="bm-ui-title text-[2rem] text-luna-text">Điểm uy tín</h1>
+        <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Điểm uy tín</h1>
         <p className="mt-1 text-sm text-luna-body">Dưới 50 bị hạn chế, dưới 20 tự khoá. Mở khoá phải đặt điểm từ 20 trở lên.</p>
       </header>
       <div className="flex gap-2">
@@ -76,7 +76,7 @@ function Appeals() {
       {!rows ? <div className={`${adminCard} h-32 animate-pulse`} /> : rows.length === 0 ? <p className={`${adminCard} p-6 text-sm text-luna-muted`}>Không có khiếu nại nào.</p> : rows.map((a) => (
         <article key={a.appeal_id} className={`${adminCard} flex flex-col gap-2 p-5 text-sm`}>
           <p className="flex flex-wrap justify-between gap-2">
-            <span className="font-semibold text-luna-text">{a.user?.name ?? '—'} ({a.role}) <span className="font-mono text-xs font-normal text-luna-muted">{a.appeal_id}</span></span>
+            <span className="font-semibold text-luna-text">{a.user?.name ?? '—'} ({a.role}) <span className="luna-num text-xs font-normal text-luna-muted">{a.appeal_id}</span></span>
             <span className="text-xs text-luna-muted">Điểm hiện tại {a.user?.current_score ?? '—'} · gửi {formatViDateTime(a.created_at)}</span>
           </p>
           <p className="rounded-lg bg-luna-bg p-3 text-luna-body"><b className="text-luna-danger">{a.deduction.delta}</b> · {a.deduction.reason}</p>
@@ -153,7 +153,7 @@ function Users() {
       {!rows ? <div className={`${adminCard} h-32 animate-pulse`} /> : (
         <div className={`${adminCard} overflow-x-auto p-2`}>
           <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="text-xs uppercase tracking-wider text-luna-muted"><tr><th className="p-3">Người dùng</th><th className="p-3">Vai trò</th><th className="p-3 text-right">Điểm</th><th className="p-3">Cấp độ</th><th className="p-3" /></tr></thead>
+            <thead className="text-xs uppercase tracking-wider text-luna-body"><tr><th className="p-3">Người dùng</th><th className="p-3">Vai trò</th><th className="p-3 text-right">Điểm</th><th className="p-3">Cấp độ</th><th className="p-3" /></tr></thead>
             <tbody className="divide-y divide-white/5">
               {rows.map((u) => (
                 <tr key={`${u.user_id}-${u.role}`}>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../../../components/common/Icon'
 import { Photo } from '../../../components/staff/review/ReviewGallery'
-import { LiveSessionRow } from '../../../components/staff/auction/AuctionOpsPanels'
+import { LiveSessionTable } from '../../../components/staff/auction/AuctionOpsPanels'
 import { auctionCard, auctionGhostButton } from '../../../components/staff/auction/auctionOpsStyles'
 import { BidHistory, UpcomingLots } from '../../../components/staff/auction/MonitorPanels'
 import { CANCEL_REASONS } from '../../../components/staff/auction/monitorConfig'
@@ -58,7 +58,7 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
   if (!data) {
     return error ? (
       <section className={`${auctionCard} p-6`}>
-        <h1 className="bm-ui-title text-2xl text-luna-text">Không mở được phiên</h1>
+        <h1 className="text-2xl font-semibold text-luna-text">Không mở được phiên</h1>
         <p className="mt-2 text-sm text-luna-danger">{error}</p>
         <div className="mt-5 flex gap-3">
           <button type="button" onClick={() => setTick((t) => t + 1)} className={auctionGhostButton}>
@@ -88,31 +88,27 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.14em]">
-            <Link to={STAFF_AUCTION_PATHS.monitor} className="text-luna-muted hover:text-luna-text">
-              Điều hành phiên
-            </Link>
-            <span className="text-luna-line">/</span>
-            <span className="text-luna-primary">Giám sát an ninh phiên</span>
-          </nav>
-          <h1 className="bm-ui-title mt-2 text-[1.75rem] text-luna-text sm:text-[2.25rem]">Giám sát trực tiếp phiên đấu giá</h1>
-          <p className="mt-1 max-w-2xl text-base text-luna-body">
+          <Link to={STAFF_AUCTION_PATHS.monitor} className="inline-flex items-center gap-1 text-sm text-luna-body hover:text-luna-primary">
+            <Icon name="arrow_back" className="text-base" /> Danh sách phiên đang chạy
+          </Link>
+          <h1 className="mt-2 text-3xl font-semibold text-luna-text sm:text-4xl">Giám sát trực tiếp phiên đấu giá</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-luna-body">
             Theo dõi trạng thái phiên và lịch sử đặt giá từ hệ thống. Khi có sự cố, xử lý qua trang hủy phiên theo quyền được cấp.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <span className="inline-flex items-center gap-2 rounded-xl border border-white/5 bg-luna-surface px-4 py-2.5 text-sm">
+          <span className="inline-flex items-center gap-2 text-sm">
             <Icon name="speed" className="text-lg text-luna-primary" />
             <span>
-              <span className="block text-[0.6875rem] font-bold uppercase tracking-wider text-luna-muted">Độ trễ engine</span>
-              <span className="font-semibold tabular-nums text-luna-text">{data.engine_latency_ms == null ? 'Chưa có số liệu' : `${data.engine_latency_ms}ms`}</span>
+              <span className="block text-xs font-medium uppercase tracking-wider text-luna-body">Độ trễ engine</span>
+              <span className="luna-num font-semibold text-luna-text">{data.engine_latency_ms == null ? 'Chưa có số liệu' : `${data.engine_latency_ms}ms`}</span>
             </span>
           </span>
         </div>
       </header>
 
       {error && (
-        <p role="alert" className="rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
+        <p role="alert" className="rounded-md border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           Mất kết nối dữ liệu trực tiếp: {error}. Đang thử lại…
         </p>
       )}
@@ -121,15 +117,14 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
         aria-label="Phiên đang giám sát"
         className={`${auctionCard} relative flex flex-col gap-5 overflow-hidden p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between`}
       >
-        <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${data.status === 'LIVE' ? 'bg-luna-primary' : data.status === 'PAUSED' ? 'bg-[#f5b94a]' : 'bg-luna-danger'}`} />
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-3 text-xs">
             <StatusChip status={data.status} />
-            <span className="inline-flex items-center gap-1.5 text-luna-muted">
-              <Icon name="groups" className="text-base" /> {data.verified_bidders} người tham gia đã xác minh
+            <span className="inline-flex items-center gap-1.5 text-luna-body">
+              <Icon name="groups" className="text-base" /> <span className="luna-num font-semibold text-luna-text">{data.verified_bidders}</span> người tham gia đã xác minh
             </span>
           </p>
-          <h2 className="mt-3 text-2xl font-bold text-luna-text sm:text-[1.75rem]">{data.session_name}</h2>
+          <h2 className="mt-3 text-xl font-semibold text-luna-text sm:text-2xl">{data.session_name}</h2>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-luna-muted">
             <Icon name="location_city" className="text-base" /> {data.venue}
           </p>
@@ -141,14 +136,14 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
           )}
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch lg:shrink-0">
-          <div className="rounded-xl bg-luna-bg px-5 py-3 text-center">
-            <p className="text-xs font-bold uppercase tracking-wider text-luna-muted">{data.status === 'PAUSED' ? 'Đồng hồ đang dừng' : 'Đếm ngược lô hiện tại'}</p>
-            <p className={`mt-1 text-3xl font-bold tabular-nums ${left < 60_000 && data.status === 'LIVE' ? 'text-luna-danger' : 'text-luna-primary'}`}>
+          <div className="rounded-md bg-luna-bg px-5 py-3 text-center">
+            <p className="text-xs font-medium uppercase tracking-wider text-luna-body">{data.status === 'PAUSED' ? 'Đồng hồ đang dừng' : 'Đếm ngược lô hiện tại'}</p>
+            <p className={`luna-num mt-1 text-[28px] font-bold leading-none tracking-tight ${left < 60_000 && data.status === 'LIVE' ? 'text-luna-danger' : 'text-luna-primary'}`}>
               {locked ? '00:00:00' : data.status === 'PAUSED' ? '––:––:––' : clockText(left)}
             </p>
           </div>
           {/* v0.8 mục 6.8: giám sát chỉ đọc; huỷ phiên là thao tác riêng theo ngưỡng Reserve */}
-          <div className="flex max-w-xs flex-col gap-2 rounded-lg border border-white/10 bg-luna-bg px-4 py-3 text-xs leading-relaxed text-luna-muted">
+          <div className="flex max-w-xs flex-col gap-2 px-1 py-1 text-xs leading-relaxed text-luna-body">
             <p className="flex items-start gap-2"><Icon name="visibility" className="text-base text-luna-primary" />Giám sát chỉ đọc: không tạm dừng, không rút bid.</p>
             <Link to={`${STAFF_AUCTION_PATHS.cancellations}?auction=${encodeURIComponent(data.auction_id)}`} className="font-semibold text-luna-danger underline">Huỷ phiên này (dưới 50 triệu tự quyết, từ 50 triệu trình Admin)</Link>
           </div>
@@ -159,66 +154,66 @@ function MonitorDetail({ auctionId }: { auctionId: string }) {
         <div className="flex min-w-0 flex-col gap-6">
           <section aria-labelledby="lot-title" className={`${auctionCard} p-5 sm:p-6`}>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded-md bg-luna-primary px-2.5 py-1 text-xs font-bold text-luna-on-primary">Lô {pad2(lot.lot_no)}</span>
-              <span className="text-sm font-bold uppercase tracking-wider text-luna-text">
+              <span className="luna-num rounded-sm bg-luna-primary px-2 py-0.5 text-xs font-semibold text-luna-on-primary">Lô {lot.lot_no}</span>
+              <span className="text-sm font-semibold text-luna-text">
                 {data.status === 'LIVE' ? 'Đang nhận giá' : data.status === 'PAUSED' ? 'Tạm dừng nhận giá' : data.status === 'SCHEDULED' ? 'Chưa mở' : 'Đã đóng'}
               </span>
-              <span className="ml-auto text-xs text-luna-muted">{validBids} lượt trả giá</span>
+              <span className="ml-auto text-sm text-luna-body"><span className="luna-num font-semibold text-luna-text">{validBids}</span> lượt trả giá</span>
             </div>
             <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
-              <div className="relative overflow-hidden rounded-xl bg-luna-bg">
+              <div className="relative overflow-hidden rounded-md bg-luna-bg">
                 <Photo url={lot.image_url} alt={lot.title} className="aspect-square w-full object-cover" />
                 {data.status === 'LIVE' && (
-                  <span className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded bg-luna-bg/85 px-2 py-1 text-[0.6875rem] font-semibold text-luna-text">
+                  <span className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-sm bg-luna-bg/85 px-2 py-1 text-[0.6875rem] font-semibold text-luna-text">
                     <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-luna-danger" /> Trực tiếp từ sàn
                   </span>
                 )}
               </div>
               <div className="flex min-w-0 flex-col gap-4">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-luna-muted">{lot.brand_line}</p>
-                  <h3 id="lot-title" className="mt-1 text-xl font-bold text-luna-text">
+                  <p className="text-xs text-luna-body">{lot.brand_line}</p>
+                  <h3 id="lot-title" className="mt-1 text-xl font-semibold text-luna-text">
                     {lot.title}
                   </h3>
                   <p className="mt-1 line-clamp-2 text-sm text-luna-muted">{lot.description}</p>
                 </div>
-                <dl className="grid grid-cols-1 gap-3 rounded-xl bg-luna-bg/70 p-4 sm:grid-cols-2">
+                <dl className="grid grid-cols-1 gap-3 border-y border-luna-line py-4 sm:grid-cols-2">
                   <div>
-                    <dt className="text-xs font-bold uppercase tracking-wider text-luna-muted">Giá khởi điểm</dt>
-                    <dd className="mt-1 text-lg font-bold tabular-nums text-luna-text">{formatDong(lot.opening_bid)}</dd>
+                    <dt className="text-xs font-medium uppercase tracking-wider text-luna-body">Giá khởi điểm</dt>
+                    <dd className="luna-num mt-1 text-lg font-semibold tracking-tight text-luna-text">{formatDong(lot.opening_bid)}</dd>
                   </div>
                   <div className="sm:border-l sm:border-white/5 sm:pl-4">
-                    <dt className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-luna-muted">
+                    <dt className="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wider text-luna-body">
                       Giá cao nhất hiện tại
-                      <span className="rounded bg-luna-primary/15 px-1.5 py-0.5 normal-case tracking-normal text-luna-primary">+{(growth * 100).toFixed(1).replace('.', ',')}%</span>
+                      <span className="luna-num rounded-sm bg-luna-primary/15 px-1.5 py-0.5 normal-case tracking-normal text-luna-primary">+{(growth * 100).toFixed(1).replace('.', ',')}%</span>
                     </dt>
-                    <dd className="mt-1 text-2xl font-bold tabular-nums text-luna-primary">{formatDong(lot.current_price)}</dd>
+                    <dd className="luna-num mt-1 text-2xl font-bold leading-tight tracking-tight text-luna-primary">{formatDong(lot.current_price)}</dd>
                   </div>
                 </dl>
-                <dl className="grid grid-cols-2 gap-3 rounded-xl bg-luna-bg/70 p-4">
+                <dl className="grid grid-cols-2 gap-3">
                   <div className="flex items-start gap-2">
                     <Icon name="workspace_premium" className="text-xl text-luna-primary" />
                     <div className="min-w-0">
-                      <dt className="text-xs font-bold uppercase tracking-wider text-luna-muted">Người dẫn đầu</dt>
-                      <dd className="mt-1 text-sm font-bold text-luna-text">
+                      <dt className="text-xs font-medium uppercase tracking-wider text-luna-body">Người dẫn đầu</dt>
+                      <dd className="mt-1 text-sm font-semibold text-luna-text">
                         {leader ? `#${leader.bidder_alias}` : '—'}
                         {lot.leader_display_name && <span className="block text-xs font-normal text-luna-primary">{lot.leader_display_name}</span>}
                       </dd>
                     </div>
                   </div>
                   <div>
-                    <dt className="text-xs font-bold uppercase tracking-wider text-luna-muted">Cọc của người dẫn đầu</dt>
-                    <dd className="mt-1 text-sm font-bold tabular-nums text-luna-primary">{lot.leader_deposit ? formatDong(lot.leader_deposit) : '—'}</dd>
+                    <dt className="text-xs font-medium uppercase tracking-wider text-luna-body">Cọc của người dẫn đầu</dt>
+                    <dd className="luna-num mt-1 text-sm font-semibold text-luna-primary">{lot.leader_deposit ? formatDong(lot.leader_deposit) : '—'}</dd>
                   </div>
                 </dl>
               </div>
             </div>
-            <p className="mt-5 flex items-start gap-3 rounded-xl bg-luna-bg px-4 py-3 text-sm text-luna-text" aria-live="polite">
+            <p className="mt-5 flex items-start gap-3 rounded-md bg-luna-bg px-4 py-3 text-sm text-luna-text" aria-live="polite">
               <Icon name="gavel" className="text-xl text-luna-primary" />
               <span className="flex-1">
                 {monitorAnnouncement(data.status, lot.current_price, leader?.bidder_alias ?? null, lot.bid_increment)}
               </span>
-              <time className="shrink-0 text-xs tabular-nums text-luna-muted">{time.format(now)}</time>
+              <time className="luna-num shrink-0 text-xs text-luna-muted">{time.format(now)}</time>
             </p>
           </section>
 
@@ -251,7 +246,7 @@ const STATUS = {
 function StatusChip({ status }: { status: AuctionMonitor['status'] }) {
   const s = STATUS[status]
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-bold uppercase ${s.className}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-semibold ${s.className}`}>
       <span aria-hidden className={`size-1.5 rounded-full ${s.dot}`} /> {s.text}
     </span>
   )
@@ -275,15 +270,24 @@ function SessionPicker() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Giám sát phiên</h1>
-        <p className="mt-1 max-w-2xl text-base text-luna-body">Chọn một phiên đang diễn ra để theo dõi trạng thái và lịch sử đặt giá.</p>
+        <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Giám sát phiên</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-luna-body">
+          Chọn một phiên đang diễn ra để theo dõi trạng thái và lịch sử đặt giá.
+          {sessions && (
+            <>
+              {' '}
+              Đang có <span className="luna-num font-semibold text-luna-text">{sessions.length}</span> phiên chạy.
+            </>
+          )}
+        </p>
       </header>
       {error && <p className="text-sm text-luna-danger">{error}</p>}
       {!sessions && !error && <div className={`${auctionCard} h-40 animate-pulse`} />}
-      {sessions?.length === 0 && <p className={`${auctionCard} p-6 text-luna-muted`}>Hiện không có phiên nào đang chạy.</p>}
-      {sessions?.map((s) => (
-        <LiveSessionRow key={s.auction_id} session={s} now={now} />
-      ))}
+      {sessions && (
+        <section aria-label="Phiên đang diễn ra" className={`${auctionCard} overflow-hidden`}>
+          <LiveSessionTable sessions={sessions} now={now} />
+        </section>
+      )}
     </div>
   )
 }

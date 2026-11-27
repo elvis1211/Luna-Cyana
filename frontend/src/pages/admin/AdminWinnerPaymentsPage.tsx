@@ -47,18 +47,18 @@ function Kpi({ label, icon, value, unit, foot, tone }: { label: string; icon: st
   return (
     <div className={`${adminCard} flex flex-col gap-3 p-5`}>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-luna-body">{label}</p>
+        <p className="text-xs font-medium uppercase tracking-wider text-luna-body">{label}</p>
         <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-lg bg-luna-card ${color}`}>
           <Icon name={icon} className="text-xl" />
         </span>
       </div>
       <p className="flex items-baseline gap-2">
-        {value === undefined ? <span className="h-9 w-14 animate-pulse rounded bg-white/5" /> : <span className={`text-[2.25rem] font-bold leading-none tabular-nums ${color}`}>{value}</span>}
-        <span className="font-mono text-xs text-luna-muted">{unit}</span>
+        {value === undefined ? <span className="h-9 w-14 animate-pulse rounded bg-white/5" /> : <span className={`text-[28px] font-bold tracking-tight leading-none luna-num ${color}`}>{value}</span>}
+        <span className="luna-num text-xs text-luna-muted">{unit}</span>
       </p>
       <p className="flex justify-between gap-3 border-t border-white/5 pt-3 text-xs text-luna-body">
         <span>{foot[0]}</span>
-        <span className="text-right font-mono font-semibold text-luna-text">{foot[1]}</span>
+        <span className="text-right luna-num font-semibold text-luna-text">{foot[1]}</span>
       </p>
     </div>
   )
@@ -113,7 +113,7 @@ function DetailDrawer({ auctionId, now, onClose }: { auctionId: string; now: num
       <aside role="dialog" aria-modal="true" aria-labelledby="wp-title" onClick={(e) => e.stopPropagation()} className="flex h-full w-full max-w-[540px] flex-col border-l border-white/10 bg-luna-surface">
         <header className="flex items-start justify-between gap-3 border-b border-white/5 p-5">
           <div>
-            <h2 id="wp-title" className="text-lg font-bold text-luna-primary">Thanh tra tiến độ thanh toán</h2>
+            <h2 id="wp-title" className="text-lg font-semibold text-luna-primary">Thanh tra tiến độ thanh toán</h2>
             {d && <span className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${STATUS[d.status].pill}`}>{STATUS[d.status].label}</span>}
           </div>
           <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-9 place-items-center rounded-lg text-luna-body hover:bg-white/5 hover:text-luna-text">
@@ -122,10 +122,10 @@ function DetailDrawer({ auctionId, now, onClose }: { auctionId: string; now: num
         </header>
         <div className="flex-1 space-y-5 overflow-y-auto p-5">
           {error && <p className="text-sm text-luna-danger">{error}</p>}
-          {!d && !error && <div className="h-72 animate-pulse rounded-xl bg-white/[0.03]" />}
+          {!d && !error && <div className="h-72 animate-pulse rounded-md bg-white/[0.03]" />}
           {d && (
             <>
-              <section className="flex gap-4 rounded-xl border border-white/5 bg-luna-bg p-4">
+              <section className="flex gap-4 rounded-md border border-white/5 bg-luna-bg p-4">
                 {d.image_url && <img src={d.image_url} alt="" className="size-20 shrink-0 rounded-lg object-cover" />}
                 <div className="min-w-0 flex-1">
                   <p className="text-base font-bold text-luna-text">{d.product_name}</p>
@@ -136,11 +136,11 @@ function DetailDrawer({ auctionId, now, onClose }: { auctionId: string; now: num
                   <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
                     <div>
                       <dt className="text-luna-muted">Giá chốt búa</dt>
-                      <dd className="font-mono font-semibold text-luna-text">{money(d.hammer_price)}</dd>
+                      <dd className="luna-num font-semibold text-luna-text">{money(d.hammer_price)}</dd>
                     </div>
                     <div className="text-right">
                       <dt className="text-luna-muted">{d.status === 'PAID' ? 'Đã nộp' : 'Còn lại phải nộp'}</dt>
-                      <dd className="font-mono text-base font-bold text-luna-primary">{money(d.remaining_amount)}</dd>
+                      <dd className="luna-num text-base font-bold text-luna-primary">{money(d.remaining_amount)}</dd>
                     </div>
                   </dl>
                 </div>
@@ -153,12 +153,12 @@ function DetailDrawer({ auctionId, now, onClose }: { auctionId: string; now: num
                 ].map(([k, v]) => (
                   <div key={k} className="rounded-lg bg-luna-bg px-2 py-2.5">
                     <dt className="text-luna-muted">{k}</dt>
-                    <dd className="mt-1 font-mono font-semibold text-luna-text">{v}</dd>
+                    <dd className="mt-1 luna-num font-semibold text-luna-text">{v}</dd>
                   </div>
                 ))}
               </dl>
               {d.flag && (
-                <section className="rounded-xl border border-luna-warning/40 bg-luna-warning/[0.06] p-4">
+                <section className="rounded-md border border-luna-warning/40 bg-luna-warning/[0.06] p-4">
                   <p className="flex items-center justify-between gap-2 text-sm font-bold text-luna-warning">
                     <span className="flex items-center gap-2">
                       <Icon name="flag" className="text-lg" /> Nghi lỗi cổng thanh toán
@@ -172,7 +172,7 @@ function DetailDrawer({ auctionId, now, onClose }: { auctionId: string; now: num
                 </section>
               )}
               <section>
-                <h3 className="flex items-center justify-between gap-2 text-sm font-bold text-luna-text">
+                <h3 className="flex items-center justify-between gap-2 text-sm font-semibold text-luna-text">
                   <span className="flex items-center gap-2">
                     <Icon name="timeline" className="text-lg text-luna-primary" /> Tiến độ thanh toán (24 giờ)
                   </span>
@@ -187,7 +187,7 @@ function DetailDrawer({ auctionId, now, onClose }: { auctionId: string; now: num
                         <Icon name={TONE_ICON[e.tone]} className="text-[11px]!" />
                       </span>
                       <div className="rounded-lg border border-white/5 bg-luna-bg p-3">
-                        <p className="flex items-center justify-between gap-2 font-mono text-xs">
+                        <p className="flex items-center justify-between gap-2 luna-num text-xs">
                           <span className="text-luna-text">{formatClock(e.at, true)}</span>
                           <span className={`rounded px-1.5 py-0.5 font-sans text-[11px] font-semibold ${e.tone === 'bad' ? 'bg-luna-danger-fill text-luna-danger' : e.tone === 'warn' ? 'bg-luna-warning/15 text-luna-warning' : 'bg-white/5 text-luna-body'}`}>
                             {e.label}
@@ -270,13 +270,11 @@ export function AdminWinnerPaymentsPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <p className="flex flex-wrap gap-2 font-mono text-[11px] uppercase tracking-[0.1em]">
-            <span className="rounded border border-white/10 bg-luna-card px-2 py-0.5 text-luna-body">Chế độ giám sát chỉ xem</span>
-            <span className="rounded border border-luna-danger/30 bg-luna-danger-fill/40 px-2 py-0.5 text-luna-danger">Không tự động đăng lại lô</span>
+          <h1 className="flex flex-wrap items-center gap-3 text-3xl font-semibold text-luna-text sm:text-4xl">
+            Theo dõi người thắng thanh toán
             {USE_MOCK && <span className="nx-tag nx-tag-rust">Dữ liệu mẫu</span>}
-          </p>
-          <h1 className="bm-ui-title mt-2 text-[2rem] text-luna-text sm:text-[2.5rem]">Theo dõi người thắng thanh toán</h1>
-          <p className="mt-1 max-w-3xl text-base text-luna-body">
+          </h1>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-luna-body">
             Giám sát tiến độ thanh toán của người thắng đấu giá trong hạn 24 giờ. Quá hạn, hệ thống tự tịch thu tiền cọc và ghi nhận vi phạm; lô không tự động đăng lại.
           </p>
         </div>
@@ -287,7 +285,7 @@ export function AdminWinnerPaymentsPage() {
       </header>
 
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">
           <span>Không tải được dữ liệu. {error}</span>
           <button type="button" onClick={() => setTick((t) => t + 1)} className="font-semibold underline underline-offset-4">
             Thử lại
@@ -335,7 +333,7 @@ export function AdminWinnerPaymentsPage() {
               />
             </div>
             {syncedAt && (
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-luna-muted">
+              <span className="inline-flex items-center gap-1.5 luna-num text-xs text-luna-muted">
                 <span aria-hidden className="size-1.5 rounded-full bg-luna-primary" /> Đồng bộ lúc {formatClock(new Date(syncedAt).toISOString())}
               </span>
             )}
@@ -368,13 +366,13 @@ export function AdminWinnerPaymentsPage() {
                       </span>
                       <span className="text-xs text-luna-muted">{r.winner_penalized ? 'Đã bị trừ uy tín' : (r.winner_tier ?? 'Thành viên')}</span>
                     </span>
-                    <span className="font-mono text-sm md:text-right">
+                    <span className="luna-num text-sm md:text-right">
                       <span className="block text-luna-text">{money(r.hammer_price)}</span>
                       <span className="text-xs text-luna-muted">
                         Cọc {money(r.deposit)} {bad ? '· đã tịch thu' : r.status === 'PAID' ? '· đã cấn trừ' : '· đang khoá'}
                       </span>
                     </span>
-                    <span className="font-mono text-sm md:text-right">
+                    <span className="luna-num text-sm md:text-right">
                       <span className={`block font-bold ${bad ? 'text-luna-danger' : 'text-luna-primary'}`}>{bad ? 'Huỷ giao dịch' : money(r.remaining_amount)}</span>
                       <span className="text-xs text-luna-muted">{r.status === 'PAID' ? 'đã nộp' : bad ? 'không hoàn tất' : 'còn phải nộp'}</span>
                     </span>
@@ -390,7 +388,7 @@ export function AdminWinnerPaymentsPage() {
         )}
         {pg && pg.total_items > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/5 px-4 py-3">
-            <p className="font-mono text-xs text-luna-muted">
+            <p className="luna-num text-xs text-luna-muted">
               Hiển thị {(pg.page - 1) * pg.size + 1} – {Math.min(pg.page * pg.size, pg.total_items)} của {pg.total_items} lô đấu giá
             </p>
             <Pagination page={pg.page} totalPages={pg.total_pages} onChange={(p) => update('page', String(p))} />
@@ -399,11 +397,11 @@ export function AdminWinnerPaymentsPage() {
       </section>
 
       <section className={`${adminCard} flex items-start gap-4 p-5`}>
-        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-luna-primary/10 text-luna-primary">
+        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-md bg-luna-primary/10 text-luna-primary">
           <Icon name="gavel" className="text-2xl" />
         </span>
         <div>
-          <h2 className="text-base font-bold text-luna-text">Quy chuẩn thanh toán người thắng</h2>
+          <h2 className="text-base font-semibold text-luna-text">Quy chuẩn thanh toán người thắng</h2>
           <p className="mt-1 text-sm leading-6 text-luna-body">
             Hạn 24 giờ tính từ lúc chốt phiên. Hết hạn mà đơn chưa thanh toán đủ, tiền cọc bị tịch thu (DEPOSIT_FORFEIT) và giao dịch không hoàn tất, không cần lệnh thủ công. Khi Tài
             chính gắn cờ lỗi cổng thanh toán, hạn phạt tạm dừng cho tới khi đối soát xong.

@@ -87,7 +87,7 @@ export function AdminDashboardPage() {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-4xl font-normal text-luna-text">Bảng điều khiển quản trị</h1>
+            <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Báo cáo kinh doanh</h1>
             {USE_MOCK && <span className="nx-tag nx-tag-rust">Dữ liệu mẫu</span>}
           </div>
           <div role="group" aria-label="Kỳ báo cáo" className="flex gap-1.5">

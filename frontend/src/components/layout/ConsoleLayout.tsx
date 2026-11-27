@@ -42,6 +42,7 @@ const STAFF_ITEMS: SidebarItem[] = [
   { label: 'Dashboard', to: '/staff/home', icon: 'space_dashboard', isActive: (p) => p === '/staff/home' },
   { label: 'Hàng đợi task', to: '/staff/tasks', icon: 'checklist', nonReviewOnly: true, isActive: (p) => p.startsWith('/staff/tasks') },
   {
+    group: 'Kiểm duyệt',
     label: 'Hàng đợi chung',
     to: STAFF_REVIEW_PATH,
     icon: 'inbox',
@@ -49,24 +50,32 @@ const STAFF_ITEMS: SidebarItem[] = [
     isActive: (p, q) => inQueueArea(p) && q.get('status') !== 'IN_PROGRESS',
   },
   {
+    group: 'Kiểm duyệt',
     label: 'Đang xử lý',
     to: `${STAFF_REVIEW_PATH}?status=IN_PROGRESS`,
     icon: 'pending_actions',
     reviewOnly: true,
     isActive: (p, q) => p === STAFF_REVIEW_PATH && q.get('status') === 'IN_PROGRESS',
   },
-  { label: 'Lịch sử duyệt', to: HISTORY_PATH, icon: 'history', reviewOnly: true, isActive: (p) => p.startsWith(HISTORY_PATH) },
+  { group: 'Kiểm duyệt', label: 'Lịch sử duyệt', to: HISTORY_PATH, icon: 'history', reviewOnly: true, isActive: (p) => p.startsWith(HISTORY_PATH) },
+  // Kho & vận hành: một mục "Nhập kho" duy nhất (tab trạng thái nằm trong trang), chia theo chiều đi của hàng
   ...(
     [
-      ['Đơn gửi kho', STAFF_WAREHOUSE_PATHS.consignments, 'inventory_2'],
-      ['Nhận hàng', STAFF_WAREHOUSE_PATHS.inbound, 'move_to_inbox'],
-      ['Xuất kho & Bàn giao', STAFF_WAREHOUSE_PATHS.outbound, 'local_shipping'],
-      ['Hàng trả về', STAFF_WAREHOUSE_PATHS.returns, 'assignment_return'],
-      ['Điều chỉnh tồn kho', STAFF_WAREHOUSE_PATHS.adjustments, 'tune'],
-      ['Trả hàng ký gửi về Seller', '/staff/warehouse/consignment-returns', 'keyboard_return'],
-      ['Vận chuyển Mua trên sàn', '/staff/warehouse/direct-orders', 'local_shipping'],
+      ['Nhập & lưu kho', 'Nhập kho', STAFF_WAREHOUSE_PATHS.inbound, 'move_to_inbox'],
+      ['Nhập & lưu kho', 'Điều chỉnh tồn kho', STAFF_WAREHOUSE_PATHS.adjustments, 'tune'],
+      ['Xuất & giao hàng', 'Xuất kho & Vận chuyển', STAFF_WAREHOUSE_PATHS.outbound, 'local_shipping'],
+      ['Hàng trả', 'Hàng trả về', STAFF_WAREHOUSE_PATHS.returns, 'assignment_return'],
+      ['Hàng trả', 'Trả hàng ký gửi về Seller', '/staff/warehouse/consignment-returns', 'keyboard_return'],
     ] as const
-  ).map(([label, to, icon]) => ({ label, to, icon, warehouseOnly: true, isActive: (p: string) => p.startsWith(to) })),
+  ).map(([group, label, to, icon]) => ({
+    group,
+    label,
+    to,
+    icon,
+    warehouseOnly: true,
+    // Một mục cho cả hai luồng xuất: bàn giao từ kho và đơn Mua trên sàn (tab trong trang)
+    isActive: (p: string) => p.startsWith(to) || (to === STAFF_WAREHOUSE_PATHS.outbound && p.startsWith(STAFF_WAREHOUSE_PATHS.directOrders)),
+  })),
   ...(
     [
       ['Hàng đợi ký gửi', STAFF_AUCTION_PATHS.consignments, 'inventory'],
@@ -77,7 +86,7 @@ const STAFF_ITEMS: SidebarItem[] = [
       ['Kiểm tra hàng Premium', '/staff/auction/premium-check', 'fact_check'],
       ['Huỷ phiên', '/staff/auction/cancellations', 'emergency'],
     ] as const
-  ).map(([label, to, icon]) => ({ label, to, icon, auctionOnly: true, isActive: (p: string) => p.startsWith(to) })),
+  ).map(([label, to, icon]) => ({ group: 'Đấu giá', label, to, icon, auctionOnly: true, isActive: (p: string) => p.startsWith(to) })),
   ...(
     [
       ['Giải ngân', STAFF_FINANCE_PATHS.payouts, 'payments'],
@@ -86,16 +95,17 @@ const STAFF_ITEMS: SidebarItem[] = [
       ['Báo cáo', STAFF_FINANCE_PATHS.reports, 'monitoring'],
       ['Xác minh sự cố', STAFF_FINANCE_PATHS.incidents, 'shield'],
     ] as const
-  ).map(([label, to, icon]) => ({ label, to, icon, financeOnly: true, isActive: (p: string) => p.startsWith(to) })),
+  ).map(([label, to, icon]) => ({ group: 'Tài chính', label, to, icon, financeOnly: true, isActive: (p: string) => p.startsWith(to) })),
   {
+    group: 'Chăm sóc khách hàng',
     label: 'Khiếu nại',
     to: STAFF_SUPPORT_PATHS.complaints,
     icon: 'inbox',
     supportOnly: true,
     isActive: (p) => p.startsWith(STAFF_SUPPORT_PATHS.complaints),
   },
-  { label: 'Khiếu nại điểm uy tín', to: '/staff/support/reputation-appeals', icon: 'workspace_premium', supportOnly: true, isActive: (p) => p.startsWith('/staff/support/reputation-appeals') },
-  { label: 'Huỷ đơn bất khả kháng', to: '/staff/support/order-cancellations', icon: 'event_busy', supportOnly: true, isActive: (p) => p.startsWith('/staff/support/order-cancellations') },
+  { group: 'Chăm sóc khách hàng', label: 'Khiếu nại điểm uy tín', to: '/staff/support/reputation-appeals', icon: 'workspace_premium', supportOnly: true, isActive: (p) => p.startsWith('/staff/support/reputation-appeals') },
+  { group: 'Chăm sóc khách hàng', label: 'Huỷ đơn bất khả kháng', to: '/staff/support/order-cancellations', icon: 'event_busy', supportOnly: true, isActive: (p) => p.startsWith('/staff/support/order-cancellations') },
 ]
 
 const OPS = 'Hệ thống & vận hành'
@@ -188,7 +198,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
-/** Ô tìm kiếm trên thanh trên cùng: Staff REVIEW tìm hồ sơ trong hàng đợi chung, Staff FINANCE tìm khoản giải ngân. */
+/** Ô tìm kiếm trên thanh trên cùng: Staff REVIEW tìm hồ sơ trong hàng đợi chung, Staff SUPPORT tìm khiếu nại. */
 function ConsoleSearch({
   target = STAFF_REVIEW_PATH,
   label = 'Tìm hồ sơ',
@@ -223,21 +233,13 @@ function ConsoleSearch({
 
 const clock = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
 
-/** Đồng hồ giờ Việt Nam + trạng thái kết nối bảo mật trên thanh trên cùng của Staff FINANCE */
-function FinanceStatus() {
+/** Đồng hồ giờ Việt Nam trên thanh trên cùng của Staff FINANCE (mốc cut-off giải ngân, đối soát theo giờ VN) */
+function FinanceClock() {
   const now = useNow()
   return (
-    <>
-      <span className="hidden h-9 items-center gap-2 rounded-lg border border-white/5 bg-luna-surface px-3 font-mono text-xs xl:inline-flex">
-        <span aria-hidden className="size-2 rounded-full bg-luna-primary" />
-        <time className="tabular-nums text-luna-body">{clock.format(now)}</time>
-        <span aria-hidden className="h-3.5 w-px bg-white/10" />
-        <span className="font-semibold text-luna-text">GMT+7</span>
-      </span>
-      <span className="hidden h-9 items-center gap-2 rounded-lg border border-white/5 bg-luna-surface px-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-luna-primary xl:inline-flex">
-        <span aria-hidden className="size-1.5 rounded-full bg-luna-primary shadow-[0_0_0_3px_rgb(116_220_229/0.18)]" /> Live secure
-      </span>
-    </>
+    <span className="hidden items-baseline gap-1.5 text-sm text-luna-body xl:inline-flex">
+      <time className="luna-num font-semibold text-luna-text">{clock.format(now)}</time> GMT+7
+    </span>
   )
 }
 
@@ -252,15 +254,13 @@ function TopBar() {
     <div className="sticky top-0 z-20 hidden h-20 items-center justify-between gap-6 border-b border-white/5 bg-luna-bg/90 px-8 backdrop-blur lg:flex">
       {isStaff ? (
         <ConsoleSearch />
-      ) : isFinance ? (
-        <ConsoleSearch target={STAFF_FINANCE_PATHS.payouts} label="Tìm khoản giải ngân" placeholder="Tìm theo người bán, sản phẩm…" />
       ) : isSupport ? (
         <ConsoleSearch target={STAFF_SUPPORT_PATHS.complaints} label="Tìm khiếu nại" placeholder="Tìm đơn hàng, sản phẩm, khách hàng…" />
       ) : (
         <span />
       )}
       <div className="flex items-center gap-5">
-        {isFinance && <FinanceStatus />}
+        {isFinance && <FinanceClock />}
         <StaffNotificationBell />
         <span aria-hidden className="h-8 w-px bg-white/10" />
         <span className="flex items-center gap-3">

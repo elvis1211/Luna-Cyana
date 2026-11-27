@@ -6,9 +6,10 @@ import { Photo } from '../../../components/staff/review/ReviewGallery'
 import { getErrorMessage } from '../../../services/apiError'
 import { warehouseService } from '../../../services/warehouseService'
 import { useAuth } from '../../../state/authStore'
-import type { OutboundCarrier, OutboundListResponse, OutboundOrder, OutboundStatus, OutboundTruck } from '../../../types/warehouse'
+import type { OutboundCarrier, OutboundListResponse, OutboundOrder, OutboundStatus } from '../../../types/warehouse'
 import { formatDong } from '../../../utils/format'
 import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
+import { ShippingTabs } from '../../../components/staff/warehouse/ShippingTabs'
 
 const PAGE_SIZE = 6
 const POLL_MS = 30_000
@@ -174,27 +175,27 @@ export function StaffOutboundPage() {
   }
 
   const s = data?.summary
-  const ghnTruck = s?.trucks.find((t) => t.carrier === 'GHN') ?? s?.trucks[0]
 
   return (
     <div className="flex flex-col gap-6 pb-2">
+      <ShippingTabs />
       <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Xuất kho & Bàn giao vận chuyển</h1>
-          <p className="mt-1 max-w-2xl text-base text-luna-body">
+          <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Xuất kho & Bàn giao vận chuyển</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-luna-body">
             Đóng gói niêm phong và bàn giao các sản phẩm đấu giá thành công cho đơn vị vận chuyển.
           </p>
           {s && (
             <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-luna-muted">
               <span className="inline-flex items-center gap-2 font-semibold text-luna-primary">
-                <span aria-hidden className="size-2 rounded-full bg-luna-primary shadow-[0_0_0_3px_rgb(116_220_229/0.18)]" />
+                <span aria-hidden className="size-2 rounded-full bg-luna-primary" />
                 {s.warehouse_name} · {s.line_name}
               </span>
               <span className={s.carrier_connected ? 'text-luna-success' : 'text-luna-danger'}>
                 {s.carrier_connected ? 'Đã kết nối GHN' : 'Mất kết nối GHN'}
               </span>
               <span>
-                Cập nhật lúc <time className="tabular-nums text-luna-text" dateTime={s.synced_at}>{clock.format(new Date(s.synced_at))}</time>
+                Cập nhật lúc <time className="luna-num text-luna-text" dateTime={s.synced_at}>{clock.format(new Date(s.synced_at))}</time>
               </span>
             </p>
           )}
@@ -209,20 +210,6 @@ export function StaffOutboundPage() {
         </div>
       </header>
 
-      <section aria-label="Tình trạng xuất kho" className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <StatCard icon="inventory_2" title="Đã niêm phong, chờ bàn giao" value={s?.ready_count} unit="kiện hàng">
-          {s && (
-            <span className={s.seal_ok_percent === 100 ? 'text-luna-success' : WARN}>
-              <Icon name="verified" className="mr-1 align-[-3px] text-base!" />
-              {s.seal_ok_percent}% seal đã đối chiếu
-            </span>
-          )}
-        </StatCard>
-        <StatCard icon="pending_actions" title="Đang đóng gói & kẹp chì" value={s?.packing_count} unit="kiện tiếp theo">
-          {s && 'Chưa chọn bàn giao được cho tới khi niêm phong xong'}
-        </StatCard>
-        <TruckCard truck={ghnTruck} />
-      </section>
 
       <section aria-label="Bộ lọc" className={`${card} flex flex-col gap-3 p-4 lg:flex-row lg:items-center`}>
         <form role="search" onSubmit={search} className="relative min-w-0 flex-1">
@@ -414,51 +401,6 @@ export function StaffOutboundPage() {
             backToMyTasks(`Đã bàn giao ${count} kiện cho GHN.`)
           }}
         />
-      )}
-    </div>
-  )
-}
-
-function StatCard({ icon, title, value, unit, children }: { icon: string; title: string; value: number | undefined; unit: string; children: ReactNode }) {
-  return (
-    <div className={`${card} flex flex-col p-5`}>
-      <p className="flex items-center gap-2.5 text-sm font-semibold text-luna-body">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-luna-card text-luna-primary">
-          <Icon name={icon} className="text-xl!" />
-        </span>
-        {title}
-      </p>
-      <p className="mt-4 flex items-baseline gap-2">
-        <span className="text-4xl font-bold tabular-nums text-luna-text">{value ?? '–'}</span>
-        <span className="text-base text-luna-body">{unit}</span>
-      </p>
-      <p className="mt-2 text-sm text-luna-muted">{children}</p>
-    </div>
-  )
-}
-
-function TruckCard({ truck }: { truck: OutboundTruck | undefined }) {
-  const soon = truck != null && truck.eta_minutes <= 15
-  return (
-    <div className={`flex flex-col rounded-2xl border p-5 ${soon ? 'border-luna-danger/30 bg-[linear-gradient(135deg,rgb(255_108_108/0.08),transparent_60%),#061b2a]' : 'border-white/5 bg-luna-surface'}`}>
-      <p className="flex items-center gap-2.5 text-sm font-semibold text-luna-body">
-        <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${soon ? 'bg-luna-danger/15 text-luna-danger' : 'bg-luna-card text-luna-primary'}`}>
-          <Icon name="local_shipping" className="text-xl!" />
-        </span>
-        Xe {truck ? CARRIER[truck.carrier].label : 'vận chuyển'} sắp đến
-      </p>
-      {truck ? (
-        <>
-          <p className="mt-4 flex items-baseline gap-2">
-            <span className={`text-4xl font-bold tabular-nums ${soon ? 'text-luna-danger' : 'text-luna-text'}`}>{truck.eta_minutes}</span>
-            <span className="text-base text-luna-body">phút nữa</span>
-          </p>
-          <p className="mt-2 text-sm text-luna-muted">
-            Biển số <b className="tabular-nums text-luna-text">{truck.plate}</b> · Tài xế <b className="text-luna-text">{truck.driver}</b>
-          </p>
-        </>
-      ) : (
-        <p className="mt-4 text-sm text-luna-muted">Chưa có xe nào được điều tới.</p>
       )}
     </div>
   )

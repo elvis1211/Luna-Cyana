@@ -103,7 +103,7 @@ export function TrendChart({ title, labels, series, format, formatAxis = format,
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={PADDING.left} x2={width - PADDING.right} y1={y(tick)} y2={y(tick)} stroke="#1e3d52" strokeOpacity={0.55} />
-                <text x={PADDING.left - 8} y={y(tick) + 4} textAnchor="end" className="fill-luna-muted text-[11px] tabular-nums">
+                <text x={PADDING.left - 8} y={y(tick) + 4} textAnchor="end" className="fill-luna-muted text-[11px] luna-num">
                   {formatAxis(tick)}
                 </text>
               </g>
@@ -149,7 +149,7 @@ export function TrendChart({ title, labels, series, format, formatAxis = format,
                   <span className="size-2 rounded-full" style={{ background: item.color }} />
                   {item.name}
                 </span>
-                <span className="font-semibold tabular-nums">{format(item.values[active])}</span>
+                <span className="font-semibold luna-num">{format(item.values[active])}</span>
               </p>
             ))}
           </div>
@@ -158,7 +158,7 @@ export function TrendChart({ title, labels, series, format, formatAxis = format,
       <details className="mt-2 text-xs text-luna-muted">
         <summary className="w-fit cursor-pointer hover:text-luna-text">Xem dạng bảng</summary>
         <div className="mt-2 max-h-52 overflow-auto">
-          <table className="w-full text-left tabular-nums">
+          <table className="w-full text-left luna-num">
             <caption className="sr-only">{title}</caption>
             <thead className="sticky top-0 bg-luna-card text-luna-muted">
               <tr>

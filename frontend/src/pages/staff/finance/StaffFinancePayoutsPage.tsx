@@ -107,8 +107,8 @@ export function StaffFinancePayoutsPage() {
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Giải ngân</h1>
-        <p className="mt-1 max-w-3xl text-base text-luna-body">
+        <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">Giải ngân</h1>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-luna-body">
           Quản lý, thẩm định điều kiện và phê duyệt giải ngân tiền bán hàng cho người bán.
         </p>
       </header>
@@ -132,7 +132,7 @@ export function StaffFinancePayoutsPage() {
                 }`}
               >
                 {t.label}
-                {count !== undefined && <span className="tabular-nums"> ({String(count).padStart(2, '0')})</span>}
+                {count !== undefined && <span className="luna-num"> ({String(count).padStart(2, '0')})</span>}
               </button>
             )
           })}
@@ -183,7 +183,7 @@ export function StaffFinancePayoutsPage() {
           <span className="grid size-20 place-items-center rounded-full border border-white/5 bg-luna-bg">
             <Icon name="account_balance_wallet" className="text-4xl! text-luna-muted" />
           </span>
-          <h2 className="mt-2 text-2xl font-bold text-luna-text sm:text-[1.75rem]">Chưa có khoản giải ngân nào</h2>
+          <h2 className="mt-2 text-2xl font-semibold text-luna-text sm:text-[1.75rem]">Chưa có khoản giải ngân nào</h2>
           <p className="max-w-lg text-base leading-7 text-luna-body">
             {filtered
               ? 'Không tìm thấy dữ liệu giải ngân phù hợp với bộ lọc hiện tại. Thử chọn điều kiện lọc khác hoặc xóa từ khóa tìm kiếm.'
@@ -243,7 +243,7 @@ export function StaffFinancePayoutsPage() {
               <div className={`hidden overflow-x-auto lg:block ${loading ? 'opacity-60' : ''}`}>
                 <table className="w-full min-w-[1080px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-white/5 bg-luna-bg/50 text-xs font-semibold uppercase tracking-[0.08em] text-luna-muted">
+                    <tr className="border-b border-white/5 bg-luna-bg/50 text-xs font-medium uppercase tracking-wider text-luna-body">
                       <th scope="col" className="py-4 pl-6 pr-3 font-semibold">Người bán</th>
                       <th scope="col" className="px-3 py-4 font-semibold">Nguồn</th>
                       <th scope="col" className="px-3 py-4 text-right font-semibold">Tổng giá trị</th>
@@ -276,7 +276,7 @@ export function StaffFinancePayoutsPage() {
                             <Money value={item.net_amount} className="text-base font-bold text-luna-text" unitClassName="text-xs text-luna-muted" />
                           </span>
                         </td>
-                        <td className="px-3 py-5 font-mono text-sm leading-5 text-luna-body">
+                        <td className="px-3 py-5 luna-num text-sm leading-5 text-luna-body">
                           {item.eligible_at ? (
                             <time dateTime={item.eligible_at}>
                               {vnTime.format(new Date(item.eligible_at))}
@@ -302,10 +302,10 @@ export function StaffFinancePayoutsPage() {
               <div className="flex flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-base text-luna-body">
                   Hiển thị{' '}
-                  <b className="tabular-nums text-luna-text">
+                  <b className="luna-num text-luna-text">
                     {from}–{to}
                   </b>{' '}
-                  / <b className="tabular-nums text-luna-text">{pg?.total_items ?? 0}</b> khoản giải ngân
+                  / <b className="luna-num text-luna-text">{pg?.total_items ?? 0}</b> khoản giải ngân
                 </p>
                 {pg && <Pagination page={pg.page} totalPages={pg.total_pages} onChange={(p) => update({ page: p > 1 ? String(p) : undefined })} />}
               </div>

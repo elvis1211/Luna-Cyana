@@ -11,7 +11,7 @@ export const formatKpiValue = (unit: KpiUnit, value: number) =>
 /** Số tiền nhỏ, ví dụ phí trên mỗi đơn */
 export const formatPerOrder = (value: number) => formatVnd(Math.round(value))
 
-export const tableClass = 'w-full min-w-max text-left text-xs tabular-nums'
+export const tableClass = 'w-full min-w-max text-left text-xs luna-num'
 export const headCellClass = 'py-1.5 pr-3 font-normal text-luna-muted last:pr-0'
 export const rowClass = 'border-t border-luna-line/50 text-luna-text'
 export const cellClass = 'py-2 pr-3 last:pr-0'

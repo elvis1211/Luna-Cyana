@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { SellerLayout } from '../../components/seller/SellerLayout'
-import { PageHeader, Pager, Pill, Select, StatTile } from '../../components/buyer/BuyerUi'
+import { PageHeader, Pager, Pill, Select } from '../../components/buyer/BuyerUi'
 import { btnGhost, btnPrimary, inputCls } from '../../components/buyer/buyerStyles'
 import { FallbackImg } from '../../components/guest/LunaCards'
 import { EmptyBlock } from '../../components/guest/LunaUi'
@@ -89,15 +89,10 @@ function Auctions() {
         aside={<Link to="/seller/consignments" className={btnGhost}><Icon name="move_to_inbox" className="text-base" />Hồ sơ ký gửi</Link>}
       />
 
-      <section aria-label="Tổng quan phiên" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatTile label="Tổng số phiên" icon="gavel" value={summary?.total ?? '—'} sub={summary ? `${summary.new_this_month} phiên mới tháng này` : 'Đang tải…'} />
-        <StatTile label="Đang diễn ra" icon="radio_button_checked" tone={summary?.live ? 'alert' : 'cyan'} value={summary?.live ?? '—'} sub={summary?.highest_live_bid ? <>Cao nhất <span className="luna-num text-luna-text">{money(summary.highest_live_bid)}</span></> : 'Chưa có lượt đặt giá'} />
-        <StatTile label="Sắp mở" icon="event_upcoming" value={summary?.upcoming ?? '—'} sub={summary?.next_open_time ? `Gần nhất ${startText(summary.next_open_time)}` : 'Chưa có phiên lên lịch'} />
-        <StatTile label="Đã kết thúc" icon="flag" value={summary?.ended ?? '—'} sub="Xem kết quả gõ búa" />
-      </section>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div role="tablist" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-3">
+        {/* Trạng thái: thanh tab gạch chân, cuộn ngang thay vì xuống dòng */}
+        <div role="tablist" aria-label="Lọc theo trạng thái" className="flex gap-1 overflow-x-auto [scrollbar-width:none] shadow-[inset_0_-1px_0_var(--color-luna-line)]">
           {TABS.filter((t) => t.always || (summary && t.count(summary) > 0) || tab === t.key).map((t) => (
             <button
               key={t.key}
@@ -105,22 +100,41 @@ function Auctions() {
               role="tab"
               aria-selected={tab === t.key}
               onClick={() => update({ tab: t.key === 'ALL' ? undefined : t.key })}
-              className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${tab === t.key ? 'border-luna-primary bg-luna-primary/10 text-luna-primary' : 'border-luna-line text-luna-body hover:text-luna-text'}`}
+              className={`inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors ${
+                tab === t.key ? 'border-luna-primary text-luna-text' : 'border-transparent text-luna-body hover:text-luna-text'
+              }`}
             >
-              {t.label}{summary && <span className="luna-num rounded-full bg-luna-elevated px-1.5 text-[11px]">{t.count(summary)}</span>}
+              {t.label}
+              {summary && <span className={`luna-num text-xs ${tab === t.key ? 'text-luna-primary' : 'text-luna-muted'}`}>{t.count(summary)}</span>}
             </button>
           ))}
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <form role="search" onSubmit={submit} className="relative sm:w-72">
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <form role="search" onSubmit={submit} className="relative min-w-0 flex-1 sm:max-w-md">
             <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
-            <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Tìm phiên" placeholder="Tìm theo tên phiên, mã phiên…" className={`${inputCls} !pl-10`} />
+            <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Tìm phiên" placeholder="Tìm theo tên phiên, mã phiên…" className={`${inputCls} h-10 !py-0 !pl-10`} />
           </form>
-          <Select label="Sắp xếp" value={sort} onChange={(v) => update({ sx: v === 'ADDED_TIME' ? v : undefined })}>
-            <option value="UPCOMING_TIME">Theo giờ mở phiên</option>
-            <option value="ADDED_TIME">Mới tạo nhất</option>
-          </Select>
+          <div className="flex items-center gap-3 sm:ml-auto">
+            {pg && (
+              <p className="text-sm text-luna-body">
+                <span className="luna-num font-semibold text-luna-text">{pg.total_items}</span> phiên
+              </p>
+            )}
+            <Select label="Sắp xếp" value={sort} onChange={(v) => update({ sx: v === 'ADDED_TIME' ? v : undefined })} className="ml-auto w-48 sm:ml-0 [&_select]:h-10 [&_select]:!py-0">
+              <option value="UPCOMING_TIME">Theo giờ mở phiên</option>
+              <option value="ADDED_TIME">Mới tạo nhất</option>
+            </Select>
+          </div>
         </div>
+        {search && (
+          <p className="text-sm text-luna-body">
+            Kết quả cho “<span className="text-luna-text">{search}</span>” ·{' '}
+            <button type="button" onClick={() => { setDraft(''); update({ q: undefined }) }} className="text-luna-primary hover:underline">
+              Xoá tìm kiếm
+            </button>
+          </p>
+        )}
       </div>
 
       {result?.error && result.key === key ? (

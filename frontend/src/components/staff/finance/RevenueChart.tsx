@@ -39,7 +39,7 @@ export function RevenueChart({ days }: { days: RevenueDay[] }) {
           {Array.from({ length: GRID_LINES + 1 }, (_, i) => (
             <span
               key={i}
-              className="absolute right-0 -translate-y-1/2 font-mono text-[0.6875rem] tabular-nums text-luna-muted"
+              className="absolute right-0 -translate-y-1/2 luna-num text-[0.6875rem] text-luna-muted"
               style={{ top: `${100 - (i / GRID_LINES) * 100}%` }}
             >
               {formatCount(step * i)}đ
@@ -84,7 +84,7 @@ export function RevenueChart({ days }: { days: RevenueDay[] }) {
           {shown !== null && (
             <div
               role="status"
-              className="pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/10 bg-luna-card px-2.5 py-1.5 font-mono text-xs shadow-[0_8px_24px_rgb(1_10_17/0.6)]"
+              className="pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/10 bg-luna-card px-2.5 py-1.5 luna-num text-xs shadow-[0_8px_24px_rgb(1_10_17/0.6)]"
               style={{
                 left: `clamp(7rem, ${((shown + 0.5) / days.length) * 100}%, calc(100% - 7rem))`,
                 bottom: `calc(${(days[shown].total / top) * 100}% + 10px)`,
@@ -102,7 +102,7 @@ export function RevenueChart({ days }: { days: RevenueDay[] }) {
           {days.map((d, i) => (
             <span
               key={d.date}
-              className={`min-w-0 flex-1 overflow-visible whitespace-nowrap text-center font-mono text-[0.6875rem] ${shown === i ? 'text-luna-primary' : 'text-luna-muted'}`}
+              className={`min-w-0 flex-1 overflow-visible whitespace-nowrap text-center luna-num text-[0.6875rem] ${shown === i ? 'text-luna-primary' : 'text-luna-muted'}`}
             >
               {/* Nhãn của cột đang chọn luôn hiện; nhãn thường sát bên thì ẩn để không chồng chữ */}
               {shown === i || (i % labelEvery === 0 && (shown === null || Math.abs(i - shown) > 1)) ? dm(d.date) : ''}

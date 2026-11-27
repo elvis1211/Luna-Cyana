@@ -1,5 +1,6 @@
 // Nhãn và đường dẫn màn xử lý của từng loại task Staff (v0.8)
 import type { StaffTask } from '../services/api/staffV08Api'
+import { STAFF_WAREHOUSE_PATHS } from './staffPaths'
 
 export const TASK_TYPE_LABEL: Record<string, string> = {
   CONSIGNMENT_REQUEST: 'Thẩm định yêu cầu ký gửi',
@@ -35,7 +36,7 @@ export function taskLink(t: StaffTask): string | null {
     case 'CONSIGNMENT_RETURN':
       return '/staff/warehouse/consignment-returns'
     case 'ORDER_PICKUP_DELAY':
-      return '/staff/warehouse/direct-orders?delayed=1'
+      return `${STAFF_WAREHOUSE_PATHS.directOrders}?delayed=1`
     case 'SUPPORT_REQUEST':
     case 'RETURN_REVIEW':
     case 'GHN_CLAIM_REVIEW':
