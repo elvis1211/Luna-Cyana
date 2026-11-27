@@ -58,14 +58,19 @@ function Payment({ auctionId }: { auctionId: string }) {
       const info: Lot = { auction: room.auction, name: product.productName, image: product.images?.[0]?.url ?? product.imageUrl ?? null, category: product.categoryName, won, winningBid: leader?.bid_amount ?? room.auction.current_price }
       if (!alive) return
       setLot(info)
-      if (won && Date.parse(room.auction.end_time) + PAY_HOURS * 3_600_000 > Date.now()) await start(room.auction.product_id)
+      // Hạn tính từ lúc dữ liệu người bán đủ (payment_due_at); đang chờ người bán thì chưa có hạn
+      const dueAt = room.auction.payment_due_at ? Date.parse(room.auction.payment_due_at) : Date.parse(room.auction.end_time) + PAY_HOURS * 3_600_000
+      if (won && !room.auction.awaiting_seller_data && dueAt > Date.now()) await start(room.auction.product_id)
     })()
       .catch((e) => alive && setFatal(getErrorMessage(e)))
       .finally(() => alive && setLoading(false))
     return () => { alive = false }
   }, [auctionId, start])
 
-  const due = lot ? new Date(Date.parse(session?.items[0]?.deadline?.expires_at ?? '') || Date.parse(lot.auction.end_time) + PAY_HOURS * 3_600_000).toISOString() : undefined
+  const awaitingSeller = !!lot?.auction.awaiting_seller_data || session?.items[0]?.deadline?.type === 'AWAITING_SELLER'
+  const due = lot && !awaitingSeller
+    ? new Date(Date.parse(session?.items[0]?.deadline?.expires_at ?? '') || Date.parse(lot.auction.payment_due_at ?? '') || Date.parse(lot.auction.end_time) + PAY_HOURS * 3_600_000).toISOString()
+    : undefined
   const dueLeft = useCountdown(due)
   const overdue = !!dueLeft?.done
 
@@ -92,7 +97,7 @@ function Payment({ auctionId }: { auctionId: string }) {
         title="Thanh toán phiên đấu giá"
         text="Thanh toán phần còn lại sau khi cấn trừ tiền cọc, trong vòng 24 giờ kể từ lúc phiên kết thúc."
       />
-      <LotRibbon lot={lot} due={due} dueLeft={dueLeft} />
+      <LotRibbon lot={lot} due={due} dueLeft={dueLeft} awaitingSeller={awaitingSeller} />
     </>
   )
 
@@ -153,7 +158,7 @@ function Payment({ auctionId }: { auctionId: string }) {
   )
 }
 
-function LotRibbon({ lot, due, dueLeft }: { lot: Lot; due?: string; dueLeft: ReturnType<typeof useCountdown> }) {
+function LotRibbon({ lot, due, dueLeft, awaitingSeller }: { lot: Lot; due?: string; dueLeft: ReturnType<typeof useCountdown>; awaitingSeller: boolean }) {
   return (
     <section className="relative flex flex-col gap-5 overflow-hidden rounded-luna border border-luna-line bg-gradient-to-br from-luna-elevated/80 via-luna-card to-luna-surface p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
       <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-luna-primary/10 blur-3xl" aria-hidden="true" />
@@ -171,6 +176,13 @@ function LotRibbon({ lot, due, dueLeft }: { lot: Lot; due?: string; dueLeft: Ret
           </div>
         </div>
       </div>
+      {lot.won && awaitingSeller && (
+        <div className="relative max-w-sm shrink-0 rounded-luna-sm border border-luna-warning/50 bg-luna-warning/10 px-5 py-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-warning">Chưa tính giờ thanh toán</p>
+          <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-luna-text"><Icon name="pending" className="text-xl text-luna-warning" />Chờ người bán bổ sung thông tin</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-luna-body">Người bán đang bổ sung số đo đóng gói để tính phí GHN. Hạn {PAY_HOURS}h chỉ bắt đầu khi thông tin đủ; bạn sẽ nhận email báo. Cọc vẫn được giữ.</p>
+        </div>
+      )}
       {lot.won && due && (
         <div className={`relative shrink-0 rounded-luna-sm border px-5 py-4 ${dueLeft?.done ? 'border-luna-danger/50 bg-luna-danger-fill/50' : 'border-luna-primary/40 bg-luna-primary/10'}`}>
           <p className={`text-[11px] font-semibold uppercase tracking-wider ${dueLeft?.done ? 'text-luna-danger' : 'text-luna-primary-soft'}`}>Hạn thanh toán còn</p>
@@ -178,7 +190,7 @@ function LotRibbon({ lot, due, dueLeft }: { lot: Lot; due?: string; dueLeft: Ret
             <Icon name="hourglass_top" className="text-2xl text-luna-primary-soft" />
             {dueLeft ? (dueLeft.done ? 'Đã quá hạn' : `${pad2(dueLeft.h)}:${pad2(dueLeft.m)}:${pad2(dueLeft.s)}`) : '—'}
           </p>
-          <p className="mt-1 text-[11px] text-luna-body">Hạn chót: {relativeDay(due, true)} ({PAY_HOURS}h sau khi chốt)</p>
+          <p className="mt-1 text-[11px] text-luna-body">Hạn chót: {relativeDay(due, true)} ({PAY_HOURS}h {lot.auction.payment_due_at && Date.parse(lot.auction.payment_due_at) !== Date.parse(lot.auction.end_time) + PAY_HOURS * 3_600_000 ? 'kể từ khi đủ thông tin' : 'sau khi chốt'})</p>
         </div>
       )}
     </section>

@@ -20,7 +20,9 @@ export interface WinnerRow {
   deposit: number
   remaining_amount: number
   closed_at: string
-  payment_due_at: string
+  /** null: đang chờ người bán bổ sung dữ liệu, chưa tính giờ thanh toán */
+  payment_due_at: string | null
+  awaiting_seller_data?: boolean
   paid_at: string | null
   status: MonitorStatus
 }

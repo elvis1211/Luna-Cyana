@@ -45,7 +45,7 @@ function read(): StoredCart {
   return initial
 }
 function available(item: CartItem) {
-  return item.item_status === 'AVAILABLE' && (!item.deadline || Date.parse(item.deadline.expires_at) > Date.now())
+  return item.item_status === 'AVAILABLE' && (!item.deadline || !item.deadline.expires_at || Date.parse(item.deadline.expires_at) > Date.now())
 }
 function snapshot(state: StoredCart, page = 1, size = 4): Cart {
   const items = state.items.map(item => ({ ...item, line_total: item.quantity * item.unit_price,

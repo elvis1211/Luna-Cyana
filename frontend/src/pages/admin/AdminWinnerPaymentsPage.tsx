@@ -34,6 +34,7 @@ const isStatus = (v: string | null): v is MonitorStatus => v === 'AWAITING_PAYME
 function Countdown({ row, now }: { row: WinnerRow; now: number }) {
   if (row.status === 'PAID') return <span className="text-luna-success">Đã trả {row.paid_at ? formatClock(row.paid_at) : ''}</span>
   if (row.status === 'FLAGGED') return <span className="text-luna-warning">Tạm dừng hạn phạt</span>
+  if (!row.payment_due_at) return <span className="text-luna-warning">Chờ người bán bổ sung, chưa tính giờ</span>
   const left = Date.parse(row.payment_due_at) - now
   if (row.status === 'TRANSACTION_NOT_COMPLETED' || left <= 0) return <span className="text-luna-danger">Quá hạn</span>
   const h = Math.floor(left / 3_600_000)
@@ -68,7 +69,7 @@ function exportDossier(d: WinnerDetail) {
     `HỒ SƠ THANH TOÁN NGƯỜI THẮNG — ${d.product_name}`,
     `Người thắng: ${d.winner_display}${d.winner_tier ? ` (${d.winner_tier})` : ''}`,
     `Giá chốt: ${money(d.hammer_price)} · Cọc: ${money(d.deposit)} · Còn phải nộp: ${money(d.remaining_amount)}`,
-    `Chốt phiên: ${formatClock(d.closed_at, true)} · Hạn thanh toán: ${formatClock(d.payment_due_at, true)} (GMT+7)`,
+    `Chốt phiên: ${formatClock(d.closed_at, true)} · Hạn thanh toán: ${d.payment_due_at ? `${formatClock(d.payment_due_at, true)} (GMT+7)` : 'chưa tính giờ (chờ người bán bổ sung)'}`,
     `Trạng thái: ${STATUS[d.status].label}`,
     d.flag ? `Cờ Tài chính: ${d.flag.raised_by} lúc ${formatClock(d.flag.raised_at, true)} — ${d.flag.note}` : '',
     '',
@@ -147,7 +148,7 @@ function DetailDrawer({ auctionId, now, onClose }: { auctionId: string; now: num
               <dl className="grid grid-cols-3 gap-2 text-center text-xs">
                 {[
                   ['Chốt phiên', formatClock(d.closed_at, true)],
-                  ['Hạn thanh toán', formatClock(d.payment_due_at, true)],
+                  ['Hạn thanh toán', d.payment_due_at ? formatClock(d.payment_due_at, true) : 'Chờ người bán bổ sung'],
                   ['Cọc cấn trừ', money(d.deposit)],
                 ].map(([k, v]) => (
                   <div key={k} className="rounded-lg bg-luna-bg px-2 py-2.5">
