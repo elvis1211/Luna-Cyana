@@ -31,6 +31,14 @@ public class StaffAdminRepository {
         return rows.isEmpty() ? null : Boolean.TRUE.equals(rows.get(0));
     }
 
+    /**
+     * Khoá dòng tài khoản trong transaction hiện tại. Nhận task cũng khoá dòng này trước khi kiểm tra nhóm, nên đổi nhóm và nhận
+     * task của cùng một Staff chạy lần lượt: task vừa nhận ở nhóm bị gỡ luôn được thu hồi (không lọt khi hai thao tác xen nhau).
+     */
+    public void lockUser(Long userId) {
+        jdbc.queryForList("select user_id from identity.users where user_id = ? for update", Long.class, userId);
+    }
+
     public int setLocked(Long userId, boolean locked) {
         return jdbc.update("update identity.users set is_locked = ? where user_id = ?", locked, userId);
     }

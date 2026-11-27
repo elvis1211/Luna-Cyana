@@ -85,6 +85,39 @@ class SessionEditIntegrationTest {
     }
 
     @Test
+    @DisplayName("AUC-01: hồ sơ có task do đồng nghiệp đang giữ thì người khác không lên lịch được; người giữ task lên lịch được")
+    void onlyTaskHolderCanScheduleTheLot() {
+        String lot = lot();
+        long holder = user("STAFF");
+        jdbc.update("""
+                insert into ops.staff_task (task_type, queue, ref_type, ref_id, status, assignee_id, claimed_at, lease_expires_at)
+                values ('CONSIGNMENT_REQUEST', 'AUCTION', 'CONSIGNMENT', ?, 'IN_PROGRESS', ?, now(), now() + interval '1 hour')""", num(lot), holder);
+        OffsetDateTime start = OffsetDateTime.now().plusDays(5).withNano(0);
+        com.nexus.backend.common.exception.ApiException ex = org.junit.jupiter.api.Assertions.assertThrows(
+                com.nexus.backend.common.exception.ApiException.class, () -> sessions.publish(staff, body("Phiên của B", start, List.of(lot))));
+        assertEquals(org.springframework.http.HttpStatus.CONFLICT, ex.getStatus());
+        assertEquals("IN_PROGRESS", jdbc.queryForObject(
+                "select status from ops.staff_task where ref_type = 'CONSIGNMENT' and ref_id = ?", String.class, num(lot)), "task của A không bị đóng");
+        sessions.publish(holder, body("Phiên của A", start, List.of(lot)));
+        assertEquals("SCHEDULED", status(lot));
+    }
+
+    @Test
+    @DisplayName("UI-01: phiên mà mọi lô đều UNSOLD nằm ở tab Đã kết thúc, không còn ở Sắp mở")
+    void sessionWithOnlyUnsoldLotsIsEnded() {
+        String lot = lot();
+        OffsetDateTime start = OffsetDateTime.now().plusDays(5).withNano(0);
+        String session = (String) sessions.publish(staff, body("Phiên không bán được", start, List.of(lot))).get("session_id");
+        jdbc.update("""
+                update auction.auction set status = 'UNSOLD', start_time = now() - interval '2 days', end_time = now() - interval '1 day',
+                       closed_at = now() - interval '1 day' where session_id = ?""", num(session));
+        jdbc.update("update ops.auction_session set starts_at = now() - interval '2 days', ends_at = now() - interval '1 day' where session_id = ?", num(session));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> ended = (List<Map<String, Object>>) sessions.list(staff, "ENDED", null, null, null, null, 1, 50).get("data");
+        assertTrue(ended.stream().anyMatch(m -> session.equals(m.get("session_id"))), "phiên toàn UNSOLD thuộc tab Đã kết thúc");
+    }
+
+    @Test
     @DisplayName("Mở sửa phiên đã lên lịch nạp đúng phiên đó; lưu: đổi tên/giờ, gỡ lô về trạng thái cũ, thêm lô mới")
     void editScheduledSessionKeepsItsData() {
         String a = lot();

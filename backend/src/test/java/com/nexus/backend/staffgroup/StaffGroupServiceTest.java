@@ -44,6 +44,7 @@ class StaffGroupServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private AuditService auditService;
     @Mock private StaffTaskService staffTaskService;
+    @Mock private com.nexus.backend.staffgroup.repository.StaffAdminRepository staffAdminRepository;
 
     @InjectMocks
     private StaffGroupService service;

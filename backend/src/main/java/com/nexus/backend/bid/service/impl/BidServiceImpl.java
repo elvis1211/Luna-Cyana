@@ -105,10 +105,12 @@ public class BidServiceImpl implements BidService {
                 .filter(r -> WON.equals(r.status()))
                 .map(r -> r.auction().getAuctionId())
                 .collect(Collectors.toSet());
-        int awaitingPayment = wonAuctionIds.isEmpty() ? 0 : (int) depositRepository
+        var held = wonAuctionIds.isEmpty() ? List.<com.nexus.backend.auctiondeposit.entity.AuctionDeposit>of() : depositRepository
                 .findByUser_UserIdAndAuction_AuctionIdIn(userId, wonAuctionIds).stream()
                 .filter(d -> DEPOSIT_HELD.equals(d.getStatus()))
-                .count();
+                .toList();
+        int awaitingPayment = held.size();
+        int awaitingSeller = (int) held.stream().filter(d -> d.getAuction().isAwaitingSellerData()).count();
 
         return new BidSummaryResponse(
                 rows.size(),
@@ -118,7 +120,8 @@ public class BidServiceImpl implements BidService {
                 awaitingPayment,
                 count.getOrDefault(WON, 0),
                 count.getOrDefault(LOST, 0),
-                count.getOrDefault(CANCELLED, 0));
+                count.getOrDefault(CANCELLED, 0),
+                awaitingSeller);
     }
 
     // ───────────────────────── nội bộ ─────────────────────────

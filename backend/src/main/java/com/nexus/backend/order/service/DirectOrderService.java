@@ -76,6 +76,9 @@ public class DirectOrderService {
     @org.springframework.beans.factory.annotation.Autowired
     private org.springframework.beans.factory.ObjectProvider<DirectCartService> cartProvider;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private LatePaymentRefund lateRefund;
+
     public DirectOrderService(DirectOrderRepository repository, OrderService orders, GhnService ghn, VnpayGateway vnpay,
                               @Value("${app.order.direct-sale.hold-minutes:15}") long holdMinutes,
                               @Value("${app.order.direct-sale.expiry-grace-minutes:10}") long expiryGraceMinutes,
@@ -371,10 +374,13 @@ public class DirectOrderService {
             return ack("00", "Confirm success");
         }
         if (!DirectOrderRepository.STATUS_PAYMENT_PENDING.equals(order.orderStatus())) {
-            // Đơn đã thanh toán bằng attempt khác hoặc đã hết hạn và trả hàng: không ghi nhận lần hai, để Finance hoàn tiền
+            // Đơn đã thanh toán bằng attempt khác hoặc đã hết hạn và trả hàng: không ghi nhận lần hai, hoàn ngay khoản này vào ví
             repository.finishAttempt(reference, "LATE_SUCCESS", transaction, code);
             repository.paymentTransaction(attempt.paymentId(), transaction, "VNPAY_IPN_LATE", code, "LATE_SUCCESS");
-            log.warn("VNPay success for direct order {} arrived in status {} (reference {}); needs refund review",
+            lateRefund.refund(order.buyerId(), attempt.amount(), attempt.paymentId(), order.id(), reference);
+            repository.history(order.id(), order.orderStatus(), "SYSTEM", null,
+                    "VNPay late payment " + reference + " refunded to Luna Cyana wallet");
+            log.warn("VNPay success for direct order {} arrived in status {} (reference {}); refunded to wallet",
                     order.id(), order.orderStatus(), reference);
             return ack("02", "Order already confirmed");
         }

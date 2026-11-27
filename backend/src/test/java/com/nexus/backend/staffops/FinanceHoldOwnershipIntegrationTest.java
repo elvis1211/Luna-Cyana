@@ -1,0 +1,88 @@
+package com.nexus.backend.staffops;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.nexus.backend.common.exception.ApiException;
+import com.nexus.backend.staffops.finance.StaffFinanceService;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
+
+/** FIN-01: tạm giữ / bỏ giữ khoản giải ngân chỉ do người giữ task PAYOUT_APPROVAL làm; khoản giữ tay có đường khôi phục. */
+@SpringBootTest
+@Transactional
+class FinanceHoldOwnershipIntegrationTest {
+
+    @Autowired JdbcTemplate jdbc;
+    @Autowired StaffFinanceService finance;
+
+    long a;
+    long b;
+    long payout;
+
+    private long user() {
+        String name = "zq-fh-" + UUID.randomUUID().toString().substring(0, 12);
+        return jdbc.queryForObject("insert into identity.users (user_name, password, user_mail, is_verified) values (?, 'x', ?, true) returning user_id",
+                Long.class, name, name + "@example.test");
+    }
+
+    @BeforeEach
+    void seed() {
+        long seller = user();
+        long buyer = user();
+        a = user();
+        b = user();
+        long address = jdbc.queryForObject("""
+                insert into identity.user_address (user_id, receiver_name, receiver_phone, province, district, ward, street_detail, address_type, status)
+                values (?, 'QA', '0912345678', 'HCM', 'Q1', 'BN', '1 LL', 'HOME', 'ACTIVE') returning address_id""", Long.class, buyer);
+        long order = jdbc.queryForObject("""
+                insert into commerce.orders (user_id, address_id, order_status, shipping_fee, tax, subtotal_amount, total_amount, source_type, seller_id, platform_fee)
+                values (?, ?, 'COMPLETED', 30000, 0, 130000, 160000, 'DIRECT_SALE', ?, 10800) returning order_id""", Long.class, buyer, address, seller);
+        payout = jdbc.queryForObject("""
+                insert into commerce.payout (order_id, seller_id, source, product_name, gross_amount, commission_rate, platform_fee, net_amount,
+                    payment_method, delivered_at, eligible_at, status)
+                values (?, ?, 'DIRECT_SALE', 'QA', 130000, 0.06, 10800, 119200, 'WALLET', now() - interval '8 days', now() - interval '1 day', 'ELIGIBLE')
+                returning payout_id""", Long.class, order, seller);
+        // Staff A đang giữ task duyệt giải ngân của khoản này
+        jdbc.update("""
+                insert into ops.staff_task (task_type, queue, ref_type, ref_id, status, assignee_id, claimed_at, lease_expires_at)
+                values ('PAYOUT_APPROVAL', 'FINANCE', 'PAYOUT', ?, 'IN_PROGRESS', ?, now(), now() + interval '1 hour')""", payout, a);
+    }
+
+    private String status() {
+        return jdbc.queryForObject("select status from commerce.payout where payout_id = ?", String.class, payout);
+    }
+
+    @Test
+    @DisplayName("Đồng nghiệp không giữ task không tạm giữ / bỏ giữ được; người giữ task tạm giữ rồi bỏ giữ, khoản về ELIGIBLE")
+    void onlyTheTaskHolderCanHoldAndUnhold() {
+        String id = "PAY-" + payout;
+        ApiException colleague = assertThrows(ApiException.class, () -> finance.hold(b, id, "Đồng nghiệp thử giữ"));
+        assertEquals(HttpStatus.CONFLICT, colleague.getStatus());
+        assertEquals("ELIGIBLE", status(), "khoản không đổi khi bị chặn");
+
+        finance.hold(a, id, "Cần xác minh chứng từ");
+        assertEquals("ON_HOLD", status());
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ApiException.class, () -> finance.unhold(b, id, "thử bỏ giữ")).getStatus());
+
+        finance.unhold(a, id, "Đã xác minh xong");
+        assertEquals("ELIGIBLE", status());
+        assertEquals("IN_PROGRESS", jdbc.queryForObject(
+                "select status from ops.staff_task where task_type = 'PAYOUT_APPROVAL' and ref_id = ?", String.class, payout), "A vẫn giữ task để giải ngân");
+    }
+
+    @Test
+    @DisplayName("Khoản giữ vì khiếu nại không bỏ giữ tay được")
+    void complaintHoldCannotBeLiftedManually() {
+        jdbc.update("update commerce.payout set status = 'ON_HOLD', hold_reason = 'Đơn đang có khiếu nại' where payout_id = ?", payout);
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ApiException.class, () -> finance.unhold(a, "PAY-" + payout, "thử")).getStatus());
+        assertEquals("ON_HOLD", status());
+    }
+}

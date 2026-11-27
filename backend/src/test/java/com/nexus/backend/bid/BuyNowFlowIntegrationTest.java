@@ -74,12 +74,22 @@ class BuyNowFlowIntegrationTest {
     }
     @Test void winningLotCanEnterCartAndCheckoutAtTheSpotPrice() {
         Fixture f = fixture();
+        jdbc.update("update catalog.product set shipping_weight_grams=800,shipping_length_cm=30,shipping_width_cm=20,shipping_height_cm=12 where product_id=?",f.product());
         buyNow.buyNow(f.buyer(),f.id(),"flow-cart");
         carts.add(f.buyer(),"PRD-"+f.product(),1);
         var session = checkout.start(f.buyer(),UUID.randomUUID());
         assertEquals(0,new BigDecimal("500000").compareTo(session.subtotal()));
         assertEquals(0,new BigDecimal("10000").compareTo(session.depositCredit()));
         assertEquals(1,session.items().size());
+    }
+    /** CHK-01: lô chờ người bán bổ sung số đo vào giỏ được nhưng không thanh toán được, báo 409 rõ ràng, không NPE */
+    @Test void lotAwaitingSellerDataStaysInCartButCannotCheckout() {
+        Fixture f = fixture();
+        buyNow.buyNow(f.buyer(),f.id(),"flow-awaiting");
+        carts.add(f.buyer(),"PRD-"+f.product(),1);
+        var ex = assertThrows(com.nexus.backend.common.exception.ApiException.class, () -> checkout.start(f.buyer(),UUID.randomUUID()));
+        assertEquals(org.springframework.http.HttpStatus.CONFLICT, ex.getStatus());
+        assertTrue(ex.getMessage().startsWith("SELLER_DATA_PENDING"), ex.getMessage());
     }
     @Test void bidReachingSpotRequestsBuyNowEvenWhenBelowNextStep() {
         Fixture f = fixture();

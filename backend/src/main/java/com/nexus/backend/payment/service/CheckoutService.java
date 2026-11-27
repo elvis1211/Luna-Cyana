@@ -130,6 +130,9 @@ public class CheckoutService {
         OffsetDateTime expiry=created.plusMinutes(timeout);
         for (var item : items) {
             var deadline=(Map<?,?>)item.get("deadline");
+            // CHK-01: lô chưa có hạn (chờ người bán) đã bị chặn ở giỏ; không bao giờ đọc hạn null
+            if (deadline==null || deadline.get("expires_at")==null)
+                throw conflict("SELLER_DATA_PENDING: Người bán đang bổ sung thông tin cho lô này, chưa thể thanh toán");
             OffsetDateTime lotExpiry=OffsetDateTime.parse(deadline.get("expires_at").toString());
             if (lotExpiry.isBefore(expiry)) expiry=lotExpiry;
         }

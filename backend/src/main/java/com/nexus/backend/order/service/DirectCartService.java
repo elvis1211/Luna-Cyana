@@ -56,6 +56,9 @@ public class DirectCartService {
     private final long holdMinutes;
     private final long expiryGraceMinutes;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private LatePaymentRefund lateRefund;
+
     public DirectCartService(JdbcTemplate jdbc, DirectOrderRepository orders, DirectOrderService directOrders, OrderService orderViews,
                              GhnService ghn, VnpayGateway vnpay,
                              @Value("${app.order.direct-sale.hold-minutes:15}") long holdMinutes,
@@ -475,7 +478,13 @@ public class DirectCartService {
         }
         if (!"PAYMENT_PENDING".equals(g.get("status"))) {
             finish(reference, "LATE_SUCCESS", transaction, code);
-            log.warn("VNPay success for checkout group {} arrived in status {} (reference {}); needs refund review", groupId, g.get("status"), reference);
+            // Nhóm đã trả bằng link khác hoặc đã hết hạn: khoản này không dùng cho đơn nào, hoàn ngay vào ví người mua
+            lateRefund.refund(((Number) g.get("buyer_id")).longValue(), (BigDecimal) attempt.get("amount"), null,
+                    orderIds.isEmpty() ? null : orderIds.get(0), reference);
+            for (Long id : orderIds) {
+                orders.paymentTransaction(orders.paymentOf(id), transaction, "VNPAY_IPN_LATE", code, "LATE_SUCCESS");
+            }
+            log.warn("VNPay success for checkout group {} arrived in status {} (reference {}); refunded to wallet", groupId, g.get("status"), reference);
             return ack("02", "Order already confirmed");
         }
         finish(reference, "SUCCESS", transaction, code);

@@ -38,7 +38,7 @@ public class OrderRepository {
                        left join catalog.inventory stock on stock.inventory_id=line.inventory_id
                        where line.order_id=o.order_id and coalesce(line.seller_id,stock.user_id) is distinct from o.seller_id)
                        then o.seller_id end as seller_id,
-                   o.subtotal_amount,o.discount_amount,o.shipping_fee,o.tax,o.platform_fee,o.deposit_applied,o.total_amount,
+                   o.subtotal_amount,o.discount_amount,o.shipping_fee,o.tax,o.platform_fee,o.deposit_applied,o.total_amount,o.debt_collected,
                    o.voucher_code,o.payment_deadline
             from commerce.orders o
             """;
@@ -212,6 +212,6 @@ public class OrderRepository {
                 rs.getBigDecimal("subtotal_amount"), rs.getBigDecimal("discount_amount"), rs.getBigDecimal("shipping_fee"),
                 rs.getBigDecimal("tax"), rs.getBigDecimal("platform_fee"), rs.getBigDecimal("deposit_applied"),
                 rs.getBigDecimal("total_amount"), List.of(), rs.getString("voucher_code"),
-                rs.getObject("payment_deadline", OffsetDateTime.class), null, null, null, "ORDER");
+                rs.getObject("payment_deadline", OffsetDateTime.class), null, null, null, "ORDER", rs.getBigDecimal("debt_collected"));
     }
 }

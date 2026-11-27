@@ -245,6 +245,8 @@ class SellerAuctionServiceTest {
         Auction auction = mockAuction(10L, mockProduct(1L, "Watch"), "DRAFT");
         auction.setExtendedBidding(false);
         when(auctionRepository.findById(10L)).thenReturn(Optional.of(auction));
+        // Phiên DRAFT chỉ chủ phiên xem được: người bán sở hữu sản phẩm
+        when(auctionRepository.countInventoryByProductAndUser(1L, SELLER_ID)).thenReturn(1L);
         assertTrue(sellerAuctionService.getAuctionDetail(SELLER_ID, 10L).isExtendedBidding());
     }
 

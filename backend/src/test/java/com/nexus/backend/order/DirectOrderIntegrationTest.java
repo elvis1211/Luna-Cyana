@@ -502,7 +502,8 @@ class DirectOrderIntegrationTest {
     @Test
     void lateSuccessAfterExpiryIsRecordedOnceWithoutTakingStockBack() {
         Item item = product(1);
-        var placed = place(buyer(), item, 1, "VNPAY");
+        long payer = buyer();
+        var placed = place(payer, item, 1, "VNPAY");
         long id = orderId(placed);
         String ref = reference(placed.paymentUrl());
         jdbc.update("update commerce.orders set payment_deadline=now()-interval '1 minute' where order_id=?", id);
@@ -517,6 +518,15 @@ class DirectOrderIntegrationTest {
         assertEquals("EXPIRED", order(id).get("order_status"));
         assertEquals("UNPAID", order(id).get("payment_status"));
         assertEquals(1, reserved(item));
+        assertWalletRefundedOnce(payer, new BigDecimal("130000"));
+    }
+
+    /** VNPAY trả thành công muộn / lặp: hoàn đúng một lần khoản đó vào Ví Luna Cyana của người mua. */
+    private void assertWalletRefundedOnce(long buyer, BigDecimal amount) {
+        assertEquals(0, amount.compareTo(jdbc.queryForObject("select balance from commerce.wallet where user_id=?", BigDecimal.class, buyer)));
+        assertEquals(1, jdbc.queryForObject("""
+                select count(*) from commerce.wallet_transaction t join commerce.wallet w on w.wallet_id=t.wallet_id
+                where w.user_id=? and t.transaction_type='REFUND' and t.amount=?""", Integer.class, buyer, amount));
     }
 
     @Test
@@ -535,6 +545,7 @@ class DirectOrderIntegrationTest {
         assertEquals(1, jdbc.queryForObject("select count(*) from commerce.direct_payment_attempt where order_id=? and state='LATE_SUCCESS'", Integer.class, id));
         assertEquals(2, jdbc.queryForObject("select count(*) from commerce.payment_transaction t join commerce.payment p on p.payment_id=t.payment_id where p.order_id=?", Integer.class, id));
         assertEquals(1, reserved(item));
+        assertWalletRefundedOnce(buyer, new BigDecimal("130000"));
     }
 
     @Test

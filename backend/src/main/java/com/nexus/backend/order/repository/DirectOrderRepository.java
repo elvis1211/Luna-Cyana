@@ -210,25 +210,40 @@ public class DirectOrderRepository {
                 orderId, status, actorType, actorId, reason);
     }
 
-    /** Tổng nợ đang mở của Buyer (phí ship hoàn khi từ chối nhận COD), cộng vào lần thanh toán sau (BR-COD-01) */
+    /**
+     * Tổng nợ đang mở của Buyer (phí ship hoàn khi từ chối nhận COD) CHƯA được đơn còn hiệu lực nào giữ chỗ, cộng vào lần thanh toán
+     * sau (BR-COD-01). ORD-03: khoản đã được đơn khác cộng vào thì không cộng lần nữa.
+     */
     public BigDecimal openDebt(long buyerId) {
-        BigDecimal d = jdbc.queryForObject("select coalesce(sum(amount), 0) from commerce.buyer_debt where buyer_id = ? and status = 'OPEN'",
-                BigDecimal.class, buyerId);
+        BigDecimal d = jdbc.queryForObject("select coalesce(sum(amount), 0) from commerce.buyer_debt d where d.buyer_id = ? and d.status = 'OPEN' and "
+                + FREE_DEBT, BigDecimal.class, buyerId);
         return d == null ? BigDecimal.ZERO : d;
     }
 
-    /** Ghi phần nợ cũ đã cộng vào đơn (tổng tiền đơn đã gồm phần này) */
+    /** Khoản nợ mở chưa bị đơn còn hiệu lực giữ chỗ (đơn giữ chỗ đã huỷ / hết hạn / thất bại / giao thất bại thì nợ dùng lại được) */
+    static final String FREE_DEBT = "(d.reserved_order_id is null or exists (select 1 from commerce.orders r where r.order_id = d.reserved_order_id"
+            + " and r.order_status in ('CANCELLED', 'EXPIRED', 'FAILED', 'RETURNING', 'RETURNED')))";
+
+    /**
+     * Ghi phần nợ cũ đã cộng vào đơn và giữ chỗ các khoản nợ đó cho đơn này (khoá dòng nợ). Số giữ được phải đúng số đã báo cho
+     * Buyer; đơn khác vừa giữ trước (đặt đồng thời) thì 409 để Buyer xem lại tổng.
+     */
     public void attachDebt(long orderId, BigDecimal debt) {
+        BigDecimal reserved = jdbc.queryForList("update commerce.buyer_debt d set reserved_order_id = o.order_id from commerce.orders o"
+                + " where o.order_id = ? and d.buyer_id = o.user_id and d.status = 'OPEN' and " + FREE_DEBT + " returning d.amount",
+                BigDecimal.class, orderId).stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (reserved.compareTo(debt) != 0) {
+            throw new com.nexus.backend.common.exception.ApiException(org.springframework.http.HttpStatus.CONFLICT,
+                    "Khoản nợ cũ vừa thay đổi (đã được cộng vào đơn khác). Vui lòng xem lại tổng tiền và đặt lại.");
+        }
         jdbc.update("update commerce.orders set total_amount = total_amount + ?, debt_collected = ? where order_id = ?", debt, debt, orderId);
     }
 
-    /** Đơn có cộng nợ đã được thanh toán: các khoản nợ mở trước lúc đặt đơn coi như đã thu */
+    /** Đơn có cộng nợ đã được thanh toán: tất toán đúng các khoản nợ đơn này đã giữ chỗ (không đụng nợ của đơn khác) */
     public void settleDebts(long orderId) {
         jdbc.update("""
-                update commerce.buyer_debt d set status = 'SETTLED', settled_order_id = o.order_id, settled_at = now()
-                from commerce.orders o
-                where o.order_id = ? and o.debt_collected > 0 and d.buyer_id = o.user_id and d.status = 'OPEN'
-                  and d.created_at <= o.order_time""", orderId);
+                update commerce.buyer_debt d set status = 'SETTLED', settled_order_id = ?, settled_at = now()
+                where d.reserved_order_id = ? and d.status = 'OPEN'""", orderId, orderId);
     }
 
     public Optional<Long> orderByKey(long buyerId, UUID key) {

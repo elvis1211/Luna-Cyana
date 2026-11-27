@@ -67,6 +67,20 @@ class QaAuctionVisibilityIntegrationTest {
     }
 
     @Test
+    void loggedInNonOwnerCannotOpenHiddenAuctionButStaffCan() throws Exception {
+        // Phiên ẩn: người mua đã đăng nhập (không phải chủ phiên) cũng nhận 404, không lộ giá sàn / lý do từ chối
+        Cookie buyerToken = new Cookie(AuthCookieFactory.ACCESS_COOKIE, jwt.createAccessToken(buyer, List.of("BUYER"), List.of()));
+        Cookie staffToken = new Cookie(AuthCookieFactory.ACCESS_COOKIE, jwt.createAccessToken(buyer, List.of("STAFF"), List.of()));
+        for (String state : List.of("DRAFT", "PENDING_REVIEW", "REJECTED")) {
+            jdbc.update("update auction.auction set status=? where auction_id=?", state, auction);
+            for (String path : List.of("/api/v1/auction/" + auction + "/detail", "/api/v1/auction/detail/" + auction)) {
+                mvc.perform(get(path).cookie(buyerToken)).andExpect(status().isNotFound());
+                mvc.perform(get(path).cookie(staffToken)).andExpect(status().isOk());
+            }
+        }
+    }
+
+    @Test
     void authenticatedBuyerStillGetsBidHistory() throws Exception {
         Cookie token = new Cookie(AuthCookieFactory.ACCESS_COOKIE, jwt.createAccessToken(buyer, List.of("BUYER"), List.of()));
         mvc.perform(get("/api/v1/auction/" + auction + "/detail").cookie(token))
