@@ -73,6 +73,11 @@ export function lockedCriteriaFor(inventory: InventoryType, changed: ProductFiel
 }
 
 export const FIELD_LABEL: Record<ProductField, string> = {
+  shipping_weight_grams: 'Khối lượng đóng gói (g)',
+  shipping_length_cm: 'Chiều dài đóng gói (cm)',
+  shipping_width_cm: 'Chiều rộng đóng gói (cm)',
+  shipping_height_cm: 'Chiều cao đóng gói (cm)',
+
   name: 'Tên sản phẩm',
   category: 'Danh mục',
   brand: 'Thương hiệu',

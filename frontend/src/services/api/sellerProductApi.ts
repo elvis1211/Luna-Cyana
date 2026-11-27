@@ -35,6 +35,11 @@ interface BackendListItem {
 
 /** Body của GET /product/{id} khi người xem là chủ sản phẩm */
 interface BackendDetail {
+  shippingWeightGrams?: number | null
+  shippingLengthCm?: number | null
+  shippingWidthCm?: number | null
+  shippingHeightCm?: number | null
+
   productId: string
   categoryId: string
   categoryName: string
@@ -144,7 +149,7 @@ const categoryName = (categoryId: string) =>
     .then((res) => res.items.find((c) => c.categoryId === categoryId)?.categoryName ?? categoryId)
     .catch(() => categoryId)
 
-const SNAPSHOT_FIELDS: ProductField[] = ['name', 'category', 'brand', 'serial', 'quantity', 'condition', 'description', 'price']
+const SNAPSHOT_FIELDS: ProductField[] = ['name', 'category', 'brand', 'serial', 'quantity', 'condition', 'description', 'price', 'shipping_weight_grams', 'shipping_length_cm', 'shipping_width_cm', 'shipping_height_cm']
 
 function toSummary(item: BackendListItem): SellerProductSummary {
   return {
@@ -203,6 +208,11 @@ function toDetail(d: BackendDetail): SellerProductDetail {
       category: d.categoryName,
       brand: d.brand ?? null,
       serial: d.serialNumber ?? null,
+      shipping_weight_grams: d.shippingWeightGrams ?? null,
+      shipping_length_cm: d.shippingLengthCm ?? null,
+      shipping_width_cm: d.shippingWidthCm ?? null,
+      shipping_height_cm: d.shippingHeightCm ?? null,
+
       quantity: d.totalQuantity ?? 0,
       condition: d.conditionNote ?? null,
       description: d.description ?? '',
@@ -302,6 +312,11 @@ function toBackendBody(body: ProductInput) {
     totalQuantity: body.quantity,
     salesChannel: body.inventory_type,
     serialNumber: body.serial ?? undefined,
+    shippingWeightGrams: body.shipping_weight_grams ?? undefined,
+    shippingLengthCm: body.shipping_length_cm ?? undefined,
+    shippingWidthCm: body.shipping_width_cm ?? undefined,
+    shippingHeightCm: body.shipping_height_cm ?? undefined,
+
   }
 }
 
@@ -364,6 +379,11 @@ export const updateProduct = async (productId: string, body: ProductInput): Prom
           category: body.category_id === current.categoryId ? before.category : await categoryName(body.category_id),
           brand: body.brand,
           serial: body.serial,
+          shipping_weight_grams: body.shipping_weight_grams ?? before.shipping_weight_grams,
+          shipping_length_cm: body.shipping_length_cm ?? before.shipping_length_cm,
+          shipping_width_cm: body.shipping_width_cm ?? before.shipping_width_cm,
+          shipping_height_cm: body.shipping_height_cm ?? before.shipping_height_cm,
+
           quantity: body.quantity,
           condition: body.condition,
           description: body.description,

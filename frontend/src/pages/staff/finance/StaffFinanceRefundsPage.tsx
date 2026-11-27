@@ -10,17 +10,18 @@ import type { RefundClaim, RefundRecord } from '../../../types/finance'
 import { formatCount, formatDong } from '../../../utils/format'
 import { hasPermission } from '../../../utils/permissions'
 import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
+import { staffV08Service } from '../../../services/staffV08Service'
+import { sameUser } from '../../../utils/sameUser'
+import { useNow } from '../../../hooks/useNow'
 
 const MAX_NOTE = 500
-
-/** "1.250.000" → 1250000; rỗng → 0 */
-const parseAmount = (text: string) => Number(text.replace(/\D/g, '') || 0)
 
 const fieldBox = 'w-full rounded-lg border border-white/5 bg-luna-bg px-4 text-base text-luna-text'
 
 /** Màn Ghi hoàn tiền: chọn khiếu nại trả hàng đã chấp nhận và ghi nhận số tiền hoàn cho người mua. */
 export function StaffFinanceRefundsPage() {
   const { user } = useAuth()
+  const now = useNow()
   // Ghi nhận hoàn tiền: backend kiểm tra REFUND.CREATE (POST /staff/refunds)
   const canRecord = hasPermission(user, 'REFUND.CREATE')
 
@@ -28,7 +29,6 @@ export function StaffFinanceRefundsPage() {
   const [error, setError] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [amountText, setAmountText] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -54,7 +54,6 @@ export function StaffFinanceRefundsPage() {
 
   const select = useCallback((claim: RefundClaim) => {
     setSelectedId(claim.claim_id)
-    setAmountText(formatCount(claim.proposed_amount))
     setNote(claim.resolution_note)
     setSubmitError(null)
     setRecord(null)
@@ -62,12 +61,14 @@ export function StaffFinanceRefundsPage() {
 
   // Tự chọn hồ sơ đầu tiên khi tải xong (hoặc khi hồ sơ đang chọn không còn)
   const selected = claims?.find((c) => c.claim_id === selectedId) ?? null
-  if (claims && claims.length > 0 && !selected && !record) select(claims[0])
+  if (claims && claims.length > 0 && !selected && !record) select(claims.find((c) => c.claim_id === new URLSearchParams(window.location.search).get('claim')) ?? claims[0])
 
-  const amount = parseAmount(amountText)
-  const overLimit = !!selected && amount > selected.order_value
-  const amountError = overLimit ? 'Số tiền hoàn không được vượt quá giá trị đơn.' : amountText && amount <= 0 ? 'Số tiền hoàn phải lớn hơn 0.' : null
-  const invalid = !selected || amount <= 0 || overLimit
+  const amount = selected?.proposed_amount ?? 0
+  const task = selected?.task
+  const heldByMe = task?.status === 'IN_PROGRESS' && !!user && sameUser(task.assignee_id, user.user_id)
+    && (!task.lease_expires_at || new Date(task.lease_expires_at).getTime() > now)
+  const amountError = selected && amount <= 0 ? 'Không có khoản tiền hợp lệ để hoàn.' : null
+  const invalid = !selected || amount <= 0 || !heldByMe || !canRecord
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -96,7 +97,7 @@ export function StaffFinanceRefundsPage() {
 
       <p className="flex items-start gap-3 rounded-xl border border-luna-primary/10 bg-luna-card/70 px-5 py-3.5 text-sm text-luna-text">
         <Icon name="info" className="mt-px text-lg text-luna-primary" />
-        Đây là bản ghi mô phỏng. Hệ thống không chuyển tiền ngân hàng thật.
+        Khoản hoàn được cộng vào ví Luna Cyana của người mua. Hệ thống không chuyển tiền về ngân hàng.
       </p>
 
       {error && (
@@ -197,6 +198,20 @@ export function StaffFinanceRefundsPage() {
             </p>
           ) : (
             <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-5">
+              {!heldByMe && (
+                <div className="rounded-lg border border-luna-line p-4 text-sm text-luna-body">
+                  <p>Bạn phải nhận task hoàn tiền trước khi xác nhận.</p>
+                  {canRecord && task?.status === 'OPEN' ? (
+                    <button type="button" disabled={busy} className="nx-gold mt-3 min-h-10 px-4 disabled:opacity-50"
+                      onClick={async () => {
+                        setBusy(true); setSubmitError(null)
+                        try { await staffV08Service.claimTask(task.task_id); reload() }
+                        catch (e) { setSubmitError(getErrorMessage(e)) }
+                        finally { setBusy(false) }
+                      }}>Nhận task hoàn tiền</button>
+                  ) : <p className="mt-2">{task ? 'Task đang do nhân viên khác giữ hoặc đã hết hạn. Hãy kiểm tra hàng đợi task.' : 'Đang chờ tạo task hoàn tiền.'}</p>}
+                </div>
+              )}
               <div>
                 <p className="text-sm text-luna-body">Sản phẩm</p>
                 <p className={`${fieldBox} mt-2 flex min-h-12 items-center text-luna-body`}>{selected.product_name}</p>
@@ -221,15 +236,11 @@ export function StaffFinanceRefundsPage() {
                     id="refund-amount"
                     inputMode="numeric"
                     autoComplete="off"
-                    value={amountText}
-                    disabled={!canRecord}
+                    value={formatCount(amount)}
+                    readOnly
+                    disabled={!canRecord || !heldByMe}
                     aria-invalid={amountError ? true : undefined}
                     aria-describedby="refund-amount-hint"
-                    onChange={(e) => {
-                      const n = parseAmount(e.target.value)
-                      setAmountText(e.target.value.replace(/\D/g, '') ? formatCount(n) : '')
-                      setSubmitError(null)
-                    }}
                     className={`h-12 w-full rounded-lg border bg-luna-card pl-4 pr-10 text-base font-bold tabular-nums text-luna-text focus:outline-none disabled:opacity-60 ${
                       amountError ? 'border-luna-danger focus:border-luna-danger' : 'border-transparent focus:border-luna-primary/60'
                     }`}
@@ -239,7 +250,7 @@ export function StaffFinanceRefundsPage() {
                   </span>
                 </div>
                 <p id="refund-amount-hint" className={`mt-2 text-xs ${amountError ? 'text-luna-danger' : 'font-mono text-luna-muted'}`}>
-                  {amountError ?? `Tối đa ${formatDong(selected.order_value)}`}
+                  {amountError ?? `Số tiền được duyệt: ${formatDong(selected.proposed_amount)} — cộng vào ví người mua.`}
                 </p>
               </div>
               <div>

@@ -18,6 +18,7 @@ const decimal1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
 
 /** 2_800_000_000 → "2,8 tỷ", 850_000_000 → "850 tr" */
 function shortMoney(n: number) {
+  if (n < 1e6) return formatDong(n)
   return n >= 1e9 ? `${decimal1.format(n / 1e9)} tỷ` : `${decimal1.format(n / 1e6)} tr`
 }
 

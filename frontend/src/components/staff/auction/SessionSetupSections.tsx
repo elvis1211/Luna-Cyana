@@ -142,14 +142,13 @@ function DateTimePair({ id, title, tone, value, onChange }: { id: string; title:
 }
 
 /**
- * 02 — Thời gian & chống bắn tỉa giây cuối. Staff bật/tắt cho từng phiên; nội dung quy tắc cố định
+ * 02 — Thời gian & chống bắn tỉa giây cuối. Quy tắc bắt buộc cho mọi phiên; nội dung quy tắc cố định
  * (đặc tả v0.8 mục 6.2, BR-BID-02: bid hợp lệ trong 10 phút cuối cộng 3 phút, không giới hạn số lần),
  * số phút lấy từ cấu hình backend (app.auction.anti-sniping.*), không sửa trên màn hình.
  */
 export function ScheduleSection({ draft, onChange }: { draft: SessionDraft; onChange: Patch }) {
   const a = draft.anti_snipe
   const windowMinutes = Math.round(a.window_seconds / 60)
-  const toggle = () => onChange({ anti_snipe: { ...a, enabled: !a.enabled } })
   return (
     <StepCard step={2} title="Thời gian & lịch trình diễn ra" subtitle="Giờ mở/đóng phiên và cơ chế chống đặt giá giây cuối" icon="schedule">
       <div className="grid grid-cols-1 gap-4">
@@ -161,19 +160,9 @@ export function ScheduleSection({ draft, onChange }: { draft: SessionDraft; onCh
           <p className="flex items-start gap-2 font-bold text-luna-text">
             <Icon name="more_time" className="text-xl text-luna-primary" /> Cơ chế bù giờ tự động (chống bắn tỉa)
           </p>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={a.enabled}
-            aria-label="Bật cơ chế bù giờ"
-            onClick={toggle}
-            className={`relative h-7 w-12 shrink-0 rounded-full transition ${a.enabled ? 'bg-luna-primary' : 'bg-white/15'}`}
-          >
-            <span className={`absolute top-1 size-5 rounded-full bg-luna-bg transition-all ${a.enabled ? 'left-6' : 'left-1'}`} />
-          </button>
+          <span className="text-xs font-semibold text-luna-primary">Luôn áp dụng · BR-BID-02</span>
         </div>
-        {a.enabled ? (
-          <>
+        <>
             <p className="mt-3 text-sm leading-6 text-luna-body">
               Tự động gia hạn thêm <b className="tabular-nums text-luna-primary">{a.extend_minutes} phút</b> nếu có lượt đặt giá hợp lệ (kể cả Auto-bid) trong{' '}
               <b className="tabular-nums text-luna-primary">{windowMinutes} phút cuối</b> của từng lô, <b className="text-luna-primary">không giới hạn số lần</b>.
@@ -181,10 +170,7 @@ export function ScheduleSection({ draft, onChange }: { draft: SessionDraft; onCh
             <p className="mt-2 flex items-center gap-1.5 text-xs text-luna-muted">
               <span aria-hidden className="size-1.5 rounded-full bg-luna-primary" /> Thời gian gia hạn theo quy định của sàn. Đồng hồ được đồng bộ thời gian thực tới người tham gia.
             </p>
-          </>
-        ) : (
-          <p className="mt-3 text-sm text-luna-muted">Lô sẽ đóng đúng giờ, kể cả khi có giá ở những phút cuối.</p>
-        )}
+        </>
       </div>
     </StepCard>
   )

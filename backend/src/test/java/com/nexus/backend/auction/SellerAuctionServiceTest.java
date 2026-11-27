@@ -207,7 +207,45 @@ class SellerAuctionServiceTest {
         assertEquals("11", res.getAuctionId());
         assertEquals("PENDING_REVIEW", res.getStatus());
         assertEquals("Rolex Datejust", res.getProductName());
+        assertNull(res.getLocation(), "Do not invent a location without verified data");
         assertEquals(BigDecimal.valueOf(1000000), savedAuction.getStartPrice());
+    }
+
+    @Test
+    void legacyCreateRefusesDisablingMandatoryAntiSniping() {
+        when(productRepository.findById(1L)).thenReturn(Optional.of(mockProduct(1L, "Watch")));
+        when(auctionRepository.countInventoryByProductAndUser(1L, SELLER_ID)).thenReturn(1L);
+        when(auctionRepository.countActiveOrScheduledByProductId(1L)).thenReturn(0L);
+        org.mockito.Mockito.lenient().when(auctionRepository.save(any(Auction.class))).thenAnswer(call -> {
+            Auction auction = call.getArgument(0); auction.setAuctionId(11L); return auction;
+        });
+        var request = new CreateAuctionRequest("1", null, null, null, 1, null, "TIMED", null,
+                OffsetDateTime.now().plusDays(1), OffsetDateTime.now().plusDays(2),
+                new BigDecimal("3000000"), new BigDecimal("2000000"), false, null, "DRAFT");
+        var error = assertThrows(ApiException.class, () -> sellerAuctionService.createAuction(SELLER_ID, request));
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        verify(auctionRepository, never()).save(any(Auction.class));
+    }
+
+    @Test
+    void legacyUpdateRefusesDisablingMandatoryAntiSniping() {
+        Auction auction = mockAuction(10L, mockProduct(1L, "Watch"), "DRAFT");
+        when(auctionRepository.findById(10L)).thenReturn(Optional.of(auction));
+        when(auctionRepository.countInventoryByProductAndUser(1L, SELLER_ID)).thenReturn(1L);
+        org.mockito.Mockito.lenient().when(auctionRepository.save(any(Auction.class))).thenReturn(auction);
+        var request = new UpdateAuctionRequest(null, null, null, null, 1, null, null, null,
+                auction.getStartTime(), auction.getEndTime(), null, null, false, null, "DRAFT");
+        var error = assertThrows(ApiException.class, () -> sellerAuctionService.updateAuction(SELLER_ID, 10L, request));
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        verify(auctionRepository, never()).save(any(Auction.class));
+    }
+
+    @Test
+    void legacyFalseFlagDoesNotMisrepresentMandatoryEngineProtection() {
+        Auction auction = mockAuction(10L, mockProduct(1L, "Watch"), "DRAFT");
+        auction.setExtendedBidding(false);
+        when(auctionRepository.findById(10L)).thenReturn(Optional.of(auction));
+        assertTrue(sellerAuctionService.getAuctionDetail(SELLER_ID, 10L).isExtendedBidding());
     }
 
     @Test

@@ -4,9 +4,12 @@ import { Link } from 'react-router-dom'
 import { Icon } from '../common/Icon'
 import { useNow } from '../../hooks/useNow'
 import type { LiveAuctionItem, LotCondition } from '../../types/liveAuction'
-import { SHOP_ITEMS, categoryArt } from './lunaHomeData'
+import { categoryArt } from './lunaHomeData'
 import { auctionHref } from './lunaFormat'
 import { hmsLeft, lotCode, money, startText, timeLeftText } from './lunaFormat'
+import { ProductCard } from './LunaCards'
+import type { Product } from '../../types/product'
+import type { Category } from '../../types/liveAuction'
 import type { Slice } from './useGuestHomeData'
 import { FavoriteLink, LotCode, LunaSection, SectionHeading, SliceState, StatusPill } from './LunaUi'
 import { PremiumBadge } from './AuctionKind'
@@ -298,7 +301,7 @@ export function LunaUpcomingAuctions({ slice }: { slice: Slice<LiveAuctionItem[]
 }
 
 /** Giá cố định: backend chưa có API sản phẩm công khai cho khách nên vẫn là bộ sưu tập mẫu. */
-export function LunaMarketplace() {
+export function LunaMarketplace({ slice, categories }: { slice: Slice<Product[]>; categories: Slice<Category[]> }) {
   return (
     <LunaSection id="fixed-marketplace" tone="abyss">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -313,47 +316,15 @@ export function LunaMarketplace() {
           <Icon name="chevron_right" className="text-lg" />
         </Link>
       </div>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-        {SHOP_ITEMS.map((item) => (
-          <article key={item.name} className="group flex flex-col overflow-hidden rounded-luna border border-luna-line bg-luna-card shadow-xl transition-colors duration-300 hover:border-luna-primary/50">
-            <div className="relative h-60 w-full overflow-hidden bg-luna-surface">
-              <img src={item.img} alt={item.name} loading="lazy" className="size-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />
-              <span className="absolute left-3 top-3 rounded-full bg-luna-teal px-3 py-1 text-[11px] font-semibold tracking-wider text-luna-text">
-                MUA NGAY - CÓ SẴN
-              </span>
-              <FavoriteLink name={item.name} className="absolute right-3 top-3" />
-            </div>
-            <div className="flex flex-1 flex-col justify-between gap-4 p-5">
-              <div>
-                <span className="text-[11px] uppercase tracking-wider text-luna-body">{item.category}</span>
-                <h3 className="mt-0.5 line-clamp-1 text-lg font-semibold text-luna-text transition-colors group-hover:text-luna-primary">{item.name}</h3>
-                <p className="mt-1 text-xs text-luna-body">{item.desc}</p>
-              </div>
-              <div className="rounded-luna-sm border border-luna-line/50 bg-luna-elevated/50 p-3">
-                <div className="flex items-baseline gap-2">
-                  <span className="luna-num text-xl font-bold text-luna-primary">{item.price}</span>
-                  {item.oldPrice && (
-                    <span className="luna-num text-xs text-luna-muted line-through">
-                      <span className="sr-only">Giá cũ </span>{item.oldPrice}
-                    </span>
-                  )}
-                </div>
-                <div className="mt-1 flex items-center gap-1 text-[11px] text-luna-body">
-                  <Icon name="check_circle" className="text-sm text-luna-primary" />
-                  <span>{item.condition}</span>
-                </div>
-              </div>
-              <Link
-                to="/mua-tren-san"
-                className="flex w-full items-center justify-center gap-1.5 rounded-luna-sm bg-luna-primary py-2.5 text-xs font-bold uppercase tracking-wider text-luna-on-primary shadow-md transition-colors hover:bg-luna-primary-hover"
-              >
-                <Icon name="shopping_bag" className="text-base" />
-                Xem sản phẩm
-              </Link>
-            </div>
-          </article>
-        ))}
-      </div>
+      <SliceState loading={slice.loading} error={slice.error} empty={!slice.data?.length} emptyText="Chưa có sản phẩm đang bán." skeletons={4} skeletonCls="h-[30rem]" gridCls="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4" />
+      {!slice.loading && !slice.error && (
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+          {slice.data?.map((product) => (
+            <ProductCard key={product.productId} product={product}
+              categoryName={categories.data?.find((c) => c.categoryId === product.categoryId)?.categoryName ?? ''} />
+          ))}
+        </div>
+      )}
     </LunaSection>
   )
 }

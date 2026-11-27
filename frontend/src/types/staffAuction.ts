@@ -243,7 +243,7 @@ export interface ConsignmentAppraisal {
 // Giám sát trực tiếp & can thiệp phiên đang chạy
 // ---------------------------------------------------------------------------
 
-export type MonitorStatus = 'LIVE' | 'PAUSED' | 'CANCELLED' | 'ENDED'
+export type MonitorStatus = 'LIVE' | 'PAUSED' | 'CANCELLED' | 'ENDED' | 'UNSOLD' | 'SCHEDULED'
 export type MonitorBidStatus = 'LEADING' | 'OUTBID' | 'RETRACTED'
 
 export interface MonitorBid {

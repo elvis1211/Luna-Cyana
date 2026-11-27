@@ -2,6 +2,7 @@ package com.nexus.backend.inventory.service.impl;
 
 import com.nexus.backend.auth.repository.UserRepository;
 import com.nexus.backend.category.repository.CategoryRepository;
+import com.nexus.backend.product.service.PackedMeasurements;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.common.exception.FieldIssue;
 import com.nexus.backend.common.exception.FieldValidationException;
@@ -218,6 +219,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         product.setReviewStatus(ReviewStatus.DRAFT); // AC-01: tạo mới luôn ở DRAFT
         product.setSalesChannel(request.salesChannel());
         product.setSerialNumber(blankToNull(request.serialNumber()));
+        PackedMeasurements.merge(product,request.shippingWeightGrams(),request.shippingLengthCm(),request.shippingWidthCm(),request.shippingHeightCm()).apply(product);
         product = productRepository.save(product);
 
         String imageUrl = blankToNull(request.imageUrl());
@@ -281,18 +283,24 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         if (review == ReviewStatus.PENDING_REVIEW) {
             throw new ApiException(HttpStatus.CONFLICT, "Product is pending review and cannot be edited"); // AC-04
         }
-        // Giá sản phẩm là giá khởi điểm của phiên nên không cho đổi khi phiên còn hiệu lực
-        if (!productRepository.findProductIdsWithAuctionStatus(List.of(id), LIVE_AUCTION_STATUSES).isEmpty()) {
+        boolean parcelFillOnly=isParcelFillOnly(product,mine,request);
+        // Only a reviewed fill of missing parcel metadata can bypass listing locks.
+        if (!parcelFillOnly && !productRepository.findProductIdsWithAuctionStatus(List.of(id), LIVE_AUCTION_STATUSES).isEmpty()) {
             throw new ApiException(HttpStatus.CONFLICT, "Product is in an active auction and cannot be edited");
         }
         // v0.8 BR-MOD-04: hàng ký gửi có yêu cầu dịch vụ đang chạy thì khoá mọi chỉnh sửa; muốn sửa phải rút yêu cầu trước
-        if (productRepository.hasActiveConsignment(id)) {
+        if (!parcelFillOnly && productRepository.hasActiveConsignment(id)) {
             throw new ApiException(HttpStatus.CONFLICT, "Product has a consignment request in progress; withdraw it before editing");
         }
         // AC-09 / BR-INV-01: không chuyển sản phẩm giữa Kho Bày Bán và Kho Ký Gửi.
         SalesChannel requestedChannel = request.salesChannel();
         if (requestedChannel != null && product.getSalesChannel() != null && requestedChannel != product.getSalesChannel()) {
             throw new ApiException(HttpStatus.CONFLICT, "sales_channel cannot be changed after the product is created");
+        }
+        if (parcelFillOnly) {
+            PackedMeasurements.merge(product,request.shippingWeightGrams(),request.shippingLengthCm(),request.shippingWidthCm(),request.shippingHeightCm()).requireComplete();
+            // Preserve legacy metadata even when it predates current brand, image or description requirements.
+            return createRevision(product,product.getCategory(),mine,request,product.getDescription(),null,product.getProductBranch());
         }
         String description = requiredDescription(request.description());
 
@@ -329,6 +337,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         product.setDescription(description);
         product.setPrice(request.price());
         product.setSerialNumber(blankToNull(request.serialNumber()));
+        PackedMeasurements.merge(product,request.shippingWeightGrams(),request.shippingLengthCm(),request.shippingWidthCm(),request.shippingHeightCm()).apply(product);
         if (product.getSalesChannel() == null && requestedChannel != null) {
             product.setSalesChannel(requestedChannel); // sản phẩm tạo khi chưa có kênh: đặt một lần, sau đó không đổi
         }
@@ -368,14 +377,16 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         Long id = product.getProductId();
         List<String> images = request.imageUrls() == null ? null : productImageService.validateRevisionImages(id, request.imageUrls());
         boolean imagesChanged = images != null && !images.equals(productImageService.currentImageUrls(id));
+        var parcel=PackedMeasurements.merge(product,request.shippingWeightGrams(),request.shippingLengthCm(),request.shippingWidthCm(),request.shippingHeightCm());
         boolean contentChanged = !category.getCategoryId().equals(product.getCategory().getCategoryId())
                 || !java.util.Objects.equals(request.productName().trim(), product.getProductName())
                 || !java.util.Objects.equals(blankToNull(request.productCondition()), product.getProductCondition())
                 || !java.util.Objects.equals(brand, product.getProductBranch())
                 || !java.util.Objects.equals(description, product.getDescription())
                 || !java.util.Objects.equals(blankToNull(request.serialNumber()), product.getSerialNumber())
-                || imagesChanged;
-        if (contentChanged && invalidDescription(description)) {
+                || imagesChanged
+                || !parcel.equals(PackedMeasurements.of(product));
+        if (contentChanged && !isParcelFillOnly(product,mine,request) && invalidDescription(description)) {
             throw new FieldValidationException("Product is not ready to be submitted for review", List.of(descriptionIssue()));
         }
         String serial = contentChanged ? blankToNull(request.serialNumber()) : product.getSerialNumber();
@@ -387,6 +398,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         product.setPrice(request.price());
         first.setTotalQuantity(firstQuantity);
         if (contentChanged) {
+            parcel.requireComplete();
             return createRevision(product, category, mine, request, description, imagesChanged ? images : null, brand);
         }
         int liveQuantity = mine.stream().mapToInt(i -> i.getTotalQuantity() == null ? 0 : i.getTotalQuantity()).sum();
@@ -415,6 +427,26 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
      * Bản sửa KHÔNG chứa giá và số lượng (đã áp dụng ngay) để khi được duyệt không ghi đè thay đổi mới hơn của Seller.
      * Task tham chiếu theo revision_id (ref_type PRODUCT_REVISION) vì một sản phẩm có thể có nhiều bản sửa theo thời gian.
      */
+    private boolean isParcelFillOnly(Product product,List<Inventory> mine,UpdateProductRequest request) {
+        if (!product.isApproved() || PackedMeasurements.of(product).complete()
+                || request.shippingWeightGrams()==null || request.shippingLengthCm()==null
+                || request.shippingWidthCm()==null || request.shippingHeightCm()==null) return false;
+        if ((product.getShippingWeightGrams()!=null && !product.getShippingWeightGrams().equals(request.shippingWeightGrams()))
+                || (product.getShippingLengthCm()!=null && !product.getShippingLengthCm().equals(request.shippingLengthCm()))
+                || (product.getShippingWidthCm()!=null && !product.getShippingWidthCm().equals(request.shippingWidthCm()))
+                || (product.getShippingHeightCm()!=null && !product.getShippingHeightCm().equals(request.shippingHeightCm()))) return false;
+        if (!java.util.Objects.equals(PublicId.parse(PublicId.CATEGORY,request.categoryId()),product.getCategory().getCategoryId())
+                || !java.util.Objects.equals(request.productName().trim(),product.getProductName())
+                || !java.util.Objects.equals(blankToNull(request.productCondition()),blankToNull(product.getProductCondition()))
+                || !java.util.Objects.equals(blankToNull(request.productBranch()),blankToNull(product.getProductBranch()))
+                || !java.util.Objects.equals(blankToNull(request.description()),blankToNull(product.getDescription()))
+                || !java.util.Objects.equals(blankToNull(request.serialNumber()),blankToNull(product.getSerialNumber()))
+                || request.price().compareTo(product.getPrice())!=0
+                || request.totalQuantity()!=mine.stream().mapToInt(i -> i.getTotalQuantity()==null?0:i.getTotalQuantity()).sum()
+                || (request.salesChannel()!=null && request.salesChannel()!=product.getSalesChannel())) return false;
+        return request.imageUrls()==null || request.imageUrls().equals(productImageService.currentImageUrls(product.getProductId()));
+    }
+
     private CreateProductResponse createRevision(Product product, Category category, List<Inventory> mine,
                                                  UpdateProductRequest request, String description, List<String> imageUrls, String brand) {
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -424,6 +456,25 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         payload.put("productBranch", brand);
         payload.put("description", description);
         payload.put("serialNumber", blankToNull(request.serialNumber()));
+        var parcel=PackedMeasurements.merge(product,request.shippingWeightGrams(),request.shippingLengthCm(),request.shippingWidthCm(),request.shippingHeightCm());
+        payload.put("shippingWeightGrams",parcel.weightGrams()); payload.put("shippingLengthCm",parcel.lengthCm());
+        payload.put("shippingWidthCm",parcel.widthCm()); payload.put("shippingHeightCm",parcel.heightCm());
+        if (isParcelFillOnly(product,mine,request)) {
+            payload.put("parcelFillOnly",true);
+            var base=new LinkedHashMap<String,Object>();
+            base.put("category_id",product.getCategory().getCategoryId().toString());
+            base.put("product_name",product.getProductName()); base.put("description",product.getDescription());
+            base.put("product_condition",product.getProductCondition()); base.put("product_branch",product.getProductBranch());
+            base.put("serial_number",product.getSerialNumber()); base.put("sales_channel",enumName(product.getSalesChannel()));
+            base.put("price",product.getPrice().stripTrailingZeros().toPlainString());
+            base.put("total_quantity",Integer.toString(mine.stream().mapToInt(i -> i.getTotalQuantity()==null?0:i.getTotalQuantity()).sum()));
+            base.put("shipping_weight_grams",product.getShippingWeightGrams()==null?null:product.getShippingWeightGrams().toString());
+            base.put("shipping_length_cm",product.getShippingLengthCm()==null?null:product.getShippingLengthCm().toString());
+            base.put("shipping_width_cm",product.getShippingWidthCm()==null?null:product.getShippingWidthCm().toString());
+            base.put("shipping_height_cm",product.getShippingHeightCm()==null?null:product.getShippingHeightCm().toString());
+            payload.put("parcelFillBase",base);
+            payload.put("parcelFillImages",productImageService.currentImageUrls(product.getProductId()));
+        }
         if (imageUrls != null) {
             payload.put("imageUrls", imageUrls);
         }
@@ -498,6 +549,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
     /** Quy tắc khi nộp (BR-INV-02/03/04): thu thập mọi lỗi để trả một lần theo từng trường. */
     private List<FieldIssue> collectSubmitIssues(Product product, List<Inventory> mine) {
         List<FieldIssue> issues = new ArrayList<>();
+        if (!PackedMeasurements.of(product).complete()) issues.add(new FieldIssue("shippingWeightGrams", "Khai đủ khối lượng đóng gói (g) và dài, rộng, cao (cm) thực tế trước khi gửi duyệt."));
         if (!"ACTIVE".equalsIgnoreCase(product.getCategory().getStatus())) {
             issues.add(new FieldIssue("categoryId", "Category must be active to submit for review"));
         }

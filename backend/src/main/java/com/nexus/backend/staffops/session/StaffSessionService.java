@@ -624,9 +624,8 @@ public class StaffSessionService {
         d.put("starts_at", row.get("starts_at"));
         d.put("ends_at", row.get("ends_at"));
         d.putAll(settingsMap);
-        // Giữ lựa chọn bật/tắt đã lưu; số phút luôn theo quy tắc cố định đang áp dụng (nháp cũ có thể lưu số khác)
-        boolean enabled = !(settingsMap.get("anti_snipe") instanceof Map<?, ?> m && Boolean.FALSE.equals(m.get("enabled")));
-        d.put("anti_snipe", antiSnipeRule(enabled));
+        // BR-BID-02 is mandatory, including legacy drafts saved with enabled=false.
+        d.put("anti_snipe", antiSnipeRule(true));
         // Nháp cũ có thể còn cấu hình trước v0.8 (Buyer's Premium, bậc bước giá, phiên kín) — không còn hiệu lực
         d.keySet().removeAll(List.of("buyer_premium_rate", "increment_tiers", "private_salon"));
         d.put("deposit_rate", DEPOSIT_RATE);
@@ -677,9 +676,11 @@ public class StaffSessionService {
                 throw Ops.badRequest("lot_ids must not be empty");
             }
             Map<String, Object> settings = new LinkedHashMap<>();
-            // Chỉ nhận bật/tắt; số phút cố định (v0.8 mục 6.2), bỏ qua phút/giây gửi lên
-            boolean snipeOn = !(body.get("anti_snipe") instanceof Map<?, ?> m && Boolean.FALSE.equals(m.get("enabled")));
-            settings.put("anti_snipe", map("enabled", snipeOn));
+            // BR-BID-02 cannot be disabled; reject rather than silently ignoring a false setting.
+            if (body.get("anti_snipe") instanceof Map<?, ?> m && !Boolean.TRUE.equals(m.get("enabled"))) {
+                throw Ops.badRequest("Anti-sniping is mandatory (BR-BID-02); enabled must be true");
+            }
+            settings.put("anti_snipe", map("enabled", true));
             // v0.8 mục 6.2/6.3: cọc cố định 10% Starting, bước giá lấy từ báo giá của từng lô; không có Buyer's Premium hay phiên kín
             settings.put("deposit_rate", DEPOSIT_RATE);
             return new Draft(name, categories, body.get("foreword") == null ? null : body.get("foreword").toString(),

@@ -40,6 +40,7 @@ class BidIdempotencyTest {
 
     private BidRepository bidRepository;
     private BidPlacementServiceImpl service;
+    private Auction auction;
 
     @BeforeEach
     void setUp() {
@@ -47,7 +48,7 @@ class BidIdempotencyTest {
         AuctionBidLock lock = mock(AuctionBidLock.class);
 
         // Phiên đã đóng: lần gửi lại vẫn phải nhận bid gốc thay vì 410
-        Auction auction = new Auction();
+        auction = new Auction();
         auction.setAuctionId(AUCTION_ID);
         auction.setStatus("ENDED");
         auction.setStartPrice(new BigDecimal("1000000"));
@@ -85,6 +86,19 @@ class BidIdempotencyTest {
     void newKey_isValidatedNormally() {
         ApiException ex = assertThrows(ApiException.class, () -> service.placeBid(USER_ID, REQUEST, "key-2"));
         assertEquals(HttpStatus.GONE, ex.getStatus());
+    }
+
+    @Test
+    void unlistedProductCannotAcceptNewBid() {
+        auction.setStatus("ACTIVE");
+        auction.setEndTime(OffsetDateTime.now().plusHours(1));
+        var product=new com.nexus.backend.product.entity.Product();
+        product.setStatus("INACTIVE");
+        auction.setProduct(product);
+        ApiException error=assertThrows(ApiException.class, () -> service.placeBid(USER_ID,REQUEST,"new-key"));
+        assertEquals(HttpStatus.CONFLICT,error.getStatus());
+        org.junit.jupiter.api.Assertions.assertTrue(error.getMessage().contains("ngừng niêm yết"));
+        verify(bidRepository,never()).save(any());
     }
 
     @Test

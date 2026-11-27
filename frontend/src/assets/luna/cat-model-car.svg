@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" role="img" aria-label="Danh mục mô hình xe">
+  <rect width="600" height="360" fill="#101b22"/>
+  <g fill="none" stroke="#c6ad78" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M140 208v-36l37-10 34-49h126l52 49 47 13 24 33v21h-43m-185 0h113m-145 0h-30z"/>
+    <path d="m218 124-23 38h172l-37-38zm59 0v38M127 262h346m-333-18v18m320-18v18"/>
+    <circle cx="206" cy="224" r="26"/><circle cx="383" cy="224" r="26"/>
+  </g>
+  <text x="300" y="310" text-anchor="middle" fill="#c6ad78" font-family="sans-serif" font-size="19" letter-spacing="4">MÔ HÌNH XE</text>
+</svg>

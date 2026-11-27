@@ -84,6 +84,8 @@ public class StaffMonitorService {
                 (rs, i) -> rs.getBigDecimal(1), id, leader).stream().findFirst().orElse(null);
         String status = switch ((String) a.get("status")) {
             case "ENDED" -> "ENDED";
+            case "UNSOLD" -> "UNSOLD";
+            case "SCHEDULED", "DRAFT", "PENDING" -> "SCHEDULED";
             case "CANCELLED" -> "CANCELLED";
             default -> "LIVE";
         };

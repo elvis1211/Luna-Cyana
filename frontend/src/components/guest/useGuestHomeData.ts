@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { productService } from '../../services/productService'
+import type { Product } from '../../types/product'
 import { liveAuctionService } from '../../services/liveAuctionService'
 import { getErrorMessage } from '../../services/apiError'
 import type { AuctionTabCounts, Category, LiveAuctionItem } from '../../types/liveAuction'
@@ -20,6 +22,7 @@ function settle<T>(r: PromiseSettledResult<T>): Slice<T> {
 }
 
 export interface GuestHomeData {
+  marketplace: Slice<Product[]>
   categories: Slice<Category[]>
   tabs: Slice<AuctionTabCounts>
   featured: Slice<LiveAuctionItem[]>
@@ -30,10 +33,11 @@ export interface GuestHomeData {
 
 /**
  * Dữ liệu thật cho trang chủ khách — chỉ dùng các endpoint permitAll (SecurityConfig.PUBLIC_ENDPOINTS):
- * category_list, auction_tabs, trending_lots, auction_list.
+ * category_list, auction_tabs, trending_lots, auction_list, product_list.
  */
 export function useGuestHomeData(): GuestHomeData {
   const [state, setState] = useState<GuestHomeData>({
+    marketplace: pending(),
     categories: pending(),
     tabs: pending(),
     featured: pending(),
@@ -45,15 +49,17 @@ export function useGuestHomeData(): GuestHomeData {
   useEffect(() => {
     let cancelled = false
     Promise.allSettled([
+      productService.list({ page: 1, size: 4, sortBy: 'createdAt', order: 'desc' }).then((r) => r.items),
       liveAuctionService.categories().then((r) => sortByDesignOrder(r.items)),
       liveAuctionService.tabCounts(),
       liveAuctionService.trendingLots(4).then((r) => r.items),
       liveAuctionService.list({ tab: 'LIVE_NOW', sort: 'MOST_BIDS', page: 1, page_size: 2 }).then((r) => r.items),
       liveAuctionService.list({ tab: 'UPCOMING', page: 1, page_size: 3 }).then((r) => r.items),
       liveAuctionService.list({ tab: 'ENDING_SOON', sort: 'ENDING_SOONEST', page: 1, page_size: 2 }).then((r) => r.items),
-    ]).then(([categories, tabs, featured, live, upcoming, endingSoon]) => {
+    ]).then(([marketplace, categories, tabs, featured, live, upcoming, endingSoon]) => {
       if (cancelled) return
       setState({
+        marketplace: settle(marketplace),
         categories: settle(categories),
         tabs: settle(tabs),
         featured: settle(featured),

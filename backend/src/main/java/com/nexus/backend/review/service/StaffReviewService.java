@@ -225,7 +225,7 @@ public class StaffReviewService {
         List<String> images = reviewRepository.imagesOf(row.productId());
         ProductSnapshotResponse liveSnapshot = live == null ? null : new ProductSnapshotResponse(live.name(),
                 live.categoryName(), live.brand(), live.serial(), live.quantity(), live.condition(),
-                live.description(), images, live.price());
+                live.description(), images, live.price(),live.shippingWeightGrams(),live.shippingLengthCm(),live.shippingWidthCm(),live.shippingHeightCm());
 
         ProductSnapshotResponse proposed = liveSnapshot;
         ProductSnapshotResponse current = null;
@@ -240,7 +240,11 @@ public class StaffReviewService {
                     text(payload, "productBranch"), text(payload, "serialNumber"),
                     payload.containsKey("totalQuantity") || live == null ? number(payload, "totalQuantity").intValue() : live.quantity(),
                     text(payload, "productCondition"), text(payload, "description"), proposedImages,
-                    payload.containsKey("price") || live == null ? number(payload, "price") : live.price());
+                    payload.containsKey("price") || live == null ? number(payload, "price") : live.price(),
+                    parcelValue(payload,"shippingWeightGrams",live==null?null:live.shippingWeightGrams()),
+                    parcelValue(payload,"shippingLengthCm",live==null?null:live.shippingLengthCm()),
+                    parcelValue(payload,"shippingWidthCm",live==null?null:live.shippingWidthCm()),
+                    parcelValue(payload,"shippingHeightCm",live==null?null:live.shippingHeightCm()));
             current = liveSnapshot;
             changed = changedFields(current, proposed);
         }
@@ -310,8 +314,16 @@ public class StaffReviewService {
         return row.salesChannel() == null ? "DIRECT_SALE" : row.salesChannel();
     }
 
+    private static Integer parcelValue(Map<?,?> payload,String key,Integer fallback) {
+        return payload.get(key) instanceof Number n?n.intValue():fallback;
+    }
+
     private static List<String> changedFields(ProductSnapshotResponse live, ProductSnapshotResponse proposed) {
         List<String> changed = new ArrayList<>();
+        if (!Objects.equals(live.shippingWeightGrams(),proposed.shippingWeightGrams())) changed.add("shipping_weight_grams");
+        if (!Objects.equals(live.shippingLengthCm(),proposed.shippingLengthCm())) changed.add("shipping_length_cm");
+        if (!Objects.equals(live.shippingWidthCm(),proposed.shippingWidthCm())) changed.add("shipping_width_cm");
+        if (!Objects.equals(live.shippingHeightCm(),proposed.shippingHeightCm())) changed.add("shipping_height_cm");
         if (!Objects.equals(live.name(), proposed.name())) changed.add("name");
         if (!Objects.equals(live.category(), proposed.category())) changed.add("category");
         if (!Objects.equals(live.brand(), proposed.brand())) changed.add("brand");

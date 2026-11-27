@@ -75,6 +75,9 @@ class DirectOrderIntegrationTest {
     @Autowired private com.nexus.backend.order.repository.DirectOrderRepository repository;
     @Autowired private com.nexus.backend.order.service.OrderService orderReads;
     @Autowired private com.nexus.backend.order.service.DirectOrderLifecycleService lifecycle;
+    @Autowired private org.springframework.web.context.WebApplicationContext context;
+    @Autowired private com.nexus.backend.common.security.JwtService jwt;
+    @Autowired @org.springframework.beans.factory.annotation.Qualifier("springSecurityFilterChain") private jakarta.servlet.Filter security;
     @MockitoBean
     private GhnService ghn;
 
@@ -316,6 +319,39 @@ class DirectOrderIntegrationTest {
     }
 
     // ------------------------------------------------------------------ AC-03, AC-04
+
+    @Test
+    void signedBrowserReturnRequiresOwnerAndDoesNotNeedIpnToConfirmPayment() throws Exception {
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(security).build();
+        Item item = product(1);
+        long b = buyer();
+        long other = buyer();
+        var placed = place(b, item, 1, "VNPAY");
+        Map<String, String> fields = ipn(reference(placed.paymentUrl()), new BigDecimal("130000"), true, "14111111");
+        var ownerCookie = new jakarta.servlet.http.Cookie(com.nexus.backend.common.security.AuthCookieFactory.ACCESS_COOKIE,
+                jwt.createAccessToken(b, List.of("BUYER"), List.of()));
+        var otherCookie = new jakarta.servlet.http.Cookie(com.nexus.backend.common.security.AuthCookieFactory.ACCESS_COOKIE,
+                jwt.createAccessToken(other, List.of("BUYER"), List.of()));
+        var mapper = new tools.jackson.databind.ObjectMapper();
+        Map<String, String> forged = new TreeMap<>(fields);
+        forged.put("vnp_ResponseCode", "24");
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders/vnpay/return")
+                .cookie(ownerCookie).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(forged)))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders/vnpay/return")
+                .cookie(otherCookie).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(fields)))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound());
+        assertEquals("PENDING", order(orderId(placed)).get("payment_status"));
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders/vnpay/return")
+                    .cookie(ownerCookie).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(fields)))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.payment_status").value("PAID"));
+        }
+        assertEquals("PAID", order(orderId(placed)).get("payment_status"));
+        assertEquals(1L, jdbc.queryForObject("select count(*) from commerce.payment_transaction t join commerce.payment p on p.payment_id=t.payment_id where p.order_id=? and t.txn_type='VNPAY_IPN'", Long.class, orderId(placed)));
+    }
 
     @Test
     @DisplayName("AC-03/AC-04: callback VNPAY gửi lặp chỉ ghi nhận một lần; đơn đã thu tiền và chờ Seller, hàng vẫn giữ")

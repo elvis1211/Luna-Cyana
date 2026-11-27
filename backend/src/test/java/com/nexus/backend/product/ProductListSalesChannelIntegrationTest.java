@@ -39,10 +39,17 @@ class ProductListSalesChannelIntegrationTest {
     private Filter security;
 
     private MockMvc mvc;
+    private long seller;
+    private long warehouse;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
+        String name = "channel-owner-" + UUID.randomUUID();
+        seller = jdbc.queryForObject("insert into identity.users (user_name, password, user_mail) values (?, 'test', ?) returning user_id",
+                Long.class, name, name + "@example.test");
+        warehouse = jdbc.queryForObject("insert into catalog.warehouse (warehouse_name, warehouse_address) values ('Channel list test', 'Test') returning warehouse_id",
+                Long.class);
     }
 
     @Test
@@ -143,7 +150,7 @@ class ProductListSalesChannelIntegrationTest {
                 """, Long.class, name, reviewStatus.name(), salesChannel);
         jdbc.update("""
                 insert into catalog.inventory (user_id, warehouse_id, product_id, total_quantity)
-                values ((select min(user_id) from identity.users), (select min(warehouse_id) from catalog.warehouse), ?, 1)""", id);
+                values (?, ?, ?, 1)""", seller, warehouse, id);
         return id;
     }
 

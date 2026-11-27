@@ -44,7 +44,8 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
             with cand as (
                 select a.auction_id, a.start_price, a.end_time
                 from auction.auction a
-                where a.status = 'ACTIVE'
+                join catalog.product p on p.product_id=a.product_id
+                where a.status = 'ACTIVE' and p.status = 'ACTIVE'
             ),
             bid_stats as (
                 select b.auction_id,
@@ -126,6 +127,7 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
                                c.categoryName as category, p.description as description
                         from Auction a join a.product p join p.category c
                         where a.status not in ('CANCELLED', 'DRAFT', 'PENDING_REVIEW', 'REJECTED')
+                          and p.status = 'ACTIVE'
                         order by a.auctionId
                         """, Tuple.class)
                 .getResultList().stream()
@@ -229,6 +231,7 @@ public class AuctionListQueryRepositoryImpl implements AuctionListQueryRepositor
         Map<String, Object> params = new HashMap<>();
         List<String> where = new ArrayList<>();
         List<String> having = new ArrayList<>();
+        where.add("p.status = 'ACTIVE'");
 
         if (f.tab() == null) {
             where.add("a.status not in ('CANCELLED', 'DRAFT', 'PENDING_REVIEW', 'REJECTED')"); // phiên chưa được duyệt không hiển thị cho người mua

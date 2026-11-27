@@ -75,6 +75,15 @@ public class Product {
     @Column(name = "serial_number", length = 100)
     private String serialNumber;
 
+    @Column(name = "shipping_weight_grams")
+    private Integer shippingWeightGrams;
+    @Column(name = "shipping_length_cm")
+    private Integer shippingLengthCm;
+    @Column(name = "shipping_width_cm")
+    private Integer shippingWidthCm;
+    @Column(name = "shipping_height_cm")
+    private Integer shippingHeightCm;
+
     /** Sản phẩm đã được duyệt -> được phép hiện công khai / mở phiên đấu giá. */
     public boolean isApproved() {
         return reviewStatus == ReviewStatus.APPROVED;

@@ -22,6 +22,11 @@ import { DIRECT_DESCRIPTION_MAX, DIRECT_DESCRIPTION_MIN, IMAGE_MAX, IMAGE_MIN } 
 import { KHO_LABEL } from '../../components/seller/product/productLabels'
 
 interface FormState {
+  shipping_weight_grams: string
+  shipping_length_cm: string
+  shipping_width_cm: string
+  shipping_height_cm: string
+
   inventory_type: InventoryType
   category_id: string
   name: string
@@ -33,10 +38,14 @@ interface FormState {
   price: string
 }
 
-const EMPTY: FormState = { inventory_type: 'DIRECT_SALE', category_id: '', name: '', brand: '', serial: '', quantity: '1', condition: '', description: '', price: '' }
+const EMPTY: FormState = { shipping_weight_grams: '', shipping_length_cm: '', shipping_width_cm: '', shipping_height_cm: '',  inventory_type: 'DIRECT_SALE', category_id: '', name: '', brand: '', serial: '', quantity: '1', condition: '', description: '', price: '' }
 
 function fromSnapshot(s: ProductSnapshot, d: SellerProductDetail): FormState {
   return {
+    shipping_weight_grams: s.shipping_weight_grams != null ? String(s.shipping_weight_grams) : '',
+    shipping_length_cm: s.shipping_length_cm != null ? String(s.shipping_length_cm) : '',
+    shipping_width_cm: s.shipping_width_cm != null ? String(s.shipping_width_cm) : '',
+    shipping_height_cm: s.shipping_height_cm != null ? String(s.shipping_height_cm) : '',
     inventory_type: d.inventory_type,
     category_id: d.category_id,
     name: s.name,
@@ -160,13 +169,15 @@ function ProductForm({ productId }: { productId: string | null }) {
   const hasSerial = form.serial.trim() !== ''
   const descLength = form.description.trim().length
 
+  const parcelFillOnly = !!(detail?.locked_reason && detail.status === 'APPROVED' &&
+    [detail.product.shipping_weight_grams,detail.product.shipping_length_cm,detail.product.shipping_width_cm,detail.product.shipping_height_cm].some((value) => value == null))
   const blockedReason = useMemo(() => {
     if (!detail) return null
-    if (detail.locked_reason) return detail.locked_reason
+    if (detail.locked_reason && !parcelFillOnly) return detail.locked_reason
     if (detail.status === 'PENDING_REVIEW') return 'Hồ sơ đang chờ duyệt nên chưa thể chỉnh sửa.'
     if (detail.revision?.status === 'PENDING_REVIEW') return 'Bản chỉnh sửa trước đang chờ duyệt. Mỗi sản phẩm chỉ có một bản sửa chờ duyệt.'
     return null
-  }, [detail])
+  }, [detail,parcelFillOnly])
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => {
@@ -189,6 +200,10 @@ function ProductForm({ productId }: { productId: string | null }) {
       condition: form.condition.trim() || null,
       description: form.description.trim(),
       price: form.price.trim() === '' ? null : Number(form.price),
+      shipping_weight_grams: form.shipping_weight_grams.trim() === '' ? null : Number(form.shipping_weight_grams),
+      shipping_length_cm: form.shipping_length_cm.trim() === '' ? null : Number(form.shipping_length_cm),
+      shipping_width_cm: form.shipping_width_cm.trim() === '' ? null : Number(form.shipping_width_cm),
+      shipping_height_cm: form.shipping_height_cm.trim() === '' ? null : Number(form.shipping_height_cm),
       image_urls: imageUrls,
     }
   }
@@ -196,7 +211,8 @@ function ProductForm({ productId }: { productId: string | null }) {
   async function submit(e: FormEvent) {
     e.preventDefault()
     setSubmitError(null)
-    const found = validateProduct(toInput([]), images.length)
+    const checked = validateProduct(toInput([]), images.length)
+    const found = parcelFillOnly ? Object.fromEntries(Object.entries(checked).filter(([key]) => key.startsWith("shipping_"))) : checked
     setErrors(found)
     if (Object.keys(found).length > 0) {
       document.getElementById(`f-${Object.keys(found)[0]}`)?.focus()
@@ -225,6 +241,7 @@ function ProductForm({ productId }: { productId: string | null }) {
   const steps = [
     { icon: 'photo_camera', label: 'Hình ảnh', done: images.length >= IMAGE_MIN },
     { icon: 'description', label: 'Thông tin chi tiết', done: !!(form.category_id && form.name.trim() && form.description.trim()) },
+    { icon: 'inventory_2', label: 'Đóng gói', done: !!(form.shipping_weight_grams && form.shipping_length_cm && form.shipping_width_cm && form.shipping_height_cm) },
     { icon: 'sell', label: 'Giá & số lượng', done: !!(form.price && Number(form.quantity) >= 1) },
   ]
 
@@ -234,7 +251,7 @@ function ProductForm({ productId }: { productId: string | null }) {
       <PageHeader
         trail={['Kênh người bán', 'Kho', editing ? 'Chỉnh sửa' : 'Thêm mới']}
         title={title}
-        text={editing ? 'Thay đổi nội dung sẽ được bộ phận thẩm định xem lại.' : 'Chọn kho và hoàn thành 3 bước để gửi bộ phận thẩm định. Sản phẩm chỉ lên sàn sau khi được duyệt.'}
+        text={editing ? 'Thay đổi nội dung sẽ được bộ phận thẩm định xem lại.' : 'Chọn kho và hoàn thành 4 bước để gửi bộ phận thẩm định. Sản phẩm chỉ lên sàn sau khi được duyệt.'}
       />
 
       {loading ? (
@@ -306,13 +323,14 @@ function ProductForm({ productId }: { productId: string | null }) {
               ))}
             </ol>
 
+            <fieldset disabled={parcelFillOnly} className="contents">
             <Section step={1} icon="photo_camera" title="Hình ảnh sản phẩm" sub={`Ảnh rõ nét, đủ góc giúp thẩm định nhanh hơn. Cần ${IMAGE_MIN}–${IMAGE_MAX} ảnh.`}>
               <div id="f-image_urls" tabIndex={-1} className="outline-none">
                 <ProductImagePicker
                   images={images}
                   onChange={(next) => { setImages(next); if (errors.image_urls) setErrors((prev) => ({ ...prev, image_urls: undefined })) }}
                   error={errors.image_urls}
-                  disabled={saving}
+                  disabled={saving || parcelFillOnly}
                 />
               </div>
             </Section>
@@ -363,7 +381,28 @@ function ProductForm({ productId }: { productId: string | null }) {
               </div>
             </Section>
 
-            <Section step={3} icon="sell" title={direct ? 'Giá niêm yết & số lượng' : 'Giá mong muốn & số lượng'} sub={direct ? 'Giá do bạn quyết định; bộ phận thẩm định không định giá.' : 'Giá khởi điểm và giá sàn chính thức do bộ phận đấu giá đề xuất sau khi thẩm định.'}>
+            </fieldset>
+            {parcelFillOnly && <Banner tone="info" icon="inventory_2">Sản phẩm đang được khóa theo hồ sơ ký gửi hoặc phiên đấu giá. Chỉ bổ sung số đo đóng gói còn thiếu; nội dung, giá và số lượng được giữ nguyên và bản bổ sung cần được duyệt.</Banner>}
+            <Section step={3} icon="inventory_2" title="Số đo đóng gói một sản phẩm" sub="Cân và đo thực tế sau khi đóng hộp, gồm vật liệu bảo vệ. Không nhập khối lượng của cả lô; hệ thống tính theo số lượng mua. Thay đổi số đo của hàng đã duyệt cần được duyệt lại.">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Khối lượng đóng gói (g)" htmlFor="f-shipping_weight_grams" required error={errors.shipping_weight_grams}>
+                  <input disabled={parcelFillOnly && detail?.product.shipping_weight_grams != null} id="f-shipping_weight_grams" type="number" min={1} max={50000} step={1} inputMode="numeric" value={form.shipping_weight_grams} onChange={(e) => set('shipping_weight_grams', e.target.value)} aria-invalid={errors.shipping_weight_grams ? true : undefined} className={fieldCls(errors.shipping_weight_grams)} />
+                </Field>
+                <Field label="Chiều dài đóng gói (cm)" htmlFor="f-shipping_length_cm" required error={errors.shipping_length_cm}>
+                  <input disabled={parcelFillOnly && detail?.product.shipping_length_cm != null} id="f-shipping_length_cm" type="number" min={1} max={200} step={1} inputMode="numeric" value={form.shipping_length_cm} onChange={(e) => set('shipping_length_cm', e.target.value)} aria-invalid={errors.shipping_length_cm ? true : undefined} className={fieldCls(errors.shipping_length_cm)} />
+                </Field>
+                <Field label="Chiều rộng đóng gói (cm)" htmlFor="f-shipping_width_cm" required error={errors.shipping_width_cm}>
+                  <input disabled={parcelFillOnly && detail?.product.shipping_width_cm != null} id="f-shipping_width_cm" type="number" min={1} max={200} step={1} inputMode="numeric" value={form.shipping_width_cm} onChange={(e) => set('shipping_width_cm', e.target.value)} aria-invalid={errors.shipping_width_cm ? true : undefined} className={fieldCls(errors.shipping_width_cm)} />
+                </Field>
+                <Field label="Chiều cao đóng gói (cm)" htmlFor="f-shipping_height_cm" required error={errors.shipping_height_cm}>
+                  <input disabled={parcelFillOnly && detail?.product.shipping_height_cm != null} id="f-shipping_height_cm" type="number" min={1} max={200} step={1} inputMode="numeric" value={form.shipping_height_cm} onChange={(e) => set('shipping_height_cm', e.target.value)} aria-invalid={errors.shipping_height_cm ? true : undefined} className={fieldCls(errors.shipping_height_cm)} />
+                </Field>
+              </div>
+              <p className="mt-3 text-xs text-luna-muted">1 kg = 1.000 g. Mỗi kiện tối đa 50.000 g và 200 cm mỗi chiều. Chưa có số đo thì người mua chưa thể nhận báo phí vận chuyển.</p>
+            </Section>
+
+            <fieldset disabled={parcelFillOnly} className="contents">
+            <Section step={4} icon="sell" title={direct ? 'Giá niêm yết & số lượng' : 'Giá mong muốn & số lượng'} sub={direct ? 'Giá do bạn quyết định; bộ phận thẩm định không định giá.' : 'Giá khởi điểm và giá sàn chính thức do bộ phận đấu giá đề xuất sau khi thẩm định.'}>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Field label={direct ? 'Giá bán niêm yết (VND)' : 'Giá mong muốn (VND)'} htmlFor="f-price" required error={errors.price} hint={form.price && Number(form.price) > 0 ? <span className="luna-num text-luna-primary">{money(Number(form.price))}</span> : undefined}>
                   <div className="relative">
@@ -380,6 +419,7 @@ function ProductForm({ productId }: { productId: string | null }) {
                 </Field>
               </div>
             </Section>
+            </fieldset>
 
             {submitError && <Banner tone="alert" icon="error">{submitError}</Banner>}
             <div className="flex flex-wrap justify-end gap-3">

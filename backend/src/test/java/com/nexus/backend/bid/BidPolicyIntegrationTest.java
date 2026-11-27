@@ -34,7 +34,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @EnabledIfEnvironmentVariable(named = "AUCTION_TEST_DB_URL", matches = ".+")
 @SpringBootTest(classes = BidPolicyIntegrationTest.TestApp.class, webEnvironment = SpringBootTest.WebEnvironment.NONE,
         properties = {"spring.profiles.active=auction-policy-test", "spring.datasource.url=${AUCTION_TEST_DB_URL}",
-                "spring.datasource.username=auction_test", "spring.datasource.password=",
+                "spring.datasource.username=${SPRING_DATASOURCE_USERNAME:postgres}", "spring.datasource.password=${SPRING_DATASOURCE_PASSWORD:}",
                 "spring.jpa.hibernate.ddl-auto=validate"})
 class BidPolicyIntegrationTest {
     @Configuration

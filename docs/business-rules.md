@@ -86,7 +86,7 @@ Bảng này gộp toàn bộ mã BR của v0.7 (kể cả nhóm mã bổ sung) v
 | BR-RES-01 | VNPAY giữ hàng 15 phút khi checkout | 4.4 | Giữ |
 | BR-RES-02 | Được thử lại thanh toán trên cùng đơn trong thời gian giữ | 4.4 | Giữ |
 | BR-PAY-01 | Order và Payment lưu trạng thái riêng | 10.5 | Giữ |
-| BR-PAY-02 | Hoàn tiền VNPAY Sandbox ghi nhận demo | 7 | Giữ |
+| BR-PAY-02 | Huỷ hợp lệ đơn Mua trên sàn đã trả VNPAY Sandbox: hoàn vào ví Luna Cyana đúng một lần, không chuyển tiền ngân hàng; không tự bù bản ghi lịch sử chưa đối soát | Quyết định chủ task 26/11/2026, docs/QA_FIXES_20261127.md | Cập nhật |
 | BR-COD-01 | COD: GHN thu rồi chuyển nền tảng, Finance đối soát theo vận đơn rồi mới PAID; GHN chậm hơn 7 ngày thì payout chờ; lệch thì sự cố; Buyer từ chối trừ 10 điểm | 7.4 | Mới |
 
 **11.4 Ký gửi Online và Premium**
@@ -932,7 +932,7 @@ Xung đột cần chốt: tài liệu cũ từng nêu tiền cọc tối thiểu
 
 •  COD khác prepaid; một Order được coi là payment completed chỉ theo sự kiện hợp lệ của từng phương thức.
 
-•  Hoàn tiền VNPAY Sandbox là trạng thái trong database, không biểu đạt đã chuyển tiền ngân hàng thật.
+•  Hoàn tiền VNPAY Sandbox không biểu đạt đã chuyển tiền ngân hàng thật. Theo quyết định 26/11/2026, huỷ hợp lệ đơn Mua trên sàn đã trả VNPay cộng tiền vào ví Luna Cyana và ghi sổ REFUND trong cùng transaction; bản ghi cũ cần đối soát riêng trước khi bù tiền.
 
 **09\. GIAO HÀNG, HỦY, RETURN/REFUND VÀ SETTLEMENT**
 

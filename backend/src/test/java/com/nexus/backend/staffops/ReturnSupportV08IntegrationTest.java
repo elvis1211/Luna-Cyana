@@ -3,6 +3,8 @@ package com.nexus.backend.staffops;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -43,6 +45,8 @@ class ReturnSupportV08IntegrationTest {
     @Autowired OpsSettings settings;
     @Autowired TransactionTemplate tx;
     @Autowired TaskLeaseProperties taskProperties;
+    @Autowired com.nexus.backend.task.service.StaffTaskService staffTasks;
+    @Autowired com.nexus.backend.staffops.support.GhnClaimTasks ghnTasks;
 
     long seller;
     long buyer;
@@ -120,6 +124,68 @@ class ReturnSupportV08IntegrationTest {
         return jdbc.queryForMap("select * from commerce.payout where order_id = ?", order);
     }
 
+    private String readyRefund() {
+        long product = product(new BigDecimal("300000"));
+        long order = deliveredOrder("DIRECT_SALE", product, 2, new BigDecimal("300000"));
+        String c = complain(order, product, "NOT_AS_DESCRIBED", 1);
+        hold(c);
+        complaints.accept(support, c, "Đối chiếu mô tả và bằng chứng, chấp nhận trả", null);
+        complaints.shipBack(buyer, c, null);
+        complaints.sellerReceived(seller, c, true, null);
+        return c;
+    }
+
+    private void holdRefund(String c) {
+        long id = Long.parseLong(c.replace("CMP-", ""));
+        jdbc.update("""
+                insert into ops.staff_task(task_type, queue, ref_type, ref_id, status, assignee_id, claimed_at)
+                select 'REFUND_APPROVAL', 'FINANCE', 'COMPLAINT', ?, 'IN_PROGRESS', ?, now()
+                where not exists(select 1 from ops.staff_task where task_type = 'REFUND_APPROVAL'
+                    and ref_type = 'COMPLAINT' and ref_id = ? and status in ('OPEN','IN_PROGRESS'))""", id, fin, id);
+        jdbc.update("update ops.staff_task set status = 'IN_PROGRESS', assignee_id = ?, claimed_at = now()"
+                + " where task_type = 'REFUND_APPROVAL' and ref_type = 'COMPLAINT' and ref_id = ?", fin, id);
+    }
+
+    @Test
+    void refundRejectsUnderpaymentAndOverpaymentWithoutClosingOrMovingMoney() {
+        String c = readyRefund();
+        holdRefund(c);
+        for (String wrong : List.of("1", "299999", "300001")) {
+            assertThrows(ApiException.class, () -> finance.recordRefund(fin, c, new BigDecimal(wrong), null));
+            assertEquals("AWAITING_RETURN", complaints.detail(c).get("status"));
+        }
+        assertEquals(0L, jdbc.queryForObject("select count(*) from commerce.complaint_refund where complaint_id = ?",
+                Long.class, Long.parseLong(c.replace("CMP-", ""))));
+        finance.recordRefund(fin, c, new BigDecimal("300000"), null);
+        assertMoney("300000", jdbc.queryForObject("select balance from commerce.wallet where user_id = ?", BigDecimal.class, buyer));
+        assertThrows(ApiException.class, () -> finance.recordRefund(fin, c, new BigDecimal("300000"), null));
+        assertMoney("300000", jdbc.queryForObject("select balance from commerce.wallet where user_id = ?", BigDecimal.class, buyer));
+    }
+
+    @Test
+    void financeCannotRefundWithoutOwningTheTask() {
+        String c = readyRefund();
+        assertThrows(ApiException.class, () -> finance.recordRefund(fin, c, new BigDecimal("300000"), null));
+        holdRefund(c);
+        long other = user("STAFF", "FINANCE");
+        assertThrows(ApiException.class, () -> finance.recordRefund(other, c, new BigDecimal("300000"), null));
+        finance.recordRefund(fin, c, new BigDecimal("300000"), null);
+        assertEquals("REFUNDED", complaints.detail(c).get("status"));
+    }
+
+    @Test
+    void supportCannotDecideDisputedReturnWithoutNewTask() {
+        long product = product(new BigDecimal("300000"));
+        long order = deliveredOrder("DIRECT_SALE", product, 2, new BigDecimal("300000"));
+        String c = complain(order, product, "NOT_AS_DESCRIBED", 1);
+        hold(c);
+        complaints.accept(support, c, "Chấp nhận sau đối chiếu bằng chứng", null);
+        complaints.shipBack(buyer, c, null);
+        complaints.sellerReceived(seller, c, false, "Hàng trả về không đúng tình trạng");
+        assertThrows(ApiException.class, () -> complaints.resolveReturn(support, c, "REFUND", "Chưa nhận task"));
+        assertEquals("AWAITING_RETURN", complaints.detail(c).get("status"));
+    }
+
     private String orderStatus(long order) {
         return jdbc.queryForObject("select order_status from commerce.orders where order_id = ?", String.class, order);
     }
@@ -192,6 +258,7 @@ class ReturnSupportV08IntegrationTest {
         Map<String, Object> claim = finance.refundClaims().stream().filter(x -> c.equals(x.get("claim_id"))).findFirst().orElseThrow();
         assertMoney("300000", claim.get("proposed_amount")); // không hoàn ship lượt đi khi chỉ trả một phần
 
+        holdRefund(c);
         Map<String, Object> refund = finance.recordRefund(fin, c, new BigDecimal("300000"), null);
         assertMoney("18000", refund.get("fee_refund"));
         assertMoney("39000", jdbc.queryForObject("select platform_fee from commerce.orders where order_id = ?", BigDecimal.class, order));
@@ -202,6 +269,41 @@ class ReturnSupportV08IntegrationTest {
         assertMoney("531000", p.get("net_amount"));    // 561.000 - 30.000
         assertEquals("SETTLED", jdbc.queryForObject("select status from commerce.seller_charge where order_id = ?", String.class, order));
         assertEquals("COMPLETED", orderStatus(order));
+    }
+
+    @Test
+    void ghnCompensationRequiresItsOwnActiveTaskAndCreditsOnlyOnce() {
+        long product = product(new BigDecimal("1000000"));
+        long order = deliveredOrder("AUCTION", product, 1, new BigDecimal("1000000"));
+        String complaint = complain(order, product, "DAMAGED", null);
+        hold(complaint);
+        complaints.accept(support, complaint, "Hư do vận chuyển", "TRANSPORT");
+        long id = Long.parseLong(complaint.replace("CMP-", ""));
+        long other = user("STAFF", "SUPPORT");
+        assertThrows(ApiException.class, () -> complaints.updateGhnClaim(support, complaint, "APPROVED", new BigDecimal("500000"), null), "must claim the independent GHN task");
+        assertEquals("FILED", ((Map<?, ?>) complaints.detail(complaint).get("ghn_claim")).get("status"));
+        assertNotNull(complaints.detail(complaint).get("ghn_task"));
+        // Recover pre-deployment carrier claims without reopening ReturnReview or duplicating work.
+        jdbc.update("delete from ops.staff_task where task_type='GHN_CLAIM_REVIEW' and ref_type='GHN_CLAIM' and ref_id=?", id);
+        ghnTasks.openEligible(id);
+        ghnTasks.openEligible(id);
+        assertEquals(1, jdbc.queryForObject("select count(*) from ops.staff_task where task_type='GHN_CLAIM_REVIEW' and ref_type='GHN_CLAIM' and ref_id=?", Integer.class, id));
+        long task = jdbc.queryForObject("select task_id from ops.staff_task where task_type='GHN_CLAIM_REVIEW' and ref_type='GHN_CLAIM' and ref_id=? and status='OPEN'", Long.class, id);
+        staffTasks.claim(task, support);
+        assertThrows(ApiException.class, () -> complaints.updateGhnClaim(other, complaint, "APPROVED", new BigDecimal("500000"), null));
+        jdbc.update("update ops.staff_task set lease_expires_at=now()-interval '1 minute' where task_id=?", task);
+        assertThrows(ApiException.class, () -> complaints.updateGhnClaim(support, complaint, "APPROVED", new BigDecimal("500000"), null), "expired synthetic leases must fail closed");
+        jdbc.update("update ops.staff_task set lease_expires_at=null where task_id=?", task);
+        complaints.updateGhnClaim(support, complaint, "APPROVED", new BigDecimal("500000"), "GHN chấp nhận");
+        assertEquals("IN_PROGRESS", jdbc.queryForObject("select status from ops.staff_task where task_id=?", String.class, task));
+        complaints.updateGhnClaim(support, complaint, "PAID", null, null);
+        assertEquals("DONE", jdbc.queryForObject("select status from ops.staff_task where task_id=?", String.class, task));
+        assertNull(complaints.detail(complaint).get("ghn_task"));
+        ghnTasks.openEligible(id);
+        assertNull(complaints.detail(complaint).get("ghn_task"), "terminal claims must not recover a new task");
+        assertThrows(ApiException.class, () -> complaints.updateGhnClaim(support, complaint, "PAID", null, null));
+        assertMoney("500000", jdbc.queryForObject("select balance from commerce.wallet where user_id=?", BigDecimal.class, seller));
+        assertEquals(1, jdbc.queryForObject("select count(*) from commerce.wallet_transaction t join commerce.wallet w using(wallet_id) where w.user_id=? and t.transaction_type='GHN_COMPENSATION'", Integer.class, seller));
     }
 
     @Test
@@ -222,6 +324,7 @@ class ReturnSupportV08IntegrationTest {
 
         long id = Long.parseLong(c.replace("CMP-", ""));
         jdbc.update("update ops.return_package set stage = 'COMPLETED', resolution = 'RETURNED_TO_SELLER', completed_at = now() where complaint_id = ?", id);
+        holdRefund(c);
         Map<String, Object> refund = finance.recordRefund(fin, c, new BigDecimal("1030000"), null);
         assertMoney("60000", refund.get("fee_refund")); // hoàn 100% hoa hồng
         Map<String, Object> p = payout(order);
@@ -234,6 +337,8 @@ class ReturnSupportV08IntegrationTest {
 
         // Khiếu nại GHN: tiền bồi thường thuộc về Seller
         assertThrows(ApiException.class, () -> complaints.updateGhnClaim(support, c, "PAID", new BigDecimal("500000"), null));
+        long ghnTask = jdbc.queryForObject("select task_id from ops.staff_task where task_type='GHN_CLAIM_REVIEW' and ref_type='GHN_CLAIM' and ref_id=? and status='OPEN'", Long.class, id);
+        staffTasks.claim(ghnTask, support);
         complaints.updateGhnClaim(support, c, "APPROVED", new BigDecimal("500000"), "GHN chấp nhận");
         complaints.updateGhnClaim(support, c, "PAID", null, null);
         assertMoney("500000", jdbc.queryForObject("select balance from commerce.wallet where user_id = ?", BigDecimal.class, seller));
@@ -275,6 +380,7 @@ class ReturnSupportV08IntegrationTest {
         complaints.accept(support, c, "Sai mô tả", null);
         complaints.shipBack(buyer, c, null);
         complaints.sellerReceived(seller, c, true, null);
+        holdRefund(c);
         finance.recordRefund(fin, c, new BigDecimal("230000"), null);
         BigDecimal fee = jdbc.queryForObject("select amount from commerce.seller_charge where order_id = ?", BigDecimal.class, order);
         // Ví đủ số dư: trừ ngay vào ví, không chờ khoản giải ngân sau
@@ -300,9 +406,12 @@ class ReturnSupportV08IntegrationTest {
         assertThrows(ApiException.class, () -> complaints.sellerReceived(seller, c, false, null), "note required");
         complaints.sellerReceived(seller, c, false, "Hàng trả về bị tráo");
         assertFalse(finance.refundClaims().stream().anyMatch(x -> c.equals(x.get("claim_id"))));
+        jdbc.update("update ops.staff_task set status='IN_PROGRESS', assignee_id=?, claimed_at=now() where task_type='RETURN_REVIEW' and ref_id=? and ref_type='COMPLAINT'",
+                support, Long.parseLong(c.replace("CMP-", "")));
         complaints.resolveReturn(support, c, "REFUND", "Kiểm tra video mở hộp, hàng đúng");
         Map<String, Object> claim = finance.refundClaims().stream().filter(x -> c.equals(x.get("claim_id"))).findFirst().orElseThrow();
         assertMoney("230000", claim.get("proposed_amount")); // trả toàn bộ đơn: hoàn cả ship lượt đi
+        holdRefund(c);
         Map<String, Object> refund = finance.recordRefund(fin, c, new BigDecimal("230000"), null);
         assertMoney("15000", refund.get("fee_refund")); // 6% x 200.000 + 3.000: trả toàn bộ thì phí 0
         assertEquals("RETURNED", orderStatus(order));

@@ -295,6 +295,10 @@ function find(productId: string): SellerProductDetail {
 
 function toSnapshot(input: ProductInput): ProductSnapshot {
   return {
+    shipping_weight_grams: input.shipping_weight_grams ?? null,
+    shipping_length_cm: input.shipping_length_cm ?? null,
+    shipping_width_cm: input.shipping_width_cm ?? null,
+    shipping_height_cm: input.shipping_height_cm ?? null,
     name: input.name.trim(),
     category: categoryName(input.category_id),
     brand: input.brand?.trim() || null,

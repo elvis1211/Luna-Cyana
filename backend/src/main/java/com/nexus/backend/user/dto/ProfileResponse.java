@@ -24,6 +24,7 @@ public record ProfileResponse(
         /** Điểm uy tín theo vai trò (BR-REP-01, bắt đầu 100): {"BUYER": 100, "SELLER": 95} — chỉ các vai trò tài khoản có */
         Map<String, BigDecimal> reputation) {
 
+    @io.swagger.v3.oas.annotations.media.Schema(name = "ProfileAddress")
     public record Address(
             @JsonProperty("address_id") Long addressId,
             @JsonProperty("receiver_name") String receiverName,

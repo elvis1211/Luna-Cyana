@@ -60,6 +60,7 @@ class StaffOperationsIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        jdbc.update("insert into catalog.warehouse (warehouse_name, warehouse_address) select 'QA ops', 'QA' where not exists (select 1 from catalog.warehouse)");
         mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
     }
 
@@ -214,9 +215,10 @@ class StaffOperationsIntegrationTest {
 
     // ------------------------------------------------------------------ ký gửi → lên lịch phiên (SCRUM-553 AC-01, 554 AC-01/02)
 
-    @Test
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
     @DisplayName("Seller gửi ký gửi → task AUCTION → đề xuất → đồng ý → trả phí → xuất bản phiên SCHEDULED có Reserve và bước giá ≥ 5%")
-    void consignmentToScheduledAuction() throws Exception {
+    void consignmentToScheduledAuction(boolean belowReserveBid) throws Exception {
         long seller = user("SELLER");
         long appraiser = user("STAFF", "AUCTION");
         long product = product(seller, "CONSIGNMENT", new BigDecimal("5000000"));
@@ -277,6 +279,20 @@ class StaffOperationsIntegrationTest {
         // Giám sát chỉ đọc
         mvc.perform(get("/api/v1/staff/auctions/AUC-" + jdbc.queryForObject("select auction_id from ops.consignment where consignment_id = ?", Long.class, cid)
                 + "/monitor").cookie(auction)).andExpect(status().isOk()).andExpect(jsonPath("$.read_only").value(true));
+        // Actual session-published auction reaches UNSOLD through the real close service.
+        long auctionId = jdbc.queryForObject("select auction_id from ops.consignment where consignment_id = ?", Long.class, cid);
+        if (belowReserveBid) {
+            long bidder = user("BUYER");
+            jdbc.update("insert into trading.bid(user_id,auction_id,bid_amount,bid_time,status,is_auto_bid) values (?,?,3000000,now(),'VALID',false)", bidder, auctionId);
+        }
+        jdbc.update("update auction.auction set status = 'ACTIVE', start_time = now() - interval '2 days', end_time = now() - interval '1 day' where auction_id = ?", auctionId);
+        assertTrue(context.getBean(com.nexus.backend.auction.service.AuctionCloseService.class).close(auctionId));
+        context.getBean(jakarta.persistence.EntityManager.class).flush();
+        assertEquals("UNSOLD", jdbc.queryForObject("select status from auction.auction where auction_id = ?", String.class, auctionId));
+        generator.unsold();
+        generator.unsold();
+        assertEquals("UNSOLD", jdbc.queryForObject("select status from ops.consignment where consignment_id = ?", String.class, cid));
+        assertEquals(1, jdbc.queryForObject("select count(*) from ops.staff_task where ref_type = 'CONSIGNMENT' and ref_id = ? and task_type = 'RELIST_INQUIRY'", Integer.class, cid));
     }
 
     @Test
@@ -362,6 +378,9 @@ class StaffOperationsIntegrationTest {
                 .andExpect(jsonPath("$.stage").value("COMPLETED"));
         Cookie fin = staffToken(finance, "FINANCE");
         mvc.perform(get("/api/v1/staff/refunds/claims").cookie(fin)).andExpect(jsonPath("$[?(@.claim_id == 'CMP-" + String.format("%03d", cid) + "')]").exists());
+        long refundTask = jdbc.queryForObject("select task_id from ops.staff_task where task_type='REFUND_APPROVAL' and ref_type='COMPLAINT' and ref_id=? and status='OPEN'", Long.class, cid);
+        assertEquals("FINANCE", jdbc.queryForObject("select queue from ops.staff_task where task_id=?", String.class, refundTask));
+        tasks.claim(refundTask, finance);
         mvc.perform(post("/api/v1/staff/refunds").cookie(fin).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"claim_id\":\"CMP-" + cid + "\",\"amount\":930000,\"note\":\"Hoàn giá + phí ship\"}")).andExpect(status().isCreated());
         assertEquals(0, new BigDecimal("930000").compareTo(jdbc.queryForObject("select balance from commerce.wallet where user_id = ?", BigDecimal.class, buyer)));

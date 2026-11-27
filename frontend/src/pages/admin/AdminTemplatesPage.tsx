@@ -83,8 +83,8 @@ function TemplateList({
                 <span className="flex items-center justify-between gap-2">
                   <span className={`text-sm font-semibold ${active ? 'text-luna-primary' : 'text-luna-text'}`}>{t.name}</span>
                   <span
-                    aria-label={dirty.has(t.key) ? 'Có thay đổi chưa xuất bản' : 'Đang dùng'}
-                    title={dirty.has(t.key) ? 'Có thay đổi chưa xuất bản' : 'Đang dùng'}
+                    aria-label={dirty.has(t.key) ? 'Có thay đổi chưa xuất bản' : 'Đã lưu'}
+                    title={dirty.has(t.key) ? 'Có thay đổi chưa xuất bản' : 'Đã lưu'}
                     className={`size-2 shrink-0 rounded-full ${dirty.has(t.key) ? 'bg-luna-warning' : 'bg-luna-primary'}`}
                   />
                 </span>
@@ -103,7 +103,7 @@ function TemplateList({
   )
 }
 
-/** Quản lý nội dung email, SMS, Push gửi tự động; kiểm tra biến và thương hiệu; xuất bản có lý do và audit. */
+/** Kho mẫu có phiên bản; kiểm tra biến và thương hiệu; lưu có lý do và audit. */
 export function AdminTemplatesPage() {
   const [params, setParams] = useSearchParams()
   const [templates, setTemplates] = useState<NotificationTemplate[] | null>(null)
@@ -205,7 +205,7 @@ export function AdminTemplatesPage() {
         return next
       })
       setReason('')
-      setNotice(`Đã xuất bản "${saved.name}" phiên bản v${saved.version}. Các thông báo gửi đi từ bây giờ dùng nội dung mới.`)
+      setNotice(`Đã xuất bản "${saved.name}" phiên bản v${saved.version}. Nội dung đã được lưu vào kho mẫu; việc gửi tự động phụ thuộc kết nối từng sự kiện.`)
     } catch (c) {
       setActionError(getErrorMessage(c))
     } finally {
@@ -246,7 +246,7 @@ export function AdminTemplatesPage() {
             <span aria-hidden className="size-1.5 rounded-full bg-luna-primary" /> Thông báo tự động theo sự kiện
           </p>
           <p className="mt-2 max-w-3xl text-base text-luna-body">
-            Quản lý nội dung email, SMS và Push gửi tự động tới người mua, người bán và nhân viên. Có kiểm tra thương hiệu Luna Cyana và lưu vết nhật ký audit cho mỗi lần xuất bản.
+            Quản lý kho mẫu email và thông báo. Mẫu được lưu có phiên bản và nhật ký audit. Gửi thử chỉ hỗ trợ email tới tài khoản Admin; các sự kiện gửi tự động chưa kết nối với kho mẫu này.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -257,11 +257,11 @@ export function AdminTemplatesPage() {
             className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text hover:text-luna-primary disabled:opacity-40"
           >
             <Icon name="history" className="text-lg" />
-            Khôi phục bản đang dùng
+            Khôi phục bản đã lưu
           </button>
           <button
             type="button"
-            disabled={!template || blocking || busy !== null}
+            disabled={!template || !hasEmail || blocking || busy !== null}
             onClick={() => void sendTest()}
             className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text hover:text-luna-primary disabled:opacity-40"
           >
@@ -294,7 +294,7 @@ export function AdminTemplatesPage() {
                 <h2 id="editor-title" className="mt-1 text-xl font-bold text-luna-text">{template.name}</h2>
               </div>
               <span className={`shrink-0 rounded-md border px-2 py-1 font-mono text-xs ${isDirty ? 'border-luna-warning/40 text-luna-warning' : 'border-luna-primary/30 text-luna-primary'}`}>
-                v{template.version} · {isDirty ? 'Đang sửa' : 'Đang dùng'}
+                v{template.version} · {isDirty ? 'Đang sửa' : 'Đã lưu'}
               </span>
             </div>
 
@@ -511,7 +511,7 @@ export function AdminTemplatesPage() {
               Xuất bản phiên bản mới & ghi nhật ký audit
             </h2>
             <p className="text-xs text-luna-muted">
-              {isDirty ? `Sẽ xuất bản thành v${(() => { const [a, b] = template.version.split('.').map(Number); return `${a}.${(b || 0) + 1}` })()}` : 'Chưa có thay đổi so với bản đang dùng'}
+              {isDirty ? `Sẽ xuất bản thành v${(() => { const [a, b] = template.version.split('.').map(Number); return `${a}.${(b || 0) + 1}` })()}` : 'Chưa có thay đổi so với bản đã lưu'}
             </p>
           </div>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
@@ -535,7 +535,7 @@ export function AdminTemplatesPage() {
               {reasonError && <p className="mt-1 text-xs text-luna-danger">{reasonError}</p>}
               <p className="mt-2 flex items-start gap-2 text-xs text-luna-warning">
                 <Icon name="warning" className="text-sm!" />
-                Thay đổi áp dụng ngay cho các thông báo gửi đi sau thời điểm xuất bản; nội dung cũ vẫn được lưu trong lịch sử.
+                Xuất bản lưu phiên bản trong kho mẫu. Các luồng gửi tự động hiện chưa đọc kho mẫu; nội dung cũ được giữ trong lịch sử.
               </p>
             </div>
             <div className="flex gap-2 lg:pt-6">

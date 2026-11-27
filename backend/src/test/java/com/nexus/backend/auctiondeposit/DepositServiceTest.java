@@ -58,6 +58,7 @@ class DepositServiceTest {
     void setUp() {
         Product product = new Product();
         product.setProductId(50L);
+        product.setStatus("ACTIVE");
         auction = new Auction();
         auction.setAuctionId(AUCTION_ID);
         auction.setProduct(product);
@@ -73,6 +74,33 @@ class DepositServiceTest {
         w.setHeldBalance(BigDecimal.ZERO);
         w.setCurrency("VND");
         return w;
+    }
+
+    @Test
+    void unlistedProductDoesNotLockNewDeposit() {
+        auction.getProduct().setStatus("INACTIVE");
+        when(auctionBidLock.acquire(AUCTION_ID)).thenReturn(Optional.of(auction));
+        var error=assertThrows(ApiException.class, () -> depositService.register(USER_ID,"AUC-001"));
+        assertEquals(HttpStatus.CONFLICT,error.getStatus());
+        assertTrue(error.getMessage().contains("ngừng niêm yết"));
+        verifyNoInteractions(walletRepository,walletTransactionRepository);
+    }
+
+    @Test
+    void unlistedProductRetainsExistingDepositReplayWithoutMoneyMutation() {
+        auction.getProduct().setStatus("INACTIVE");
+        Wallet current=wallet("5000000");
+        AuctionDeposit existing=new AuctionDeposit();
+        existing.setAuction(auction);
+        existing.setStatus("LOCKED");
+        existing.setRequiredAmount(new BigDecimal("12000000"));
+        when(auctionBidLock.acquire(AUCTION_ID)).thenReturn(Optional.of(auction));
+        when(depositRepository.findByUser_UserIdAndAuction_AuctionId(USER_ID,AUCTION_ID)).thenReturn(Optional.of(existing));
+        when(walletRepository.findByUser_UserId(USER_ID)).thenReturn(Optional.of(current));
+        assertFalse(depositService.register(USER_ID,"AUC-001").created());
+        assertEquals(new BigDecimal("5000000"),current.getBalance());
+        verifyNoInteractions(walletTransactionRepository);
+        verify(walletRepository,never()).findByUserIdForUpdate(anyLong());
     }
 
     @Test

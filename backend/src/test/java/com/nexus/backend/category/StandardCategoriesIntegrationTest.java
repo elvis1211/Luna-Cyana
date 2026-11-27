@@ -37,7 +37,7 @@ class StandardCategoriesIntegrationTest {
     private static final List<String> STANDARD = List.of(
             "Đồng hồ", "Túi xách hàng hiệu", "Trang sức & đá quý", "Sneakers", "Trading Card",
             "Figure & mô hình", "LEGO sưu tầm", "Đồ cổ", "Tranh nghệ thuật", "Máy ảnh & ống kính",
-            "Nhạc cụ", "Điện thoại", "Laptop", "Nước hoa cao cấp", "Xe sưu tầm");
+            "Nhạc cụ", "Điện thoại", "Laptop", "Nước hoa cao cấp", "Mô hình xe");
 
     /** Tên danh mục cũ trước V23_1 (seed cũ và DB dev). */
     private static final List<String> OLD = List.of(

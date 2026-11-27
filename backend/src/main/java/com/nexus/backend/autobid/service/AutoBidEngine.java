@@ -165,7 +165,8 @@ public class AutoBidEngine {
     }
 
     private static boolean isOpen(Auction auction, OffsetDateTime now) {
-        return AUCTION_ACTIVE.equals(auction.getStatus())
+        return com.nexus.backend.auction.service.AuctionProductAvailability.listed(auction)
+                && AUCTION_ACTIVE.equals(auction.getStatus())
                 && !now.isBefore(auction.getStartTime())
                 && now.isBefore(auction.getEndTime());
     }

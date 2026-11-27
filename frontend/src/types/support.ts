@@ -13,6 +13,7 @@ export type ComplaintStatus = 'NEW' | 'AWAITING_RETURN' | 'REJECTED' | 'REFUNDED
 
 /** Task SUPPORT_REQUEST của khiếu nại: CSKH phải nhận task mới ra quyết định được */
 export interface ComplaintTask {
+  lease_expires_at?: string | null
   task_id: string
   status: 'OPEN' | 'IN_PROGRESS' | string
   assignee_id: string | null
@@ -114,6 +115,8 @@ export interface ComplaintListing {
 
 /** GET /staff/complaints/{id} (đề xuất) */
 export interface ComplaintDetail extends Complaint {
+  /** Independent task for GHN compensation decisions; never reuse the return review task. */
+  ghn_task?: ComplaintTask | null
   /** Sản phẩm người mua đã mua (backend mới) */
   listing?: ComplaintListing | null
   /** Vận đơn hoàn GHN hệ thống tạo khi chấp thuận (backend mới) */

@@ -83,6 +83,7 @@ public class AutoBidServiceImpl implements AutoBidService {
                 || now.isBefore(auction.getStartTime()) || !now.isBefore(auction.getEndTime())) {
             throw new ApiException(HttpStatus.GONE, "Auction has not started or has already ended");
         }
+        com.nexus.backend.auction.service.AuctionProductAvailability.requireListed(auction);
 
         if (auctionRepository.countInventoryByProductAndUser(auction.getProduct().getProductId(), userId) > 0) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Seller cannot bid on own auction");

@@ -31,6 +31,8 @@ import tools.jackson.databind.ObjectMapper;
  */
 @Service
 public class StaffWarehouseService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.nexus.backend.staffops.finance.RefundTasks refundTasks;
 
     private static final List<String> PHOTO_SLOTS = List.of("front", "seal", "back", "item");
 
@@ -709,6 +711,7 @@ public class StaffWarehouseService {
                        check_note = ?, media = ?::jsonb, completed_at = now(), completed_by = ? where complaint_id = ?""",
                 res, Boolean.TRUE.equals(packagingOk), Boolean.TRUE.equals(wearMatches), Ops.blankToNull(note),
                 json.writeValueAsString(media), staffId, id);
+        refundTasks.openEligible(id);
         audit.record(staffId, "RETURN_INSPECTED", "RETURN", Ops.id(Ops.COMPLAINT, id), Ops.blankToNull(note), map("media", media),
                 map("stage", "INSPECTING"), map("stage", "COMPLETED", "resolution", res));
         return returnItem(id);

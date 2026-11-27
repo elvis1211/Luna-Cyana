@@ -100,6 +100,7 @@ public class BuyNowService {
                 || now.isBefore(auction.getStartTime()) || !now.isBefore(auction.getEndTime())) {
             throw new ApiException(HttpStatus.GONE, MSG_ENDED);
         }
+        com.nexus.backend.auction.service.AuctionProductAvailability.requireListed(auction);
         BigDecimal spot = auction.getSpotPrice();
         if (spot == null) {
             throw new CodedApiException(HttpStatus.CONFLICT, BUY_NOW_NOT_AVAILABLE, MSG_NO_BUY_NOW, null);

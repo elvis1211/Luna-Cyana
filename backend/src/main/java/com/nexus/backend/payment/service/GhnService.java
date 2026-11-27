@@ -124,12 +124,11 @@ public class GhnService {
         BigDecimal cap=insuranceCap();
         return cap==null?value:value.min(cap);
     }
-    // Lots without packed measurements fall back to GHN_DEFAULT_* so a quote is still possible.
-    private int measurement(Map<String,Object> row,String key,String fallbackKey,int fallback) {
+    // Never invent actual packed weight or dimensions for an unmeasured item.
+    private static int measurement(Map<String,Object> row,String key) {
         if (row.get(key) instanceof Number n && n.intValue()>0) return n.intValue();
-        int configured=env.getProperty(fallbackKey,Integer.class,fallback);
-        if (configured<=0) throw unavailable("A lot has no packed weight or dimensions. Please contact the seller");
-        return configured;
+        throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT,
+                "Sản phẩm chưa có đủ khối lượng đóng gói (g) và dài, rộng, cao (cm). Vui lòng liên hệ người bán cập nhật số đo thực tế trước khi đặt hàng.");
     }
     /** One GHN parcel per vault holding the selected lots; every parcel goes to the buyer's single delivery address. */
     private Map<String,Object> payload(Session session,Address address) {
@@ -140,16 +139,7 @@ public class GhnService {
      * commerce.shipping_quote (bảng đó gắn với checkout_session). quantity đơn vị được cộng dồn khối lượng như nhiều món.
      */
     public BigDecimal quoteFee(long productId,String productName,BigDecimal unitPrice,int quantity,Address address,long inventoryId) {
-        if (!enabled()) return demoFee();
-        var items=List.of(Map.<String,Object>of("product_id","PRD-"+productId,"product_name",productName,
-                "unit_price",unitPrice.toPlainString(),"quantity",quantity,"inventory_id",inventoryId));
-        BigDecimal total=BigDecimal.ZERO;
-        for (JsonNode parcel:parcels(json.valueToTree(payload(items,address)))) {
-            JsonNode response=call("POST","/v2/shipping-order/fee",parcel.path("request"));
-            if (!response.path("total").isNumber() || response.path("total").decimalValue().signum()<0) throw unavailable("GHN returned an invalid delivery fee");
-            total=total.add(response.path("total").decimalValue());
-        }
-        return total;
+        return quoteFee(List.of(new Line(productId,productName,unitPrice,quantity,inventoryId)),address);
     }
     /** Một dòng hàng của đơn Mua trên sàn (nhiều dòng khi đặt từ giỏ, cùng một Seller). */
     public record Line(long productId,String productName,BigDecimal unitPrice,int quantity,long inventoryId) {
@@ -161,7 +151,10 @@ public class GhnService {
 
     /** Phí GHN cho một đơn nhiều dòng hàng (giỏ Mua trên sàn, mục 4.1): các dòng cùng kho gộp một kiện. */
     public BigDecimal quoteFee(List<Line> lines,Address address) {
-        if (!enabled()) return demoFee();
+        if (!enabled()) {
+            selectedStocks(lines.stream().map(Line::item).toList(),true);
+            return demoFee();
+        }
         BigDecimal total=BigDecimal.ZERO;
         for (JsonNode parcel:parcels(json.valueToTree(payload(lines.stream().map(Line::item).toList(),address)))) {
             JsonNode response=call("POST","/v2/shipping-order/fee",parcel.path("request"));
@@ -175,31 +168,64 @@ public class GhnService {
     }
     private Map<String,Object> payload(List<Map<String,Object>> selected,Address address,boolean requireFreeStock) {
         if (!enabled()) throw unavailable("GHN API credentials are not configured");
+        var vaults=selectedStocks(selected,requireFreeStock);
         if (address.district().isBlank() || address.ward().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST,"Select district and ward for GHN delivery");
+        Route to=route(address.city(),address.district(),address.ward());
+        var parcels=new ArrayList<Map<String,Object>>();
+        for (var vault:vaults.entrySet()) parcels.add(parcel(vault.getKey(),vault.getValue(),address,to));
+        return Map.of("parcels",parcels,"shopId",setting("GHN_SHOP_ID"),"baseUrl",base());
+    }
+    /** The same physical eligibility checks apply to demo quotes and live carrier requests. */
+    private TreeMap<Long,List<Map<String,Object>>> selectedStocks(List<Map<String,Object>> selected,boolean requireFreeStock) {
         var vaults=new TreeMap<Long,List<Map<String,Object>>>();
         for (var item:selected) {
             long product=com.nexus.backend.cart.service.CartService.parseId("PRD",item.get("product_id").toString());
             int quantity=item.get("quantity") instanceof Number n?n.intValue():1;
+            if (quantity<=0) throw new ApiException(HttpStatus.BAD_REQUEST,"Số lượng vận chuyển phải lớn hơn 0.");
             Long inventory=item.get("inventory_id") instanceof Number n?n.longValue():null;
             var stocks=jdbc.queryForList("""
-                select i.inventory_id,i.warehouse_id,p.shipping_weight_grams,p.shipping_length_cm,p.shipping_width_cm,p.shipping_height_cm,
+                select i.inventory_id,i.warehouse_id,p.product_name as catalog_product_name,c.category_name,
+                    p.shipping_weight_grams,p.shipping_length_cm,p.shipping_width_cm,p.shipping_height_cm,
                     w.warehouse_name,w.warehouse_address,w.ghn_province,w.ghn_district,w.ghn_ward,w.contact_phone
                 from catalog.inventory i join catalog.product p on p.product_id=i.product_id
+                join catalog.category c on c.category_id=p.category_id
                 join catalog.warehouse w on w.warehouse_id=i.warehouse_id
                 where i.product_id=? and (not ? or i.total_quantity-i.reserved_quantity-i.unavailable_quantity>=?)
                   and (?::bigint is null or i.inventory_id=?) order by i.inventory_id limit 1
                 """,product,requireFreeStock,quantity,inventory,inventory);
             if (stocks.isEmpty()) throw unavailable("\""+item.get("product_name")+"\" is not available for shipping");
             var stock=new HashMap<String,Object>(stocks.getFirst());
+            String category=text(stock.get("category_name"));
+            if (List.of("Mô hình xe","Xe sưu tầm","Xe sưu tập").contains(category)
+                    && !text(stock.get("catalog_product_name")).toLowerCase(Locale.ROOT).matches(".*(mô hình|scale model|model car|model motorcycle|die.?cast|miniature).*"))
+                throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT,"Danh mục Mô hình xe chỉ nhận xe thu nhỏ có ghi rõ tỉ lệ; không hỗ trợ mua hoặc vận chuyển xe thật.");
+            int grams=measurement(stock,"shipping_weight_grams");
+            int length=measurement(stock,"shipping_length_cm");
+            int width=measurement(stock,"shipping_width_cm");
+            int height=measurement(stock,"shipping_height_cm");
+            validateParcel((long)grams*quantity,length,width,(long)height*quantity);
             stock.put("product",product); stock.put("product_name",item.get("product_name")); stock.put("unit_price",item.get("unit_price"));
             for (int i=0;i<quantity;i++)
                 vaults.computeIfAbsent(((Number)stock.get("warehouse_id")).longValue(),k -> new ArrayList<>()).add(stock);
         }
         if (vaults.isEmpty()) throw unavailable("Checkout has no items to ship");
-        Route to=route(address.city(),address.district(),address.ward());
-        var parcels=new ArrayList<Map<String,Object>>();
-        for (var vault:vaults.entrySet()) parcels.add(parcel(vault.getKey(),vault.getValue(),address,to));
-        return Map.of("parcels",parcels,"shopId",setting("GHN_SHOP_ID"),"baseUrl",base());
+        for (var stocks:vaults.values()) {
+            long grams=0,height=0;
+            int length=0,width=0;
+            for (var stock:stocks) {
+                grams+=measurement(stock,"shipping_weight_grams");
+                length=Math.max(length,measurement(stock,"shipping_length_cm"));
+                width=Math.max(width,measurement(stock,"shipping_width_cm"));
+                height+=measurement(stock,"shipping_height_cm");
+            }
+            validateParcel(grams,length,width,height);
+        }
+        return vaults;
+    }
+    private static void validateParcel(long grams,int length,int width,long height) {
+        if (grams>50000 || length>200 || width>200 || height>200)
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT,
+                    "Kiện hàng vượt giới hạn vận chuyển: tối đa 50.000 g (50 kg) và 200 cm mỗi chiều sau đóng gói. Vui lòng giảm số lượng hoặc liên hệ người bán; hệ thống không hỗ trợ vận chuyển xe thật.");
     }
     private Map<String,Object> parcel(long warehouse,List<Map<String,Object>> stocks,Address address,Route to) {
         var pickup=stocks.getFirst();
@@ -210,15 +236,15 @@ public class GhnService {
         BigDecimal value=BigDecimal.ZERO;
         for (var stock:stocks) {
             long product=(Long)stock.get("product");
-            int g=measurement(stock,"shipping_weight_grams","GHN_DEFAULT_WEIGHT_GRAMS",1000),l=measurement(stock,"shipping_length_cm","GHN_DEFAULT_LENGTH_CM",30),
-                w=measurement(stock,"shipping_width_cm","GHN_DEFAULT_WIDTH_CM",20),h=measurement(stock,"shipping_height_cm","GHN_DEFAULT_HEIGHT_CM",15);
-            weight=Math.addExact(weight,g); length=Math.max(length,l); width=Math.max(width,w); height=Math.max(height,h);
+            int g=measurement(stock,"shipping_weight_grams"),l=measurement(stock,"shipping_length_cm"),
+                w=measurement(stock,"shipping_width_cm"),h=measurement(stock,"shipping_height_cm");
+            weight=Math.addExact(weight,g); length=Math.max(length,l); width=Math.max(width,w); height=Math.addExact(height,h);
             BigDecimal price=new BigDecimal(stock.get("unit_price").toString()).setScale(0,RoundingMode.HALF_UP);
             value=value.add(price);
             inventory.put(Long.toString(product),((Number)stock.get("inventory_id")).longValue());
             items.add(Map.of("name",stock.get("product_name"),"code","PRD-"+product,"quantity",1,"price",price.longValueExact(),"weight",g,"length",l,"width",w,"height",h));
         }
-        if (weight>50000) throw unavailable("GHN supports up to 50 kg per parcel. Lots from "+vault+" are heavier; split this checkout");
+        validateParcel(weight,length,width,height);
         String pickProvince=orSetting(pickup.get("ghn_province"),"GHN_PICK_PROVINCE"),pickDistrict=orSetting(pickup.get("ghn_district"),"GHN_PICK_DISTRICT"),
             pickWard=orSetting(pickup.get("ghn_ward"),"GHN_PICK_WARD");
         String pickPhone=orSetting(pickup.get("contact_phone"),"GHN_PICK_PHONE"),pickAddress=orSetting(pickup.get("warehouse_address"),"GHN_PICK_ADDRESS");
@@ -334,7 +360,10 @@ public class GhnService {
     /** Vận đơn cho đơn nhiều dòng hàng (đặt từ giỏ); khai giá = tổng giá trị hàng của đơn. */
     public Waybill createDirectWaybill(long orderId,Address address,List<Line> lines,BigDecimal codAmount) {
         String clientCode="DS-"+orderId;
-        if (!enabled()) return new Waybill("GHNDEMO-"+orderId+"-"+Long.toString(System.currentTimeMillis()%1_000_000,36).toUpperCase(),true);
+        if (!enabled()) {
+            selectedStocks(lines.stream().map(Line::item).toList(),false);
+            return new Waybill("GHNDEMO-"+orderId+"-"+Long.toString(System.currentTimeMillis()%1_000_000,36).toUpperCase(),true);
+        }
         var items=lines.stream().map(Line::item).toList();
         JsonNode parcels=parcels(json.valueToTree(payload(items,address,false)));
         if (parcels.size()!=1) throw unavailable("A direct order ships from exactly one warehouse");

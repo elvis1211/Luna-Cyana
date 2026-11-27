@@ -69,4 +69,14 @@ class QaAuctionVisibilityIntegrationTest {
         mvc.perform(get("/api/v1/auction/" + auction + "/detail").cookie(token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.bid_history.length()").value(1));
     }
+
+    @Test
+    void unlistedProductLeavesPublicAuctionDiscoveryButRetainsHistory() throws Exception {
+        jdbc.update("update catalog.product set status='INACTIVE' where product_id=(select product_id from auction.auction where auction_id=?)",auction);
+        mvc.perform(get("/api/v1/auction/auction_list").param("keyword","QA public lot"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        // Keep links usable for participants who need their bid/payment history.
+        mvc.perform(get("/api/v1/auction/" + auction + "/detail"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.product_name").value("QA public lot"));
+    }
 }

@@ -165,7 +165,7 @@ public class CartService {
     /** Removes the lots all-or-nothing (one transaction); returns the cart as it is afterwards. */
     private Map<String, Object> removeLots(long userId, List<Item> targets) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        // A lot with an unconfirmed payment is checked first: its cart row is kept and it already reads as UNAVAILABLE.
+        // Check every target before any forfeiture or deletion, including lots awaiting payment confirmation.
         for (Item item : targets) if (repository.paymentPending(item.productId())) throw conflict(LOT_BEING_PAID);
         BigDecimal forfeited = BigDecimal.ZERO;
         for (Item item : targets.stream().sorted(Comparator.comparing(i -> i.auctionId() == null ? 0L : i.auctionId())).toList()) {
@@ -195,7 +195,10 @@ public class CartService {
     public Map<String, Object> removeSelected(long userId) {
         buyer(userId);
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        List<Item> selected = repository.items(userId).stream()
+        List<Item> requested = repository.items(userId).stream().filter(Item::selected).toList();
+        // Pending payment hides selection in the response; it must still block the entire removal.
+        for (Item item : requested) if (repository.paymentPending(item.productId())) throw conflict(LOT_BEING_PAID);
+        List<Item> selected = requested.stream()
                 .filter(i -> Boolean.TRUE.equals(response(i, userId, now).get("is_selected"))).toList();
         if (selected.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "No item selected");
         return removeLots(userId, selected);

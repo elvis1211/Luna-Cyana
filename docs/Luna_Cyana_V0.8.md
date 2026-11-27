@@ -110,7 +110,7 @@ Không được đánh đồng: sản phẩm trong kho Seller, yêu cầu dịch
 | 4 | Sneakers | 12 | Điện thoại |
 | 5 | Trading Card | 13 | Laptop |
 | 6 | Figure và mô hình | 14 | Nước hoa cao cấp |
-| 7 | LEGO sưu tập | 15 | Xe sưu tập |
+| 7 | LEGO sưu tập | 15 | Mô hình xe |
 | 8 | Đồ cổ |  |  |
 
 Danh mục cũ không còn là danh mục kinh doanh. Migration phải giữ các sản phẩm hiện có, ánh xạ dữ liệu cũ có audit, không tự reset, drop hay truncate.
@@ -166,9 +166,11 @@ Chuyển kênh kinh doanh phải tạo hồ sơ ở kho đích và được REVI
 | Điện thoại | Apple, Samsung, Xiaomi, OPPO, Google |
 | Laptop | Apple, Dell, Lenovo, ASUS, HP |
 | Nước hoa cao cấp | Chanel, Dior, Tom Ford, Creed, Jo Malone London |
-| Xe sưu tầm | Ferrari, Porsche, Lamborghini, Mercedes-Benz, Rolls-Royce |
+| Mô hình xe | AUTOart, Maisto, Bburago, MINICHAMPS, Tomica |
 
 **Ảnh đối chiếu Brand và Serial:** "Khác" được xử lý như mọi lựa chọn trong danh sách. Vì Brand luôn bắt buộc, bộ ảnh sản phẩm luôn phải có ít nhất một ảnh chụp rõ nhãn hiệu (kể cả khi chọn "Khác"); khai Serial thì cần thêm ảnh thấy rõ số serial; REVIEW đối chiếu ảnh đó với thông tin đã khai. Không tạo khu vực hồ sơ chứng thư hay trạng thái duyệt chứng thư riêng.
+
+Danh mục Mô hình xe chỉ nhận mô hình thu nhỏ, ghi rõ tỉ lệ; không nhận xe thật. Khối lượng đóng gói dùng gam (g), kích thước dùng cm. Kiện vượt 50.000 g hoặc 200 cm mỗi chiều không được báo phí hay tạo vận đơn GHN. Dữ liệu xe thật cũ được ngừng hiển thị; không đổi tên, giá, ảnh hay giảm khối lượng để biến thành mô hình.
 
 ### 3.3 Luồng REVIEW
 

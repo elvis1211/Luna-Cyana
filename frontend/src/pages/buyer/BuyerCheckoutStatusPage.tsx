@@ -341,8 +341,10 @@ function Summary({ session, total }: { session: CheckoutSession; total: number |
       <Ledger
         rows={[
           { label: 'Tạm tính', value: money(session.subtotal) },
+          ...(session.discount > 0 ? [{ label: 'Giảm giá', value: `− ${money(session.discount)}`, tone: 'text-luna-success' }] : []),
           ...(session.depositCredit > 0 ? [{ label: 'Tiền cọc cấn trừ', value: `− ${money(session.depositCredit)}`, tone: 'text-luna-success' }] : []),
           { label: 'Thuế VAT', value: money(session.tax) },
+          { label: 'Phí giao hàng GHN', value: session.pendingShipping != null ? money(session.pendingShipping) : session.receipt ? money(session.receipt.shipping) : '—' },
           { label: 'Tổng thanh toán', value: total != null ? money(total) : '—', tone: 'text-luna-primary', strong: true },
         ]}
       />

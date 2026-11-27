@@ -597,8 +597,8 @@ public class DirectOrderLifecycleService {
     }
 
     /**
-     * Hoàn 100% tiền Buyer đã trả trước theo từng đơn: VNPAY ghi nhận hoàn tiền demo (BR-PAY-02);
-     * Ví Luna Cyana cộng lại vào số dư ví và ghi sổ REFUND (v0.8.2).
+     * Hoàn 100% tiền đã trả vào ví Luna Cyana, kể cả VNPay sandbox (quyết định 26/11/2026).
+     * Không gọi hoàn ngân hàng. Khoá đơn và đổi payment trong cùng transaction để retry không cộng trùng.
      */
     private void refundIfPaid(Order o, String reason) {
         if (!"PAID".equals(o.paymentStatus())) {
@@ -606,11 +606,15 @@ public class DirectOrderLifecycleService {
         }
         Long paymentId = jdbc.queryForObject("select min(payment_id) from commerce.payment where order_id = ? and status = 'SUCCESS'",
                 Long.class, o.id());
+        if (paymentId == null) {
+            throw new ApiException(HttpStatus.CONFLICT, "Chưa tìm thấy khoản thanh toán thành công để hoàn tiền; cần đối soát trước khi huỷ");
+        }
         if (paymentId != null) {
             jdbc.update("insert into commerce.refund (payment_id, amount, reason, status) values (?, ?, ?, 'RECORDED')",
                     paymentId, o.total(), reason);
             jdbc.update("update commerce.payment set status = 'REFUNDED' where payment_id = ?", paymentId);
-            if (com.nexus.backend.order.repository.DirectOrderRepository.PROVIDER_WALLET.equals(o.paymentMethod())) {
+            if (com.nexus.backend.order.repository.DirectOrderRepository.PROVIDER_WALLET.equals(o.paymentMethod())
+                    || "VNPAY".equals(o.paymentMethod())) {
                 jdbc.update("insert into commerce.wallet (user_id, balance, held_balance) values (?, 0, 0) on conflict (user_id) do nothing", o.buyerId());
                 long wallet = jdbc.queryForObject("select wallet_id from commerce.wallet where user_id = ? for update", Long.class, o.buyerId());
                 jdbc.update("update commerce.wallet set balance = balance + ? where wallet_id = ?", o.total(), wallet);
