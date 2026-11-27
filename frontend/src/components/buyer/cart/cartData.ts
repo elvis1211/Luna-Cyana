@@ -33,4 +33,4 @@ export async function syncWonLots(cart: Cart): Promise<boolean> {
 
 /** Món còn chọn được để thanh toán */
 export const payable = (i: CartItem, now = Date.now()) =>
-  i.item_status === 'AVAILABLE' && (!i.deadline || Date.parse(i.deadline.expires_at) > now)
+  i.item_status === 'AVAILABLE' && (!i.deadline || !i.deadline.expires_at || Date.parse(i.deadline.expires_at) > now)

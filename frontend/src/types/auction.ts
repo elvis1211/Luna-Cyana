@@ -38,6 +38,10 @@ export interface AuctionDetail extends AuctionSummary {
   start_time: string
   /** Giá Mua ngay (tuỳ chọn, BR-AUC-01/BR-BID-03); null/thiếu = phiên không có Mua ngay */
   buy_now_price?: number | null
+  /** Người thắng đang chờ người bán bổ sung dữ liệu (số đo đóng gói): chưa tính giờ thanh toán */
+  awaiting_seller_data?: boolean
+  /** Hạn thanh toán của người thắng; null khi chưa có người thắng hoặc đang chờ người bán */
+  payment_due_at?: string | null
   // ── Trường hiển thị cho trang lot (chưa có trong API_LIST_FULL — BE có thể trả thêm, FE coi là tuỳ chọn) ──
   /** Số lot trong phiên, VD "042" */
   lot_number?: string

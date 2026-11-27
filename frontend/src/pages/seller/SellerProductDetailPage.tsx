@@ -88,9 +88,12 @@ function DetailView({ detail, notice, onDismiss }: { detail: SellerProductDetail
 
   const pending = detail.status === 'PENDING_REVIEW'
   const revisionPending = revision?.status === 'PENDING_REVIEW'
-  const editable = !pending && !revisionPending && !detail.locked_reason
+  // Hàng đang khoá (phiên / hồ sơ ký gửi) mà thiếu số đo đóng gói: vẫn cho mở form để bổ sung số đo (bản sửa cần duyệt)
+  const parcelMissing = [detail.product.shipping_weight_grams, detail.product.shipping_length_cm, detail.product.shipping_width_cm, detail.product.shipping_height_cm].some((v) => v == null)
+  const parcelFill = !!detail.locked_reason && detail.status === 'APPROVED' && parcelMissing && !revisionPending
+  const editable = (!pending && !revisionPending && !detail.locked_reason) || parcelFill
   const editTo = `/seller/inventory/${encodeURIComponent(detail.product_id)}/edit`
-  const editLabel = detail.status === 'REJECTED' ? 'Sửa và gửi lại' : revision?.status === 'REJECTED' ? 'Sửa bản chỉnh sửa' : 'Chỉnh sửa'
+  const editLabel = parcelFill ? 'Bổ sung số đo đóng gói' : detail.status === 'REJECTED' ? 'Sửa và gửi lại' : revision?.status === 'REJECTED' ? 'Sửa bản chỉnh sửa' : 'Chỉnh sửa'
   const backTo = `/seller/inventory${detail.inventory_type === 'CONSIGNMENT' ? '?kho=CONSIGNMENT' : ''}`
 
   return (

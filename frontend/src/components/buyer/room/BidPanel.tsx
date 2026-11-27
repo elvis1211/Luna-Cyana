@@ -153,6 +153,11 @@ export function BidPanel({
           <Row label="Tiền cọc yêu cầu" value={money(deposit.required_amount)} tone="text-luna-primary" />
           <p className="text-xs text-luna-body">Bằng 10% giá khởi điểm, hoàn lại nếu bạn không thắng.</p>
         </div>
+        {buyNowPrice != null && !closed && (
+          <p className="rounded-luna-sm border border-luna-primary/30 bg-luna-primary/5 p-3 text-xs leading-relaxed text-luna-body">
+            Phiên có giá <b className="text-luna-text">Mua ngay {money(buyNowPrice)}</b>. Đặt cọc xong là bấm Mua ngay được để thắng phiên ngay.
+          </p>
+        )}
         <button type="button" onClick={onDeposit} className={`${btnPrimary} w-full !py-3 !text-sm`}>
           <Icon name="account_balance_wallet" className="text-lg" />Đặt cọc {money(deposit.required_amount)}
         </button>
@@ -255,7 +260,9 @@ function DepositLine({ amount }: { amount: number }) {
 function BoughtNote({ bought, payHref }: { bought: BuyNowResponse; payHref: string }) {
   return (
     <div role="status" className="rounded-luna-sm border border-luna-success/40 bg-luna-success/10 p-4 text-sm leading-relaxed text-luna-success">
-      Bạn đã Mua ngay với giá <strong className="luna-num">{money(bought.price)}</strong>. Thanh toán phần còn lại <strong className="luna-num">{money(bought.remaining_amount)}</strong> trước {formatViDateTime(bought.payment_due_at)}.
+      Bạn đã Mua ngay với giá <strong className="luna-num">{money(bought.price)}</strong>. Thanh toán phần còn lại <strong className="luna-num">{money(bought.remaining_amount)}</strong>{bought.payment_due_at
+        ? <> trước {formatViDateTime(bought.payment_due_at)}.</>
+        : '. Người bán đang bổ sung số đo đóng gói; hạn thanh toán chỉ bắt đầu tính khi đủ thông tin, bạn sẽ nhận email báo.'}
       <Link to={payHref} className="mt-2 block font-bold text-luna-primary underline underline-offset-2">Thanh toán ngay →</Link>
     </div>
   )

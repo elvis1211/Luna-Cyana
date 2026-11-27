@@ -214,7 +214,7 @@ function CartView() {
 }
 
 function CartRow({ item, busy, onSelect, onRemove }: { item: CartItem; busy: boolean; onSelect: () => void; onRemove: () => void }) {
-  const left = useCountdown(item.deadline?.expires_at)
+  const left = useCountdown(item.deadline?.expires_at ?? undefined)
   const ok = item.item_status === 'AVAILABLE' && !left?.done
   const urgent = ok && !!left && left.h < 2
   // Đang chờ kết quả VNPay: hiện trong giỏ, không chọn hay bỏ được cho tới khi giao dịch thành công/thất bại
@@ -234,7 +234,8 @@ function CartRow({ item, busy, onSelect, onRemove }: { item: CartItem; busy: boo
               <span className={`flex items-center gap-1 ${urgent ? 'text-luna-danger' : 'text-luna-primary-soft'}`}>
                 <Icon name="hourglass_top" className="text-sm" />
                 Còn <span className="luna-num font-semibold">{left ? `${pad2(left.h)}:${pad2(left.m)}:${pad2(left.s)}` : '—'}</span>
-                {item.deadline && <span className="text-luna-body">· hạn {relativeDay(item.deadline.expires_at, true)}</span>}
+                {item.deadline?.expires_at && <span className="text-luna-body">· hạn {relativeDay(item.deadline.expires_at, true)}</span>}
+                {item.deadline?.type === 'AWAITING_SELLER' && <span className="text-luna-warning">· chờ người bán bổ sung thông tin, chưa tính giờ thanh toán</span>}
               </span>
             ) : pending ? (
               <Pill tone="warn" icon="hourglass_top" dot>Đang chờ thanh toán VNPay</Pill>

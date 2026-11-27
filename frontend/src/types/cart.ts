@@ -12,7 +12,8 @@ export interface CartItem {
   line_total: number
   item_status: 'AVAILABLE' | 'OUT_OF_STOCK' | 'UNAVAILABLE' | 'EXPIRED' | 'PAYMENT_PENDING'
   is_selected: boolean
-  deadline: { type: string; expires_at: string } | null
+  /** type AWAITING_SELLER: người bán đang bổ sung dữ liệu, chưa tính giờ thanh toán (expires_at = null) */
+  deadline: { type: string; expires_at: string | null } | null
   stock?: number
 }
 export interface Cart {

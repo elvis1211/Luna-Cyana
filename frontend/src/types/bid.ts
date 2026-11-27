@@ -79,7 +79,8 @@ export interface BuyNowResponse {
   /** Phần còn phải thanh toán = price − deposit_applied */
   remaining_amount: number
   /** Hạn thanh toán phần còn lại (24 giờ, BR-AUC-03) */
-  payment_due_at: string
+  /** null: người bán còn thiếu số đo đóng gói, hạn thanh toán chưa bắt đầu tính */
+  payment_due_at: string | null
 }
 
 /** GET /bids/next-minimum?auction_id= */

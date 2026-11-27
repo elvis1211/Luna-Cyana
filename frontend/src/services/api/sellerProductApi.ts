@@ -52,6 +52,8 @@ interface BackendDetail {
   images?: { url: string }[]
   totalQuantity?: number | null
   hasActiveAuction?: boolean | null
+  /** Hồ sơ ký gửi đang chạy: khoá sửa, chỉ bổ sung số đo đóng gói còn thiếu */
+  hasActiveConsignment?: boolean | null
   reviewStatus?: SellerProductStatus | null
   rejectReason?: string | null
   salesChannel?: InventoryType | null
@@ -59,6 +61,7 @@ interface BackendDetail {
 }
 
 const LOCKED_BY_AUCTION = 'Sản phẩm đang trong phiên đấu giá còn hiệu lực nên chưa thể chỉnh sửa.'
+const LOCKED_BY_CONSIGNMENT = 'Sản phẩm đang có hồ sơ ký gửi đấu giá nên chưa thể chỉnh sửa. Muốn sửa hãy rút yêu cầu ký gửi trước.'
 const enc = encodeURIComponent
 
 // ------------------------------------------------------------------ danh sách / chi tiết
@@ -202,7 +205,7 @@ function toDetail(d: BackendDetail): SellerProductDetail {
     category_id: d.categoryId,
     submission_no: 1,
     updated_at: d.createdAt,
-    locked_reason: d.hasActiveAuction ? LOCKED_BY_AUCTION : null,
+    locked_reason: d.hasActiveAuction ? LOCKED_BY_AUCTION : d.hasActiveConsignment ? LOCKED_BY_CONSIGNMENT : null,
     product: {
       name: d.productName,
       category: d.categoryName,
