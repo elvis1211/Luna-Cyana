@@ -213,7 +213,11 @@ function ConsignmentView({ consignmentId }: { consignmentId: string }) {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <PriceTile icon="query_stats" label="Giá thị trường ước tính" value={shown.assessed_market_value} note="Căn cứ tính phí ký gửi: dưới 5 triệu, 5 đến dưới 20 triệu, từ 20 triệu." />
               <PriceTile icon="flag" label="Giá khởi điểm" value={shown.starting_price} note="Tối thiểu 100.000 đ. Cọc của người mua bằng 10% mức này." />
-              <PriceTile icon="lock" label="Giá sàn bảo lưu" value={shown.reserve_price} note="Bắt buộc, không công khai. Giá cao nhất chưa đạt mức này thì phiên không bán." accent />
+              {data.relist_request ? (
+                <PriceTile icon="lock" label="Giá sàn bảo lưu (đấu giá lại)" value={data.relist_request.reserve_price} note={`Theo yêu cầu đấu giá lại của bạn; báo giá gốc là ${money(shown.reserve_price)}. Không công khai.`} accent />
+              ) : (
+                <PriceTile icon="lock" label="Giá sàn bảo lưu" value={shown.reserve_price} note="Bắt buộc, không công khai. Giá cao nhất chưa đạt mức này thì phiên không bán." accent />
+              )}
               <PriceTile icon="shopping_cart_checkout" label="Giá Mua ngay" value={shown.buy_now_price} note="Tùy chọn, cao hơn giá sàn bảo lưu. Người mua bấm Mua ngay là phiên kết thúc ngay." />
               <PriceTile icon="receipt_long" label="Phí dịch vụ ký gửi" value={shown.service_fee} note="Trả toàn bộ sau khi bạn đồng ý; phiên chỉ được xếp lịch sau khi trả phí." />
               <PriceTile icon="percent" label="Hoa hồng khi bán được" valueText={shown.commission_rate != null ? `${(shown.commission_rate * 100).toLocaleString('vi-VN')}% giá gõ búa` : '6% giá chốt'} note="Chỉ thu khi phiên bán được; hoàn 100% nếu người mua trả hàng thành công." />

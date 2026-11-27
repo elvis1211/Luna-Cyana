@@ -10,7 +10,8 @@ export interface CartItem {
   unit_price: number
   previous_unit_price: number | null
   line_total: number
-  item_status: 'AVAILABLE' | 'OUT_OF_STOCK' | 'UNAVAILABLE' | 'EXPIRED' | 'PAYMENT_PENDING'
+  /** AWAITING_SELLER: người bán đang bổ sung số đo đóng gói, chưa tính giờ và chưa thanh toán được */
+  item_status: 'AVAILABLE' | 'OUT_OF_STOCK' | 'UNAVAILABLE' | 'EXPIRED' | 'PAYMENT_PENDING' | 'AWAITING_SELLER'
   is_selected: boolean
   /** type AWAITING_SELLER: người bán đang bổ sung dữ liệu, chưa tính giờ thanh toán (expires_at = null) */
   deadline: { type: string; expires_at: string | null } | null
@@ -26,6 +27,8 @@ export interface Cart {
   pagination: { page: number; size: number; total_items: number; total_pages: number }
   voucher: { code: string; discount_amount: number } | null
   summary: { subtotal: number; discount_amount: number; tax_amount: number; shipping_fee: number; total_amount: number }
+  /** Thời hạn thanh toán lô thắng (giờ), theo cấu hình backend */
+  payment_window_hours?: number
 }
 /** Response of DELETE /carts/items/{id} and DELETE /carts/items?selected=true: the cart totals after the removal. */
 export interface CartRemoveResult {

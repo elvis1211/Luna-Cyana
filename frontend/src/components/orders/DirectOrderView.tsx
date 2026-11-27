@@ -150,6 +150,10 @@ export function DirectOrderView({ order, role, onChanged }: { order: ApiOrder; r
           <div className="mt-3 flex flex-col gap-1.5 border-t border-luna-line/60 pt-3">
             <Line label="Tiền hàng" value={money(order.subtotal_amount)} />
             {order.shipping_fee != null && <Line label="Phí vận chuyển GHN" value={money(order.shipping_fee)} />}
+            {/* UI-02: nợ phí ship của lần từ chối nhận COD trước, đã cộng vào tổng của đơn này */}
+            {!!order.debt_collected && order.debt_collected > 0 && (
+              <Line label={role === 'BUYER' ? 'Nợ phí ship lần từ chối nhận trước' : 'Nợ cũ của người mua (thu hộ sàn, không tính cho bạn)'} value={money(order.debt_collected)} />
+            )}
             {order.total_amount != null && <Line label={role === 'BUYER' ? 'Tổng thanh toán' : 'Buyer thanh toán'} value={money(order.total_amount)} strong />}
             {role === 'SELLER' && order.platform_fee != null && !closedNoSale && (
               <>

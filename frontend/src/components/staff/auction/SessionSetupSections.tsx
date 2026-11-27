@@ -424,16 +424,26 @@ export function LotPickerDialog({ lots, onClose, onConfirm }: { lots: EligibleLo
         <ul className="flex-1 overflow-y-auto p-3">
           {lots.map((l) => {
             const on = picked.includes(l.consignment_id)
+            const held = !!l.held_by
             return (
               <li key={l.consignment_id}>
-                <label className={`flex cursor-pointer items-center gap-3 rounded-lg p-3 transition ${on ? 'bg-luna-primary/10' : 'hover:bg-white/[0.03]'}`}>
-                  <input type="checkbox" checked={on} onChange={() => toggle(l.consignment_id)} className="size-4 accent-luna-primary" />
+                <label
+                  className={`flex items-center gap-3 rounded-lg p-3 transition ${held ? 'cursor-not-allowed opacity-60' : on ? 'cursor-pointer bg-luna-primary/10' : 'cursor-pointer hover:bg-white/[0.03]'}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    disabled={held}
+                    onChange={() => toggle(l.consignment_id)}
+                    className="size-4 accent-luna-primary"
+                  />
                   <Photo url={l.image_url} alt={l.title} className="size-12 shrink-0 rounded-lg object-cover" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-luna-text">{l.title}</span>
                     <span className="block text-xs text-luna-muted">
                       {l.category} · Ước tính {shortMoney(l.estimate_low)} – {shortMoney(l.estimate_high)}
                     </span>
+                    {held && <span className="block text-xs text-luna-warning">Đang do {l.held_by} xử lý · chỉ người đó lên lịch được</span>}
                   </span>
                   <span className="shrink-0 text-sm font-bold luna-num text-luna-primary">{formatDong(l.opening_bid)}</span>
                 </label>

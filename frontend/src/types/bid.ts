@@ -45,6 +45,8 @@ export interface BidSummary {
   won: number
   lost: number
   cancelled: number
+  /** Trong số won_awaiting_payment: lô chờ người bán bổ sung thông tin, đồng hồ thanh toán chưa chạy */
+  won_awaiting_seller?: number
 }
 
 /** POST /bids/place-bid — body (header: Idempotency-Key) */

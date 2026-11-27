@@ -318,6 +318,16 @@ export async function releasePayout(payoutId: string): Promise<PayoutDetail> {
   return detail(item)
 }
 
+export async function unholdPayout(payoutId: string, reason: string): Promise<PayoutDetail> {
+  await mockDelay()
+  const item = find(payoutId)
+  if (!reason.trim()) throw new ApiError(400, 'Vui lòng nhập lý do bỏ tạm giữ')
+  if (item.status !== 'ON_HOLD') throw new ApiError(409, 'Khoản này không đang tạm giữ')
+  item.status = 'ELIGIBLE'
+  item.hold_reason = null
+  return detail(item)
+}
+
 export async function holdPayout(payoutId: string, reason: string): Promise<PayoutDetail> {
   await mockDelay()
   const item = find(payoutId)

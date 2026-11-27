@@ -171,6 +171,7 @@ export async function mySummary(): Promise<BidSummary> {
     won: count('WON'),
     lost: count('LOST'),
     cancelled: count('CANCELLED'),
+    won_awaiting_seller: 0,
   }
 }
 

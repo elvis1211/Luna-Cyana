@@ -106,6 +106,8 @@ export interface PayoutDetail extends PayoutItem {
   /** Lý do tạm giữ (khi ON_HOLD) */
   hold_reason: string | null
   released_at: string | null
+  /** Nhân viên đang giữ task duyệt khoản này (còn lease); me = chính người xem */
+  task_holder?: { name: string; me: boolean } | null
 }
 
 /** Tab lọc trên màn Giải ngân ("ALL" = tất cả) */

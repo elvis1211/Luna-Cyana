@@ -138,6 +138,18 @@ function Payment({ auctionId }: { auctionId: string }) {
     )
   }
 
+  // Lô chờ người bán bổ sung số đo: chưa mở phiên thanh toán là trạng thái bình thường, không phải lỗi
+  if (!session && awaitingSeller) {
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <EmptyBlock icon="pending" title="Chưa thể thanh toán lô này" text="Người bán đang bổ sung số đo đóng gói để tính phí giao hàng. Thời hạn thanh toán chưa bắt đầu tính; bạn sẽ nhận email khi có thể thanh toán. Tiền cọc vẫn được giữ.">
+          <Link to="/buyer/orders" className={btnGhost}>Về đơn mua</Link>
+        </EmptyBlock>
+      </div>
+    )
+  }
+
   if (!session) {
     return (
       <div className="flex flex-col gap-6">

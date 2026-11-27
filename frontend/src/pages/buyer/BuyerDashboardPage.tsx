@@ -50,6 +50,9 @@ function Dashboard() {
   const closed = (myBids.data ?? []).filter((b) => ENDED.has(b.status)).sort((a, b) => +new Date(b.end_time) - +new Date(a.end_time)).slice(0, 5)
   const won = (myBids.data ?? []).filter((b) => b.status === 'WON')
   const awaiting = summary?.won_awaiting_payment ?? 0
+  // Lô chờ người bán bổ sung số đo: chưa thanh toán được, đồng hồ thanh toán chưa chạy -> không giục trả trước hạn
+  const waitingSeller = Math.min(summary?.won_awaiting_seller ?? 0, awaiting)
+  const payable = awaiting - waitingSeller
   // /bids/me không cho biết phiên thắng nào đã trả; chỉ chỉ thẳng tới 1 phiên khi chắc chắn (1 phiên thắng = 1 phiên chờ trả)
   const onlyOne = awaiting === 1 && won.length === 1 ? won[0] : null
   const profileMissing = profile != null && (!profile.phone_number || (addresses.data != null && addresses.data.length === 0))
@@ -67,7 +70,7 @@ function Dashboard() {
       {/* Nhắc việc */}
       {(awaiting > 0 || profileMissing) && (
         <div className="flex flex-col gap-3">
-          {awaiting > 0 && (
+          {payable > 0 && (
             <Banner
               tone="alert"
               icon="timer"
@@ -83,8 +86,18 @@ function Dashboard() {
               {onlyOne ? (
                 <>Bạn đã thắng phiên <strong>{onlyOne.product_name}</strong>. Hãy thanh toán phần còn lại trước hạn để không mất tiền cọc.</>
               ) : (
-                <>Bạn có <strong className="luna-num">{awaiting}</strong> phiên đã thắng đang chờ thanh toán. Hãy thanh toán trước hạn để không mất tiền cọc.</>
+                <>Bạn có <strong className="luna-num">{payable}</strong> phiên đã thắng đang chờ thanh toán. Hãy thanh toán trước hạn để không mất tiền cọc.</>
               )}
+            </Banner>
+          )}
+          {waitingSeller > 0 && (
+            <Banner tone="warn" icon="hourglass_top">
+              {onlyOne ? (
+                <>Bạn đã thắng phiên <strong>{onlyOne.product_name}</strong>. </>
+              ) : (
+                <>Bạn có <strong className="luna-num">{waitingSeller}</strong> phiên đã thắng đang chờ người bán bổ sung thông tin. </>
+              )}
+              Thời hạn thanh toán chưa bắt đầu tính, tiền cọc vẫn được giữ nguyên. Chúng tôi sẽ gửi email khi bạn có thể thanh toán.
             </Banner>
           )}
           {profileMissing && (
@@ -125,9 +138,9 @@ function Dashboard() {
         <StatTile
           label="Phiên chờ thanh toán"
           icon="pending_actions"
-          tone={awaiting > 0 ? 'alert' : 'cyan'}
+          tone={payable > 0 ? 'alert' : 'cyan'}
           value={summary?.won_awaiting_payment ?? '—'}
-          sub={awaiting > 0 ? 'Cần thanh toán sớm' : 'Không có phiên nào cần thanh toán'}
+          sub={payable > 0 ? 'Cần thanh toán sớm' : waitingSeller > 0 ? 'Chờ người bán bổ sung thông tin' : 'Không có phiên nào cần thanh toán'}
           action={awaiting > 0 ? <Link to="/buyer/orders?trang-thai=AWAITING" className="font-semibold text-luna-danger hover:underline">Xem</Link> : undefined}
         />
       </section>
