@@ -300,6 +300,15 @@ public class StaffTaskService {
         return search(viewerId, allScope, q, st, null, sc, page, size);
     }
 
+    /** Tên người đang giữ và lần thao tác cuối của các task trong trang (một truy vấn cho cả trang) */
+    public record TaskExtra(String assigneeName, java.time.OffsetDateTime lastActivityAt) {
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Map<Long, TaskExtra> extras(StaffTaskPage page) {
+        return repository.extras(page.items().stream().map(StaffTask::taskId).toList());
+    }
+
     /** GET /staff/tasks/mine: task IN_PROGRESS của chính mình, cũ nhất trước (task hết lease không còn ở đây). */
     @Transactional
     public StaffTaskPage mine(Long viewerId, Integer page, Integer size) {

@@ -25,15 +25,24 @@ public record StaffTaskResponse(
         @JsonProperty("sla_due_at") OffsetDateTime slaDueAt,
         @JsonProperty("created_at") OffsetDateTime createdAt,
         @JsonProperty("closed_at") OffsetDateTime closedAt,
-        @JsonProperty("result") String result) {
+        @JsonProperty("result") String result,
+        /** Tên người đang giữ (họ tên, chưa có thì user_name); chỉ có ở danh sách task */
+        @JsonProperty("assignee_name") String assigneeName,
+        /** Lần thao tác nghiệp vụ gần nhất (mốc cảnh báo 24 giờ im lặng); chỉ có ở danh sách task */
+        @JsonProperty("last_activity_at") OffsetDateTime lastActivityAt) {
 
     /** ref_type của task gắn với hồ sơ ký gửi */
     public static final String CONSIGNMENT_REF_TYPE = "CONSIGNMENT";
 
     public static StaffTaskResponse of(StaffTask t) {
+        return of(t, null);
+    }
+
+    public static StaffTaskResponse of(StaffTask t, StaffTaskService.TaskExtra extra) {
         return new StaffTaskResponse(StaffTaskService.publicId(t.taskId()), t.queue(), t.taskType(), t.refType(),
                 t.refId(), consignmentId(t), t.status(), PublicId.format(PublicId.USER, t.assigneeId()), t.claimedAt(),
-                t.leaseExpiresAt(), t.slaDueAt(), t.createdAt(), t.closedAt(), t.result());
+                t.leaseExpiresAt(), t.slaDueAt(), t.createdAt(), t.closedAt(), t.result(),
+                extra == null ? null : extra.assigneeName(), extra == null ? null : extra.lastActivityAt());
     }
 
     static String consignmentId(StaffTask t) {

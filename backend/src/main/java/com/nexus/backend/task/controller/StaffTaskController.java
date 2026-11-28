@@ -48,7 +48,8 @@ public class StaffTaskController {
                                       @RequestParam(required = false) String scope,
                                       @RequestParam(required = false) Integer page,
                                       @RequestParam(required = false) Integer size) {
-        return StaffTaskListResponse.of(staffTaskService.list(user.userId(), allScope(), queue, status, scope, page, size));
+        var result = staffTaskService.list(user.userId(), allScope(), queue, status, scope, page, size);
+        return StaffTaskListResponse.of(result, staffTaskService.extras(result));
     }
 
     @Operation(summary = "Task IN_PROGRESS của chính mình, cũ nhất trước")
@@ -57,7 +58,8 @@ public class StaffTaskController {
     public StaffTaskListResponse mine(@AuthenticationPrincipal AuthenticatedUser user,
                                       @RequestParam(required = false) Integer page,
                                       @RequestParam(required = false) Integer size) {
-        return StaffTaskListResponse.of(staffTaskService.mine(user.userId(), page, size));
+        var result = staffTaskService.mine(user.userId(), page, size);
+        return StaffTaskListResponse.of(result, staffTaskService.extras(result));
     }
 
     @Operation(summary = "Số task OPEN / IN_PROGRESS / của mình theo từng hàng được xem")

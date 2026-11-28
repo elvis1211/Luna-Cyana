@@ -659,8 +659,16 @@ public class ComplaintService {
         jdbc.update("""
                 update ops.complaint set returned_at = now(), return_condition_ok = ?, return_received_note = ?,
                        shipped_back_at = coalesce(shipped_back_at, now()), updated_at = now() where complaint_id = ?""", ok, n, id);
-        if (ok) refundTasks.openEligible(id);
-        else tasks.open(TaskTypes.RETURN_REVIEW, REF_TYPE, id, settings.slaSupport);
+        if (ok) {
+            // Task Support mở vì Seller im lặng (O01) không còn cần khi Seller đã xác nhận hàng về tốt
+            jdbc.update("""
+                    update ops.staff_task set status = 'CANCELLED', closed_at = now(), result = 'SELLER_CONFIRMED', lease_expires_at = null
+                    where task_type = ? and ref_type = ? and ref_id = ? and status in ('OPEN', 'IN_PROGRESS')""",
+                    TaskTypes.RETURN_REVIEW, REF_TYPE, id);
+            refundTasks.openEligible(id);
+        } else {
+            tasks.open(TaskTypes.RETURN_REVIEW, REF_TYPE, id, settings.slaSupport);
+        }
         return sellerView(id);
     }
 

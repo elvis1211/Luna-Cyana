@@ -35,6 +35,24 @@ public class StaffTaskRepository {
      * Tạo task OPEN; nếu (task_type, ref_id) đã có task OPEN/IN_PROGRESS thì không tạo thêm và trả task đó.
      * lease_expires_at và sla_due_at để trống (AC-05).
      */
+    public java.util.Map<Long, com.nexus.backend.task.service.StaffTaskService.TaskExtra> extras(List<Long> taskIds) {
+        java.util.Map<Long, com.nexus.backend.task.service.StaffTaskService.TaskExtra> out = new java.util.HashMap<>();
+        if (taskIds.isEmpty()) {
+            return out;
+        }
+        jdbc.query("""
+                select t.task_id, coalesce(p.full_name, u.user_name) as assignee_name, t.last_activity_at
+                from ops.staff_task t
+                left join identity.users u on u.user_id = t.assignee_id
+                left join identity.profile p on p.user_id = t.assignee_id
+                where t.task_id in (%s)""".formatted(String.join(",", java.util.Collections.nCopies(taskIds.size(), "?"))),
+                (org.springframework.jdbc.core.RowCallbackHandler) rs -> out.put(rs.getLong("task_id"),
+                new com.nexus.backend.task.service.StaffTaskService.TaskExtra(rs.getString("assignee_name"),
+                        rs.getObject("last_activity_at", OffsetDateTime.class))),
+                taskIds.toArray());
+        return out;
+    }
+
     public StaffTask insertOpenOrGetActive(String queue, String taskType, String refType, Long refId, OffsetDateTime now) {
         List<StaffTask> inserted = jdbc.query("""
                 insert into ops.staff_task (queue, task_type, ref_type, ref_id, status, created_at)

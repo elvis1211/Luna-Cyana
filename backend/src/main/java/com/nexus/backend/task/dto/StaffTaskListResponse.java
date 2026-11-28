@@ -11,7 +11,12 @@ public record StaffTaskListResponse(
         @JsonProperty("pagination") PaginationResponse pagination) {
 
     public static StaffTaskListResponse of(StaffTaskService.StaffTaskPage page) {
-        return new StaffTaskListResponse(page.items().stream().map(StaffTaskResponse::of).toList(),
+        return of(page, java.util.Map.of());
+    }
+
+    /** extras: tên người giữ và mốc hoạt động cuối theo task_id (S04: bảng Điều phối task của Admin) */
+    public static StaffTaskListResponse of(StaffTaskService.StaffTaskPage page, java.util.Map<Long, StaffTaskService.TaskExtra> extras) {
+        return new StaffTaskListResponse(page.items().stream().map(t -> StaffTaskResponse.of(t, extras.get(t.taskId()))).toList(),
                 PaginationResponse.of(page.page(), page.size(), page.total()));
     }
 }

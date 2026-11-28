@@ -146,8 +146,30 @@ class ForfeitureIntegrationTest {
         failed.put("vnp_TransactionStatus", "02");
         failed.put("vnp_SecureHash", gateway.sign(VnpayGateway.canonical(failed)));
         assertEquals("00", checkout.ipn(failed).get("RspCode"));
+        // Đặc tả 6.6: thanh toán thất bại phải được Finance xác minh trước khi tịch thu (kể cả khi job sự cố chưa kịp tạo hồ sơ)
+        scheduler.cleanup();
+        assertUntouched(lot);
+        incident(lot, "PENDING");
+        scheduler.cleanup();
+        assertUntouched(lot);
+        tx.executeWithoutResult(s -> jdbc.update("update commerce.payment_incident set status='NOT_GATEWAY_ERROR' where auction_id=?", lot.auction()));
         scheduler.cleanup();
         assertForfeited(lot, "7000.00", "3000.00");
+    }
+
+    @Test
+    void verifiedGatewayErrorIsNeverAutoForfeited() {
+        // A06 (rà soát 28/11): lỗi cổng đã xác minh thì không phạt Winner
+        Lot lot = lot(25, true, "10000.00");
+        incident(lot, "GATEWAY_ERROR");
+        scheduler.cleanup();
+        assertUntouched(lot);
+    }
+
+    private void incident(Lot lot, String status) {
+        tx.executeWithoutResult(s -> jdbc.update("""
+                insert into commerce.payment_incident (auction_id, winner_id, status) values (?, ?, ?)
+                on conflict (auction_id) do update set status = excluded.status""", lot.auction(), lot.buyer(), status));
     }
 
     @Test

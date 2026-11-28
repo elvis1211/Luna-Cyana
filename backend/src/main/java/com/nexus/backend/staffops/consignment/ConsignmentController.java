@@ -94,6 +94,13 @@ public class ConsignmentController {
         return service.relist(user.userId(), consignmentId, body);
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "Rút yêu cầu tái đấu giá chưa được lên lịch: trả lại quyền miễn phí hoặc hoàn phí đã trừ")
+    @PostMapping("/seller/consignments/{consignmentId}/relist-requests/withdraw")
+    @PreAuthorize("hasRole('SELLER')")
+    public Map<String, Object> withdrawRelist(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String consignmentId) {
+        return service.withdrawRelist(user.userId(), consignmentId);
+    }
+
     @io.swagger.v3.oas.annotations.Operation(summary = "Không tái đấu giá sau UNSOLD / Winner bùng: đóng hồ sơ, hoàn phí một lần (Online 100%, Premium 80%)")
     @PostMapping("/seller/consignments/{consignmentId}/decline-relist")
     @PreAuthorize("hasRole('SELLER')")

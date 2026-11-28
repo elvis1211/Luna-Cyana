@@ -273,7 +273,8 @@ public class StaffConsignmentService {
         jdbc.queryForList("select consignment_id from ops.consignment where consignment_id = ? for update", Long.class, id);
         long taskId = tasks.requireHeld(TaskTypes.CONSIGNMENT_REQUEST, ConsignmentService.REF_TYPE, id, staffId);
         consignments.requireStatus(id, APPRAISABLE);
-        createProposal(staffId, id, body, false);
+        // A03: báo giá lại sau ADJUST + Seller yêu cầu xem lại: phí đã trả của hồ sơ vẫn giữ, Seller đồng ý thì không trả lần hai
+        createProposal(staffId, id, body, consignments.row(id).get("fee_paid_at") != null);
         tasks.complete(taskId, staffId, "PROPOSED");
         return appraisal(Ops.id(Ops.CONSIGNMENT, id));
     }

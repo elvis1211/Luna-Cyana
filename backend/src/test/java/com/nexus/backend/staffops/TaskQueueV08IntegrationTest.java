@@ -123,6 +123,25 @@ class TaskQueueV08IntegrationTest {
     }
 
     @Test
+    void openTaskPastSlaAlertsAdminsOnceEvenWhenTheWarningWindowWasMissed() {
+        // S02 (quyết định 28/11/2026): task chưa ai nhận đã quá hạn thì báo Admin, kể cả khi job đã lỡ khung "sắp quá hạn"
+        long admin = user("ADMIN");
+        long task = open(TaskTypes.SUPPORT_REQUEST).taskId();
+        StaffWorkGenerator generator = new StaffWorkGenerator(opsJdbc, opsTasks, settings, tx, taskProperties);
+        String overdue = "select count(*) from ops.staff_notification where user_id = ? and kind = 'TASK_OVERDUE' and source_key like ?";
+        jdbc.update("update ops.staff_task set sla_due_at = now() + interval '30 hours' where task_id = ?", task);
+        generator.taskAlerts();
+        assertEquals(0, jdbc.queryForObject(overdue, Integer.class, admin, "task-overdue:" + task + ":%"), "chưa quá hạn thì không báo");
+        jdbc.update("update ops.staff_task set sla_due_at = now() - interval '3 hours' where task_id = ?", task);
+        generator.taskAlerts();
+        generator.taskAlerts(); // chạy lặp không báo trùng
+        assertEquals(1, jdbc.queryForObject(overdue, Integer.class, admin, "task-overdue:" + task + ":%"));
+        assertEquals("/admin/tasks?queue=SUPPORT", jdbc.queryForObject(
+                "select link from ops.staff_notification where user_id = ? and kind = 'TASK_OVERDUE' and source_key like ?",
+                String.class, admin, "task-overdue:" + task + ":%"), "mở thẳng hàng đợi của task");
+    }
+
+    @Test
     void idleTaskWithoutActivityFor24HoursAlertsAdminsOnceAndActivityResetsIt() {
         long admin = user("ADMIN");
         long support = user("STAFF", "SUPPORT");

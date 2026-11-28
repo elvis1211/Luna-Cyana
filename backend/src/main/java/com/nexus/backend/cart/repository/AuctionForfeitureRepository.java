@@ -43,11 +43,29 @@ public class AuctionForfeitureRepository {
                       select b.user_id from trading.bid b where b.auction_id=a.auction_id and b.status='VALID'
                       order by b.bid_amount desc,b.bid_id limit 1) end
                   and not exists(select 1 from commerce.deposit_forfeiture f where f.auction_id=a.auction_id)
+                  and not (%s)
                   and not exists(select 1 from trading.order_product op join commerce.orders o using(order_id)
                       left join commerce.payment p using(order_id) where op.product_id=a.product_id
                       and (p.status in ('SUCCESS','PENDING') or o.order_status in ('PAID','PROCESSING','SHIPPING','SHIPPED','DELIVERED','COMPLETED')))
                 order by a.end_time,a.auction_id
-                """, Long.class, deadline);
+                """.formatted(PAYMENT_ISSUE_UNRESOLVED), Long.class, deadline);
+    }
+
+    /**
+     * Đặc tả 6.6: lỗi VNPAY / cổng thanh toán / hệ thống không tự phạt, Staff xác minh trước khi tịch thu cọc.
+     * Chưa được tịch thu tự động khi: có sự cố đang chờ xác minh hoặc đã xác minh là lỗi cổng; hoặc Winner có lần thanh toán
+     * VNPAY thất bại sau khi phiên đóng mà sự cố chưa được job tạo (cùng điều kiện StaffWorkGenerator.incidents()).
+     * Chỉ kết luận NOT_GATEWAY_ERROR (lỗi người mua) mới cho tịch thu. Biểu thức dùng alias a = auction.auction.
+     */
+    static final String PAYMENT_ISSUE_UNRESOLVED = """
+            exists(select 1 from commerce.payment_incident i where i.auction_id=a.auction_id and i.status<>'NOT_GATEWAY_ERROR')
+            or (not exists(select 1 from commerce.payment_incident i where i.auction_id=a.auction_id)
+                and exists(select 1 from commerce.vnpay_attempt v where v.user_id=a.winner_id
+                           and v.created_at>=coalesce(a.closed_at,a.end_time) and v.state not in ('PENDING','PAID','SUCCESS')))""";
+
+    public boolean paymentIssueUnresolved(long auction) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select " + PAYMENT_ISSUE_UNRESOLVED + " from auction.auction a where a.auction_id=?", Boolean.class, auction));
     }
 
     public boolean alreadyForfeited(long auction) {

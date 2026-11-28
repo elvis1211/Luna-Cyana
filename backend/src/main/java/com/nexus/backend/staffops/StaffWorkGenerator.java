@@ -112,6 +112,21 @@ public class StaffWorkGenerator {
                       and t.sla_due_at > now() and t.sla_due_at <= now() + ? * interval '1 second'
                 ) x
                 on conflict (source_key) do nothing""", settings.slaWarning.toSeconds(), settings.slaWarning.toSeconds());
+        // S02 (quyết định 28/11/2026): task chưa ai nhận đã quá SLA -> mọi Admin; mỗi task / mỗi hạn SLA báo một lần.
+        // Quét mọi task OPEN đã quá hạn (không chỉ khung sắp hạn) nên job dừng qua mốc vẫn bắt được backlog.
+        jdbc.update("""
+                insert into ops.staff_notification (user_id, kind, title, body, link, source_key)
+                select a.user_id, 'TASK_OVERDUE', 'Task chưa ai nhận đã quá hạn',
+                       'Task TSK-' || lpad(t.task_id::text, greatest(3, length(t.task_id::text)), '0') || ' (' || t.queue
+                           || ') chưa có người nhận, quá hạn SLA từ '
+                           || to_char(t.sla_due_at at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI DD/MM') || '. Giao cho nhân viên trong nhóm.',
+                       '/admin/tasks?queue=' || upper(t.queue),
+                       'task-overdue:' || t.task_id || ':' || extract(epoch from t.sla_due_at)::bigint || ':' || a.user_id
+                from ops.staff_task t
+                cross join (select ru.user_id from identity.role_user ru join identity.role r using (role_id)
+                            where upper(r.role_name) = 'ADMIN') a
+                where t.status = 'OPEN' and t.sla_due_at is not null and t.sla_due_at <= now()
+                on conflict (source_key) do nothing""");
         // Task ở hàng có giới hạn (không lease) mà không có thao tác quá idleAlertAfter → mọi Admin; mỗi đợt im lặng báo một lần
         List<String> unlimited = taskProperties.getUnlimitedQueues().stream().map(q -> q.toUpperCase(java.util.Locale.ROOT)).toList();
         jdbc.update("""
@@ -121,7 +136,7 @@ public class StaffWorkGenerator {
                            || coalesce(p.full_name, s.user_name) || ' giữ, không có thao tác từ '
                            || to_char(coalesce(t.last_activity_at, t.claimed_at) at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI DD/MM')
                            || '. Thu hồi hoặc giao lại nếu cần.',
-                       '/admin/tasks', 'task-idle:' || t.task_id || ':' || extract(epoch from coalesce(t.last_activity_at, t.claimed_at))::bigint
+                       '/admin/tasks?queue=' || upper(t.queue), 'task-idle:' || t.task_id || ':' || extract(epoch from coalesce(t.last_activity_at, t.claimed_at))::bigint
                            || ':' || a.user_id
                 from ops.staff_task t
                 join identity.users s on s.user_id = t.assignee_id left join identity.profile p on p.user_id = t.assignee_id
