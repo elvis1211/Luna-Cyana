@@ -47,6 +47,7 @@ class ReturnSupportV08IntegrationTest {
     @Autowired TaskLeaseProperties taskProperties;
     @Autowired com.nexus.backend.task.service.StaffTaskService staffTasks;
     @Autowired com.nexus.backend.staffops.support.GhnClaimTasks ghnTasks;
+    @Autowired com.nexus.backend.staffops.finance.RefundTasks refundTasks;
 
     long seller;
     long buyer;
@@ -239,6 +240,59 @@ class ReturnSupportV08IntegrationTest {
         assertThrows(ApiException.class, () -> finance.recordRefund(other, c, new BigDecimal("300000"), null));
         finance.recordRefund(fin, c, new BigDecimal("300000"), null);
         assertEquals("REFUNDED", complaints.detail(c).get("status"));
+    }
+
+    /** Hàng trả về Seller, Buyer đã báo gửi; Seller chưa xác nhận nhận hàng */
+    private String shippedBackToSeller() {
+        long product = product(new BigDecimal("300000"));
+        long order = deliveredOrder("DIRECT_SALE", product, 2, new BigDecimal("300000"));
+        String c = complain(order, product, "NOT_AS_DESCRIBED", 1);
+        hold(c);
+        complaints.accept(support, c, "Chấp nhận sau đối chiếu bằng chứng", null);
+        complaints.shipBack(buyer, c, null);
+        return c;
+    }
+
+    private int activeTasks(String type, String c) {
+        return jdbc.queryForObject("""
+                select count(*) from ops.staff_task where task_type = ? and ref_type = 'COMPLAINT' and ref_id = ?
+                  and status in ('OPEN', 'IN_PROGRESS')""", Integer.class, type, Long.parseLong(c.replace("CMP-", "")));
+    }
+
+    private void backdateShipBack(String c) {
+        jdbc.update("update ops.complaint set shipped_back_at = now() - ? * interval '1 second' - interval '1 hour' where complaint_id = ?",
+                settings.returnSellerConfirmWithin.toSeconds(), Long.parseLong(c.replace("CMP-", "")));
+    }
+
+    @Test
+    void sellerSilentPastTheConfirmWindowOpensOneSupportReviewThatCanRefund() {
+        // O01 (quyết định 28/11/2026): Buyer đã gửi trả quá 48 giờ mà Seller không xác nhận -> RETURN_REVIEW cho Support
+        String c = shippedBackToSeller();
+        refundTasks.openSellerSilent();
+        assertEquals(0, activeTasks("RETURN_REVIEW", c), "còn trong hạn chờ Seller");
+        backdateShipBack(c);
+        refundTasks.openSellerSilent();
+        refundTasks.openSellerSilent(); // chạy lặp không mở thêm
+        assertEquals(1, activeTasks("RETURN_REVIEW", c));
+        assertEquals("AWAITING_RETURN", complaints.detail(c).get("status"), "không tự coi là Seller đã nhận");
+        long id = Long.parseLong(c.replace("CMP-", ""));
+        jdbc.update("""
+                update ops.staff_task set status = 'IN_PROGRESS', assignee_id = ?, claimed_at = now()
+                where task_type = 'RETURN_REVIEW' and ref_id = ? and status = 'OPEN'""", support, id);
+        complaints.resolveReturn(support, c, "REFUND", "Vận đơn hoàn đã giao, người bán không phản hồi");
+        assertEquals(0, activeTasks("RETURN_REVIEW", c));
+        assertEquals(1, activeTasks("REFUND_APPROVAL", c), "Finance hoàn tiền sau quyết định của Support");
+    }
+
+    @Test
+    void sellerConfirmingAfterTheReviewOpenedClosesThatReview() {
+        String c = shippedBackToSeller();
+        backdateShipBack(c);
+        refundTasks.openSellerSilent();
+        assertEquals(1, activeTasks("RETURN_REVIEW", c));
+        complaints.sellerReceived(seller, c, true, null);
+        assertEquals(0, activeTasks("RETURN_REVIEW", c), "Seller đã xác nhận hàng tốt: Support không cần xem xét");
+        assertEquals(1, activeTasks("REFUND_APPROVAL", c));
     }
 
     @Test

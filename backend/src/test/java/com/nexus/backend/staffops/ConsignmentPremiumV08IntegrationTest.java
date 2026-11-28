@@ -263,6 +263,25 @@ class ConsignmentPremiumV08IntegrationTest {
     }
 
     @Test
+    void reviseAfterAdjustThenAgreeingTheNewQuoteDoesNotChargeTheFeeAgain() {
+        // A03 (rà soát 28/11): ADJUST -> Seller xin xem lại -> báo giá mới -> đồng ý: phí đã trả vẫn được tính, không quay về chờ trả phí
+        String c = adjusted();
+        String adjustedQuote = jdbc.queryForObject("select 'PRP-' || lpad(proposal_id::text, greatest(3, length(proposal_id::text)), '0') from ops.consignment_proposal where consignment_id = ? and status = 'ACTIVE'",
+                String.class, id(c));
+        consignments.requestRevision(seller, c, adjustedQuote, "Muốn xem lại giá sàn");
+        hold("CONSIGNMENT_REQUEST", id(c), auction);
+        staffConsignments.propose(auction, c, new HashMap<>(Map.of("opening_bid", 6000000, "estimate_low", 8000000,
+                "estimate_high", 12000000, "reserve_price", 9000000, "bid_increment", 300000)));
+        String revised = jdbc.queryForObject("select 'PRP-' || lpad(proposal_id::text, greatest(3, length(proposal_id::text)), '0') from ops.consignment_proposal where consignment_id = ? and status = 'ACTIVE'",
+                String.class, id(c));
+        BigDecimal before = wallet();
+        consignments.accept(seller, c, revised);
+        assertEquals("VERIFIED", status(c), "đã trả phí và hàng đã ở kho: không chờ trả phí lần hai");
+        assertEquals(0, before.compareTo(wallet()), "không trừ phí lần nữa (cùng tier, không có chênh lệch hoàn)");
+        assertEquals(1, jdbc.queryForObject("select count(*) from ops.inbound_order where consignment_id = ?", Integer.class, id(c)), "không tạo inbound thứ hai");
+    }
+
+    @Test
     void adjustToLowerTierRefundsDifferenceWhenSellerAgreesAgain() {
         String c = paidPremium();
         receive(c, Map.of("missing_accessories", true), "Box and papers missing");
@@ -294,6 +313,30 @@ class ConsignmentPremiumV08IntegrationTest {
         consignments.relist(seller, c, new HashMap<>(Map.of("reserve_option", "CUSTOM", "reserve_price", 4000000)));
         assertEquals("4000000", jdbc.queryForObject("select relist_request->>'reserve_price' from ops.consignment where consignment_id = ?",
                 String.class, id(c)));
+    }
+
+    @Test
+    void withdrawingAnUnscheduledRelistGivesBackTheFreeRightOrTheFee() {
+        // A09 (quyết định 28/11/2026): quyền miễn phí chỉ dùng khi yêu cầu được giữ; rút trước khi lên lịch thì trả lại
+        String c = paidPremium();
+        jdbc.update("update ops.consignment set status = 'UNSOLD' where consignment_id = ?", id(c));
+        consignments.relist(seller, c, Map.of());
+        consignments.withdrawRelist(seller, c);
+        assertEquals(Boolean.FALSE, jdbc.queryForObject("select relist_benefit_used from ops.consignment where consignment_id = ?", Boolean.class, id(c)));
+        assertEquals(0, jdbc.queryForObject("select count(*) from ops.staff_task where task_type = 'CONSIGNMENT_REQUEST' and ref_id = ? and status in ('OPEN', 'IN_PROGRESS')",
+                Integer.class, id(c)), "task xếp lịch của yêu cầu đã rút bị huỷ");
+        assertThrows(ApiException.class, () -> consignments.withdrawRelist(seller, c), "không còn yêu cầu để rút");
+        // Gửi lại vẫn miễn phí
+        consignments.relist(seller, c, Map.of());
+        assertEquals(0, new BigDecimal("501000").compareTo(wallet()));
+        // Lần tính phí: rút thì hoàn đúng phí đã trừ
+        jdbc.update("update ops.consignment set status = 'UNSOLD', relist_request = null where consignment_id = ?", id(c));
+        consignments.relist(seller, c, Map.of());
+        assertEquals(0, new BigDecimal("2000").compareTo(wallet()));
+        consignments.withdrawRelist(seller, c);
+        assertEquals(0, new BigDecimal("501000").compareTo(wallet()), "hoàn 499.000 phí đã trừ");
+        assertEquals(Boolean.TRUE, jdbc.queryForObject("select relist_benefit_used from ops.consignment where consignment_id = ?", Boolean.class, id(c)),
+                "quyền miễn phí đã dùng ở lần trước vẫn tính là đã dùng");
     }
 
     @Test

@@ -82,6 +82,12 @@ public class OpsSettings {
     public Duration slaPayout;
     @Value("${app.ops.sla.support:24h}")
     public Duration slaSupport;
+    /**
+     * Hàng trả về Seller: Buyer báo đã gửi mà quá thời gian này Seller chưa xác nhận đã nhận thì mở RETURN_REVIEW cho Support
+     * (quyết định 28/11/2026: 48 giờ, đã gồm thời gian vận chuyển vì hệ thống không có tín hiệu GHN giao kiện trả)
+     */
+    @Value("${app.ops.return.seller-confirm-within:48h}")
+    public Duration returnSellerConfirmWithin;
     /** Báo Staff trước khi task sắp quá hạn SLA (đặc tả v0.8 mục 9.4) */
     @Value("${app.ops.notification.sla-warning:2h}")
     public Duration slaWarning;

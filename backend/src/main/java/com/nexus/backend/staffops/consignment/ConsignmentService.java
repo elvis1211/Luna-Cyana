@@ -466,6 +466,39 @@ public class ConsignmentService {
     }
 
     /**
+     * A09 (quyết định 28/11/2026): Seller rút yêu cầu tái đấu giá khi Auction chưa lên lịch. Quyền miễn phí chỉ tính khi yêu cầu
+     * còn giữ: rút thì trả lại quyền (lần miễn phí) hoặc hoàn phí đã trừ (lần tính phí). Hồ sơ về chờ Seller quyết định lại.
+     * Đã lên lịch thì hồ sơ không còn UNSOLD/NOT_COMPLETED nên không rút được (xuất bản phiên khoá cùng dòng hồ sơ).
+     */
+    @Transactional
+    public Map<String, Object> withdrawRelist(long sellerId, String consignmentId) {
+        long id = lockOwned(sellerId, consignmentId);
+        requireStatus(id, Set.of("UNSOLD", "NOT_COMPLETED"));
+        Map<String, Object> r = row(id);
+        Object raw = r.get("relist_request");
+        if (raw == null) {
+            throw Ops.conflict("Không có yêu cầu đấu giá lại nào đang chờ xếp lịch");
+        }
+        Map<?, ?> request = json.readValue(raw.toString(), Map.class);
+        boolean wasFree = Boolean.TRUE.equals(request.get("free_relist"));
+        BigDecimal fee = request.get("relist_fee") == null ? BigDecimal.ZERO : new BigDecimal(request.get("relist_fee").toString());
+        if (!wasFree) {
+            creditWallet(sellerId, fee, "CONSIGNMENT_FEE_REFUND");
+        }
+        jdbc.update("""
+                update ops.consignment set relist_request = null, relist_count = greatest(relist_count - 1, 0),
+                       relist_benefit_used = case when ? then false else relist_benefit_used end, updated_at = now()
+                where consignment_id = ?""", wasFree, id);
+        // Bỏ task xếp lịch của yêu cầu vừa rút; mở lại việc hỏi Seller có tái đấu giá hay không
+        jdbc.update("""
+                update ops.staff_task set status = 'CANCELLED', closed_at = now(), result = 'RELIST_WITHDRAWN', lease_expires_at = null
+                where task_type = ? and ref_type = ? and ref_id = ? and status in ('OPEN', 'IN_PROGRESS')""",
+                TaskTypes.CONSIGNMENT_REQUEST, REF_TYPE, id);
+        tasks.open(TaskTypes.RELIST_INQUIRY, REF_TYPE, id, settings.slaConsignment);
+        return detail(id);
+    }
+
+    /**
      * Seller không tái đấu giá sau UNSOLD / Winner bùng (BR-FEE-05): đóng hồ sơ; nếu chưa dùng quyền lợi một lần thì hoàn phí
      * (Online 100%; Premium giữ 20% phí kiểm định vì hàng đã được Operations nhận). Premium trả hàng về Seller, Seller chịu ship.
      */

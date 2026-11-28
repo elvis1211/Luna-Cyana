@@ -315,7 +315,7 @@ public class StaffReviewService {
     }
 
     private static Integer parcelValue(Map<?,?> payload,String key,Integer fallback) {
-        return payload.get(key) instanceof Number n?n.intValue():fallback;
+        return payload.get(key) instanceof Number n ? Integer.valueOf(n.intValue()) : fallback; // không unbox fallback null (NPE)
     }
 
     private static List<String> changedFields(ProductSnapshotResponse live, ProductSnapshotResponse proposed) {

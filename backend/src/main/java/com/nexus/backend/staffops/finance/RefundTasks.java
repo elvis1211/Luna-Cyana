@@ -17,9 +17,13 @@ public class RefundTasks {
     private final OpsTasks tasks;
     private final boolean scheduledEnabled;
 
-    public RefundTasks(OpsJdbc jdbc, OpsTasks tasks, @Value("${app.ops.generator.enabled:true}") boolean scheduledEnabled) {
+    private final com.nexus.backend.staffops.common.OpsSettings settings;
+
+    public RefundTasks(OpsJdbc jdbc, OpsTasks tasks, com.nexus.backend.staffops.common.OpsSettings settings,
+                       @Value("${app.ops.generator.enabled:true}") boolean scheduledEnabled) {
         this.jdbc = jdbc.template();
         this.tasks = tasks;
+        this.settings = settings;
         this.scheduledEnabled = scheduledEnabled;
     }
 
@@ -28,11 +32,26 @@ public class RefundTasks {
     public void recoverEligible() {
         if (!scheduledEnabled) return;
         openEligible(null);
+        openSellerSilent();
         for (Long id : jdbc.queryForList("""
                 select complaint_id from ops.complaint where status='AWAITING_RETURN'
                   and return_to='SELLER' and returned_at is not null and return_condition_ok=false
                 """, Long.class)) {
             tasks.open(TaskTypes.RETURN_REVIEW, "COMPLAINT", id, Duration.ofHours(24));
+        }
+    }
+
+    /**
+     * O01: hàng trả về Seller, Buyer đã báo gửi quá returnSellerConfirmWithin mà Seller chưa xác nhận đã nhận -> RETURN_REVIEW cho
+     * Support (Support chốt REFUND/REJECT có kiểm tra, không tự coi là Seller đã nhận). Task đang mở thì không mở thêm.
+     */
+    @Transactional
+    public void openSellerSilent() {
+        for (Long id : jdbc.queryForList("""
+                select complaint_id from ops.complaint where status = 'AWAITING_RETURN' and return_to = 'SELLER'
+                  and returned_at is null and shipped_back_at is not null and shipped_back_at <= now() - ? * interval '1 second'
+                """, Long.class, settings.returnSellerConfirmWithin.toSeconds())) {
+            tasks.open(TaskTypes.RETURN_REVIEW, "COMPLAINT", id, settings.slaSupport);
         }
     }
 
