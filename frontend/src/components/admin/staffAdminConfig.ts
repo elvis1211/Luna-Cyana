@@ -48,6 +48,15 @@ export const TASK_TYPE_LABEL: Record<AdminTaskType, string> = {
   OUTBOUND_DISPATCH: 'Xuất kho & bàn giao',
   SUPPORT_REQUEST: 'Yêu cầu hỗ trợ',
   PAYOUT_APPROVAL: 'Duyệt giải ngân',
+  REFUND_APPROVAL: 'Hoàn tiền khiếu nại',
+  RETURN_REVIEW: 'Xem xét hàng trả',
+  GHN_CLAIM_REVIEW: 'Khiếu nại GHN',
+  REPUTATION_APPEAL: 'Khiếu nại điểm uy tín',
+  ORDER_PICKUP_DELAY: 'GHN chưa lấy hàng',
+  ORDER_CANCEL_REVIEW: 'Xét lý do huỷ đơn',
+  PREMIUM_CHECK: 'Kiểm tra hàng Premium',
+  RELIST_INQUIRY: 'Hỏi đấu giá lại',
+  CONSIGNMENT_RETURN: 'Trả hàng ký gửi',
 }
 
 export type Tone = 'cyan' | 'coral' | 'plain' | 'muted'
@@ -105,13 +114,18 @@ export const formatViDate = (iso: string) => {
   return Number.isNaN(d.getTime()) ? '—' : viDate.format(d)
 }
 
-/** Task đang giữ quá 2 giờ (hoặc lease REVIEW đã hết) cần Admin để mắt tới */
-export const STALE_MS = 2 * 60 * 60 * 1000
+/**
+ * Đặc tả 9.3: hàng không lease (AUCTION/SUPPORT/FINANCE/OPERATIONS) 24 giờ không có thao tác thì cảnh báo Admin.
+ * Cùng mốc với cảnh báo TASK_IDLE của backend (app task idle-alert-after, mặc định 24 giờ), tính từ lần thao tác cuối.
+ */
+export const IDLE_MS = 24 * 60 * 60 * 1000
 
+/** Task cần Admin để mắt: REVIEW đã hết lease, hoặc hàng không lease im lặng quá 24 giờ */
 export function isTaskStale(task: AdminTask, now: number) {
   if (task.status !== 'IN_PROGRESS') return false
   if (task.lease_expires_at) return Date.parse(task.lease_expires_at) <= now
-  return task.claimed_at !== null && now - Date.parse(task.claimed_at) >= STALE_MS
+  const last = task.last_activity_at ?? task.claimed_at
+  return last !== null && last !== undefined && now - Date.parse(last) >= IDLE_MS
 }
 
 /** "5 phút trước", "3 giờ trước", "2 ngày trước" */

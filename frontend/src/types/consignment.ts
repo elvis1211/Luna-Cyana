@@ -178,6 +178,10 @@ export interface RelistInput {
 
 export interface RelistRequest extends RelistInput {
   submitted_at: string
+  /** Lần này dùng quyền đấu giá lại miễn phí (rút yêu cầu thì được trả lại quyền) */
+  free_relist?: boolean
+  /** Phí ký gửi đã trừ ví cho lần này (rút yêu cầu thì được hoàn) */
+  relist_fee?: number
 }
 
 export interface CreateConsignmentInput {

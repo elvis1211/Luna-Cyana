@@ -14,6 +14,8 @@ import { consignmentHref } from '../../components/seller/dashboard/dashboardData
 import { CONSIGNMENT_STATUS, SERVICE_DESC, SERVICE_LABEL } from '../../components/seller-product/consignmentLabels'
 import { getErrorMessage } from '../../services/apiError'
 import { consignmentService } from '../../services/consignmentService'
+import { accountV08Service } from '../../services/accountV08Service'
+import { notifyWalletChanged } from '../../components/buyer/buyerShell'
 import type { ConsignmentDetail, ConsignmentProposal } from '../../types/consignment'
 
 /** Chi tiết hồ sơ ký gửi (Chi_tiết_kí_gửi_seller.html) */
@@ -72,6 +74,7 @@ function ConsignmentView({ consignmentId }: { consignmentId: string }) {
   const [revisionOpen, setRevisionOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [confirmWithdraw, setConfirmWithdraw] = useState(false)
+  const [confirmRelistWithdraw, setConfirmRelistWithdraw] = useState(false)
   const [feeKey, setFeeKey] = useState(newKey)
   const [notice, setNotice] = useState<string | null>(() => (location.state as { notice?: string } | null)?.notice ?? null)
 
@@ -381,7 +384,45 @@ function ConsignmentView({ consignmentId }: { consignmentId: string }) {
                 <Line label="Giá sàn đề nghị" strong>{money(data.relist_request.reserve_price)}</Line>
               </dl>
               {data.relist_request.note && <p className="mt-2 text-xs italic text-luna-body">“{data.relist_request.note}”</p>}
-              <p className="mt-2 text-xs text-luna-body">Bộ phận đấu giá đang thẩm định và xếp lịch; không thu thêm phí ký gửi.</p>
+              <p className="mt-2 text-xs text-luna-body">
+                Bộ phận đấu giá đang thẩm định và xếp lịch;{' '}
+                {data.relist_request.relist_fee ? <>phí ký gửi lần này {money(data.relist_request.relist_fee)} đã trừ vào ví.</> : 'lần này không thu phí ký gửi.'}
+              </p>
+              {/* A09: chưa lên lịch thì rút được; rút thì trả lại quyền miễn phí hoặc hoàn phí đã trừ */}
+              {confirmRelistWithdraw ? (
+                <div className="mt-3 rounded-luna-sm border border-luna-line bg-luna-surface/50 p-3 text-xs text-luna-body">
+                  <p>
+                    Rút yêu cầu đấu giá lại?{' '}
+                    {data.relist_request.relist_fee
+                      ? <>Phí {money(data.relist_request.relist_fee)} được hoàn vào ví.</>
+                      : 'Quyền đấu giá lại miễn phí được trả lại cho bạn.'}{' '}
+                    Sau đó bạn có thể gửi lại yêu cầu hoặc chọn không đấu giá lại.
+                  </p>
+                  <div className="mt-3 flex gap-2">
+                    <button type="button" disabled={busy !== null} onClick={() => setConfirmRelistWithdraw(false)} className={`${btnGhost} flex-1 justify-center`}>Giữ yêu cầu</button>
+                    <button
+                      type="button"
+                      disabled={busy !== null}
+                      onClick={async () => {
+                        const charged = !!data.relist_request?.relist_fee
+                        const done = await run('relist-withdraw', () => accountV08Service.withdrawRelist(data.consignment_id),
+                          charged ? 'Đã rút yêu cầu đấu giá lại và hoàn phí vào ví.' : 'Đã rút yêu cầu đấu giá lại, quyền miễn phí được giữ lại.')
+                        if (done) {
+                          setConfirmRelistWithdraw(false)
+                          if (charged) notifyWalletChanged()
+                        }
+                      }}
+                      className={`${btnPrimary} flex-1 justify-center`}
+                    >
+                      {busy === 'relist-withdraw' ? 'Đang rút…' : 'Rút yêu cầu'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button type="button" disabled={busy !== null} onClick={() => setConfirmRelistWithdraw(true)} className={`${btnGhost} mt-3 w-full justify-center`}>
+                  <Icon name="undo" className="text-lg" />Rút yêu cầu đấu giá lại
+                </button>
+              )}
             </Card>
           )}
 

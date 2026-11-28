@@ -40,20 +40,61 @@ export const listGroupPolicies = () => request<GroupPolicyList>('GET', '/admin/s
 export const saveGroupPolicy = (group: PolicyGroup, policy: GroupPolicyUpdate) =>
   request<GroupPolicy>('PUT', `/admin/staff-groups/${id(group)}/policy`, policy)
 
-/** GET /staff/tasks — Admin thấy toàn bộ task của hàng, FIFO */
-export const listTasks = (params: AdminTaskParams) =>
-  request<AdminTaskList>('GET', `/staff/tasks${toQuery({ ...params })}`)
+/** Task như backend trả (StaffTaskResponse): assignee_id + assignee_name phẳng, chưa có tiêu đề */
+interface RawTask {
+  task_id: string
+  queue: AdminTask['queue']
+  task_type: AdminTask['task_type']
+  ref_type: string
+  ref_id: number | string
+  consignment_id?: string | null
+  status: AdminTask['status']
+  assignee_id: string | null
+  assignee_name?: string | null
+  claimed_at: string | null
+  lease_expires_at: string | null
+  sla_due_at: string | null
+  created_at: string
+  last_activity_at?: string | null
+}
+
+/** S04: đổi task backend sang dạng bảng Admin dùng (người giữ có tên, tiêu đề có mã task và hồ sơ) */
+function toAdminTask(t: RawTask): AdminTask {
+  const ref = t.consignment_id ?? `${t.ref_type} #${t.ref_id}`
+  return {
+    task_id: t.task_id,
+    queue: t.queue,
+    task_type: t.task_type,
+    ref_type: t.ref_type,
+    ref_id: String(t.ref_id),
+    title: `${t.task_id} · ${ref}`,
+    status: t.status,
+    assignee: t.assignee_id ? { user_id: t.assignee_id, user_name: t.assignee_name || t.assignee_id } : null,
+    claimed_at: t.claimed_at,
+    lease_expires_at: t.lease_expires_at,
+    sla_due_at: t.sla_due_at,
+    created_at: t.created_at,
+    last_activity_at: t.last_activity_at ?? null,
+  }
+}
+
+/** GET /staff/tasks — Admin thấy toàn bộ task của hàng, FIFO. Không lọc trạng thái thì chỉ lấy task đang mở (scope=ALL) */
+export const listTasks = async (params: AdminTaskParams): Promise<AdminTaskList> => {
+  const query = params.status ? params : { ...params, scope: 'ALL' as const }
+  const res = await request<{ data: RawTask[]; pagination: AdminTaskList['pagination'] }>('GET', `/staff/tasks${toQuery({ ...query })}`)
+  return { ...res, data: res.data.map(toAdminTask) }
+}
 
 /** GET /staff/tasks/summary — Admin nhận đủ 5 hàng */
 export const getQueueSummary = () => request<QueueSummaryResponse>('GET', '/staff/tasks/summary')
 
 /** POST /admin/tasks/{task_id}/reassign — giao cho Staff thuộc đúng nhóm của hàng */
 export const reassignTask = (taskId: string, assigneeId: string, reason: string) =>
-  request<AdminTask>('POST', `/admin/tasks/${id(taskId)}/reassign`, { assignee_id: assigneeId, reason })
+  request<RawTask>('POST', `/admin/tasks/${id(taskId)}/reassign`, { assignee_id: assigneeId, reason }).then(toAdminTask)
 
 /** POST /admin/tasks/{task_id}/revoke — thu hồi task IN_PROGRESS về hàng, bắt buộc lý do */
 export const revokeTask = (taskId: string, reason: string) =>
-  request<AdminTask>('POST', `/admin/tasks/${id(taskId)}/revoke`, { reason })
+  request<RawTask>('POST', `/admin/tasks/${id(taskId)}/revoke`, { reason }).then(toAdminTask)
 
 /** GET /admin/audit-logs — mới nhất trước */
 export const listAuditLogs = (params: AuditLogParams = {}) =>
