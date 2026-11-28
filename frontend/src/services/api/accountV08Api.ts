@@ -53,6 +53,10 @@ export const createAppeal = (historyId: string, reason: string) =>
 
 export const myAppeals = () => request<{ data: MyAppeal[] }>('GET', '/reputation/appeals')
 
+/** Rút yêu cầu đấu giá lại chưa được lên lịch: trả lại quyền miễn phí hoặc hoàn phí đã trừ */
+export const withdrawRelist = (consignmentId: string) =>
+  request<ConsignmentDetail>('POST', `/seller/consignments/${encodeURIComponent(consignmentId)}/relist-requests/withdraw`)
+
 /** Không tái đấu giá sau UNSOLD / Winner bùng: đóng hồ sơ, hoàn phí một lần nếu còn quyền lợi (Online 100%, Premium 80%) */
 export const declineRelist = (consignmentId: string) =>
   request<ConsignmentDetail>('POST', `/seller/consignments/${encodeURIComponent(consignmentId)}/decline-relist`)

@@ -72,6 +72,15 @@ export type AdminTaskType =
   | 'OUTBOUND_DISPATCH'
   | 'SUPPORT_REQUEST'
   | 'PAYOUT_APPROVAL'
+  | 'REFUND_APPROVAL'
+  | 'RETURN_REVIEW'
+  | 'GHN_CLAIM_REVIEW'
+  | 'REPUTATION_APPEAL'
+  | 'ORDER_PICKUP_DELAY'
+  | 'ORDER_CANCEL_REVIEW'
+  | 'PREMIUM_CHECK'
+  | 'RELIST_INQUIRY'
+  | 'CONSIGNMENT_RETURN'
 
 export type AdminTaskStatus = 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED'
 
@@ -94,11 +103,15 @@ export interface AdminTask {
   lease_expires_at: string | null
   sla_due_at: string | null
   created_at: string
+  /** Lần thao tác nghiệp vụ gần nhất của người giữ (mốc cảnh báo 24 giờ im lặng) */
+  last_activity_at?: string | null
 }
 
 export interface AdminTaskParams {
   queue: TaskQueue
   status?: 'OPEN' | 'IN_PROGRESS'
+  /** ALL = chỉ task đang mở (OPEN + IN_PROGRESS), không lẫn task đã xong */
+  scope?: 'ALL'
   page?: number
   size?: number
 }
