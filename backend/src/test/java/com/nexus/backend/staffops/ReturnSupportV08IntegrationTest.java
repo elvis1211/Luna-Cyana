@@ -518,6 +518,57 @@ class ReturnSupportV08IntegrationTest {
         assertNotNull(tx.get("created_at"));
     }
 
+    /** Đơn có VAT 10% (như đơn đấu giá): cộng thuế vào tổng đơn */
+    private void addVat(long order, BigDecimal tax) {
+        jdbc.update("update commerce.orders set tax = ?, total_amount = total_amount + ? where order_id = ?", tax, tax, order);
+    }
+
+    private String receivedClaim(long order, long product, Integer qty) {
+        String c = complain(order, product, "NOT_AS_DESCRIBED", qty);
+        hold(c);
+        complaints.accept(support, c, "Chấp nhận sau đối chiếu bằng chứng", null);
+        complaints.shipBack(buyer, c, null);
+        complaints.sellerReceived(seller, c, true, null);
+        return c;
+    }
+
+    private Object proposed(String c) {
+        return finance.refundClaims().stream().filter(x -> c.equals(x.get("claim_id"))).findFirst().orElseThrow().get("proposed_amount");
+    }
+
+    @Test
+    void wholeReturnRefundsTheVatTooSoTheBuyerGetsBackEverythingPaid() {
+        // REF-NEW-01: hàng 120.000 + VAT 12.000 + ship 30.000 = 162.000 phải hoàn đủ, không thiếu VAT
+        long product = product(new BigDecimal("120000"));
+        long order = deliveredOrder("DIRECT_SALE", product, 1, new BigDecimal("120000"));
+        addVat(order, new BigDecimal("12000"));
+        String c = receivedClaim(order, product, null);
+        assertMoney("162000", proposed(c));
+        assertMoney("162000", ((Map<?, ?>) complaints.detail(c).get("refund")).get("total")); // người mua thấy cùng số tiền hoàn dự kiến
+        BigDecimal before = buyerWallet();
+        holdRefund(c);
+        finance.recordRefund(fin, c, new BigDecimal("162000"), null);
+        assertMoney("162000", buyerWallet().subtract(before));
+    }
+
+    @Test
+    void partialThenFinalClaimSplitVatAndRefundExactlyWhatWasPaid() {
+        // Hai món 100.000 + VAT 20.000 + ship 30.000 = 250.000: trả một món hoàn 110.000 (gồm VAT), món cuối hoàn 140.000 (gồm ship)
+        long pa = product(new BigDecimal("100000"));
+        long pb = product(new BigDecimal("100000"));
+        long order = deliveredTwoLines(pa, new BigDecimal("100000"), pb, new BigDecimal("100000"));
+        addVat(order, new BigDecimal("20000"));
+        String first = receivedClaim(order, pa, null);
+        assertMoney("110000", proposed(first));
+        holdRefund(first);
+        finance.recordRefund(fin, first, new BigDecimal("110000"), null);
+        String last = receivedClaim(order, pb, null);
+        assertMoney("140000", proposed(last));
+        holdRefund(last);
+        finance.recordRefund(fin, last, new BigDecimal("140000"), null);
+        assertEquals("RETURNED", orderStatus(order));
+    }
+
     @Test
     void sellerFlaggedReturnWaitsForSupportReview() {
         long product = product(new BigDecimal("200000"));

@@ -217,10 +217,8 @@ public class StaffWorkGenerator {
         // Đủ điều kiện: hết thời gian giữ tiền, không có khiếu nại đang mở, COD đã đối soát
         List<Long> eligible = jdbc.queryForList("""
                 update commerce.payout py set status = 'ELIGIBLE'
-                where py.status = 'NOT_ELIGIBLE' and py.eligible_at <= now()
-                  and not exists (select 1 from ops.complaint c where c.order_id = py.order_id and c.status in ('NEW', 'AWAITING_RETURN'))
-                  and (py.payment_method <> 'COD' or exists (select 1 from commerce.cod_reconciliation r where r.order_id = py.order_id))
-                returning py.payout_id""", Long.class);
+                where py.status = 'NOT_ELIGIBLE' and %s
+                returning py.payout_id""".formatted(com.nexus.backend.staffops.finance.PayoutEligibility.SQL), Long.class);
         for (Long id : eligible) {
             tasks.open(TaskTypes.PAYOUT_APPROVAL, "PAYOUT", id, settings.slaPayout);
         }

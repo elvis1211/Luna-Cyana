@@ -63,6 +63,18 @@ class BuyNowFlowIntegrationTest {
         assertEquals("LEADING",room.data().getFirst().status());
         assertTrue(room.data().getFirst().mine());
     }
+    @Test void unsoldAuctionIsShownAsFinishedNotLeading() {
+        // AUC-NEW-01: bid cao nhất nhưng không đạt giá sàn -> phiên UNSOLD là đã kết thúc (không thắng), không phải "đang dẫn đầu"
+        Fixture f = fixture();
+        jdbc.update("insert into trading.bid(user_id,auction_id,bid_amount) values (?,?,100000)",f.buyer(),f.auction());
+        jdbc.update("update auction.auction set status='UNSOLD', winner_id=null, closed_at=now(), end_time=now() where auction_id=?",f.auction());
+        em.clear();
+        assertEquals(0,bids.myBids(f.buyer(),"LEADING",null,1,50).data().size());
+        assertEquals(1,bids.myBids(f.buyer(),"LOST",null,1,50).data().size());
+        var summary = bids.mySummary(f.buyer());
+        assertEquals(0,summary.active(),"không tính là phiên đang tham gia");
+        assertEquals(0,summary.wonAwaitingPayment());
+    }
     @Test void previousHighestBidderIsNotMarkedWinnerAfterSomeoneElseBuys() {
         Fixture f = fixture();
         long loser = user("BUYER");
