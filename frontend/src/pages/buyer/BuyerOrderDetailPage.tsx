@@ -68,9 +68,16 @@ function Detail({ auctionId }: { auctionId: string }) {
 
   const { bid, state } = o
   const st = ORDER_STATE[state]
-  const tracking = shipments.find((s) => s.tracking_number)?.tracking_number ?? null
-  const receipt = session?.receipt
   const real = o.apiOrder
+  const tracking = shipments.find((s) => s.tracking_number)?.tracking_number
+    ?? real?.shipments?.find((s) => s.tracking_number)?.tracking_number ?? null
+  const receipt = session?.receipt
+  // Trạng thái thật của đơn (GET /orders): sau khi giao / trả hàng thì tiến trình và nút thao tác theo đơn, không theo phiên
+  const orderStatus = real?.order_status ?? ''
+  const refunded = real?.payment_status === 'REFUNDED'
+  const returning = ['RETURN_REQUESTED', 'RETURNING', 'RETURNED'].includes(orderStatus)
+  const shippedOn = ['SHIPPED', 'SHIPPING', 'DELIVERED', 'COMPLETED'].includes(orderStatus) || returning
+  const deliveredOn = ['DELIVERED', 'COMPLETED'].includes(orderStatus) || returning
   const address = session?.delivery?.address
 
   const steps: { icon: string; title: string; time?: string; text: string; state: 'done' | 'now' | 'next' | 'fail' }[] = [
@@ -80,8 +87,26 @@ function Detail({ auctionId }: { auctionId: string }) {
       : state === 'AWAITING'
         ? { icon: 'payments', title: 'Chờ thanh toán', time: `Hạn: ${full(o.dueAt)}`, text: 'Thanh toán phần còn lại trong 24 giờ để giữ quyền sở hữu.', state: 'now' }
         : { icon: 'timer_off', title: state === 'CANCELLED' ? 'Đơn đã huỷ' : 'Quá hạn thanh toán', time: `Hạn: ${full(o.dueAt)}`, text: state === 'CANCELLED' ? 'Tiền cọc đã được hoàn về ví.' : 'Tiền cọc bị giữ lại theo quy định.', state: 'fail' },
-    { icon: 'inventory_2', title: 'Tạo vận đơn GHN', text: tracking ? `Mã vận đơn: ${tracking}` : state === 'PAID' ? 'Người bán / kho đang chuẩn bị đóng gói.' : 'Sau khi thanh toán.', state: tracking ? 'done' : state === 'PAID' ? 'now' : 'next' },
-    { icon: 'local_shipping', title: 'Đang giao & đã giao', text: 'Trạng thái giao hàng sẽ hiển thị khi hệ thống đồng bộ với GHN.', state: 'next' },
+    {
+      icon: 'inventory_2',
+      title: 'Tạo vận đơn GHN',
+      text: tracking ? `Mã vận đơn: ${tracking}` : shippedOn ? 'Kho đã bàn giao cho đơn vị vận chuyển.' : state === 'PAID' ? 'Người bán / kho đang chuẩn bị đóng gói.' : 'Sau khi thanh toán.',
+      state: tracking || shippedOn ? 'done' : state === 'PAID' ? 'now' : 'next',
+    },
+    {
+      icon: 'local_shipping',
+      title: deliveredOn ? 'Đã giao hàng' : 'Đang giao & đã giao',
+      text: deliveredOn ? 'Đơn vị vận chuyển đã giao hàng cho bạn.' : shippedOn ? 'Đơn vị vận chuyển đang giao tới địa chỉ của bạn.' : 'Trạng thái giao hàng sẽ hiển thị khi hệ thống đồng bộ với GHN.',
+      state: deliveredOn ? 'done' : shippedOn ? 'now' : 'next',
+    },
+    ...(returning
+      ? [{
+          icon: 'assignment_return',
+          title: orderStatus === 'RETURNED' ? 'Đã trả hàng' : 'Đang trả hàng',
+          text: refunded ? 'Hàng đã trả, tiền đã hoàn vào Ví Luna Cyana.' : 'Yêu cầu trả hàng đang được xử lý; tiền hoàn sau khi hàng về.',
+          state: orderStatus === 'RETURNED' || refunded ? ('done' as const) : ('now' as const),
+        }]
+      : []),
   ]
 
   return (
@@ -197,7 +222,11 @@ function Detail({ auctionId }: { auctionId: string }) {
                 rows={[
                   { label: 'Giá gõ búa', value: money(o.price) },
                   { label: 'Tiền cọc', value: money(bid.deposit.required_amount) },
-                  { label: 'Trạng thái', value: st.label, tone: state === 'PAID' ? 'text-luna-success' : state === 'AWAITING' ? 'text-luna-primary-soft' : 'text-luna-danger' },
+                  {
+                    label: 'Trạng thái',
+                    value: refunded ? 'Đã hoàn tiền' : st.label,
+                    tone: refunded ? 'text-luna-body' : state === 'PAID' ? 'text-luna-success' : state === 'AWAITING' ? 'text-luna-primary-soft' : 'text-luna-danger',
+                  },
                 ]}
               />
             )}
@@ -207,7 +236,8 @@ function Detail({ auctionId }: { auctionId: string }) {
             {/* Hàng đã tới: xác nhận sớm, hoặc để hệ thống tự hoàn tất sau 7 ngày */}
             {real?.order_status === 'DELIVERED' && <ConfirmReceivedButton orderId={real.order_id} onDone={() => setReload((n) => n + 1)} />}
             {/* Đơn đã hoàn tất (Buyer xác nhận hoặc hết 7 ngày) thì không trả hàng được nữa */}
-            {state === 'PAID' && real?.order_status !== 'COMPLETED' && <Link to={`/buyer/orders/${encodeURIComponent(bid.auction_id)}/tra-hang`} className={`${btnGhost} w-full`}><Icon name="assignment_return" className="text-base" />Yêu cầu trả hàng</Link>}
+            {/* Trả hàng chỉ mở khi đơn đã giao (trong hạn 7 ngày backend kiểm); đã trả / đã hoàn thì không còn nút */}
+            {state === 'PAID' && orderStatus === 'DELIVERED' && !refunded && <Link to={`/buyer/orders/${encodeURIComponent(bid.auction_id)}/tra-hang`} className={`${btnGhost} w-full`}><Icon name="assignment_return" className="text-base" />Yêu cầu trả hàng</Link>}
             {real?.order_status === 'COMPLETED' && <p className="flex items-center gap-1.5 text-xs text-luna-success"><Icon name="task_alt" className="text-sm" />Đơn đã hoàn tất.</p>}
             <Link to="/huong-dan" className={`${btnGhost} w-full`}><Icon name="support_agent" className="text-base" />Liên hệ hỗ trợ</Link>
           </div>
