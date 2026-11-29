@@ -68,6 +68,16 @@ public class AuctionForfeitureRepository {
                 "select " + PAYMENT_ISSUE_UNRESOLVED + " from auction.auction a where a.auction_id=?", Boolean.class, auction));
     }
 
+    /**
+     * Khoá các ví hiện có của hai người theo thứ tự user_id, rồi tạo ví người bán nếu chưa có. Khoá trước theo cùng một thứ tự
+     * nên hai giao dịch tịch thu chéo nhau không giữ ví này chờ ví kia; lệnh tạo ví sau đó không phải chờ giao dịch khác.
+     */
+    public void lockWalletsInOrder(long buyer, long seller) {
+        jdbc.queryForList("select wallet_id from commerce.wallet where user_id in (?, ?) order by user_id for update",
+                Long.class, Math.min(buyer, seller), Math.max(buyer, seller));
+        jdbc.update("insert into commerce.wallet(user_id,balance,held_balance) values (?,0,0) on conflict (user_id) do nothing", seller);
+    }
+
     public boolean alreadyForfeited(long auction) {
         return Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from commerce.deposit_forfeiture where auction_id=?)", Boolean.class, auction));
     }

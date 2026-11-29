@@ -74,6 +74,9 @@ public class AuctionForfeitureService {
             return BigDecimal.ZERO;
         long seller = repository.seller(lot.product());
         if (seller == buyer) throw new ApiException(HttpStatus.CONFLICT,"Winner cannot also be the auction seller");
+        // Khoá ví người mua và ví người bán theo thứ tự user_id trước khi trừ cọc / cộng 70% cho người bán:
+        // hai người vừa mua vừa bán chéo nhau bỏ lô cùng lúc không còn deadlock (mỗi bên giữ ví mình chờ ví bên kia)
+        repository.lockWalletsInOrder(buyer, seller);
         var wallet = carts.walletForUpdate(buyer).orElseThrow(() -> new ApiException(HttpStatus.CONFLICT,"Buyer wallet is missing; contact support"));
         if (deposit.amount().signum()<0 || wallet.held().compareTo(deposit.amount())<0)
             throw new ApiException(HttpStatus.CONFLICT,"Held deposit balance is inconsistent. Contact support");

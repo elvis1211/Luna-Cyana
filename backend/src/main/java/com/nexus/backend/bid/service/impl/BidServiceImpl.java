@@ -45,6 +45,7 @@ public class BidServiceImpl implements BidService {
     /** Auction.status trong DB. */
     private static final String AUCTION_ENDED = "ENDED";
     private static final String AUCTION_CANCELLED = "CANCELLED";
+    private static final String AUCTION_UNSOLD = "UNSOLD";
 
     /** Deposit.status: người thắng được giữ cọc (HELD) cho tới khi thanh toán xong. */
     private static final String DEPOSIT_HELD = "HELD";
@@ -166,7 +167,11 @@ public class BidServiceImpl implements BidService {
         boolean mineIsTop = mine.getBidAmount().compareTo(top) >= 0;
         return switch (auction.getStatus()) {
             case AUCTION_CANCELLED -> CANCELLED;
-            case AUCTION_ENDED -> mineIsTop ? WON : LOST;
+            // AUC-NEW-01: UNSOLD (không đạt giá sàn) cũng là phiên đã kết thúc, không phải "đang dẫn đầu".
+            // Phiên đã chốt (closed_at) thì thắng / thua theo winner_id; dữ liệu cũ chưa chốt thì theo bid cao nhất.
+            case AUCTION_ENDED, AUCTION_UNSOLD -> auction.getClosedAt() != null
+                    ? (mine.getUser() != null && java.util.Objects.equals(auction.getWinnerId(), mine.getUser().getUserId()) ? WON : LOST)
+                    : (AUCTION_ENDED.equals(auction.getStatus()) && mineIsTop ? WON : LOST);
             default -> mineIsTop ? LEADING : OUTBID;
         };
     }

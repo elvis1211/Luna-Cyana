@@ -257,6 +257,11 @@ public class StaffFinanceService {
         if (!"ELIGIBLE".equals(p.get("status"))) {
             throw Ops.conflict("Payout is not eligible for release");
         }
+        // FIN-NEW-01: tính lại đủ điều kiện ngay lúc giải ngân (COD đã đối soát, hết giữ tiền, không khiếu nại mở)
+        if (!eligibleNow(id)) {
+            throw Ops.conflict("Khoản " + Ops.id(Ops.PAYOUT, id)
+                    + " chưa đủ điều kiện giải ngân (COD chưa đối soát, còn khiếu nại hoặc chưa hết thời gian giữ tiền)");
+        }
         Long taskId = tasks.activeTaskId(TaskTypes.PAYOUT_APPROVAL, "PAYOUT", id);
         if (taskId != null) {
             String taskStatus = jdbc.queryForObject("select status from ops.staff_task where task_id = ?", String.class, taskId);
@@ -283,6 +288,11 @@ public class StaffFinanceService {
     /** Không còn bước người duyệt thứ hai (Đặc tả v0.7) */
     public Map<String, Object> approve() {
         throw Ops.conflict("No second approval step: payouts are released directly (spec v0.7)");
+    }
+
+    private boolean eligibleNow(long payoutId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select " + PayoutEligibility.SQL + " from commerce.payout py where py.payout_id = ?", Boolean.class, payoutId));
     }
 
     /** Lý do giữ do hệ thống đặt khi có khiếu nại; chỉ luồng khiếu nại được gỡ (không gỡ tay) */
@@ -354,9 +364,13 @@ public class StaffFinanceService {
             throw Ops.conflict("Payout is held by an open complaint; it is released when the complaint ends");
         }
         requirePayoutTask(staffId, id);
+        // FIN-NEW-01: bỏ giữ không được mở khoá khoản chưa đủ điều kiện (vd. COD chưa đối soát) - dùng cùng điều kiện với bộ sinh việc
         String next = jdbc.queryForObject("""
-                update commerce.payout set status = case when eligible_at <= now() then 'ELIGIBLE' else 'NOT_ELIGIBLE' end, hold_reason = null
-                where payout_id = ? returning status""", String.class, id);
+                update commerce.payout py set status = case when %s then 'ELIGIBLE' else 'NOT_ELIGIBLE' end, hold_reason = null
+                where py.payout_id = ? returning py.status""".formatted(PayoutEligibility.SQL), String.class, id);
+        if ("ELIGIBLE".equals(next)) {
+            tasks.open(TaskTypes.PAYOUT_APPROVAL, "PAYOUT", id, settings.slaPayout);
+        }
         audit.record(staffId, "PAYOUT_UNHELD", "PAYOUT", Ops.id(Ops.PAYOUT, id), why, null, map("status", "ON_HOLD"), map("status", next));
         return payout(staffId, Ops.id(Ops.PAYOUT, id));
     }
@@ -488,14 +502,10 @@ public class StaffFinanceService {
                        or (c.return_to = 'SELLER' and c.returned_at is not null and c.return_condition_ok))
                   and not exists (select 1 from commerce.complaint_refund f where f.complaint_id = c.complaint_id)
                 order by coalesce(r.completed_at, c.returned_at), c.complaint_id""", (rs, i) -> {
-            // Hoàn đúng phần trả; phí ship lượt đi chỉ hoàn khi trả toàn bộ đơn (mục 7.2 bước 5)
+            // Hoàn đúng phần trả theo tiền Buyer đã trả (gồm VAT, REF-NEW-01); yêu cầu làm đủ cả đơn nhận phần còn lại kèm ship lượt đi
             int qty = rs.getInt("quantity");
-            // ORD-01: trả toàn bộ qua nhiều yêu cầu -> yêu cầu hoàn sau cùng nhận phí ship lượt đi (đúng một lần)
-            boolean whole = qty + rs.getInt("refunded_qty") >= rs.getInt("order_quantity");
-            BigDecimal price = rs.getBigDecimal("unit_price") == null ? BigDecimal.ZERO
-                    : rs.getBigDecimal("unit_price").multiply(BigDecimal.valueOf(qty));
-            BigDecimal ship = !whole || rs.getBigDecimal("shipping_fee") == null ? BigDecimal.ZERO : rs.getBigDecimal("shipping_fee");
             long claimId = rs.getLong("complaint_id");
+            ClaimRefund.Amount refund = ClaimRefund.of(jdbc, claimId);
             Map<String, Object> task = jdbc.query("""
                     select task_id, status, assignee_id, lease_expires_at from ops.staff_task
                     where task_type = 'REFUND_APPROVAL' and ref_type = 'COMPLAINT' and ref_id = ?
@@ -508,7 +518,7 @@ public class StaffFinanceService {
                     "product_name", rs.getString("product_name"),
                     "payment_method_label", rs.getString("method") == null ? "Ví Luna Cyana" : rs.getString("method"),
                     "order_value", rs.getBigDecimal("total_amount"),
-                    "proposed_amount", price.add(ship),
+                    "proposed_amount", refund.total(),
                     "resolution_note", rs.getString("decision_note"),
                     "quantity", qty,
                     "return_to", rs.getString("return_to"),

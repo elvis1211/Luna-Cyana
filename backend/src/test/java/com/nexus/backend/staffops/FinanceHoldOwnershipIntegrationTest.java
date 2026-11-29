@@ -26,6 +26,8 @@ class FinanceHoldOwnershipIntegrationTest {
     long a;
     long b;
     long payout;
+    long seller;
+    long order;
 
     private long user() {
         String name = "zq-fh-" + UUID.randomUUID().toString().substring(0, 12);
@@ -35,14 +37,14 @@ class FinanceHoldOwnershipIntegrationTest {
 
     @BeforeEach
     void seed() {
-        long seller = user();
+        seller = user();
         long buyer = user();
         a = user();
         b = user();
         long address = jdbc.queryForObject("""
                 insert into identity.user_address (user_id, receiver_name, receiver_phone, province, district, ward, street_detail, address_type, status)
                 values (?, 'QA', '0912345678', 'HCM', 'Q1', 'BN', '1 LL', 'HOME', 'ACTIVE') returning address_id""", Long.class, buyer);
-        long order = jdbc.queryForObject("""
+        order = jdbc.queryForObject("""
                 insert into commerce.orders (user_id, address_id, order_status, shipping_fee, tax, subtotal_amount, total_amount, source_type, seller_id, platform_fee)
                 values (?, ?, 'COMPLETED', 30000, 0, 130000, 160000, 'DIRECT_SALE', ?, 10800) returning order_id""", Long.class, buyer, address, seller);
         payout = jdbc.queryForObject("""
@@ -76,6 +78,33 @@ class FinanceHoldOwnershipIntegrationTest {
         assertEquals("ELIGIBLE", status());
         assertEquals("IN_PROGRESS", jdbc.queryForObject(
                 "select status from ops.staff_task where task_type = 'PAYOUT_APPROVAL' and ref_id = ?", String.class, payout), "A vẫn giữ task để giải ngân");
+    }
+
+    private java.math.BigDecimal sellerBalance() {
+        return jdbc.queryForObject("select coalesce((select balance from commerce.wallet where user_id = ?), 0)", java.math.BigDecimal.class, seller);
+    }
+
+    @Test
+    @DisplayName("FIN-NEW-01: COD chưa đối soát thì tạm giữ rồi bỏ giữ không mở khoá tiền, giải ngân bị chặn; đối soát xong mới giải ngân một lần")
+    void unreconciledCodPayoutIsNotReleasedThroughHoldAndUnhold() {
+        String id = "PAY-" + payout;
+        jdbc.update("update commerce.payout set payment_method = 'COD', status = 'NOT_ELIGIBLE' where payout_id = ?", payout);
+        java.math.BigDecimal before = sellerBalance();
+
+        finance.hold(a, id, "Kiểm tra đơn COD");
+        finance.unhold(a, id, "Đã kiểm tra");
+        assertEquals("NOT_ELIGIBLE", status(), "COD chưa đối soát: bỏ giữ không đưa về Đủ điều kiện");
+
+        // Cờ ELIGIBLE sai (vd. dữ liệu cũ) cũng không đủ: giải ngân tính lại điều kiện
+        jdbc.update("update commerce.payout set status = 'ELIGIBLE' where payout_id = ?", payout);
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ApiException.class, () -> finance.release(a, id)).getStatus());
+        assertEquals(0, before.compareTo(sellerBalance()), "ví người bán không đổi");
+
+        jdbc.update("insert into commerce.cod_reconciliation (order_id, received_amount, reconciled_by) values (?, 160000, ?)", order, a);
+        finance.release(a, id);
+        assertEquals("RELEASED", status());
+        assertEquals(0, before.add(new java.math.BigDecimal("119200")).compareTo(sellerBalance()), "giải ngân đúng một lần");
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ApiException.class, () -> finance.release(a, id)).getStatus());
     }
 
     @Test

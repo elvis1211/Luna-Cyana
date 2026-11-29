@@ -342,11 +342,11 @@ public class ComplaintService {
                 "by", c.get("decided_by_name"), "at", c.get("decision_at"), "note", c.get("decision_note"));
         BigDecimal price = c.get("unit_price") == null ? BigDecimal.ZERO : (BigDecimal) c.get("unit_price");
         int qty = ((Number) c.get("quantity")).intValue();
-        // ORD-01: cộng lượng các yêu cầu khác đã hoàn; yêu cầu cuối cùng làm đủ cả đơn thì kèm phí ship lượt đi
-        boolean wholeOrder = qty + ((Number) c.get("refunded_qty")).intValue() >= ((Number) c.get("order_quantity")).intValue();
-        // Hoàn đúng phần trả (mục 7.2 bước 5); phí ship lượt đi chỉ hoàn khi trả toàn bộ đơn
-        BigDecimal shipping = !wholeOrder || c.get("shipping_fee") == null ? BigDecimal.ZERO : (BigDecimal) c.get("shipping_fee");
-        BigDecimal itemValue = price.multiply(BigDecimal.valueOf(qty));
+        // Cùng cách tính với Finance (REF-NEW-01): tiền hàng đã trả gồm VAT; yêu cầu làm đủ cả đơn nhận phần còn lại kèm ship lượt đi
+        com.nexus.backend.staffops.finance.ClaimRefund.Amount refund = com.nexus.backend.staffops.finance.ClaimRefund.of(jdbc, id);
+        boolean wholeOrder = refund.wholeOrder();
+        BigDecimal shipping = refund.shipping();
+        BigDecimal itemValue = refund.goods();
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("complaint_id", Ops.id(Ops.COMPLAINT, id));
         d.put("order_id", Ops.id(Ops.ORDER, ((Number) c.get("order_id")).longValue()));
@@ -385,7 +385,7 @@ public class ComplaintService {
                 """, rs -> rs.next() ? taskOf(rs) : null, id));
         d.put("shipment", shipment(id));
         d.put("refund", map("hammer_price", itemValue, "unit_price", price, "quantity", qty, "shipping_fee", shipping,
-                "storage_fee", BigDecimal.ZERO, "total", itemValue.add(shipping), "whole_order", wholeOrder,
+                "storage_fee", BigDecimal.ZERO, "total", refund.total(), "whole_order", wholeOrder,
                 "fee_refund", c.get("fee_refund"), "method", "Hoàn vào Ví Luna Cyana"));
         d.put("quantity", qty);
         d.put("seller_name", c.get("seller_name"));
