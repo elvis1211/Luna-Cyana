@@ -15,5 +15,7 @@ public record AuctionRoomResponse(
         @JsonProperty("bids") AuctionBidsResponse bids,
         @JsonProperty("next_minimum") NextMinimumBidResponse nextMinimum,
         @JsonProperty("deposit") DepositRequirementResponse deposit,
-        @JsonProperty("auto_bid") AutoBidDetailResponse autoBid) {
+        @JsonProperty("auto_bid") AutoBidDetailResponse autoBid,
+        /** Private to this buyer; never part of the shared room cache or public SSE. */
+        @JsonProperty("viewer_order") java.util.Map<String, Object> viewerOrder) {
 }

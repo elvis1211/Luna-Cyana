@@ -307,12 +307,12 @@ export function StaffSupportComplaintDetailPage() {
           <section aria-labelledby="refund-title" className={`${supportCard} p-5 sm:p-6`}>
             <h2 id="refund-title" className="flex flex-wrap items-center justify-between gap-2 text-lg font-bold text-luna-text">
               <span className="flex items-center gap-2">
-                <Icon name="receipt_long" className="text-xl text-luna-primary" /> Giá trị hoàn tiền dự kiến
+                <Icon name="receipt_long" className="text-xl text-luna-primary" /> {d.refund.posted ? 'Khoản hoàn tiền đã ghi sổ' : 'Giá trị hoàn tiền dự kiến'}
               </span>
               <span className="text-xs font-normal text-luna-muted">{d.refund.method}</span>
             </h2>
             <dl className="mt-4 space-y-3 text-sm">
-              <div className="flex justify-between gap-3">
+              {!d.refund.posted && <><div className="flex justify-between gap-3">
                 <dt className="text-luna-body">{d.return_to === 'SELLER' ? 'Tiền hàng trả lại' : 'Giá gõ búa'}</dt>
                 <dd className="font-semibold text-luna-text">{vnd(d.refund.hammer_price)}</dd>
               </div>
@@ -324,10 +324,15 @@ export function StaffSupportComplaintDetailPage() {
                 <dt className="text-luna-body">Phí lưu kho</dt>
                 <dd className="font-semibold text-luna-success">{d.refund.storage_fee ? vnd(d.refund.storage_fee) : 'Miễn phí'}</dd>
               </div>}
+              </>}
               <div className="flex flex-wrap items-end justify-between gap-2 border-t border-white/5 pt-3">
-                <dt className="text-base font-bold text-luna-text">Tổng hoàn dự kiến</dt>
+                <dt className="text-base font-bold text-luna-text">{d.refund.posted ? 'Tổng đã hoàn' : 'Tổng hoàn dự kiến'}</dt>
                 <dd className="text-2xl font-bold text-luna-primary sm:text-3xl">{vnd(d.refund.total)}</dd>
               </div>
+              {d.refund.posted && d.refund.recorded_at && <div className="flex justify-between gap-3">
+                <dt className="text-luna-body">Thời điểm ghi sổ hoàn tiền</dt>
+                <dd className="font-semibold text-luna-text">{new Date(d.refund.recorded_at).toLocaleString('vi-VN')}</dd>
+              </div>}
             </dl>
             <p className="mt-4 flex items-start gap-2 rounded-lg border border-luna-primary/20 bg-luna-primary/[0.04] px-3 py-2.5 text-xs leading-5 text-luna-body">
               <Icon name="info" className="text-base text-luna-primary" />

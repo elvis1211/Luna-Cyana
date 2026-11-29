@@ -14,6 +14,8 @@ export interface AuctionRoomUpdate {
 
 /** GET /bids/room/{auction_id} — toàn bộ dữ liệu sống của phòng đấu giá */
 export interface AuctionRoom extends AuctionRoomUpdate {
+  /** Private buyer order, excluded from public SSE/cache. */
+  viewer_order?: import('../utils/auctionOutcome').ViewerOrder | null
   deposit: DepositRequirement | null
   auto_bid: AutoBidDetail | null
 }

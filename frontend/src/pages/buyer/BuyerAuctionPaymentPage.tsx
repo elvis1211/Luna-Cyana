@@ -1,3 +1,4 @@
+import { auctionAction } from '../../utils/auctionOutcome'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BuyerLayout } from '../../components/buyer/BuyerLayout'
@@ -52,6 +53,9 @@ function Payment({ auctionId }: { auctionId: string }) {
     let alive = true
     ;(async () => {
       const room = await auctionRoomService.room(auctionId)
+      if (!alive) return
+      const action = auctionAction(auctionId, room.auction.status, true, room.viewer_order)
+      if (action.kind === 'ORDER') { navigate(action.href!, { replace: true }); return }
       const product = await productService.detail(room.auction.product_id)
       const leader = room.bids?.data[0]
       const won = room.auction.status === 'ENDED' && !!leader && leader.status === 'LEADING' && leader.is_mine
@@ -65,7 +69,7 @@ function Payment({ auctionId }: { auctionId: string }) {
       .catch((e) => alive && setFatal(getErrorMessage(e)))
       .finally(() => alive && setLoading(false))
     return () => { alive = false }
-  }, [auctionId, start])
+  }, [auctionId, start, navigate])
 
   const awaitingSeller = !!lot?.auction.awaiting_seller_data || session?.items[0]?.deadline?.type === 'AWAITING_SELLER'
   const due = lot && !awaitingSeller

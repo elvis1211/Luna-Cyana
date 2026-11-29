@@ -80,8 +80,12 @@ class StaffTaskQueueAdminIntegrationTest {
     }
 
     private Set<Long> visibleIds(long viewer, boolean all, String queue) {
-        return service.list(viewer, all, queue, null, 1, 100).items().stream().map(StaffTask::taskId)
-                .collect(Collectors.toSet());
+        Set<Long> ids = new java.util.HashSet<>();
+        for (int page = 1; ; page++) {
+            var result = service.list(viewer, all, queue, null, page, 100);
+            result.items().forEach(task -> ids.add(task.taskId()));
+            if ((long) page * result.size() >= result.total()) return ids;
+        }
     }
 
     private void hideExistingOpen() {

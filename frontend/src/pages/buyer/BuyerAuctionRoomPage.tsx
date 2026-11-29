@@ -1,3 +1,4 @@
+import { isAuctionClosed } from '../../utils/auctionOutcome'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BuyerLayout } from '../../components/buyer/BuyerLayout'
@@ -73,7 +74,7 @@ function Room({ auctionId }: { auctionId: string }) {
         .room(auctionId)
         .then((room) => {
           applyPublic(room)
-          setLive((prev) => ({ ...prev, deposit: room.deposit }))
+          setLive((prev) => ({ ...prev, deposit: room.deposit, viewer_order: room.viewer_order }))
           refreshShell()
         })
         .catch(() => undefined), // lỗi khi làm mới → giữ dữ liệu cũ
@@ -88,7 +89,7 @@ function Room({ auctionId }: { auctionId: string }) {
         const p = await productService.detail(room.auction.product_id)
         if (!alive) return
         applyPublic(room)
-        setLive((prev) => ({ ...prev, deposit: room.deposit }))
+        setLive((prev) => ({ ...prev, deposit: room.deposit, viewer_order: room.viewer_order }))
         setProduct(p)
         const isSeller = user != null && String(user.user_id) === String(room.auction.seller_id)
         setShowDeposit(!isSeller && (room.auction.status === 'ACTIVE' || room.auction.status === 'SCHEDULED') && room.deposit != null && !room.deposit.is_registered)
@@ -123,7 +124,7 @@ function Room({ auctionId }: { auctionId: string }) {
 
   const isSeller = user != null && String(user.user_id) === String(auction.seller_id)
   const open = isActive && !!countdown && !countdown.done
-  const closed = auction.status === 'ENDED' || auction.status === 'CANCELLED' || (isActive && !!countdown?.done)
+  const closed = isAuctionClosed(auction.status) || (isActive && !!countdown?.done)
   const minutesLeft = open && countdown ? countdown.h * 60 + countdown.m : null
   const urgent = minutesLeft != null && minutesLeft < URGENT_MINUTES
   const code = lotCode({ lot_number: auction.lot_number, auction_id: auction.auction_id })

@@ -71,6 +71,7 @@ public class StaffFinanceService {
             m.put("source", rs.getString("source"));
             m.put("gross_amount", rs.getBigDecimal("gross_amount"));
             m.put("platform_fee", rs.getBigDecimal("platform_fee"));
+            m.put("seller_charges", rs.getBigDecimal("seller_charges"));
             m.put("net_amount", rs.getBigDecimal("net_amount"));
             m.put("status", rs.getString("status"));
             m.put("required_approvals", 1);
@@ -168,6 +169,9 @@ public class StaffFinanceService {
         d.put("order_id", Ops.id(Ops.ORDER, (Long) m.get("_order_id")));
         d.put("lines", payoutLines((Long) m.get("_order_id"), (Long) m.get("_seller_id")));
         d.put("fees", feeBreakdown(m));
+        d.put("seller_charge_details", jdbc.queryForList("""
+                select charge_id, kind, amount, order_id, complaint_id, settled_at
+                from commerce.seller_charge where settled_payout_id=? order by charge_id""", id));
         d.put("payee_account", "Ví Luna Cyana của người bán");
         d.put("debit_account", "Tài khoản tạm giữ Nexus");
         d.put("ledger", map("from", "Tạm giữ tiền bán hàng", "to", "Ví người bán"));
@@ -226,6 +230,15 @@ public class StaffFinanceService {
      * Mua trên sàn = phần % tiền hàng + phí cố định mỗi đơn (BR-FP-02). Tổng luôn bằng platform_fee đã chốt.
      */
     private List<Map<String, Object>> feeBreakdown(Map<String, Object> m) {
+        List<Map<String, Object>> fees = new ArrayList<>(platformFeeBreakdown(m));
+        BigDecimal charges = (BigDecimal) m.get("seller_charges");
+        if (charges != null && charges.signum() > 0) {
+            fees.add(map("label", "Khấu trừ phí trả hàng của người bán", "amount", charges));
+        }
+        return fees;
+    }
+
+    private List<Map<String, Object>> platformFeeBreakdown(Map<String, Object> m) {
         BigDecimal fee = (BigDecimal) m.get("platform_fee");
         BigDecimal rate = (BigDecimal) m.get("_commission_rate");
         String pct = rate.movePointRight(2).stripTrailingZeros().toPlainString() + "%";
