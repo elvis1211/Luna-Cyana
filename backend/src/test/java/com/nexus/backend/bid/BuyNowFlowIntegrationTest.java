@@ -63,6 +63,21 @@ class BuyNowFlowIntegrationTest {
         assertEquals("LEADING",room.data().getFirst().status());
         assertTrue(room.data().getFirst().mine());
     }
+    @Test void roomShowsOnlyTheCurrentBuyersSettledOrder() throws Exception {
+        Fixture f = fixture();
+        buyNow.buyNow(f.buyer(),f.id(),"room-settlement");
+        long address=jdbc.queryForObject("insert into identity.user_address(user_id,receiver_name,receiver_phone,province,district,ward,street_detail) values (?,'QA','0900000000','HCM','Q1','BN','QA') returning address_id",Long.class,f.buyer());
+        long order=jdbc.queryForObject("insert into commerce.orders(user_id,address_id,order_status,payment_status,total_amount) values (?,?,'COMPLETED','PAID',490000) returning order_id",Long.class,f.buyer(),address);
+        jdbc.update("insert into trading.order_product(order_id,product_id,auction_id,quantity,unit_price) values (?,?,?,1,500000)",order,f.product(),f.auction());
+        Cookie own=new Cookie(AuthCookieFactory.ACCESS_COOKIE,jwt.createAccessToken(f.buyer(),List.of("BUYER"),List.of()));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/bids/room/{id}",f.id()).cookie(own))
+            .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.viewer_order.order_id").value(com.nexus.backend.common.util.PublicId.format("ORD",order)));
+        long other=user("BUYER");
+        Cookie another=new Cookie(AuthCookieFactory.ACCESS_COOKIE,jwt.createAccessToken(other,List.of("BUYER"),List.of()));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/bids/room/{id}",f.id()).cookie(another))
+            .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.viewer_order").isEmpty());
+    }
+
     @Test void unsoldAuctionIsShownAsFinishedNotLeading() {
         // AUC-NEW-01: bid cao nhất nhưng không đạt giá sàn -> phiên UNSOLD là đã kết thúc (không thắng), không phải "đang dẫn đầu"
         Fixture f = fixture();

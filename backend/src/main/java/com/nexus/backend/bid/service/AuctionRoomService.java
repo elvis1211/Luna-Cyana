@@ -36,6 +36,7 @@ public class AuctionRoomService {
     private final BidPlacementService bidPlacementService;
     private final DepositService depositService;
     private final AutoBidService autoBidService;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private final ConcurrentHashMap<Long, AuctionRoomSnapshot> cache = new ConcurrentHashMap<>();
     private final AtomicLong lastVersion = new AtomicLong();
@@ -43,11 +44,12 @@ public class AuctionRoomService {
     public AuctionRoomService(AuctionQueryService auctionQueryService,
                               BidPlacementService bidPlacementService,
                               DepositService depositService,
-                              AutoBidService autoBidService) {
+                              AutoBidService autoBidService, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.auctionQueryService = auctionQueryService;
         this.bidPlacementService = bidPlacementService;
         this.depositService = depositService;
         this.autoBidService = autoBidService;
+        this.jdbc = jdbc;
     }
 
     public AuctionRoomResponse room(Long userId, String auctionPublicId, boolean includePersonal) {
@@ -56,7 +58,21 @@ public class AuctionRoomService {
         DepositRequirementResponse deposit = includePersonal ? orNull(() -> depositService.requirement(userId, publicId)) : null;
         AutoBidDetailResponse autoBid = includePersonal ? orNull(() -> autoBidService.get(userId, publicId)) : null;
         return new AuctionRoomResponse(snapshot.version(), snapshot.auction(), snapshot.bids().forViewer(userId),
-                snapshot.nextMinimum(), deposit, autoBid);
+                snapshot.nextMinimum(), deposit, autoBid,
+                includePersonal ? viewerOrder(userId, snapshot.auctionId()) : null);
+    }
+
+    private java.util.Map<String, Object> viewerOrder(Long buyerId, Long auctionId) {
+        return jdbc.query("""
+                select o.order_id, o.order_status, o.payment_status
+                from commerce.orders o
+                where o.user_id=? and o.payment_status in ('PAID','HELD','REFUNDED')
+                  and exists (select 1 from trading.order_product p where p.order_id=o.order_id and p.auction_id=?)
+                order by o.order_id desc limit 1
+                """, rs -> rs.next() ? java.util.Map.of(
+                        "order_id", PublicId.format("ORD", rs.getLong("order_id")),
+                        "order_status", rs.getString("order_status"),
+                        "payment_status", rs.getString("payment_status")) : null, buyerId, auctionId);
     }
 
     /** Snapshot còn hạn trong cache, hết hạn thì đọc lại DB. Auction không tồn tại hoặc buyer chưa được xem -> 404. */

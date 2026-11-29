@@ -188,7 +188,7 @@ function matchTab(a: LiveAuctionItem, tab: AuctionTab, now: number): boolean {
 }
 
 /** Thứ tự trạng thái khi sort "Ending soonest": đang chạy -> sắp mở -> đã kết thúc */
-const STATUS_ORDER: Record<AuctionStatus, number> = { ACTIVE: 0, SCHEDULED: 1, ENDED: 2, CANCELLED: 3 }
+const STATUS_ORDER: Record<AuctionStatus, number> = { ACTIVE: 0, SCHEDULED: 1, ENDED: 2, UNSOLD: 2, CANCELLED: 3 }
 
 export async function list(params: LiveAuctionListParams = {}): Promise<LiveAuctionListResponse> {
   await mockDelay()

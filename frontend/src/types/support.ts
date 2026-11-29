@@ -133,7 +133,7 @@ export interface ComplaintDetail extends Complaint {
   evidence: ComplaintEvidence[]
   decision: ComplaintDecision | null
   shipment: ReturnShipment | null
-  refund: { hammer_price: number; shipping_fee: number; storage_fee: number; total: number; method: string; quantity?: number; whole_order?: boolean; fee_refund?: number }
+  refund: { posted?: boolean; recorded_at?: string | null; hammer_price: number; shipping_fee: number; storage_fee: number; total: number; method: string; quantity?: number; whole_order?: boolean; fee_refund?: number }
   // ---- v0.8 (đợt 8): có ở backend mới, tuỳ chọn để Mock API cũ vẫn hợp lệ ----
   quantity?: number
   seller_name?: string | null

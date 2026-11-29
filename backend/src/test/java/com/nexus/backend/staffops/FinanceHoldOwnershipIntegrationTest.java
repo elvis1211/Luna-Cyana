@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.nexus.backend.common.exception.ApiException;
 import com.nexus.backend.staffops.finance.StaffFinanceService;
 import java.util.UUID;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -78,6 +80,17 @@ class FinanceHoldOwnershipIntegrationTest {
         assertEquals("ELIGIBLE", status());
         assertEquals("IN_PROGRESS", jdbc.queryForObject(
                 "select status from ops.staff_task where task_type = 'PAYOUT_APPROVAL' and ref_id = ?", String.class, payout), "A vẫn giữ task để giải ngân");
+    }
+
+    @Test
+    void payoutDetailsExposeSellerChargeInCalculation() {
+        jdbc.update("update commerce.payout set seller_charges=20900, net_amount=net_amount-20900 where payout_id=?", payout);
+        Map<String, Object> detail = finance.payout(a, "PAY-"+payout);
+        assertEquals(new java.math.BigDecimal("20900.00"), detail.get("seller_charges"));
+        @SuppressWarnings("unchecked")
+        var fees = (List<Map<String, Object>>)detail.get("fees");
+        java.math.BigDecimal deductions = fees.stream().map(x -> (java.math.BigDecimal)x.get("amount")).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        assertEquals(0, ((java.math.BigDecimal)detail.get("gross_amount")).subtract(deductions).compareTo((java.math.BigDecimal)detail.get("net_amount")));
     }
 
     private java.math.BigDecimal sellerBalance() {

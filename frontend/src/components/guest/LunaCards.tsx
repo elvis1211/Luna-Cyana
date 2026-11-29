@@ -7,6 +7,7 @@ import { categoryArt } from './lunaHomeData'
 import { auctionHref, conditionText, depositFor, hmsLeft, lotCode, money, productHref, startText } from './lunaFormat'
 import { FavoriteLink, StatusPill } from './LunaUi'
 import { PremiumBadge } from './AuctionKind'
+import { isAuctionClosed } from '../../utils/auctionOutcome'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -36,10 +37,10 @@ export function AuctionCard({ lot, now, href, watch }: {
 }) {
   const live = lot.status === 'ACTIVE'
   const upcoming = lot.status === 'SCHEDULED'
-  const ended = lot.status === 'ENDED' || lot.status === 'CANCELLED'
+  const ended = isAuctionClosed(lot.status)
   const c = clock(live ? lot.end_time : lot.start_time, now)
   const urgent = live && !c.done && c.minutes < 10
-  const sold = ended && lot.hammer_price != null
+  const sold = lot.status === 'ENDED' && lot.hammer_price != null
   const hasBids = lot.bid_count > 0
   // Phiên Premium: hàng đã về kho Luna Cyana và được kiểm tra, hiện nổi bật khác phiên Online
   const premium = lot.service_type === 'PREMIUM'
@@ -49,6 +50,7 @@ export function AuctionCard({ lot, now, href, watch }: {
   else if (live) bar = { cls: 'bg-luna-elevated/90 text-luna-primary', icon: 'schedule', label: 'Thời gian còn lại', value: c.text }
   else if (upcoming) bar = { cls: 'bg-luna-elevated/90 text-luna-body', icon: 'event', label: 'Mở phiên', value: startText(lot.start_time) }
   else if (lot.status === 'CANCELLED') bar = { cls: 'bg-luna-elevated/90 text-luna-body', icon: 'block', label: 'Phiên đã huỷ' }
+  else if (lot.status === 'UNSOLD') bar = { cls: 'bg-luna-elevated/90 text-luna-body', icon: 'block', label: 'Không đạt giá bảo lưu' }
   else if (sold) bar = { cls: 'bg-luna-teal/80 text-luna-text', icon: 'check_circle', label: 'Phiên kết thúc thành công', value: 'Búa đã gõ' }
   else bar = { cls: 'bg-luna-elevated/90 text-luna-body', icon: 'block', label: hasBids ? 'Chưa vượt giá sàn bảo lưu' : 'Không có lượt đặt giá' }
 

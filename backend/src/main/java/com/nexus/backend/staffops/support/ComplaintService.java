@@ -384,8 +384,14 @@ public class ComplaintService {
                   and t.status in ('OPEN','IN_PROGRESS') order by t.task_id desc limit 1
                 """, rs -> rs.next() ? taskOf(rs) : null, id));
         d.put("shipment", shipment(id));
+        Map<String, Object> postedRefund = jdbc.query("""
+                select amount, recorded_at from commerce.complaint_refund where complaint_id=?
+                """, rs -> rs.next() ? map("amount", rs.getBigDecimal("amount"),
+                        "recorded_at", rs.getObject("recorded_at", OffsetDateTime.class)) : null, id);
         d.put("refund", map("hammer_price", itemValue, "unit_price", price, "quantity", qty, "shipping_fee", shipping,
-                "storage_fee", BigDecimal.ZERO, "total", refund.total(), "whole_order", wholeOrder,
+                "storage_fee", BigDecimal.ZERO, "total", postedRefund == null ? refund.total() : postedRefund.get("amount"),
+                "posted", postedRefund != null, "recorded_at", postedRefund == null ? null : postedRefund.get("recorded_at"),
+                "whole_order", wholeOrder,
                 "fee_refund", c.get("fee_refund"), "method", "Hoàn vào Ví Luna Cyana"));
         d.put("quantity", qty);
         d.put("seller_name", c.get("seller_name"));

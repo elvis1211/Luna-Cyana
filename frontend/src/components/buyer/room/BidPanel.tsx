@@ -16,9 +16,12 @@ import { groupDigits, newKey, parseAmount, URGENT_MINUTES } from './roomUtils'
 import type { AuctionDetail } from '../../../types/auction'
 import type { AuctionBidsResponse, BuyNowResponse, NextMinimumBid } from '../../../types/bid'
 import type { DepositRequirement } from '../../../types/deposit'
+import { auctionAction } from '../../../utils/auctionOutcome'
+import type { ViewerOrder } from '../../../utils/auctionOutcome'
 
 /** Dữ liệu "sống" của phòng đấu giá — nhận qua SSE và làm mới sau mỗi thao tác */
 export interface LotLiveData {
+  viewer_order?: ViewerOrder | null
   bids: AuctionBidsResponse | null
   next: NextMinimumBid | null
   deposit: DepositRequirement | null
@@ -122,7 +125,8 @@ export function BidPanel({
 
   // ── Phiên đã đóng ──
   if (closed) {
-    const won = iLead && auction.status !== 'CANCELLED'
+    const won = iLead && auction.status === 'ENDED'
+    const action = auctionAction(auction.auction_id, auction.status, !!iLead, live.viewer_order)
     return shell(
       won ? <StateTag tone="ok" icon="emoji_events">Bạn đã thắng phiên này</StateTag> : <StateTag tone="mute" icon="gavel">{auction.status === 'CANCELLED' ? 'Phiên đã huỷ' : 'Phiên đã kết thúc'}</StateTag>,
       <>
@@ -130,13 +134,18 @@ export function BidPanel({
         <p className="rounded-luna-sm border border-luna-line bg-luna-surface/60 p-4 text-sm leading-relaxed text-luna-body">
           {auction.status === 'CANCELLED'
             ? 'Phiên đã bị huỷ. Tiền cọc được hoàn về ví của bạn.'
+            : auction.status === 'UNSOLD'
+              ? 'Phiên không đạt giá bảo lưu, không có người thắng. Tiền cọc được hoàn về ví.'
+            : action.kind === 'ORDER'
+              ? (live.viewer_order?.payment_status === 'REFUNDED' ? 'Đơn hàng đã hoàn tiền. Xem chi tiết đơn hàng và giao dịch.' : 'Đơn hàng đã thanh toán. Bạn có thể xem tình trạng giao hàng trong đơn mua.')
             : won
               ? 'Hãy thanh toán phần còn lại trong 24 giờ để nhận hàng. Tiền cọc đã được cấn trừ.'
               : outbid
                 ? 'Bạn không thắng phiên này. Tiền cọc được hoàn về ví.'
                 : 'Phiên đã kết thúc và không còn nhận đặt giá.'}
         </p>
-        {won && !bought && <Link to={payHref} className={`${btnPrimary} w-full !py-3`}><Icon name="payments" className="text-base" />Thanh toán phần còn lại</Link>}
+        {action.kind === 'ORDER' && <Link to={action.href!} className={btnPrimary}>Xem đơn hàng</Link>}
+        {action.kind === 'PAY' && !bought && <Link to={payHref} className={`${btnPrimary} w-full !py-3`}><Icon name="payments" className="text-base" />Thanh toán phần còn lại</Link>}
         {!won && <Link to="/buyer/auctions" className={`${btnPrimary} w-full !py-3`}><Icon name="explore" className="text-base" />Xem phiên khác</Link>}
       </>,
       won ? 'border-luna-success/40' : 'border-luna-line',

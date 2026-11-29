@@ -89,7 +89,8 @@ export function ComplaintCard({ c, role, onChanged }: { c: PartyComplaint; role:
         {role === 'SELLER' && c.return_waybill && <Row label="Vận đơn hoàn GHN">{c.return_waybill.code}</Row>}
         {c.shipped_back_at && <Row label="Đã gửi trả">{at(c.shipped_back_at)}{c.ship_back_tracking ? ` · ${c.ship_back_tracking}` : ''}</Row>}
         {c.returned_at && <Row label="Người bán đã nhận">{at(c.returned_at)}{c.return_condition_ok === false ? ' · báo sai lệch' : ''}</Row>}
-        {c.refund && <Row label="Số tiền hoàn dự kiến">{money(c.refund.total)}</Row>}
+        {c.refund && <Row label={c.status === 'REFUNDED' ? 'Số tiền đã hoàn' : 'Số tiền hoàn dự kiến'}>{money(c.refund.total)}</Row>}
+        {c.refund?.posted && c.refund.recorded_at && <Row label="Thời điểm ghi nhận hoàn tiền">{at(c.refund.recorded_at)}</Row>}
         {c.ghn_claim && <Row label="Khiếu nại GHN">{GHN_STATUS[c.ghn_claim.status] ?? c.ghn_claim.status}{c.ghn_claim.amount ? ` · ${money(c.ghn_claim.amount)}` : ''}</Row>}
       </div>
 

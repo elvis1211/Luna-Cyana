@@ -570,6 +570,30 @@ class ReturnSupportV08IntegrationTest {
     }
 
     @Test
+    void fullAuctionReturnIncludesAlreadyAppliedDeposit() {
+        long product = product(new BigDecimal("120000"));
+        long order = deliveredOrder("AUCTION", product, 1, new BigDecimal("120000"));
+        jdbc.update("update commerce.orders set tax=12000, deposit_applied=10000, total_amount=152000 where order_id=?", order);
+        String c = complain(order, product, "NOT_AS_DESCRIBED", null);
+        assertMoney("162000", com.nexus.backend.staffops.finance.ClaimRefund.of(jdbc, com.nexus.backend.staffops.common.Ops.parse("CMP", c)).total());
+        assertMoney("162000", ((Map<?, ?>)complaints.detail(c).get("refund")).get("total"));
+    }
+
+    @Test
+    void refundedHistoryUsesPostedAmountEvenIfInvoiceChangesLater() {
+        long product = product(new BigDecimal("100000"));
+        long order = deliveredOrder("DIRECT_SALE", product, 1, new BigDecimal("100000"));
+        String c = receivedClaim(order, product, null);
+        holdRefund(c);
+        finance.recordRefund(fin, c, new BigDecimal("130000"), null);
+        addVat(order, new BigDecimal("10000"));
+        Map<?, ?> refund = (Map<?, ?>) complaints.detail(c).get("refund");
+        assertMoney("130000", refund.get("total"));
+        assertEquals(true, refund.get("posted"));
+        assertNotNull(refund.get("recorded_at"));
+    }
+
+    @Test
     void sellerFlaggedReturnWaitsForSupportReview() {
         long product = product(new BigDecimal("200000"));
         long order = deliveredOrder("DIRECT_SALE", product, 1, new BigDecimal("200000"));

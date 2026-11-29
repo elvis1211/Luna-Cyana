@@ -281,7 +281,7 @@ function BidCard({ bid, now, hidden }: { bid: MyBid; now: number; hidden: boolea
       case 'LEADING': return { label: 'Giá hiện tại', note: 'Giá của bạn cao nhất', accent: 'text-luna-primary' }
       case 'OUTBID': return { label: 'Giá cao nhất', note: `Cần ít nhất ${money(bid.current_price + bid.bid_increment)}`, accent: 'text-luna-danger' }
       case 'WON': return { label: 'Giá gõ búa', note: 'Bạn thắng phiên này', accent: 'text-luna-success' }
-      case 'LOST': return { label: 'Giá kết thúc', note: 'Người khác thắng' }
+      case 'LOST': return { label: 'Giá kết thúc', note: 'Bạn không thắng phiên này' }
       case 'CANCELLED': return { label: 'Giá trước khi huỷ', note: 'Phiên đã bị huỷ' }
     }
   })()
