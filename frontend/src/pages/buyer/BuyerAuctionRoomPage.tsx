@@ -236,7 +236,7 @@ function Room({ auctionId }: { auctionId: string }) {
           <h2 className="flex items-center gap-2 text-lg font-semibold text-luna-text"><Icon name="gavel" className="text-xl text-luna-primary" />Quy chế phiên đấu giá</h2>
           <ol className="mt-4 flex flex-col gap-4 text-sm leading-relaxed text-luna-body">
             {[
-              ['Phương thức đặt giá', 'Đặt giá thủ công theo bước giá; tính năng đặt giá tự động sẽ được mở sau.'],
+              ['Phương thức đặt giá', 'Đặt giá thủ công theo bước giá, hoặc bật đặt giá tự động với một mức trần: mỗi khi bị vượt giá, hệ thống tự trả thêm một bước giá cho bạn, không vượt quá trần. Trần chỉ nâng được, không hạ; hai trần bằng nhau thì người đặt trước dẫn đầu. Lượt đặt tự động có giá trị ràng buộc như đặt tay; tắt tự động không rút lại các lượt đã đặt.'],
               ['Khách quan', 'Người bán không được đặt giá trong phiên của chính mình.'],
               ['Thanh toán 24 giờ', 'Người thắng thanh toán phần còn lại trong 24 giờ kể từ khi phiên kết thúc. Quá hạn sẽ mất tiền cọc và bị trừ điểm uy tín.'],
               ['Hoàn cọc', 'Người không thắng, hoặc phiên bị huỷ / không đạt giá sàn, được hoàn lại toàn bộ tiền cọc vào ví khi phiên kết thúc.'],
