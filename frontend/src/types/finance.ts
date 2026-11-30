@@ -84,7 +84,7 @@ export interface PayoutDetail extends PayoutItem {
   /** Hoa hồng và các khoản khấu trừ Seller, khớp gross_amount - net_amount */
   fees?: PayoutFee[]
   seller_charges?: number
-  seller_charge_details?: { charge_id: number; kind: string; amount: number; order_id: number; complaint_id: number; settled_at: string | null }[]
+  seller_charge_details?: { charge_id: number; kind: string; amount: number; order_id: string | null; complaint_id: string | null; settled_at: string | null }[]
   delivered_at: string
   payment_method: PaymentMethod
   conditions: PayoutCondition[]
