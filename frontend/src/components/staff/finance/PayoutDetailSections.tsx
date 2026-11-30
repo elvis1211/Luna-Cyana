@@ -167,7 +167,7 @@ export function CalculationCard({ payout }: { payout: PayoutDetail }) {
       </dl>
       {!!payout.seller_charge_details?.length && <ul aria-label="Chi tiết phí khấu trừ" className="mb-3 space-y-2 text-xs text-luna-body">
         {payout.seller_charge_details.map((charge) => <li key={charge.charge_id}>
-          Phí trả hàng #{charge.charge_id} · Đơn ORD-{charge.order_id} · Khiếu nại CMP-{charge.complaint_id}: <Money value={charge.amount} />
+          Phí trả hàng #{charge.charge_id}{charge.order_id ? ` · Đơn ${charge.order_id}` : ''}{charge.complaint_id ? ` · Khiếu nại ${charge.complaint_id}` : ''}: <Money value={charge.amount} />
         </li>)}
       </ul>}
       <p className="mt-1 text-xs text-luna-muted">Phí vận chuyển GHN do người mua trả cho GHN, không nằm trong khoản giải ngân.</p>
