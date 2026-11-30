@@ -122,6 +122,22 @@ class AuctionCancelV08IntegrationTest {
     }
 
     @Test
+    void approvalAuditKeepsTheAdminDecisionAndItsDocument() {
+        long auction = liveAuctionWithBid(80_000_000L);
+        Map<String, Object> r = cancels.request(staff, false, aid(auction), "Nghi hàng giả", List.of());
+        List<Map<String, Object>> docs = List.of(Map.of("name", "cong-van.pdf", "url", "/uploads/ops-x.pdf", "type", "DOCUMENT"));
+        cancels.decide(admin, (String) r.get("request_id"), true, "Đối chiếu công văn cơ quan chức năng", docs);
+        Map<String, Object> audit = jdbc.queryForMap("""
+                select reason, after_data::text as after_data from audit.audit_log
+                where action = 'AUCTION_CANCELLED' and target_id = ? order by audit_id desc limit 1""", aid(auction));
+        String reason = (String) audit.get("reason");
+        assertTrue(reason.contains("Đối chiếu công văn cơ quan chức năng"), reason);
+        assertTrue(reason.contains("Nghi hàng giả"), reason);
+        String after = (String) audit.get("after_data");
+        assertTrue(after.contains("decision_note") && after.contains("/uploads/ops-x.pdf"), after);
+    }
+
+    @Test
     void adminRejectNeedsNoteAndAuctionContinues() {
         long auction = liveAuctionWithBid(50_000_000L); // đúng ngưỡng cũng phải trình
         String req = (String) cancels.request(staff, false, aid(auction), "Lý do", null).get("request_id");

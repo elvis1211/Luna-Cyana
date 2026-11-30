@@ -28,6 +28,9 @@ public class OpsFiles {
     private static final List<String> ALLOWED = List.of("image/jpeg", "image/png", "image/webp", "image/heic",
             "video/mp4", "video/webm", "video/quicktime");
 
+    /** Văn bản / chứng từ (vd. văn bản pháp lý Admin đối chiếu khi duyệt huỷ phiên): ảnh hoặc PDF */
+    private static final List<String> DOCUMENTS = List.of("image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf");
+
     private final StorageProperties storage;
 
     public OpsFiles(StorageProperties storage) {
@@ -36,6 +39,15 @@ public class OpsFiles {
 
     /** Lưu danh sách file, trả [{name, url, type, size_bytes}]; bỏ qua phần tử null/rỗng */
     public List<Map<String, Object>> save(List<MultipartFile> files) {
+        return save(files, ALLOWED);
+    }
+
+    /** Lưu văn bản / chứng từ: ảnh hoặc PDF, cùng cách đặt tên và phục vụ như {@link #save(List)} */
+    public List<Map<String, Object>> saveDocuments(List<MultipartFile> files) {
+        return save(files, DOCUMENTS);
+    }
+
+    private List<Map<String, Object>> save(List<MultipartFile> files, List<String> allowed) {
         List<Map<String, Object>> saved = new ArrayList<>();
         if (files == null) {
             return saved;
@@ -45,7 +57,7 @@ public class OpsFiles {
                 continue;
             }
             String type = f.getContentType() == null ? "" : f.getContentType().toLowerCase(Locale.ROOT);
-            if (!ALLOWED.contains(type)) {
+            if (!allowed.contains(type)) {
                 throw Ops.badRequest("Unsupported file type: " + type);
             }
             String ext = switch (type) {
@@ -55,6 +67,7 @@ public class OpsFiles {
                 case "video/mp4" -> "mp4";
                 case "video/webm" -> "webm";
                 case "video/quicktime" -> "mov";
+                case "application/pdf" -> "pdf";
                 default -> "jpg";
             };
             String name = "ops-" + UUID.randomUUID() + "." + ext;
@@ -67,7 +80,7 @@ public class OpsFiles {
             }
             saved.add(map("name", f.getOriginalFilename() == null ? name : f.getOriginalFilename(),
                     "url", storage.imageUrl(name),
-                    "type", type.startsWith("video/") ? "VIDEO" : "IMAGE",
+                    "type", type.startsWith("video/") ? "VIDEO" : type.equals("application/pdf") ? "DOCUMENT" : "IMAGE",
                     "size_bytes", f.getSize()));
         }
         return saved;

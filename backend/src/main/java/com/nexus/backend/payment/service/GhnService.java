@@ -357,34 +357,89 @@ public class GhnService {
         return createDirectWaybill(orderId,address,List.of(new Line(productId,productName,unitPrice,quantity,inventoryId)),codAmount);
     }
 
-    /** Vận đơn cho đơn nhiều dòng hàng (đặt từ giỏ); khai giá = tổng giá trị hàng của đơn. */
+    /** Vận đơn cho đơn một kho (giữ cho nơi gọi cũ); đơn nhiều kho dùng {@link #createDirectWaybills}. */
     public Waybill createDirectWaybill(long orderId,Address address,List<Line> lines,BigDecimal codAmount) {
-        String clientCode="DS-"+orderId;
-        if (!enabled()) {
-            selectedStocks(lines.stream().map(Line::item).toList(),false);
-            return new Waybill("GHNDEMO-"+orderId+"-"+Long.toString(System.currentTimeMillis()%1_000_000,36).toUpperCase(),true);
-        }
-        var items=lines.stream().map(Line::item).toList();
-        JsonNode parcels=parcels(json.valueToTree(payload(items,address,false)));
+        var parcels=createDirectWaybills(orderId,address,lines,codAmount);
         if (parcels.size()!=1) throw unavailable("A direct order ships from exactly one warehouse");
-        var request=(ObjectNode)parcels.get(0).path("request");
-        request.put("client_order_code",clientCode);
-        request.put("cod_amount",codAmount==null?0:codAmount.setScale(0,RoundingMode.HALF_UP).longValueExact());
-        JsonNode response;
-        try {
-            response=call("POST","/v2/shipping-order/create",request);
-        } catch (ApiException e) {
-            // Lần gọi trước có thể đã tạo xong ở GHN: hỏi lại theo mã khách hàng thay vì tạo vận đơn thứ hai.
-            // Không tìm thấy thì báo lỗi gốc của lần tạo (trước đây lỗi tra cứu đè mất lý do GHN từ chối)
-            try {
-                response=call("GET","/v2/shipping-order/detail-by-client-code?client_order_code="+VnpayGateway.encode(clientCode),null);
-            } catch (ApiException lookup) {
-                throw e;
+        return new Waybill(parcels.getFirst().trackingCode(),parcels.getFirst().demo());
+    }
+
+    /** Một vận đơn của một kho: mã GHN, tiền COD GHN thu ở kiện này, phí GHN báo khi tạo (null nếu không có). */
+    public record ParcelWaybill(long warehouseId,String trackingCode,boolean demo,BigDecimal codAmount,BigDecimal fee) {}
+
+    /**
+     * Vận đơn cho đơn Mua trên sàn, mỗi kho một vận đơn (đơn cùng Seller có thể lấy hàng ở nhiều kho; báo phí cũng tách kiện theo kho).
+     * Mã khách hàng: DS-{orderId} khi đơn một kho (như trước), DS-{orderId}-W{warehouseId} khi nhiều kho, nên gọi lại sau lỗi giữa chừng
+     * không tạo trùng: kiện đã tạo được tra lại theo mã khách hàng. COD chia theo giá trị hàng từng kiện, kiện cuối nhận phần lẻ
+     * để tổng đúng bằng số tiền COD của đơn.
+     */
+    public List<ParcelWaybill> createDirectWaybills(long orderId,Address address,List<Line> lines,BigDecimal codAmount) {
+        var items=lines.stream().map(Line::item).toList();
+        BigDecimal cod=codAmount==null?BigDecimal.ZERO:codAmount.setScale(0,RoundingMode.HALF_UP);
+        if (!enabled()) {
+            var vaults=selectedStocks(items,false);
+            var values=new ArrayList<BigDecimal>();
+            for (var stocks:vaults.values()) values.add(stocks.stream().map(st -> new BigDecimal(st.get("unit_price").toString())).reduce(BigDecimal.ZERO,BigDecimal::add));
+            var cods=splitCod(cod,values);
+            var out=new ArrayList<ParcelWaybill>();
+            int k=0;
+            String stamp=Long.toString(System.currentTimeMillis()%1_000_000,36).toUpperCase();
+            for (long warehouse:vaults.keySet()) {
+                String code="GHNDEMO-"+orderId+(vaults.size()>1?"-W"+warehouse:"")+"-"+stamp;
+                out.add(new ParcelWaybill(warehouse,code,true,cods.get(k++),null));
             }
+            return out;
         }
-        String tracking=response.path("order_code").asText("");
-        if (tracking.isBlank()) throw unavailable("GHN did not return a tracking code; try again later");
-        return new Waybill(tracking,false);
+        JsonNode parcels=parcels(json.valueToTree(payload(items,address,false)));
+        var values=new ArrayList<BigDecimal>();
+        for (JsonNode parcel:parcels) {
+            BigDecimal v=BigDecimal.ZERO;
+            for (JsonNode item:parcel.path("request").path("items")) v=v.add(item.path("price").decimalValue().multiply(BigDecimal.valueOf(item.path("quantity").asLong(1))));
+            values.add(v);
+        }
+        var cods=splitCod(cod,values);
+        var out=new ArrayList<ParcelWaybill>();
+        for (int k=0;k<parcels.size();k++) {
+            JsonNode parcel=parcels.get(k);
+            long warehouse=parcel.path("warehouseId").asLong();
+            String clientCode="DS-"+orderId+(parcels.size()>1?"-W"+warehouse:"");
+            var request=(ObjectNode)parcel.path("request");
+            request.put("client_order_code",clientCode);
+            request.put("cod_amount",cods.get(k).longValueExact());
+            JsonNode response;
+            try {
+                response=call("POST","/v2/shipping-order/create",request);
+            } catch (ApiException e) {
+                // Lần gọi trước có thể đã tạo xong ở GHN: hỏi lại theo mã khách hàng thay vì tạo vận đơn thứ hai.
+                // Không tìm thấy thì báo lỗi gốc của lần tạo (trước đây lỗi tra cứu đè mất lý do GHN từ chối)
+                try {
+                    response=call("GET","/v2/shipping-order/detail-by-client-code?client_order_code="+VnpayGateway.encode(clientCode),null);
+                } catch (ApiException lookup) {
+                    throw e;
+                }
+            }
+            String tracking=response.path("order_code").asText("");
+            if (tracking.isBlank()) throw unavailable("GHN did not return a tracking code; try again later");
+            BigDecimal fee=response.path("total_fee").isNumber()?response.path("total_fee").decimalValue():null;
+            out.add(new ParcelWaybill(warehouse,tracking,false,cods.get(k),fee));
+        }
+        return out;
+    }
+
+    /** Chia tiền COD theo tỷ lệ giá trị hàng từng kiện (làm tròn đồng), kiện cuối nhận phần còn lại. */
+    static List<BigDecimal> splitCod(BigDecimal cod,List<BigDecimal> values) {
+        var out=new ArrayList<BigDecimal>();
+        BigDecimal total=values.stream().reduce(BigDecimal.ZERO,BigDecimal::add);
+        BigDecimal given=BigDecimal.ZERO;
+        for (int k=0;k<values.size();k++) {
+            BigDecimal part;
+            if (k==values.size()-1) part=cod.subtract(given);
+            else if (total.signum()==0) part=k==0?cod:BigDecimal.ZERO;
+            else part=cod.multiply(values.get(k)).divide(total,0,RoundingMode.DOWN);
+            out.add(part.max(BigDecimal.ZERO));
+            given=given.add(part);
+        }
+        return out;
     }
 
     /** Huỷ vận đơn GHN chưa lấy hàng (Seller/Buyer huỷ đơn trước khi GHN nhận hàng). Mã demo thì không gọi GHN. */

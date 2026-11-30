@@ -97,4 +97,12 @@ class GhnParcelValidationTest {
         assertEquals(HttpStatus.UNPROCESSABLE_CONTENT,error.getStatus());
         assertTrue(error.getMessage().contains("người bán"));
     }
+
+    /** Đơn nhiều kho: COD chia theo giá trị hàng từng kiện, tổng đúng bằng COD của đơn, kiện cuối nhận phần lẻ */
+    @Test void codIsSplitAcrossWarehouseParcelsWithoutLosingADong() {
+        var parts=GhnService.splitCod(new BigDecimal("830001"),List.of(new BigDecimal("600000"),new BigDecimal("200000")));
+        assertEquals(List.of(new BigDecimal("622500"),new BigDecimal("207501")),parts);
+        assertEquals(List.of(new BigDecimal("50000")),GhnService.splitCod(new BigDecimal("50000"),List.of(new BigDecimal("40000"))));
+        assertEquals(List.of(BigDecimal.ZERO,BigDecimal.ZERO),GhnService.splitCod(BigDecimal.ZERO,List.of(BigDecimal.ONE,BigDecimal.ONE)));
+    }
 }

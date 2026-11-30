@@ -57,9 +57,6 @@ class DirectOrderLifecycleIntegrationTest {
         when(ghn.quoteFee(anyLong(), anyString(), any(), anyInt(), any(), anyLong())).thenReturn(SHIPPING);
         when(ghn.createDirectWaybill(anyLong(), any(), anyLong(), anyString(), any(), anyInt(), anyLong(), any()))
                 .thenReturn(new GhnService.Waybill("GHNTEST001", false));
-        // Vận đơn giờ tạo theo mọi dòng hàng của đơn (đơn đặt từ giỏ có thể nhiều dòng)
-        when(ghn.createDirectWaybill(anyLong(), any(), org.mockito.ArgumentMatchers.anyList(), any()))
-                .thenReturn(new GhnService.Waybill("GHNTEST001", false));
         for (String role : List.of("BUYER", "SELLER")) {
             jdbc.update("insert into identity.role (role_name) values (?) on conflict (role_name) do nothing", role);
         }
@@ -72,6 +69,9 @@ class DirectOrderLifecycleIntegrationTest {
                 insert into catalog.product (category_id, product_name, price, status, review_status, sales_channel)
                 values (?, ?, ?, 'ACTIVE', 'APPROVED', 'DIRECT_SALE') returning product_id""", Long.class, category, "lc-" + UUID.randomUUID(), PRICE);
         jdbc.update("insert into catalog.inventory (user_id, warehouse_id, product_id, total_quantity) values (?, ?, ?, 5)", seller, warehouse, product);
+        // Vận đơn tạo theo mọi dòng hàng của đơn, mỗi kho một vận đơn (đơn ở đây một kho)
+        when(ghn.createDirectWaybills(anyLong(), any(), org.mockito.ArgumentMatchers.anyList(), any()))
+                .thenAnswer(inv -> List.of(new GhnService.ParcelWaybill(warehouse, "GHNTEST001", false, inv.getArgument(3), null)));
     }
 
     private long user(String role) {

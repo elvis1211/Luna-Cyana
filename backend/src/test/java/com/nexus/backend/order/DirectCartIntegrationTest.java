@@ -279,10 +279,25 @@ class DirectCartIntegrationTest {
         long orderA = orders.stream().filter(o -> ((Number) o.get("seller_id")).longValue() == sellerA)
                 .map(o -> ((Number) o.get("order_id")).longValue()).findFirst().orElseThrow();
         assertEquals(2L, jdbc.queryForObject("select count(*) from trading.order_product where order_id = ?", Long.class, orderA));
-        when(ghn.createDirectWaybill(anyLong(), any(), anyList(), any())).thenReturn(new GhnService.Waybill("GHNDEMO-T1", true));
+        // Hai dòng hàng của Seller A nằm ở hai kho: mỗi kho một vận đơn, COD chia theo kiện
+        List<Long> warehouses = jdbc.queryForList("""
+                select i.warehouse_id from trading.order_product op join catalog.inventory i on i.inventory_id = op.inventory_id
+                where op.order_id = ? order by op.order_product_id""", Long.class, orderA);
+        assertEquals(2, new java.util.HashSet<>(warehouses).size());
+        when(ghn.createDirectWaybills(anyLong(), any(), anyList(), any())).thenReturn(List.of(
+                new GhnService.ParcelWaybill(warehouses.get(0), "GHNDEMO-T1", true, new BigDecimal("620000"), null),
+                new GhnService.ParcelWaybill(warehouses.get(1), "GHNDEMO-T2", true, new BigDecimal("210000"), null)));
         lifecycle.createWaybill(sellerA, PublicId.format("ORD", orderA));
-        verify(ghn).createDirectWaybill(eq(orderA), any(), org.mockito.ArgumentMatchers.argThat((List<GhnService.Line> l) -> l.size() == 2),
+        verify(ghn).createDirectWaybills(eq(orderA), any(), org.mockito.ArgumentMatchers.argThat((List<GhnService.Line> l) -> l.size() == 2),
                 org.mockito.ArgumentMatchers.argThat((BigDecimal v) -> v.compareTo(new BigDecimal("830000")) == 0));
+        assertEquals("GHNDEMO-T1, GHNDEMO-T2", jdbc.queryForObject("select waybill_code from commerce.orders where order_id = ?", String.class, orderA));
+        List<Map<String, Object>> shipments = jdbc.queryForList(
+                "select warehouse_id, tracking_number, cod_amount, shipping_fee from logistics.shipment where order_id = ? order by shipment_id", orderA);
+        assertEquals(2, shipments.size());
+        assertEquals(warehouses.get(1).longValue(), ((Number) shipments.get(1).get("warehouse_id")).longValue());
+        assertEquals("GHNDEMO-T2", shipments.get(1).get("tracking_number"));
+        assertEquals(0, new BigDecimal("830000").compareTo(((BigDecimal) shipments.get(0).get("cod_amount")).add((BigDecimal) shipments.get(1).get("cod_amount"))));
+        assertEquals(0, SHIPPING.compareTo((BigDecimal) shipments.get(0).get("shipping_fee")));
     }
 
     @Test

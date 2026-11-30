@@ -62,7 +62,8 @@ public class StaffTaskService {
     public static final String ACCOUNT_LOCKED = "Account locked";
     /** Mã lỗi khi Staff đã giữ đủ số task tối đa (BR-TASK-01) */
     public static final String TASK_LIMIT_REACHED = "TASK_LIMIT_REACHED";
-    static final List<String> SCOPES = List.of("UNCLAIMED", "MINE", "COLLEAGUES", "ALL");
+    /** STALE: task đang xử lý cần Admin để mắt (hết lease / im lặng quá app.task.idle-alert-after), lọc trong DB nên không giới hạn trang */
+    static final List<String> SCOPES = List.of("UNCLAIMED", "MINE", "COLLEAGUES", "ALL", "STALE");
 
     /** Số task tối đa TaskLeaseScheduler trả về OPEN trong một lượt. */
     static final int LEASE_BATCH_SIZE = 100;
@@ -322,7 +323,7 @@ public class StaffTaskService {
         reopenAllExpiredLeases();
         List<String> queues = allScope ? TaskTypes.QUEUES : repository.queuesWithGroupPermission(viewerId, PERMISSION_VIEW);
         Map<String, StaffTaskRepository.QueueCount> counts = new LinkedHashMap<>();
-        for (StaffTaskRepository.QueueCount c : repository.countByQueue(queues, viewerId)) {
+        for (StaffTaskRepository.QueueCount c : repository.countByQueue(queues, viewerId, leaseProperties.getIdleAlertAfter().toSeconds())) {
             counts.put(c.queue(), c);
         }
         return TaskTypes.QUEUES.stream().filter(queues::contains)

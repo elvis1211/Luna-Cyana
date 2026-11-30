@@ -57,11 +57,21 @@ public class AuctionForfeitureRepository {
      * VNPAY thất bại sau khi phiên đóng mà sự cố chưa được job tạo (cùng điều kiện StaffWorkGenerator.incidents()).
      * Chỉ kết luận NOT_GATEWAY_ERROR (lỗi người mua) mới cho tịch thu. Biểu thức dùng alias a = auction.auction.
      */
+    /**
+     * Winner có lần thanh toán VNPAY thất bại sau khi phiên đóng cho chính đơn chứa lô này (nối vnpay_attempt.order_id qua
+     * trading.order_product.auction_id). Trước đây chỉ so user_id nên lỗi thanh toán đơn B bị gán sang phiên A.
+     * Dùng chung cho bộ sinh sự cố (StaffWorkGenerator.incidents) và điều kiện chặn tịch thu. Alias a = auction.auction.
+     */
+    public static final String WINNER_GATEWAY_FAILURE = """
+            exists(select 1 from commerce.vnpay_attempt v
+                   join trading.order_product op on op.order_id=v.order_id and op.auction_id=a.auction_id
+                   where v.user_id=a.winner_id and v.created_at>=coalesce(a.closed_at,a.end_time)
+                     and v.state not in ('PENDING','PAID','SUCCESS'))""";
+
     static final String PAYMENT_ISSUE_UNRESOLVED = """
             exists(select 1 from commerce.payment_incident i where i.auction_id=a.auction_id and i.status<>'NOT_GATEWAY_ERROR')
             or (not exists(select 1 from commerce.payment_incident i where i.auction_id=a.auction_id)
-                and exists(select 1 from commerce.vnpay_attempt v where v.user_id=a.winner_id
-                           and v.created_at>=coalesce(a.closed_at,a.end_time) and v.state not in ('PENDING','PAID','SUCCESS')))""";
+                and %s)""".formatted(WINNER_GATEWAY_FAILURE);
 
     public boolean paymentIssueUnresolved(long auction) {
         return Boolean.TRUE.equals(jdbc.queryForObject(

@@ -54,6 +54,8 @@ public class DirectOrderLifecycleService {
     public static final String RETURNING = "RETURNING";
     public static final String RETURNED = "RETURNED";
     static final String REF_TYPE = "ORDER";
+    /** Độ dài cột commerce.orders.waybill_code (V42) */
+    private static final int WAYBILL_CODE_MAX = 100;
     static final List<String> GHN_EVENTS = List.of("PICKED_UP", "DELIVERED", "DELIVERY_FAILED", "BUYER_REFUSED", "RETURNED_TO_SELLER");
 
     /** Dòng đơn đã khoá FOR UPDATE */
@@ -148,26 +150,35 @@ public class DirectOrderLifecycleService {
         if (PENDING_CONFIRMATION.equals(o.status())) {
             markConfirmed(o, "SELLER", sellerId);
         }
-        // Đơn đặt từ giỏ có thể nhiều dòng hàng của cùng Seller: một vận đơn cho cả đơn
+        // Đơn đặt từ giỏ có thể nhiều dòng hàng của cùng Seller ở nhiều kho: mỗi kho một vận đơn (báo phí cũng tách kiện theo kho)
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 select op.product_id, op.quantity, op.unit_price, op.inventory_id, i.warehouse_id,
                        coalesce(op.product_snapshot->>'product_name', p.product_name) as product_name
                 from trading.order_product op join catalog.product p on p.product_id = op.product_id
                 join catalog.inventory i on i.inventory_id = op.inventory_id
                 where op.order_id = ? order by op.order_product_id""", o.id());
-        Map<String, Object> item = rows.get(0);
         Address address = json.readValue(jdbc.queryForObject("select address_snapshot::text from commerce.orders where order_id = ?",
                 String.class, o.id()), Address.class);
-        GhnService.Waybill waybill = ghn.createDirectWaybill(o.id(), address, rows.stream().map(r -> new GhnService.Line(
+        List<GhnService.ParcelWaybill> waybills = ghn.createDirectWaybills(o.id(), address, rows.stream().map(r -> new GhnService.Line(
                 ((Number) r.get("product_id")).longValue(), (String) r.get("product_name"), (BigDecimal) r.get("unit_price"),
                 ((Number) r.get("quantity")).intValue(), ((Number) r.get("inventory_id")).longValue())).toList(),
                 o.cod() ? o.total() : BigDecimal.ZERO);
-        jdbc.update("update commerce.orders set waybill_code = ?, waybill_created_at = now() where order_id = ?", waybill.trackingCode(), o.id());
-        jdbc.update("""
-                insert into logistics.shipment (order_id, warehouse_id, carrier_name, tracking_number, shipping_fee, cod_amount, status)
-                values (?, ?, 'GHN', ?, ?, ?, 'CREATED')""", o.id(), item.get("warehouse_id"), waybill.trackingCode(), o.shippingFee(),
-                o.cod() ? o.total() : BigDecimal.ZERO);
-        history(o.id(), CONFIRMED, "SELLER", sellerId, "Waybill created: " + waybill.trackingCode() + (waybill.demo() ? " (GHN demo)" : ""));
+        if (waybills.isEmpty()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "GHN did not create any waybill; try again later");
+        }
+        String codes = String.join(", ", waybills.stream().map(GhnService.ParcelWaybill::trackingCode).toList());
+        jdbc.update("update commerce.orders set waybill_code = ?, waybill_created_at = now() where order_id = ?",
+                codes.length() <= WAYBILL_CODE_MAX ? codes : waybills.get(0).trackingCode() + " (+" + (waybills.size() - 1) + ")", o.id());
+        for (int k = 0; k < waybills.size(); k++) {
+            GhnService.ParcelWaybill w = waybills.get(k);
+            // Phí GHN báo khi tạo từng kiện; demo không có thì ghi cả phí ship của đơn vào kiện đầu
+            BigDecimal fee = w.fee() != null ? w.fee() : k == 0 ? o.shippingFee() : BigDecimal.ZERO;
+            jdbc.update("""
+                    insert into logistics.shipment (order_id, warehouse_id, carrier_name, tracking_number, shipping_fee, cod_amount, status)
+                    values (?, ?, 'GHN', ?, ?, ?, 'CREATED')""", o.id(), w.warehouseId(), w.trackingCode(), fee, w.codAmount());
+        }
+        history(o.id(), CONFIRMED, "SELLER", sellerId, (waybills.size() > 1 ? "Waybills created: " : "Waybill created: ") + codes
+                + (waybills.get(0).demo() ? " (GHN demo)" : ""));
         return actions(o.id(), "SELLER");
     }
 
@@ -568,7 +579,11 @@ public class DirectOrderLifecycleService {
      */
     private void cancel(Order o, String byType, Long actorId, String reason, int penalty, String penaltyStatus) {
         if (o.waybillCode() != null && o.pickedUpAt() == null) {
-            ghn.cancelWaybill(o.waybillCode());
+            // Đơn nhiều kho có nhiều vận đơn: huỷ từng vận đơn theo bảng shipment (đơn cũ chưa có dòng shipment thì huỷ theo waybill_code)
+            List<String> codes = jdbc.queryForList("""
+                    select tracking_number from logistics.shipment
+                    where order_id = ? and carrier_name = 'GHN' and tracking_number is not null order by shipment_id""", String.class, o.id());
+            (codes.isEmpty() ? List.of(o.waybillCode()) : codes).forEach(ghn::cancelWaybill);
             jdbc.update("update logistics.shipment set status = 'CANCELLED', updated_at = now() where order_id = ?", o.id());
         }
         if (o.stockReleasedAt() == null) {

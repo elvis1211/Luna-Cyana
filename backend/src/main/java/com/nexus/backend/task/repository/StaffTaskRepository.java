@@ -26,9 +26,11 @@ public class StaffTaskRepository {
     private static final RowMapper<StaffTask> MAPPER = StaffTaskRepository::map;
 
     private final JdbcTemplate jdbc;
+    private final com.nexus.backend.task.config.TaskLeaseProperties properties;
 
-    public StaffTaskRepository(JdbcTemplate jdbc) {
+    public StaffTaskRepository(JdbcTemplate jdbc, com.nexus.backend.task.config.TaskLeaseProperties properties) {
         this.jdbc = jdbc;
+        this.properties = properties;
     }
 
     /**
@@ -256,9 +258,18 @@ public class StaffTaskRepository {
         return n == null ? 0 : n;
     }
 
-    private static void appendFilters(StringBuilder sql, List<Object> args, boolean allScope, Long viewerId,
+    /**
+     * Task IN_PROGRESS cần Admin để mắt: lease đã hết, hoặc hàng không lease không có thao tác từ idle-alert-after trở lên.
+     * Một tham số "?" là số giây; dùng chung cho bộ đếm theo hàng và phạm vi STALE.
+     */
+    static final String STALE = """
+            t.status = 'IN_PROGRESS' and (t.lease_expires_at <= now()
+                or (t.lease_expires_at is null and coalesce(t.last_activity_at, t.claimed_at) <= now() - ? * interval '1 second'))""";
+
+    private void appendFilters(StringBuilder sql, List<Object> args, boolean allScope, Long viewerId,
                                       List<String> visibleQueues, String queue, String status, Long assigneeId, String scope) {
-        appendVisibility(sql, args, allScope, viewerId, visibleQueues, "COLLEAGUES".equals(scope) || "ALL".equals(scope));
+        appendVisibility(sql, args, allScope, viewerId, visibleQueues,
+                "COLLEAGUES".equals(scope) || "ALL".equals(scope) || "STALE".equals(scope));
         if (scope != null) {
             switch (scope) {
                 case "UNCLAIMED" -> sql.append(" and t.status = 'OPEN'");
@@ -269,6 +280,10 @@ public class StaffTaskRepository {
                 case "COLLEAGUES" -> {
                     sql.append(" and t.status = 'IN_PROGRESS' and t.assignee_id <> ?");
                     args.add(viewerId);
+                }
+                case "STALE" -> {
+                    sql.append(" and ").append(STALE);
+                    args.add(properties.getIdleAlertAfter().toSeconds());
                 }
                 default -> sql.append(" and t.status in ('OPEN', 'IN_PROGRESS')");
             }
@@ -288,25 +303,34 @@ public class StaffTaskRepository {
     }
 
     /** Số task theo hàng: OPEN, IN_PROGRESS (toàn hàng) và IN_PROGRESS của viewerId. */
-    public record QueueCount(String queue, long open, long inProgress, long mine) {
+    /** stale: task IN_PROGRESS cần Admin để mắt (lease đã hết, hoặc hàng không lease im lặng từ idleSeconds trở lên). */
+    public record QueueCount(String queue, long open, long inProgress, long mine, long stale) {
+        public QueueCount(String queue, long open, long inProgress, long mine) {
+            this(queue, open, inProgress, mine, 0);
+        }
     }
 
-    public List<QueueCount> countByQueue(List<String> queues, Long viewerId) {
+    /**
+     * Đếm theo hàng ngay trong DB (không giới hạn trang), nên Tổng quan Admin không bỏ sót task bị giữ lâu nằm ngoài trang đầu.
+     */
+    public List<QueueCount> countByQueue(List<String> queues, Long viewerId, long idleSeconds) {
         if (queues.isEmpty()) {
             return List.of();
         }
         List<Object> args = new java.util.ArrayList<>();
         args.add(viewerId);
+        args.add(idleSeconds);
         args.addAll(queues);
         return jdbc.query("""
                 select queue,
                        count(*) filter (where status = 'OPEN'),
                        count(*) filter (where status = 'IN_PROGRESS'),
-                       count(*) filter (where status = 'IN_PROGRESS' and assignee_id = ?)
-                from ops.staff_task
+                       count(*) filter (where status = 'IN_PROGRESS' and assignee_id = ?),
+                       count(*) filter (where %s)
+                from ops.staff_task t
                 where status in ('OPEN', 'IN_PROGRESS') and queue in (%s)
-                group by queue""".formatted(String.join(", ", java.util.Collections.nCopies(queues.size(), "?"))),
-                (rs, i) -> new QueueCount(rs.getString(1), rs.getLong(2), rs.getLong(3), rs.getLong(4)),
+                group by queue""".formatted(STALE, String.join(", ", java.util.Collections.nCopies(queues.size(), "?"))),
+                (rs, i) -> new QueueCount(rs.getString(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5)),
                 args.toArray());
     }
 

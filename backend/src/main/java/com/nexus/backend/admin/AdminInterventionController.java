@@ -5,6 +5,7 @@ import static com.nexus.backend.staffops.common.Ops.map;
 import com.nexus.backend.common.security.AuthenticatedUser;
 import com.nexus.backend.common.util.PublicId;
 import com.nexus.backend.staffops.common.Ops;
+import com.nexus.backend.staffops.common.OpsFiles;
 import com.nexus.backend.staffops.common.OpsJdbc;
 import com.nexus.backend.staffops.session.AuctionCancelService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,6 +13,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -33,10 +37,12 @@ public class AdminInterventionController {
 
     private final AuctionCancelService cancels;
     private final JdbcTemplate jdbc;
+    private final OpsFiles files;
 
-    public AdminInterventionController(AuctionCancelService cancels, OpsJdbc opsJdbc) {
+    public AdminInterventionController(AuctionCancelService cancels, OpsJdbc opsJdbc, OpsFiles files) {
         this.cancels = cancels;
         this.jdbc = opsJdbc.template();
+        this.files = files;
     }
 
     @Operation(summary = "Số đơn hủy phiên đang chờ và số thao tác của Admin trong tháng (theo nhật ký audit)")
@@ -75,6 +81,21 @@ public class AdminInterventionController {
             note = (note == null ? "" : note + " | ") + "Văn bản: " + body.legal_document().trim();
         }
         return escalation(cancels.decide(user.userId(), escalationId, true, note));
+    }
+
+    @Operation(summary = "Duyệt hủy kèm tệp văn bản pháp lý (multipart: reason, otp, legal_document = ảnh/PDF). "
+            + "Tệp được lưu thật, đường dẫn ghi vào quyết định và audit AUCTION_CANCELLED")
+    @PostMapping(value = "/auction-cancellations/{escalationId}/approve", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, Object> approveWithDocument(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String escalationId,
+                                                   @RequestPart(name = "reason", required = false) String reason,
+                                                   @RequestPart(name = "otp", required = false) String otp,
+                                                   @RequestPart(name = "legal_document", required = false) List<MultipartFile> legalDocument) {
+        List<Map<String, Object>> documents = files.saveDocuments(legalDocument);
+        String note = Ops.blankToNull(reason);
+        for (Map<String, Object> d : documents) {
+            note = (note == null ? "" : note + " | ") + "Văn bản: " + d.get("name") + " (" + d.get("url") + ")";
+        }
+        return escalation(cancels.decide(user.userId(), escalationId, true, note, documents));
     }
 
     @Operation(summary = "Từ chối hủy (bắt buộc lý do); phiên tiếp tục")
