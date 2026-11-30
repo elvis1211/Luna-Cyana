@@ -169,9 +169,19 @@ public class StaffFinanceService {
         d.put("order_id", Ops.id(Ops.ORDER, (Long) m.get("_order_id")));
         d.put("lines", payoutLines((Long) m.get("_order_id"), (Long) m.get("_seller_id")));
         d.put("fees", feeBreakdown(m));
-        d.put("seller_charge_details", jdbc.queryForList("""
+        // Mã đơn / khiếu nại trả theo định dạng công khai (ORD-007, CMP-045) như các màn khác, FE hiện nguyên
+        d.put("seller_charge_details", jdbc.query("""
                 select charge_id, kind, amount, order_id, complaint_id, settled_at
-                from commerce.seller_charge where settled_payout_id=? order by charge_id""", id));
+                from commerce.seller_charge where settled_payout_id=? order by charge_id""", (rs, n) -> {
+            Map<String, Object> c = new LinkedHashMap<>();
+            c.put("charge_id", rs.getLong("charge_id"));
+            c.put("kind", rs.getString("kind"));
+            c.put("amount", rs.getBigDecimal("amount"));
+            c.put("order_id", Ops.id(Ops.ORDER, rs.getObject("order_id", Long.class)));
+            c.put("complaint_id", Ops.id(Ops.COMPLAINT, rs.getObject("complaint_id", Long.class)));
+            c.put("settled_at", rs.getObject("settled_at", OffsetDateTime.class));
+            return c;
+        }, id));
         d.put("payee_account", "Ví Luna Cyana của người bán");
         d.put("debit_account", "Tài khoản tạm giữ Nexus");
         d.put("ledger", map("from", "Tạm giữ tiền bán hàng", "to", "Ví người bán"));
