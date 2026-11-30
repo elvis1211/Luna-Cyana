@@ -44,7 +44,7 @@ export interface InterventionSummary {
 
 export interface ApproveCancelPayload {
   reason: string
-  /** Tên văn bản pháp lý đối chiếu (bản thật gửi kèm qua API tải tệp) */
-  legal_document: string
+  /** Tệp văn bản pháp lý đối chiếu (ảnh hoặc PDF), gửi thật lên backend để lưu và truy xuất lại */
+  legal_document: File | null
   otp: string
 }

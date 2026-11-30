@@ -3,13 +3,13 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../../components/common/Icon'
 import { AuditActionPill } from '../../components/admin/staffAdminUi'
-import { GROUP_ORDER, TARGET_LABEL, isTaskStale, timeAgo } from '../../components/admin/staffAdminConfig'
+import { TARGET_LABEL, timeAgo } from '../../components/admin/staffAdminConfig'
 import { CANCEL_REASONS } from '../../components/staff/auction/monitorConfig'
 import { useNow } from '../../hooks/useNow'
 import { adminStaffService } from '../../services/adminStaffService'
 import { interventionService } from '../../services/interventionService'
 import { webhookService } from '../../services/webhookService'
-import type { AdminTask, AuditLog, QueueSummary } from '../../types/adminStaff'
+import type { AuditLog, QueueSummary } from '../../types/adminStaff'
 import type { CancelEscalation, InterventionSummary } from '../../types/intervention'
 import type { WebhookSummary } from '../../types/webhook'
 import { formatCount, formatDong, formatRate } from '../../utils/format'
@@ -31,14 +31,11 @@ interface Overview {
   syncedAt: number
 }
 
-async function loadOverview(now: number): Promise<Overview> {
+async function loadOverview(): Promise<Overview> {
   const [interventions, webhooks, queues, audits] = await Promise.allSettled([
     Promise.all([interventionService.getInterventionSummary(), interventionService.listCancelEscalations('PENDING')]),
     webhookService.getWebhookSummary(),
-    Promise.all([
-      adminStaffService.getQueueSummary(),
-      Promise.all(GROUP_ORDER.map((queue) => adminStaffService.listTasks({ queue, status: 'IN_PROGRESS', size: 50 }))),
-    ]),
+    adminStaffService.getQueueSummary(),
     adminStaffService.listAuditLogs({ size: 6 }),
   ])
   const ok = <T,>(r: PromiseSettledResult<T>) => (r.status === 'fulfilled' ? r.value : null)
@@ -48,9 +45,10 @@ async function loadOverview(now: number): Promise<Overview> {
   return {
     interventions: iv && { summary: iv[0], pending: [...iv[1].data].sort((a, b) => a.requested_at.localeCompare(b.requested_at)) },
     webhooks: ok(webhooks),
+    // Backend đếm task bị giữ lâu trên toàn hàng (trước đây chỉ xét 50 task đầu mỗi hàng nên bỏ sót trang sau)
     queues: qs && {
-      summary: qs[0].queues,
-      stale: qs[1].flatMap((p) => p.data).filter((t: AdminTask) => isTaskStale(t, now)).length,
+      summary: qs.queues,
+      stale: qs.queues.reduce((n, q) => n + (q.stale ?? 0), 0),
     },
     audits: au && au.data,
     syncedAt: Date.now(),
@@ -69,7 +67,7 @@ export function AdminOverviewPage() {
 
   useEffect(() => {
     let active = true
-    void loadOverview(Date.now()).then((next) => active && setData(next))
+    void loadOverview().then((next) => active && setData(next))
     return () => {
       active = false
     }

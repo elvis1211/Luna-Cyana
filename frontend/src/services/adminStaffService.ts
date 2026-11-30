@@ -2,7 +2,7 @@
 import * as realApi from './api/adminStaffApi'
 import * as mockApi from './mock-api/adminStaffMock'
 import { USE_MOCK } from './config'
-import type { AdminStaff, AdminStaffParams } from '../types/adminStaff'
+import type { AdminStaff, AdminStaffParams, AdminTask, TaskQueue } from '../types/adminStaff'
 
 export const adminStaffService: typeof realApi = USE_MOCK ? mockApi : realApi
 
@@ -25,4 +25,17 @@ export async function listAllStaff(params: Omit<AdminStaffParams, 'page' | 'size
     }
   }
   return rows
+}
+
+/** Backend giới hạn size tối đa 100 cho GET /staff/tasks (StaffTaskService.MAX_SIZE) */
+export const TASK_PAGE_SIZE = 100
+
+/** Mọi task bị giữ quá lâu của một hàng (scope=STALE, backend lọc trong DB), đọc hết các trang thay vì chỉ trang đầu */
+export async function listStaleTasks(queue: TaskQueue): Promise<AdminTask[]> {
+  const rows: AdminTask[] = []
+  for (let page = 1; ; page++) {
+    const res = await adminStaffService.listTasks({ queue, scope: 'STALE', page, size: TASK_PAGE_SIZE })
+    rows.push(...res.data)
+    if (res.data.length < TASK_PAGE_SIZE || page >= res.pagination.total_pages) return rows
+  }
 }

@@ -110,8 +110,8 @@ export interface AdminTask {
 export interface AdminTaskParams {
   queue: TaskQueue
   status?: 'OPEN' | 'IN_PROGRESS'
-  /** ALL = chỉ task đang mở (OPEN + IN_PROGRESS), không lẫn task đã xong */
-  scope?: 'ALL'
+  /** ALL = chỉ task đang mở (OPEN + IN_PROGRESS), không lẫn task đã xong; STALE = task đang xử lý bị giữ quá lâu (backend lọc) */
+  scope?: 'ALL' | 'STALE'
   page?: number
   size?: number
 }
@@ -125,6 +125,8 @@ export interface QueueSummary {
   queue: TaskQueue
   open: number
   in_progress: number
+  /** Task đang xử lý cần Admin để mắt (hết lease hoặc im lặng quá 24 giờ), backend đếm trên toàn hàng */
+  stale?: number
 }
 
 export interface QueueSummaryResponse {
