@@ -245,7 +245,7 @@ export async function setStaffGroups(userId: string, staffGroups: StaffGroupCode
 export async function listTasks(params: AdminTaskParams): Promise<AdminTaskList> {
   await mockDelay()
   const rows = tasks
-    .filter((t) => t.queue === params.queue && (params.status ? t.status === params.status : t.status === 'OPEN' || t.status === 'IN_PROGRESS'))
+    .filter((t) => t.queue === params.queue && (params.scope === 'STALE' ? t.status === 'IN_PROGRESS' : params.status ? t.status === params.status : t.status === 'OPEN' || t.status === 'IN_PROGRESS'))
     .sort((a, b) => a.created_at.localeCompare(b.created_at))
   return clone(paginate(rows, params.page, params.size))
 }

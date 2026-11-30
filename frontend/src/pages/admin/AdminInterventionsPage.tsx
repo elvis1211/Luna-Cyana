@@ -9,13 +9,17 @@ import { RejectReviewDialog } from '../../components/staff/common/RejectReviewDi
 import { CANCEL_REASONS } from '../../components/staff/auction/monitorConfig'
 import { useNow } from '../../hooks/useNow'
 import { getErrorMessage } from '../../services/apiError'
-import { adminStaffService } from '../../services/adminStaffService'
+import { listStaleTasks } from '../../services/adminStaffService'
 import { interventionService } from '../../services/interventionService'
 import type { AdminTask } from '../../types/adminStaff'
 import type { CancelEscalation, InterventionSummary } from '../../types/intervention'
 import { formatCount, formatDong } from '../../utils/format'
 
 const MIN_REASON = 20
+/** Loại tệp backend nhận cho văn bản đối chiếu (OpsFiles.saveDocuments) */
+const LEGAL_DOC_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf']
+/** Giới hạn mỗi tệp tải lên của backend (spring.servlet.multipart.max-file-size) */
+const LEGAL_DOC_MAX_BYTES = 2 * 1024 * 1024
 const reasonLabel = (code: CancelEscalation['reason_code']) => CANCEL_REASONS.find((r) => r.value === code)?.label ?? code
 const fileSize = (bytes: number) => (bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.round(bytes / 1000)} KB`)
 
@@ -158,7 +162,9 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
   function stepOne() {
     const next: typeof errors = {}
     if (reason.trim().length < MIN_REASON) next.reason = `Lý do tối thiểu ${MIN_REASON} ký tự để lưu audit.`
-    // v0.8 mục 6.8: Admin duyệt kèm lý do; văn bản đối chiếu không bắt buộc
+    // v0.8 mục 6.8: Admin duyệt kèm lý do; văn bản đối chiếu không bắt buộc, có thì phải là ảnh/PDF trong giới hạn tải lên
+    if (file && !LEGAL_DOC_TYPES.includes(file.type)) next.file = 'Văn bản phải là ảnh (JPG, PNG, WEBP, HEIC) hoặc PDF.'
+    else if (file && file.size > LEGAL_DOC_MAX_BYTES) next.file = `Tệp vượt ${LEGAL_DOC_MAX_BYTES / 1024 / 1024} MB, vui lòng nén hoặc chụp lại.`
     setErrors(next)
     if (Object.keys(next).length === 0) {
       setApiError(null)
@@ -249,7 +255,7 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
         <input
           ref={fileRef}
           type="file"
-          accept="application/pdf,image/*"
+          accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"
           className="sr-only"
           aria-label="Chọn văn bản pháp lý"
           onChange={(e) => {
@@ -322,7 +328,7 @@ function DecisionPanel({ item, onDone }: { item: CancelEscalation; onDone: (mess
           onCancel={() => setStep('idle')}
           onConfirm={() =>
             void run(
-              () => interventionService.approveCancelEscalation(item.escalation_id, { reason: reason.trim(), legal_document: file?.name ?? '', otp: '' }),
+              () => interventionService.approveCancelEscalation(item.escalation_id, { reason: reason.trim(), legal_document: file, otp: '' }),
               `Đã huỷ phiên "${item.product_name}" và hoàn ${formatDong(item.deposit_refund_total)} tiền cọc.`,
             )
           }
@@ -423,13 +429,14 @@ export function AdminInterventionsPage() {
     Promise.all([
       interventionService.getInterventionSummary(),
       interventionService.listCancelEscalations('PENDING'),
-      Promise.all(GROUP_ORDER.map((queue) => adminStaffService.listTasks({ queue, status: 'IN_PROGRESS', size: 50 }))),
+      // Backend lọc task bị giữ quá lâu trên toàn hàng (trước đây chỉ xét 50 task đầu mỗi hàng)
+      Promise.all(GROUP_ORDER.map((queue) => listStaleTasks(queue))),
     ])
       .then(([s, list, pages]) => {
         if (!active) return
         setSummary(s)
         setItems(list.data)
-        setTasks(pages.flatMap((p) => p.data))
+        setTasks(pages.flat())
         setError(null)
       })
       .catch((cause) => active && setError(getErrorMessage(cause)))
