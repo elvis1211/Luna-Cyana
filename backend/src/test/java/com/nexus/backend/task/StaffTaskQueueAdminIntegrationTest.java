@@ -164,6 +164,30 @@ class StaffTaskQueueAdminIntegrationTest {
                 .map(StaffTaskRepository.QueueCount::queue).toList());
     }
 
+    @Test
+    @DisplayName("Task bị giữ quá lâu: đếm và lọc trong DB trên toàn hàng, không giới hạn trang đầu")
+    void staleTasksAreCountedAndListedAcrossAllPages() {
+        long f = staff(TaskTypes.FINANCE);
+        long admin = user("ADMIN");
+        long idle = service.claim(open(TaskTypes.PAYOUT_APPROVAL).taskId(), f).taskId();
+        long fresh = service.claim(open(TaskTypes.PAYOUT_APPROVAL).taskId(), f).taskId();
+        jdbc.update("update ops.staff_task set last_activity_at = now() - interval '25 hours' where task_id = ?", idle);
+
+        long before = service.summary(admin, true).stream().filter(c -> c.queue().equals(TaskTypes.FINANCE))
+                .findFirst().orElseThrow().stale();
+        assertTrue(before >= 1);
+
+        Set<Long> stale = new java.util.HashSet<>();
+        for (int page = 1; ; page++) {
+            var result = service.list(admin, true, TaskTypes.FINANCE, null, "STALE", page, 100);
+            result.items().forEach(t -> stale.add(t.taskId()));
+            if ((long) page * result.size() >= result.total()) break;
+        }
+        assertTrue(stale.contains(idle));
+        assertFalse(stale.contains(fresh));
+        assertEquals(before, stale.size());
+    }
+
     // ------------------------------------------------------------------ AC-07
 
     @Test

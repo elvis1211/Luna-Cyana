@@ -78,7 +78,7 @@ public class AuctionCancelService {
                 direct ? "APPROVED" : "PENDING", direct, (int) bids);
         String target = PublicId.format(PublicId.AUCTION, id);
         if (direct) {
-            execute(requestId, id, actorId, why, proofs, null);
+            execute(requestId, id, actorId, why, proofs, null, null, List.of());
         } else {
             audit.record(actorId, "AUCTION_CANCEL_REQUESTED", "AUCTION", target, why, proofs.isEmpty() ? null : proofs,
                     map("status", a.get("status")), map("request_id", Ops.id(PREFIX, requestId), "reserve_price", reserve,
@@ -109,6 +109,12 @@ public class AuctionCancelService {
      */
     @Transactional
     public Map<String, Object> decide(long adminId, String requestId, boolean approve, String note) {
+        return decide(adminId, requestId, approve, note, List.of());
+    }
+
+    /** documents: văn bản Admin đối chiếu đã lưu (OpsFiles), ghi kèm quyết định và audit. */
+    @Transactional
+    public Map<String, Object> decide(long adminId, String requestId, boolean approve, String note, List<Map<String, Object>> documents) {
         long rid = Ops.parse(PREFIX, requestId);
         Map<String, Object> r = lockRequest(rid);
         requirePending(r);
@@ -136,7 +142,8 @@ public class AuctionCancelService {
                         update ops.auction_cancel_request set status = 'APPROVED', decided_by = ?, decided_at = now(), decision_note = ?,
                                bid_count = ? where request_id = ?""", adminId, decisionNote, (int) validBids(auctionId), rid);
                 List<String> proofs = proofs(r.get("evidence"));
-                execute(rid, auctionId, adminId, (String) r.get("reason"), proofs, ((Number) r.get("requested_by")).longValue());
+                execute(rid, auctionId, adminId, (String) r.get("reason"), proofs, ((Number) r.get("requested_by")).longValue(),
+                        decisionNote, documents);
                 outcome = "APPROVED";
             }
         }
@@ -231,15 +238,25 @@ public class AuctionCancelService {
                 "created_at", r.get("created_at"));
     }
 
-    /** Hủy thật: đổi phiên, hoàn cọc, ghi số cọc đã hoàn vào đơn, audit AUCTION_CANCELLED. */
-    private void execute(long requestId, long auctionId, long actorId, String reason, List<String> proofs, Long requester) {
+    /**
+     * Hủy thật: đổi phiên, hoàn cọc, ghi số cọc đã hoàn vào đơn, audit AUCTION_CANCELLED. Huỷ qua duyệt của Admin thì audit ghi cả
+     * lý do quyết định của Admin và văn bản đối chiếu (trước đây chỉ có lý do Staff đề nghị).
+     */
+    private void execute(long requestId, long auctionId, long actorId, String reason, List<String> proofs, Long requester,
+                         String decisionNote, List<Map<String, Object>> documents) {
         CancelOutcome outcome = closer.cancel(auctionId, actorId, reason, json.writeValueAsString(proofs));
         jdbc.update("update ops.auction_cancel_request set refunded_deposits = ?, decided_at = coalesce(decided_at, now()), "
                 + "decided_by = coalesce(decided_by, ?) where request_id = ?", outcome.refundedDeposits(), actorId, requestId);
-        audit.record(actorId, AuditAction.AUCTION_CANCELLED, "AUCTION", PublicId.format(PublicId.AUCTION, auctionId), reason,
-                proofs.isEmpty() ? null : proofs, map("status", outcome.previousStatus()),
-                map("status", "CANCELLED", "request_id", Ops.id(PREFIX, requestId), "refunded_deposits", outcome.refundedDeposits(),
-                        "requested_by", requester == null ? null : PublicId.format(PublicId.USER, requester)));
+        String auditReason = requester == null ? reason
+                : "Quyết định Admin: " + (decisionNote == null ? "(không ghi chú)" : decisionNote) + " | Lý do đề nghị: " + reason;
+        Map<String, Object> after = map("status", "CANCELLED", "request_id", Ops.id(PREFIX, requestId), "refunded_deposits", outcome.refundedDeposits(),
+                "requested_by", requester == null ? null : PublicId.format(PublicId.USER, requester));
+        if (requester != null) {
+            after.put("decision_note", decisionNote);
+            after.put("decision_documents", documents);
+        }
+        audit.record(actorId, AuditAction.AUCTION_CANCELLED, "AUCTION", PublicId.format(PublicId.AUCTION, auctionId), auditReason,
+                proofs.isEmpty() ? null : proofs, map("status", outcome.previousStatus()), after);
     }
 
     private Map<String, Object> lockAuction(long id) {

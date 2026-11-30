@@ -1,5 +1,6 @@
 package com.nexus.backend.staffops;
 
+import com.nexus.backend.cart.repository.AuctionForfeitureRepository;
 import com.nexus.backend.staffops.common.Ops;
 import com.nexus.backend.staffops.common.OpsSettings;
 import com.nexus.backend.staffops.common.OpsTasks;
@@ -252,9 +253,8 @@ public class StaffWorkGenerator {
                 select a.auction_id, a.winner_id, 'PENDING' from auction.auction a
                 where a.status = 'ENDED' and a.winner_id is not null and a.settlement_status is null
                   and not exists (select 1 from commerce.auction_settlement s where s.auction_id = a.auction_id)
-                  and exists (select 1 from commerce.vnpay_attempt v where v.user_id = a.winner_id
-                              and v.created_at >= coalesce(a.closed_at, a.end_time) and v.state not in ('PENDING', 'PAID', 'SUCCESS'))
-                on conflict (auction_id) do nothing""");
+                  and %s
+                on conflict (auction_id) do nothing""".formatted(AuctionForfeitureRepository.WINNER_GATEWAY_FAILURE));
     }
 
     void notifications() {

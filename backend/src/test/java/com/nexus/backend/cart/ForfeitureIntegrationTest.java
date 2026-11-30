@@ -158,6 +158,24 @@ class ForfeitureIntegrationTest {
     }
 
     @Test
+    void failedPaymentOfAnotherOrderDoesNotHoldThisAuction() {
+        // Lỗi thanh toán đơn B (phiên khác) của cùng Winner không được gán sang phiên A
+        Lot a = lot(25, true, "10000.00");
+        Lot b = lot(1, true, "10000.00");
+        Map<String,String> failed = new TreeMap<>(pending(b));
+        failed.remove("vnp_SecureHash");
+        failed.put("vnp_ResponseCode", "24");
+        failed.put("vnp_TransactionStatus", "02");
+        failed.put("vnp_SecureHash", gateway.sign(VnpayGateway.canonical(failed)));
+        assertEquals("00", checkout.ipn(failed).get("RspCode"));
+        tx.executeWithoutResult(s -> jdbc.update("update commerce.vnpay_attempt set user_id=?, created_at=now() where reference=?",
+                a.buyer(), failed.get("vnp_TxnRef")));
+        assertFalse(forfeitures.paymentIssueUnresolved(a.auction()));
+        scheduler.cleanup();
+        assertForfeited(a, "7000.00", "3000.00");
+    }
+
+    @Test
     void verifiedGatewayErrorIsNeverAutoForfeited() {
         // A06 (rà soát 28/11): lỗi cổng đã xác minh thì không phạt Winner
         Lot lot = lot(25, true, "10000.00");
