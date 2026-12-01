@@ -20,7 +20,11 @@ public record MyBidResponse(
         @JsonProperty("extended_bidding") boolean extendedBidding,
         @JsonProperty("hammer_price") BigDecimal hammerPrice,
         @JsonProperty("deposit") Deposit deposit,
-        @JsonProperty("auto_bid") AutoBidInfo autoBid) {
+        @JsonProperty("auto_bid") AutoBidInfo autoBid,
+        /** Lô thắng đang chờ người bán bổ sung số đo đóng gói: hạn thanh toán chưa bắt đầu tính */
+        @JsonProperty("awaiting_seller_data") boolean awaitingSellerData,
+        /** Hạn thanh toán thật của lô thắng (tính từ lúc đồng hồ thanh toán chạy); null khi chưa thắng hoặc đang chờ người bán */
+        @JsonProperty("payment_due_at") Instant paymentDueAt) {
 
     public record Deposit(
             @JsonProperty("required_amount") BigDecimal requiredAmount,

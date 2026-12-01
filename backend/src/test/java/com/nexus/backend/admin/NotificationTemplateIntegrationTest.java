@@ -28,6 +28,7 @@ class NotificationTemplateIntegrationTest {
     @Autowired @Qualifier("springSecurityFilterChain") Filter security;
     @Autowired JdbcTemplate jdbc;
     @Autowired JwtService jwt;
+    @Autowired NotificationTemplateService templates;
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     org.springframework.mail.javamail.JavaMailSender mailSender;
     MockMvc mvc;
@@ -79,5 +80,19 @@ class NotificationTemplateIntegrationTest {
         org.mockito.Mockito.verify(mailSender).send(message);
         assertFalse(message.getContent().toString().contains("{{"));
         assertEquals(1, jdbc.queryForObject("select count(*) from ops.notification_template_version where template_key='AUCTION_WIN'", Integer.class));
+    }
+
+    @Test void realSendUsesTheLatestPublishedTemplateWithRealValues() throws Exception {
+        String content = """
+                {"email":{"subject":"[Luna Cyana] Bạn thắng {{lot_name}}","body":"Xin chào {{user_name}},\\n\\n**Giá thắng:** {{hammer_price_vnd}}\\n!> Thanh toán trước {{payment_deadline}}","cta_label":""},
+                "short_text":"Bạn thắng {{lot_name}}","reason":"Đổi nội dung gửi thật"}
+                """;
+        mvc.perform(put("/api/v1/admin/notification-templates/AUCTION_WIN").cookie(admin).contentType(MediaType.APPLICATION_JSON).content(content))
+                .andExpect(status().isOk());
+        var email = templates.renderEmail("AUCTION_WIN", java.util.Map.of("lot_name", "Bình gốm", "user_name", "An",
+                "hammer_price_vnd", "1.000.000 đ", "payment_deadline", "20:00 ngày 27/11/2026")).orElseThrow();
+        assertEquals("[Luna Cyana] Bạn thắng Bình gốm", email.subject());
+        assertEquals("Xin chào An,\n\nGiá thắng: 1.000.000 đ\nLưu ý: Thanh toán trước 20:00 ngày 27/11/2026", email.body());
+        assertTrue(templates.renderEmail("NO_SUCH_TEMPLATE", java.util.Map.of()).isEmpty());
     }
 }

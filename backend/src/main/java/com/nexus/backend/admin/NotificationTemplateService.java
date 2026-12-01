@@ -8,6 +8,8 @@ import com.nexus.backend.staffops.common.OpsJdbc;
 import jakarta.mail.internet.MimeMessage;
 import java.util.*;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -26,6 +28,7 @@ public class NotificationTemplateService {
     @JsonIgnoreProperties(ignoreUnknown = true)
     @io.swagger.v3.oas.annotations.media.Schema(name = "NotificationTemplateUpdate")
     public record Update(Email email, String short_text, String reason) {}
+    private static final Logger log = LoggerFactory.getLogger(NotificationTemplateService.class);
     private static final Pattern VARIABLE = Pattern.compile("\\{\\{\\s*([a-zA-Z0-9_]+)\\s*}}");
     private static final List<String> BLOCKED_BRANDS = List.of("ebay", "sotheby's", "sothebys", "christie's", "christies",
             "shopee", "lazada", "tiki", "chợ tốt", "cho tot", "heritage auctions", "bluemoon", "luna system");
@@ -82,7 +85,7 @@ public class NotificationTemplateService {
             helper.setFrom(from, fromName);
             helper.setTo(recipient);
             helper.setSubject("[TEST] " + render(draft.email().subject(), samples));
-            helper.setText(render(draft.email().body(), samples), false);
+            helper.setText(plainText(render(draft.email().body(), samples)), false);
             sender.send(message);
         } catch (Exception ex) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Test email could not be sent");
@@ -142,6 +145,55 @@ public class NotificationTemplateService {
     }
 
     private static boolean blank(String s) { return s == null || s.isBlank(); }
+
+    /** Email đã điền dữ liệu thật từ mẫu Admin đang lưu: tiêu đề và nội dung văn bản thuần. */
+    public record RenderedEmail(String subject, String body) {}
+
+    /**
+     * Nội dung email gửi thật theo mẫu Admin đang lưu (bản mới nhất). Biến không có giá trị thay bằng chuỗi rỗng.
+     * Mẫu không có, tắt kênh Email hoặc hỏng thì trả rỗng để nơi gửi dùng nội dung mặc định, không làm mất email.
+     */
+    @Transactional(readOnly = true)
+    public Optional<RenderedEmail> renderEmail(String key, Map<String, String> values) {
+        try {
+            var rows = jdbc.queryForList("select document::text as document from ops.notification_template where template_key=?", key);
+            if (rows.isEmpty()) return Optional.empty();
+            Map<String, Object> document = document(rows.getFirst());
+            Object channels = document.get("channels");
+            if (!(channels instanceof List<?> list) || !list.contains("EMAIL") || !(document.get("email") instanceof Map<?, ?> email)) {
+                return Optional.empty();
+            }
+            String subject = Objects.toString(email.get("subject"), ""), body = Objects.toString(email.get("body"), "");
+            if (subject.isBlank() || body.isBlank()) return Optional.empty();
+            return Optional.of(new RenderedEmail(fill(subject, values).strip(), plainText(fill(body, values))));
+        } catch (RuntimeException ex) {
+            log.warn("Không dùng được mẫu thông báo {}: {}", key, ex.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private static String fill(String value, Map<String, String> values) {
+        return VARIABLE.matcher(value).replaceAll(m -> java.util.regex.Matcher.quoteReplacement(Objects.toString(values.get(m.group(1)), "")));
+    }
+
+    /**
+     * Markdown rút gọn của trình soạn mẫu sang văn bản thuần cho email: bỏ dấu **đậm** / *nghiêng*, liên kết thành "chữ (địa chỉ)",
+     * bỏ dấu trích dẫn, khối nổi bật "!! " thụt vào, khung cảnh báo "!> " thành "Lưu ý: ". Danh sách "- " và "---" giữ nguyên.
+     */
+    static String plainText(String markdown) {
+        StringBuilder out = new StringBuilder();
+        for (String line : markdown.split("\r?\n", -1)) {
+            String l = line;
+            if (l.startsWith("!! ")) l = "    " + l.substring(3);
+            else if (l.startsWith("!> ")) l = "Lưu ý: " + l.substring(3);
+            else if (l.startsWith("> ")) l = l.substring(2);
+            l = l.replaceAll("\\[([^\\]]+)]\\((https?://[^)\\s]+)\\)", "$1 ($2)")
+                    .replaceAll("\\*\\*(.+?)\\*\\*", "$1")
+                    .replaceAll("(?<![*\\w])\\*(?!\\s)(.+?)(?<!\\s)\\*(?![*\\w])", "$1");
+            out.append(l).append('\n');
+        }
+        return out.toString().stripTrailing();
+    }
     private static String render(String value, Map<String, String> samples) {
         return VARIABLE.matcher(value).replaceAll(m -> java.util.regex.Matcher.quoteReplacement(samples.get(m.group(1))));
     }
