@@ -20,12 +20,12 @@ import type { Cart, CartItem } from '../../types/cart'
 type Removal = { kind: 'one'; item: CartItem } | { kind: 'selected' }
 
 /**
- * Giỏ đồ: các lô đấu giá đã thắng đang chờ thanh toán. Chọn nhiều lô rồi thanh toán một lần
+ * Giỏ lô đấu giá: các lô đấu giá đã thắng đang chờ thanh toán. Chọn nhiều lô rồi thanh toán một lần
  * (một phí giao, một lần trả qua ví / VNPAY). Bỏ một lô còn hạn khỏi giỏ = từ chối thanh toán, mất cọc.
  */
 export function BuyerCartPage() {
   return (
-    <BuyerLayout title="Giỏ đồ">
+    <BuyerLayout title="Giỏ lô đấu giá">
       <CartView />
     </BuyerLayout>
   )
@@ -99,10 +99,10 @@ function CartView() {
 
   const header = (
     <PageHeader
-      trail={['Tài khoản người mua', 'Giỏ đồ']}
-      title="Giỏ đồ"
+      trail={['Tài khoản người mua', 'Giỏ lô đấu giá']}
+      title="Giỏ lô đấu giá"
       text="Các lô bạn đã thắng đang chờ thanh toán. Chọn nhiều lô để thanh toán và giao hàng một lần."
-      aside={<Link to="/buyer/orders" className={btnGhost}><Icon name="local_mall" className="text-base" />Đơn mua</Link>}
+      aside={<Link to="/buyer/orders" className={btnGhost}><Icon name="local_mall" className="text-base" />Đơn đấu giá</Link>}
     />
   )
 
@@ -110,7 +110,7 @@ function CartView() {
     return (
       <div className="flex flex-col gap-6">
         {header}
-        <EmptyBlock icon="cloud_off" title="Chưa tải được giỏ đồ" text={error || 'Vui lòng thử lại sau.'}>
+        <EmptyBlock icon="cloud_off" title="Chưa tải được giỏ lô đấu giá" text={error || 'Vui lòng thử lại sau.'}>
           <button type="button" onClick={() => window.location.reload()} className={btnPrimary}>Tải lại</button>
         </EmptyBlock>
       </div>
@@ -132,7 +132,7 @@ function CartView() {
       {notice && <Banner tone="ok" icon="check_circle" action={<button type="button" onClick={() => setNotice('')} className={btnGhost}>Đóng</button>}>{notice}</Banner>}
 
       {!items.length ? (
-        <EmptyBlock icon="shopping_bag" title="Giỏ đồ đang trống" text={`Lô bạn thắng đấu giá sẽ tự vào giỏ để thanh toán trong ${hours} giờ.`}>
+        <EmptyBlock icon="shopping_bag" title="Giỏ lô đấu giá đang trống" text={`Lô bạn thắng đấu giá sẽ tự vào giỏ để thanh toán trong ${hours} giờ.`}>
           <Link to="/buyer/auctions" className={btnPrimary}>Xem phiên đấu giá</Link>
         </EmptyBlock>
       ) : (
@@ -221,16 +221,26 @@ function CartRow({ item, busy, onSelect, onRemove }: { item: CartItem; busy: boo
   // Đang chờ kết quả VNPay: hiện trong giỏ, không chọn hay bỏ được cho tới khi giao dịch thành công/thất bại
   const pending = item.item_status === 'PAYMENT_PENDING'
   const awaitingSeller = item.item_status === 'AWAITING_SELLER'
+  // Bấm ảnh hoặc tên để xem chi tiết lô (ảnh, mô tả, lịch sử đặt giá, kết quả phiên); lot_number là mã số phiên
+  const detailHref = item.lot_number ? `/auction/${encodeURIComponent(`AUC-${item.lot_number.padStart(3, '0')}`)}` : null
   return (
     <article className={`flex gap-4 rounded-luna border p-4 transition-colors ${ok ? (item.is_selected ? 'border-luna-primary/40 bg-luna-elevated/60' : 'border-luna-line bg-luna-elevated/40') : 'border-luna-line bg-luna-card/60 opacity-75'}`}>
       <input type="checkbox" aria-label={`Chọn ${item.product_name}`} checked={ok && item.is_selected} disabled={busy || !ok} onChange={onSelect} className="mt-9 size-4 shrink-0 accent-luna-primary" />
-      <div className="size-20 shrink-0 overflow-hidden rounded-luna-sm bg-luna-elevated sm:size-24">
-        <FallbackImg src={item.image_url} categoryName="" alt="" />
-      </div>
+      {detailHref ? (
+        <Link to={detailHref} aria-label={`Xem chi tiết ${item.product_name}`} className="group size-20 shrink-0 overflow-hidden rounded-luna-sm bg-luna-elevated sm:size-24">
+          <FallbackImg src={item.image_url} categoryName="" alt="" className="transition-transform duration-300 group-hover:scale-105" />
+        </Link>
+      ) : (
+        <div className="size-20 shrink-0 overflow-hidden rounded-luna-sm bg-luna-elevated sm:size-24">
+          <FallbackImg src={item.image_url} categoryName="" alt="" />
+        </div>
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="luna-num text-xs text-luna-body">Lô #{item.lot_number || item.product_id}{item.warehouse_name ? ` • ${item.warehouse_name}` : ''}</p>
-          <h3 className="mt-0.5 line-clamp-2 font-semibold text-luna-text">{item.product_name}</h3>
+          <h3 className="mt-0.5 line-clamp-2 font-semibold text-luna-text">
+            {detailHref ? <Link to={detailHref} className="hover:text-luna-primary hover:underline">{item.product_name}</Link> : item.product_name}
+          </h3>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
             {ok ? (
               <span className={`flex items-center gap-1 ${urgent ? 'text-luna-danger' : 'text-luna-primary-soft'}`}>

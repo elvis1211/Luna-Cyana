@@ -21,6 +21,10 @@ export interface MyBid {
   hammer_price: number | null
   deposit: { required_amount: number; status: DepositStatus }
   auto_bid: { is_active: boolean; max_bid_amount: number; bid_increment: number } | null
+  /** Lô thắng đang chờ người bán bổ sung số đo đóng gói: hạn thanh toán chưa bắt đầu tính */
+  awaiting_seller_data?: boolean
+  /** Hạn thanh toán thật do backend tính (từ lúc đủ dữ liệu, theo cấu hình cửa sổ thanh toán); null khi chưa có hạn */
+  payment_due_at?: string | null
 }
 
 export interface MyBidsParams {

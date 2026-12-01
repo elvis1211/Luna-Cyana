@@ -25,26 +25,31 @@ export const ORDER_STATE: Record<OrderState, { label: string; tone: PillTone; ic
 export interface Order {
   bid: MyBid
   state: OrderState
-  /** Hạn thanh toán = lúc phiên kết thúc + 24 giờ */
+  /** Hạn thanh toán (backend tính); lô chờ người bán bổ sung thông tin thì chưa có hạn, giữ mốc dự phòng để sắp xếp */
   dueAt: string
+  /** Người bán đang bổ sung số đo đóng gói: chưa tính giờ thanh toán, chưa thanh toán được, cọc vẫn giữ */
+  awaitingSeller: boolean
   price: number
   /** Đơn thật (GET /orders) khi phiên đã được thanh toán; null nếu chưa có đơn */
   apiOrder: ApiOrder | null
 }
 
-export const paymentDue = (b: MyBid) => new Date(Date.parse(b.end_time) + PAY_HOURS * 3_600_000).toISOString()
+/** Hạn thanh toán: lấy của backend (đã tính lúc người bán bổ sung xong dữ liệu); bản cũ không có thì phiên kết thúc + 24 giờ */
+export const paymentDue = (b: MyBid) =>
+  b.payment_due_at ?? new Date(Date.parse(b.end_time) + PAY_HOURS * 3_600_000).toISOString()
 
 export function orderState(b: MyBid, now = Date.now()): OrderState {
   switch (b.deposit.status) {
     case 'CLEARED': return 'PAID'
     case 'FORFEITED': return 'OVERDUE'
     case 'REFUNDED': return 'CANCELLED'
-    default: return Date.parse(paymentDue(b)) > now ? 'AWAITING' : 'OVERDUE'
+    // Chờ người bán bổ sung thông tin: chưa có hạn nên chưa thể quá hạn
+    default: return b.awaiting_seller_data || Date.parse(paymentDue(b)) > now ? 'AWAITING' : 'OVERDUE'
   }
 }
 
 export const toOrder = (b: MyBid, now = Date.now(), apiOrder: ApiOrder | null = null): Order =>
-  ({ bid: b, state: orderState(b, now), dueAt: paymentDue(b), price: b.hammer_price ?? b.my_bid_amount, apiOrder })
+  ({ bid: b, state: orderState(b, now), dueAt: paymentDue(b), awaitingSeller: !!b.awaiting_seller_data, price: b.hammer_price ?? b.my_bid_amount, apiOrder })
 
 /** Đơn thật từ GET /orders, gom theo mã phiên (đơn đã trả tiền mới có). Lỗi thì bỏ qua: danh sách vẫn dựng từ phiên đã thắng. */
 async function loadApiOrdersByAuction(): Promise<Map<string, ApiOrder>> {

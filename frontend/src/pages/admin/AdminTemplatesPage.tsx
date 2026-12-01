@@ -14,6 +14,12 @@ type FieldKey = 'subject' | 'body' | 'cta' | 'short'
 
 const CHANNEL_LABEL: Record<TemplateChannel, string> = { EMAIL: 'Email', SMS: 'SMS', PUSH: 'Push' }
 const AUDIENCE: Record<NotificationTemplate['audience'], string> = { BUYER: 'Người mua', SELLER: 'Người bán', STAFF: 'Nhân viên', USER: 'Mọi người dùng' }
+/**
+ * Kênh đang gửi thật. Push/SMS chưa có kênh nhận (người mua chưa có thông báo đẩy / trong ứng dụng) nên tạm ẩn khỏi trang soạn;
+ * nội dung ngắn đã lưu vẫn được giữ nguyên khi lưu Email (backend vẫn yêu cầu trường này). Có kênh rồi thì thêm vào đây.
+ */
+const SENT_CHANNELS: TemplateChannel[] = ['EMAIL']
+const sentOnly = (t: NotificationTemplate): NotificationTemplate => ({ ...t, channels: t.channels.filter((c) => SENT_CHANNELS.includes(c)) })
 const SUBJECT_MAX = 120
 const SMS_MAX = 160
 
@@ -48,12 +54,11 @@ function TemplateList({
         <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-luna-muted" />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tìm mẫu thông báo" placeholder="Tìm mẫu thông báo…" className={`${fieldCls} h-10 pl-9`} />
       </div>
-      <div role="tablist" aria-label="Kênh" className="grid grid-cols-3 gap-1 rounded-lg bg-luna-bg p-1">
+      <div role="tablist" aria-label="Kênh" className="grid grid-cols-2 gap-1 rounded-lg bg-luna-bg p-1">
         {(
           [
             ['ALL', 'Tất cả'],
             ['EMAIL', 'Email'],
-            ['SHORT', 'SMS/Push'],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -129,7 +134,7 @@ export function AdminTemplatesPage() {
       .listTemplates()
       .then((d) => {
         if (!active) return
-        setTemplates(d.templates)
+        setTemplates(d.templates.map(sentOnly).filter((t) => t.channels.length > 0))
         setError(null)
       })
       .catch((c) => active && setError(getErrorMessage(c)))
@@ -198,14 +203,14 @@ export function AdminTemplatesPage() {
     setActionError(null)
     try {
       const saved = await notificationTemplateService.publishTemplate(template.key, { ...draft, reason: reason.trim() })
-      setTemplates((list) => list?.map((t) => (t.key === saved.key ? saved : t)) ?? list)
+      setTemplates((list) => list?.map((t) => (t.key === saved.key ? sentOnly(saved) : t)) ?? list)
       setDrafts((all) => {
         const next = { ...all }
         delete next[saved.key]
         return next
       })
       setReason('')
-      setNotice(`Đã xuất bản "${saved.name}" phiên bản v${saved.version}. Nội dung đã được lưu vào kho mẫu; việc gửi tự động phụ thuộc kết nối từng sự kiện.`)
+      setNotice(`Đã xuất bản "${saved.name}" phiên bản v${saved.version}. Email gửi tiếp theo sẽ dùng ngay nội dung này.`)
     } catch (c) {
       setActionError(getErrorMessage(c))
     } finally {
@@ -325,23 +330,27 @@ export function AdminTemplatesPage() {
                 Chèn biến dữ liệu
                 <span className="font-normal normal-case tracking-normal text-luna-muted">Bấm để chèn vào ô đang soạn</span>
               </p>
-              <div className="mt-2 flex flex-wrap gap-1.5 rounded-lg bg-luna-bg p-2">
+              {/* Mỗi biến hiện rõ ý nghĩa và giá trị ví dụ để Admin biết khi gửi thật biến sẽ được thay bằng gì */}
+              <div className="mt-2 grid gap-1.5 rounded-lg bg-luna-bg p-2 sm:grid-cols-2">
                 {template.variables.map((v) => (
                   <button
                     key={v.name}
                     type="button"
-                    title={`${v.label} · mẫu: ${v.sample}`}
+                    title={`Chèn {{${v.name}}}: ${v.label}, ví dụ "${v.sample}"`}
+                    aria-label={`Chèn biến ${v.label}, ví dụ ${v.sample}`}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => insert(`{{${v.name}}}`, '', activeTab === 'SHORT' ? 'short' : focused.current === 'short' ? 'body' : focused.current)}
-                    className={`rounded border px-2 py-1 luna-num text-xs transition hover:border-luna-primary/60 hover:text-luna-primary ${
-                      v.required ? 'border-luna-primary/30 text-luna-text' : 'border-white/10 text-luna-body'
-                    }`}
+                    className="group flex min-w-0 flex-col items-start gap-0.5 rounded-md border border-white/10 px-2.5 py-2 text-left transition hover:border-luna-primary/60 hover:bg-luna-primary/[0.04]"
                   >
-                    {`{{${v.name}}}`}
-                    {v.required && <span className="text-luna-primary">*</span>}
+                    <span className="max-w-full truncate text-sm font-medium text-luna-text">{v.label}</span>
+                    <span className="max-w-full truncate luna-num text-xs text-luna-body group-hover:text-luna-primary">{`{{${v.name}}}`}</span>
+                    <span className="max-w-full truncate text-xs text-luna-muted">Ví dụ: {v.sample}</span>
                   </button>
                 ))}
               </div>
+              <p className="mt-1.5 text-xs text-luna-muted">
+                Khi gửi, mỗi biến được thay bằng dữ liệu thật của người nhận (như phần Ví dụ).
+              </p>
             </div>
 
             {activeTab === 'EMAIL' && draft.email ? (

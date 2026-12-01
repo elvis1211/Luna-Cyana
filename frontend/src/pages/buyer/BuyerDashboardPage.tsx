@@ -76,7 +76,7 @@ function Dashboard() {
               icon="timer"
               action={
                 <Link
-                  to={onlyOne ? `/auction/${encodeURIComponent(onlyOne.auction_id)}/pay` : '/buyer/orders?trang-thai=AWAITING'}
+                  to={onlyOne ? `/auction/${encodeURIComponent(onlyOne.auction_id)}/pay` : '/buyer/cart'}
                   className="shrink-0 rounded-full bg-luna-danger px-5 py-2 text-center text-xs font-bold uppercase tracking-wider text-luna-on-primary transition-colors hover:bg-luna-danger/90"
                 >
                   Thanh toán ngay
@@ -141,7 +141,7 @@ function Dashboard() {
           tone={payable > 0 ? 'alert' : 'cyan'}
           value={summary?.won_awaiting_payment ?? '—'}
           sub={payable > 0 ? 'Cần thanh toán sớm' : waitingSeller > 0 ? 'Chờ người bán bổ sung thông tin' : 'Không có phiên nào cần thanh toán'}
-          action={awaiting > 0 ? <Link to="/buyer/orders?trang-thai=AWAITING" className="font-semibold text-luna-danger hover:underline">Xem</Link> : undefined}
+          action={awaiting > 0 ? <Link to="/buyer/cart" className="font-semibold text-luna-danger hover:underline">Xem</Link> : undefined}
         />
       </section>
 

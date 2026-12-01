@@ -93,7 +93,7 @@ function Status() {
   if (!session) {
     return (
       <EmptyBlock icon="receipt_long" title="Không có giao dịch nào đang xử lý" text={error || 'Các phiên đã thắng được thanh toán từ trang Lịch sử đặt giá.'}>
-        <Link to="/buyer/orders" className={btnPrimary}>Xem đơn mua</Link>
+        <Link to="/buyer/orders" className={btnPrimary}>Xem đơn đấu giá</Link>
       </EmptyBlock>
     )
   }
@@ -102,13 +102,13 @@ function Status() {
   if (session.status === 'failed') {
     return (
       <Variant tone="alert" icon="error" tag="Lỗi giao dịch" title="Thanh toán chưa thành công" text="Giao dịch không hoàn tất. Số dư không bị trừ. Bạn có thể bắt đầu lại từ phiên đã thắng nếu vẫn còn hạn thanh toán.">
-        <Link to="/buyer/orders?trang-thai=AWAITING" className={btnPrimary}><Icon name="replay" className="text-base" />Thử lại thanh toán</Link>
+        <Link to="/buyer/cart" className={btnPrimary}><Icon name="replay" className="text-base" />Thử lại thanh toán</Link>
       </Variant>
     )
   }
   return (
     <Variant tone="cyan" icon="pending_actions" tag="Chưa thanh toán" title="Phiên thanh toán đang mở" text="Bạn có một phiên thanh toán chưa hoàn tất. Hãy quay lại phiên đã thắng để chọn địa chỉ và phương thức thanh toán.">
-      <Link to="/buyer/orders?trang-thai=AWAITING" className={btnPrimary}>Tiếp tục thanh toán</Link>
+      <Link to="/buyer/cart" className={btnPrimary}>Tiếp tục thanh toán</Link>
     </Variant>
   )
 }
@@ -127,7 +127,7 @@ function Pending({ session, checking, onRecheck }: { session: CheckoutSession; c
     return (
       <Variant tone="warn" icon="timer_off" tag="Hết hạn giữ hàng" title="Đã hết thời gian chờ thanh toán" text="Phiên thanh toán VNPAY đã hết hạn. Nếu bạn đã trả tiền, hệ thống sẽ tự cập nhật sau khi VNPAY xác nhận; nếu chưa, hãy bắt đầu lại từ phiên đã thắng.">
         <button type="button" onClick={onRecheck} disabled={checking} className={btnGhost}><Icon name="refresh" className="text-base" />Kiểm tra lại</button>
-        <Link to="/buyer/orders?trang-thai=AWAITING" className={btnPrimary}>Về đơn chờ thanh toán</Link>
+        <Link to="/buyer/cart" className={btnPrimary}>Về giỏ lô đấu giá</Link>
       </Variant>
     )
   }
@@ -315,7 +315,7 @@ function Complete({ session, shipments }: { session: CheckoutSession; shipments:
       </div>
 
       <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
-        <Link to="/buyer/orders" className={`${btnPrimary} !px-8 !py-3`}>Xem đơn mua<Icon name="arrow_forward" className="text-base" /></Link>
+        <Link to="/buyer/orders" className={`${btnPrimary} !px-8 !py-3`}>Xem đơn đấu giá<Icon name="arrow_forward" className="text-base" /></Link>
         <button type="button" onClick={downloadReceipt} className={`${btnGhost} !py-3`}><Icon name="download" className="text-base" />Tải biên nhận</button>
         <Link to="/buyer/auctions" className={`${btnGhost} !py-3`}><Icon name="explore" className="text-base" />Tiếp tục mua sắm</Link>
       </div>

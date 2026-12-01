@@ -15,7 +15,6 @@ import { LunaLogo } from '../guest/LunaUi'
 import { LunaFooter } from '../guest/LunaInfoSections'
 import { money } from '../guest/lunaFormat'
 import { BuyerShellContext, initials } from './buyerShell'
-import { useSeenBadge } from './useSeenBadge'
 import { CART_CHANGED } from './cart/cartData'
 import { DIRECT_CART_CHANGED } from './directPay'
 import { directOrderService } from '../../services/directOrderService'
@@ -98,7 +97,7 @@ function UserMenu({ name, email, rating, onLogout }: { name: string; email: stri
           <div className="flex flex-col p-1.5">
             <Link role="menuitem" to="/buyer/home" className={item}><Icon name="dashboard" className="text-lg" />Tổng quan</Link>
             <Link role="menuitem" to="/buyer/history" className={item}><Icon name="gavel" className="text-lg" />Lịch sử đặt giá</Link>
-            <Link role="menuitem" to="/buyer/cart" className={item}><Icon name="shopping_bag" className="text-lg" />Giỏ đồ</Link>
+            <Link role="menuitem" to="/buyer/cart" className={item}><Icon name="shopping_bag" className="text-lg" />Giỏ lô đấu giá</Link>
             <Link role="menuitem" to="/buyer/wallet" className={item}><Icon name="account_balance_wallet" className="text-lg" />Ví của tôi</Link>
             <Link role="menuitem" to="/buyer/profile" className={item}><Icon name="manage_accounts" className="text-lg" />Hồ sơ & địa chỉ</Link>
             <button role="menuitem" type="button" onClick={onLogout} className={`${item} mt-1 border-t border-luna-line pt-2.5 hover:bg-luna-danger-fill hover:text-luna-danger`}>
@@ -165,7 +164,7 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
     void reloadProfile()
   }, [load])
 
-  // Số lô trong giỏ: tải khi mở trang, cập nhật ngay khi trang Giỏ đồ báo thay đổi
+  // Số lô trong giỏ: tải khi mở trang, cập nhật ngay khi trang Giỏ lô đấu giá báo thay đổi
   useEffect(() => {
     const fetchCount = () => { cartService.count().then((r) => setCartCount(r.total_items), () => {}) }
     const onChanged = (e: Event) => {
@@ -221,12 +220,6 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
   const seller = getPrimaryRole(user?.roles) === 'SELLER'
   const reputation = reputationScore(profile, seller ? 'SELLER' : 'BUYER')
   const live = summary?.active ?? 0
-  // Badge "Đơn mua": tắt sau khi đã mở trang Đơn mua, chỉ hiện lại khi có thêm đơn chờ thanh toán
-  const ordersBadge = useSeenBadge(
-    user ? `nexus.buyer.orders-seen.${user.user_id}` : null,
-    summary ? summary.won_awaiting_payment : null,
-    pathname.startsWith('/buyer/orders'),
-  )
 
   const onLogout = useCallback(() => {
     void logout().then(() => navigate('/', { replace: true }))
@@ -253,10 +246,8 @@ export function BuyerLayout({ title, children }: { title: string; children: Reac
       label: 'Giỏ lô đấu giá', icon: 'shopping_bag', to: '/buyer/cart',
       badge: cartCount > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-primary px-1.5 text-[11px] font-bold text-luna-on-primary">{cartCount}</span> : undefined,
     },
-    {
-      label: 'Đơn đấu giá', icon: 'local_mall', to: '/buyer/orders',
-      badge: ordersBadge > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-danger px-1.5 text-[11px] font-bold text-luna-on-primary">{ordersBadge}</span> : undefined,
-    },
+    // Lô chưa thanh toán đã có số đếm ở Giỏ lô đấu giá, Đơn đấu giá không lặp lại
+    { label: 'Đơn đấu giá', icon: 'local_mall', to: '/buyer/orders' },
     {
       label: 'Giỏ Mua trên sàn', icon: 'shopping_cart', to: '/buyer/gio-hang',
       badge: directCount > 0 ? <span className="luna-num grid min-w-5 place-items-center rounded-full bg-luna-primary px-1.5 text-[11px] font-bold text-luna-on-primary">{directCount}</span> : undefined,

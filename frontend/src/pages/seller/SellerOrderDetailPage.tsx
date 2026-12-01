@@ -63,7 +63,7 @@ function View({ s }: { s: Sale }) {
   const now = useNow(1000)
   const a = s.auction
   const st = SALE_STATE[s.state]
-  const left = s.state === 'AWAITING' ? hmsLeft(s.payDue, now) : null
+  const left = s.state === 'AWAITING' && !s.awaitingSeller ? hmsLeft(s.payDue, now) : null
   const paid = s.state === 'PAID'
   const failed = s.state === 'FORFEITED'
 
@@ -94,6 +94,15 @@ function View({ s }: { s: Sale }) {
         </section>
       )}
 
+      {s.state === 'AWAITING' && s.awaitingSeller && (
+        <section className="flex items-start gap-3 rounded-luna border border-luna-primary/40 bg-luna-primary/10 p-5">
+          <Icon name="straighten" className="shrink-0 text-3xl text-luna-primary-soft" />
+          <div>
+            <p className="text-lg font-semibold text-luna-text">Chờ bạn bổ sung số đo đóng gói</p>
+            <p className="text-sm text-luna-body">Bạn cần bổ sung số đo đóng gói (khối lượng, dài, rộng, cao) để người thắng thanh toán. Hạn thanh toán chỉ bắt đầu tính khi bản bổ sung được duyệt.</p>
+          </div>
+        </section>
+      )}
       {s.state === 'AWAITING' && left && (
         <section className="flex flex-col gap-4 rounded-luna border border-luna-primary/40 bg-luna-primary/10 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
@@ -124,7 +133,7 @@ function View({ s }: { s: Sale }) {
               <Step state="done" icon="gavel" title="Phiên kết thúc, có người thắng" time={relativeDay(a.end_time, true)}>
                 Giá gõ búa <span className="luna-num font-semibold text-luna-text">{money(s.price)}</span>{s.buyer ? <> · người thắng {s.buyer}</> : null}
               </Step>
-              <Step state={paid ? 'done' : failed ? 'fail' : 'now'} icon="payments" title="Người mua thanh toán" time={`Hạn ${relativeDay(s.payDue, true)}`}>
+              <Step state={paid ? 'done' : failed ? 'fail' : 'now'} icon="payments" title="Người mua thanh toán" time={s.awaitingSeller ? 'Chưa tính giờ' : `Hạn ${relativeDay(s.payDue, true)}`}>
                 {paid ? 'Đã thanh toán qua ví Luna Cyana hoặc VNPAY.' : failed ? 'Quá hạn thanh toán, cọc bị tịch thu.' : 'Đang chờ người thắng thanh toán phần còn lại sau khi cấn trừ cọc.'}
               </Step>
               {!failed && (

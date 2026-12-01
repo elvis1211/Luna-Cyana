@@ -25,8 +25,10 @@ export interface Sale {
   auction: SellerAuction
   state: SaleState
   price: number
-  /** Hạn người thắng thanh toán */
+  /** Hạn người thắng thanh toán (backend tính); khi chờ người bán bổ sung số đo thì chưa có hạn */
   payDue: string
+  /** Người thắng đang chờ người bán bổ sung số đo đóng gói: chưa tính giờ thanh toán */
+  awaitingSeller: boolean
   /** Tiền cọc của người thắng (ước tính theo 10% giá khởi điểm) */
   deposit: number
   /** Phần người bán nhận khi tịch thu cọc */
@@ -38,7 +40,7 @@ export interface Sale {
 
 export function toSale(a: SellerAuction): Sale | null {
   if (a.status !== 'ENDED' || a.hammer_price == null) return null
-  const due = Date.parse(a.end_time) + PAY_HOURS * 3_600_000
+  const due = a.payment_due_at ? Date.parse(a.payment_due_at) : Date.parse(a.end_time) + PAY_HOURS * 3_600_000
   // The backend confirms forfeiture; an overdue VNPay payment can still be awaiting reconciliation.
   const state: SaleState = a.settlement_status === 'COMPLETED' ? 'PAID'
     : a.settlement_status === 'NOT_COMPLETED' ? 'FORFEITED' : 'AWAITING'
@@ -48,6 +50,7 @@ export function toSale(a: SellerAuction): Sale | null {
     state,
     price: a.hammer_price,
     payDue: new Date(due).toISOString(),
+    awaitingSeller: !!a.awaiting_seller_data,
     deposit,
     forfeitShare: Math.round(deposit * SELLER_DEPOSIT_SHARE),
     buyer: a.bid_history?.[0]?.bidder_label ?? null,

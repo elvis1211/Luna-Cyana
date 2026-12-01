@@ -96,7 +96,7 @@ function ReturnForm({ auctionId }: { auctionId: string }) {
   if (!o) {
     return (
       <EmptyBlock icon="search_off" title="Không tìm thấy đơn hàng" text="Chỉ tạo yêu cầu trả hàng cho đơn của bạn.">
-        <Link to="/buyer/orders" className={btnPrimary}>Về Đơn mua</Link>
+        <Link to="/buyer/orders" className={btnPrimary}>Về Đơn đấu giá</Link>
       </EmptyBlock>
     )
   }
@@ -107,7 +107,7 @@ function ReturnForm({ auctionId }: { auctionId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1.5 text-xs text-luna-body">
-        <Link to="/buyer/orders" className="hover:text-luna-primary">Đơn mua</Link><span>/</span>
+        <Link to="/buyer/orders" className="hover:text-luna-primary">Đơn đấu giá</Link><span>/</span>
         <Link to={orderHref(auctionId)} className="hover:text-luna-primary">Đơn #{auctionId}</Link><span>/</span>
         <span className="text-luna-text">Yêu cầu trả hàng</span>
       </nav>

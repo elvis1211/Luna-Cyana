@@ -184,7 +184,7 @@ export const router = createBrowserRouter([
   { path: '/buyer/theo-doi', element: <RoleGuard role="BUYER"><BuyerWatchlistPage /></RoleGuard> },
   { path: '/buyer/mua-tren-san/:productId', element: <RoleGuard role="BUYER"><BuyerProductDetailPage /></RoleGuard> },
   { path: '/buyer/mua-ngay/*', element: <LegacyRedirect from="/buyer/mua-ngay" to="/buyer/mua-tren-san" /> },
-  // Giỏ đồ: lô đã thắng chờ thanh toán, thanh toán nhiều lô một lần
+  // Giỏ lô đấu giá: lô đã thắng chờ thanh toán, thanh toán nhiều lô một lần
   { path: '/buyer/cart', element: <RoleGuard role="BUYER"><BuyerCartPage /></RoleGuard> },
   { path: '/buyer/cart/thanh-toan', element: <RoleGuard role="BUYER"><BuyerCartCheckoutPage /></RoleGuard> },
   { path: '/buyer/wallet', element: <RoleGuard role="BUYER"><BuyerWalletPage /></RoleGuard> },

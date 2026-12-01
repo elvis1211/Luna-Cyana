@@ -137,7 +137,7 @@ export function BidPanel({
             : auction.status === 'UNSOLD'
               ? 'Phiên không đạt giá bảo lưu, không có người thắng. Tiền cọc được hoàn về ví.'
             : action.kind === 'ORDER'
-              ? (live.viewer_order?.payment_status === 'REFUNDED' ? 'Đơn hàng đã hoàn tiền. Xem chi tiết đơn hàng và giao dịch.' : 'Đơn hàng đã thanh toán. Bạn có thể xem tình trạng giao hàng trong đơn mua.')
+              ? (live.viewer_order?.payment_status === 'REFUNDED' ? 'Đơn hàng đã hoàn tiền. Xem chi tiết đơn hàng và giao dịch.' : 'Đơn hàng đã thanh toán. Bạn có thể xem tình trạng giao hàng trong Đơn đấu giá.')
             : won
               ? 'Hãy thanh toán phần còn lại trong 24 giờ để nhận hàng. Tiền cọc đã được cấn trừ.'
               : outbid

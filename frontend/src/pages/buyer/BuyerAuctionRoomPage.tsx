@@ -239,7 +239,7 @@ function Room({ auctionId }: { auctionId: string }) {
             {[
               ['Phương thức đặt giá', 'Đặt giá thủ công theo bước giá, hoặc bật đặt giá tự động với một mức trần: mỗi khi bị vượt giá, hệ thống tự trả thêm một bước giá cho bạn, không vượt quá trần. Trần chỉ nâng được, không hạ; hai trần bằng nhau thì người đặt trước dẫn đầu. Lượt đặt tự động có giá trị ràng buộc như đặt tay; tắt tự động không rút lại các lượt đã đặt.'],
               ['Khách quan', 'Người bán không được đặt giá trong phiên của chính mình.'],
-              ['Thanh toán 24 giờ', 'Người thắng thanh toán phần còn lại trong 24 giờ kể từ khi phiên kết thúc. Quá hạn sẽ mất tiền cọc và bị trừ điểm uy tín.'],
+              ['Thanh toán 24 giờ', 'Người thắng thanh toán phần còn lại trong 24 giờ kể từ khi phiên kết thúc (người bán còn thiếu số đo đóng gói thì tính từ lúc đủ thông tin). Quá hạn sẽ mất tiền cọc và bị trừ điểm uy tín.'],
               ['Hoàn cọc', 'Người không thắng, hoặc phiên bị huỷ / không đạt giá sàn, được hoàn lại toàn bộ tiền cọc vào ví khi phiên kết thúc.'],
             ].map(([t, d], i) => (
               <li key={t} className="flex gap-3">

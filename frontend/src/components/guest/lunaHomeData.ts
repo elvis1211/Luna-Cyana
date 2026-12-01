@@ -155,7 +155,7 @@ export const FAQS = [
   },
   {
     q: 'Làm thế nào để thanh toán khi thắng đấu giá?',
-    a: 'Lô thắng tự vào giỏ đồ của bạn. Thanh toán phần còn lại (giá thắng trừ tiền cọc, cộng phí giao hàng) bằng ví Luna Cyana hoặc VNPAY trong vòng 24 giờ. Quá hạn vì lý do cá nhân sẽ mất cọc và bị trừ 20 điểm uy tín.',
+    a: 'Lô thắng tự vào Giỏ lô đấu giá của bạn. Thanh toán phần còn lại (giá thắng trừ tiền cọc, cộng phí giao hàng) bằng ví Luna Cyana hoặc VNPAY trong vòng 24 giờ. Quá hạn vì lý do cá nhân sẽ mất cọc và bị trừ 20 điểm uy tín.',
   },
   {
     q: 'Tôi có thể yêu cầu đổi trả trong trường hợp nào?',

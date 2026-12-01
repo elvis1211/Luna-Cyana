@@ -60,9 +60,15 @@ export async function loadSellerDashboard(): Promise<SellerDashboard> {
   }
 }
 
-/** Phiên đã có người thắng nhưng người thắng chưa thanh toán (còn hạn 24 giờ) */
-export const awaitingPayment = (a: SellerAuction, now: number) =>
-  a.settlement_status === 'AWAITING_PAYMENT' && Date.parse(a.end_time) + PAY_HOURS * 3_600_000 > now
+/** Hạn người thắng thanh toán (ms): của backend (tính từ lúc đủ dữ liệu); bản cũ không có thì kết thúc + 24 giờ. null = chưa tính giờ */
+export const payDueAt = (a: SellerAuction): number | null =>
+  a.awaiting_seller_data ? null : a.payment_due_at ? Date.parse(a.payment_due_at) : Date.parse(a.end_time) + PAY_HOURS * 3_600_000
+
+/** Phiên đã có người thắng nhưng người thắng chưa thanh toán: còn hạn, hoặc đang chờ người bán bổ sung số đo (chưa có hạn) */
+export const awaitingPayment = (a: SellerAuction, now: number) => {
+  const due = payDueAt(a)
+  return a.settlement_status === 'AWAITING_PAYMENT' && (due === null || due > now)
+}
 
 export const sellerAuctionHref = (id: string) => `/seller/auction/${encodeURIComponent(id)}`
 export const consignmentHref = (id: string, sub = '') => `/seller/consignments/${encodeURIComponent(id)}${sub}`

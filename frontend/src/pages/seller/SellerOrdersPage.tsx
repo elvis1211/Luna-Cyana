@@ -131,7 +131,7 @@ function Orders() {
 function OrderCard({ s, now }: { s: Sale; now: number }) {
   const a = s.auction
   const st = SALE_STATE[s.state]
-  const left = s.state === 'AWAITING' ? hmsLeft(s.payDue, now) : null
+  const left = s.state === 'AWAITING' && !s.awaitingSeller ? hmsLeft(s.payDue, now) : null
   return (
     <li className={`overflow-hidden rounded-luna border ${s.state === 'AWAITING' ? 'border-luna-primary/30' : s.state === 'FORFEITED' ? 'border-luna-danger/30' : 'border-luna-line'} bg-luna-elevated/50`}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-luna-line bg-luna-card/60 px-4 py-3 sm:px-5">
@@ -152,6 +152,12 @@ function OrderCard({ s, now }: { s: Sale; now: number }) {
             <p className="mt-1 text-xs text-luna-body">Giá gõ búa <span className="luna-num text-base font-bold text-luna-text">{money(s.price)}</span></p>
           </div>
         </div>
+        {s.state === 'AWAITING' && s.awaitingSeller && (
+          <div className="rounded-luna-sm border border-luna-primary/40 bg-luna-primary/10 p-3">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-luna-primary-soft"><Icon name="straighten" className="text-base" />Chờ bạn bổ sung số đo đóng gói</p>
+            <p className="mt-1 text-xs leading-relaxed text-luna-body">Bạn cần bổ sung số đo đóng gói (khối lượng, dài, rộng, cao) để người thắng thanh toán. Hạn thanh toán chỉ bắt đầu tính khi bản bổ sung được duyệt.</p>
+          </div>
+        )}
         {s.state === 'AWAITING' && left && (
           <div className="rounded-luna-sm border border-luna-primary/40 bg-luna-primary/10 p-3">
             <p className="luna-num flex items-center gap-1.5 text-sm font-semibold text-luna-primary-soft"><Icon name="alarm" className="text-base" />Còn {pad2(left.h)}:{pad2(left.m)}:{pad2(left.s)} để người thắng thanh toán</p>

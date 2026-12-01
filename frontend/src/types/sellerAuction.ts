@@ -76,6 +76,10 @@ export interface SellerAuction {
   /** Giá búa (chỉ có khi ENDED) */
   hammer_price: number | null
   settlement_status: SettlementStatus | null
+  /** Người thắng đang chờ người bán bổ sung số đo đóng gói: hạn thanh toán chưa bắt đầu tính */
+  awaiting_seller_data?: boolean
+  /** Hạn thanh toán thật của người thắng do backend tính; null khi chưa có người thắng hoặc đang chờ bổ sung */
+  payment_due_at?: string | null
   /** Lý do Staff từ chối (chỉ có khi REJECTED) */
   reject_reason?: string | null
 }
