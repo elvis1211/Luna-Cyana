@@ -40,6 +40,7 @@ const TEXT_MESSAGES: Record<string, string> = {
   'Queue is empty': 'Hàng đợi đang trống, chưa có việc mới để nhận.',
   'Duplicate image: a product cannot have the same photo twice': 'Có ảnh bị trùng: mỗi sản phẩm không được đăng cùng một ảnh hai lần. Hãy bỏ ảnh trùng rồi thử lại.',
   'Not enough stock for this product': 'Sản phẩm không còn đủ hàng cho số lượng bạn chọn.',
+  'This product has no packed parcel measurements yet': 'Người bán chưa cập nhật số đo đóng gói của sản phẩm nên chưa tính được phí giao hàng. Vui lòng quay lại sau hoặc liên hệ người bán.',
   'Insufficient wallet balance': 'Số dư Ví Luna Cyana không đủ. Nạp thêm tiền vào ví hoặc chọn cách thanh toán khác.',
   'This order has already been paid': 'Đơn này đã được thanh toán nên không huỷ được.',
   'This order is not waiting for VNPay payment': 'Đơn này không còn chờ thanh toán VNPay.',

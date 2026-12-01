@@ -17,7 +17,7 @@ import { isPendingHold, notifyDirectCartChanged, useWalletBalance, walletShort }
 import { buyerDirectOrderHref } from '../../utils/directOrderPaths'
 import type { CartQuote, CheckoutGroup, DirectCart, PayMethod, ShipAddress } from '../../types/directOrder'
 
-const ISSUE_LABEL = { NOT_FOR_SALE: 'Ngừng bán', OUT_OF_STOCK: 'Không đủ hàng' } as const
+const ISSUE_LABEL = { NOT_FOR_SALE: 'Ngừng bán', OUT_OF_STOCK: 'Không đủ hàng', MISSING_PARCEL_DATA: 'Người bán chưa cập nhật số đo đóng gói, chưa mua được' } as const
 
 /**
  * Giỏ hàng Mua trên sàn nhiều người bán (v0.8 mục 4.1, BR-CART-01). Thanh toán tách một đơn cho mỗi người bán (phí ship riêng),

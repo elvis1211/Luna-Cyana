@@ -22,6 +22,7 @@ export function auctionOutcome(a: SellerAuction): { label: string; tone: PillTon
   if (a.status !== 'ENDED') return null
   if (a.hammer_price == null) return { label: 'Không có người thắng', tone: 'mute' }
   if (a.settlement_status === 'COMPLETED') return { label: 'Người mua đã thanh toán', tone: 'ok' }
+  if (a.settlement_status === 'VOIDED') return { label: 'Đã huỷ kết quả · cọc đã hoàn', tone: 'mute' }
   return { label: 'Chờ người thắng thanh toán', tone: 'warn' }
 }
 

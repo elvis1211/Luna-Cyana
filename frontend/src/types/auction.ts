@@ -42,6 +42,8 @@ export interface AuctionDetail extends AuctionSummary {
   awaiting_seller_data?: boolean
   /** Hạn thanh toán của người thắng; null khi chưa có người thắng hoặc đang chờ người bán */
   payment_due_at?: string | null
+  /** Kết quả lô đã bị huỷ (sản phẩm không còn được bán), cọc người thắng đã hoàn 100%; không thanh toán nữa */
+  result_voided?: boolean
   // ── Trường hiển thị cho trang lot (chưa có trong API_LIST_FULL — BE có thể trả thêm, FE coi là tuỳ chọn) ──
   /** Số lot trong phiên, VD "042" */
   lot_number?: string

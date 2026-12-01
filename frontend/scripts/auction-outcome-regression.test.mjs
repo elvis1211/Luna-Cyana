@@ -31,3 +31,8 @@ test('Only a winner with an unsettled ended lot can proceed to payment', () => {
   }
   assert.equal(h.auctionAction('AUC-007', 'ENDED', false, null).kind, 'NONE')
 })
+test('A voided win (product no longer sellable, deposit refunded) never offers payment', () => {
+  const h = helpers()
+  assert.equal(h.auctionAction('AUC-014', 'ENDED', true, null, true).kind, 'VOIDED')
+  assert.equal(h.auctionAction('AUC-014', 'ENDED', false, null, true).kind, 'NONE')
+})

@@ -18,7 +18,7 @@ import type { DirectQuote, PayMethod, ShipAddress } from '../../types/directOrde
  * chuyển sang cổng VNPAY), Ví Luna Cyana (trừ số dư ngay, v0.8.2) hoặc COD (đơn chờ người bán xác nhận). Hoặc thêm vào giỏ.
  * Hết hàng vì chính Buyer đang có đơn VNPAY chờ thanh toán thì mời tiếp tục thanh toán hoặc huỷ đơn chờ.
  */
-export function DirectBuyPanel({ productId, stock }: { productId: string; stock: number | null }) {
+export function DirectBuyPanel({ productId, stock, shippable = true }: { productId: string; stock: number | null; shippable?: boolean }) {
   const navigate = useNavigate()
   const [qty, setQty] = useState(1)
   const [address, setAddress] = useState<ShipAddress | null>(null)
@@ -89,6 +89,16 @@ export function DirectBuyPanel({ productId, stock }: { productId: string; stock:
     } finally {
       setBusy(false)
     }
+  }
+
+  // Người bán chưa nhập số đo đóng gói: chưa tính được phí GHN nên chưa cho mua / thêm vào giỏ
+  if (!shippable) {
+    return (
+      <p role="status" className="flex items-start gap-2 rounded-luna-sm border border-luna-line bg-luna-surface/60 p-4 text-sm text-luna-body">
+        <Icon name="straighten" className="text-lg text-luna-warning" />
+        <span><strong className="font-semibold text-luna-text">Chưa mua được.</strong> Người bán chưa cập nhật số đo đóng gói nên chưa tính được phí giao hàng. Vui lòng quay lại sau hoặc liên hệ người bán.</span>
+      </p>
+    )
   }
 
   // Hết hàng (vd. mở lại từ đơn cũ): không cho đặt

@@ -71,7 +71,8 @@ export interface CartLine {
   line_total: number
   available: number
   purchasable: boolean
-  issue: 'NOT_FOR_SALE' | 'OUT_OF_STOCK' | null
+  /** MISSING_PARCEL_DATA: người bán chưa nhập số đo đóng gói, chưa tính được phí giao hàng */
+  issue: 'NOT_FOR_SALE' | 'OUT_OF_STOCK' | 'MISSING_PARCEL_DATA' | null
 }
 
 export interface CartSellerGroup {

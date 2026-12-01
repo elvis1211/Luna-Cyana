@@ -99,7 +99,8 @@ function Content({ auction: a }: { auction: SellerAuction }) {
   )
 
   // Kịch bản sau phiên: chỉ đánh dấu kịch bản đang áp dụng
-  const scenario = !ended ? null : a.hammer_price == null ? 'unsold' : a.settlement_status === 'COMPLETED' ? 'paid' : payDue === null || payDue > now ? 'waiting' : 'overdue'
+  // VOIDED: sản phẩm không còn được bán nên kết quả lô bị huỷ, cọc đã hoàn: không bán được như lô không đạt giá
+  const scenario = !ended ? null : a.hammer_price == null || a.settlement_status === 'VOIDED' ? 'unsold' : a.settlement_status === 'COMPLETED' ? 'paid' : payDue === null || payDue > now ? 'waiting' : 'overdue'
 
   return (
     <div className="flex flex-col gap-6">
@@ -219,9 +220,11 @@ function Content({ auction: a }: { auction: SellerAuction }) {
             <Scenario on={scenario === 'overdue'} icon="timer_off" title="Người thắng quá hạn thanh toán" tone="alert">
               Quá {PAY_HOURS} giờ không thanh toán: cọc của người thắng bị tịch thu, bạn nhận 70% (≈ <span className="luna-num font-semibold text-luna-text">{money(Math.round(depositFor(start ?? a.hammer_price ?? 0) * 0.7))}</span>), sàn nhận 30%; người thắng bị trừ 20 điểm uy tín.
             </Scenario>
-            <Scenario on={scenario === 'unsold'} icon="cancel" title="Không đạt giá sàn" tone="warn">
-              Không phát sinh giao dịch; bạn giữ quyền sở hữu hiện vật và có thể yêu cầu đấu giá lại trong hồ sơ ký gửi, không thu thêm phí ký gửi.
-              {scenario === 'unsold' && <Link to="/seller/consignments?loc=action" className={`${btnPrimary} mt-3 w-full justify-center`}><Icon name="restart_alt" className="text-base" />Đấu giá lại</Link>}
+            <Scenario on={scenario === 'unsold'} icon="cancel" title={a.settlement_status === 'VOIDED' ? 'Đã huỷ kết quả phiên' : 'Không đạt giá sàn'} tone="warn">
+              {a.settlement_status === 'VOIDED'
+                ? 'Sản phẩm không còn đủ điều kiện bán trên sàn nên kết quả phiên bị huỷ; cọc của người thắng đã hoàn 100%, không ai bị phạt. Không phát sinh giao dịch.'
+                : 'Không phát sinh giao dịch; bạn giữ quyền sở hữu hiện vật và có thể yêu cầu đấu giá lại trong hồ sơ ký gửi, không thu thêm phí ký gửi.'}
+              {scenario === 'unsold' && a.settlement_status !== 'VOIDED' && <Link to="/seller/consignments?loc=action" className={`${btnPrimary} mt-3 w-full justify-center`}><Icon name="restart_alt" className="text-base" />Đấu giá lại</Link>}
             </Scenario>
           </div>
         </section>
