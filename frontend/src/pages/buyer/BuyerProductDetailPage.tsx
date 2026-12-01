@@ -1,3 +1,4 @@
+import { hasParcelData } from '../../types/product'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BuyerLayout } from '../../components/buyer/BuyerLayout'
@@ -118,7 +119,7 @@ function Detail({ productId }: { productId: string }) {
             <p className="luna-num mt-1 text-3xl font-bold text-luna-primary">{money(p.price)}</p>
           </div>
 
-          <DirectBuyPanel productId={p.productId} stock={stock ?? null} />
+          <DirectBuyPanel productId={p.productId} stock={stock ?? null} shippable={p.shippingWeightGrams === undefined /* Mock / API cũ không trả số đo */ || hasParcelData(p)} />
           <Link to="/huong-dan" className={`${btnGhost} w-full`}><Icon name="support_agent" className="text-base" />Hướng dẫn mua hàng</Link>
         </aside>
       </div>

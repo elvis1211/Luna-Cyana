@@ -39,7 +39,8 @@ export interface Sale {
 }
 
 export function toSale(a: SellerAuction): Sale | null {
-  if (a.status !== 'ENDED' || a.hammer_price == null) return null
+  // VOIDED: kết quả lô đã huỷ, không thành đơn bán
+  if (a.status !== 'ENDED' || a.hammer_price == null || a.settlement_status === 'VOIDED') return null
   const due = a.payment_due_at ? Date.parse(a.payment_due_at) : Date.parse(a.end_time) + PAY_HOURS * 3_600_000
   // The backend confirms forfeiture; an overdue VNPay payment can still be awaiting reconciliation.
   const state: SaleState = a.settlement_status === 'COMPLETED' ? 'PAID'

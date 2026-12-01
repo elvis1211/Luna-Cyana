@@ -54,8 +54,10 @@ function Payment({ auctionId }: { auctionId: string }) {
     ;(async () => {
       const room = await auctionRoomService.room(auctionId)
       if (!alive) return
-      const action = auctionAction(auctionId, room.auction.status, true, room.viewer_order)
+      const action = auctionAction(auctionId, room.auction.status, true, room.viewer_order, !!room.auction.result_voided)
       if (action.kind === 'ORDER') { navigate(action.href!, { replace: true }); return }
+      // Kết quả lô đã huỷ, cọc đã hoàn: không mở phiên thanh toán, quay về phòng để xem thông báo
+      if (action.kind === 'VOIDED') { navigate(`/auction/${encodeURIComponent(auctionId)}`, { replace: true }); return }
       const product = await productService.detail(room.auction.product_id)
       const leader = room.bids?.data[0]
       const won = room.auction.status === 'ENDED' && !!leader && leader.status === 'LEADING' && leader.is_mine

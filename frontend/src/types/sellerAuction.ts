@@ -2,7 +2,8 @@ import type { Pagination } from './common'
 
 export type SellerAuctionStatus = 'DRAFT' | 'PENDING_REVIEW' | 'REJECTED' | 'SCHEDULED' | 'ACTIVE' | 'ENDED' | 'CANCELLED'
 export type SellerAuctionFormat = 'LIVE_STREAMING' | 'TIMED' | 'EVENING_SALE'
-export type SettlementStatus = 'COMPLETED' | 'AWAITING_PAYMENT' | 'NOT_COMPLETED'
+/** VOIDED: kết quả lô đã huỷ (sản phẩm không còn được bán), cọc người thắng đã hoàn 100%, không phạt ai */
+export type SettlementStatus = 'COMPLETED' | 'AWAITING_PAYMENT' | 'NOT_COMPLETED' | 'VOIDED'
 
 export interface SellerAuctionBidRecord {
   sequence: number

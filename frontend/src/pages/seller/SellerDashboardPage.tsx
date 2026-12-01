@@ -223,6 +223,7 @@ function Dashboard() {
 function Settlement({ a, now }: { a: SellerAuction; now: number }) {
   if (a.hammer_price == null) return <Pill tone="mute">Không có người thắng</Pill>
   if (a.settlement_status === 'COMPLETED') return <Pill tone="ok" icon="check_circle">Người mua đã thanh toán</Pill>
+  if (a.settlement_status === 'VOIDED') return <Pill tone="mute">Đã huỷ kết quả · cọc đã hoàn</Pill>
   if (awaitingPayment(a, now)) {
     const due = payDueAt(a)
     return due === null

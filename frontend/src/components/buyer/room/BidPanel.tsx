@@ -125,8 +125,8 @@ export function BidPanel({
 
   // ── Phiên đã đóng ──
   if (closed) {
-    const won = iLead && auction.status === 'ENDED'
-    const action = auctionAction(auction.auction_id, auction.status, !!iLead, live.viewer_order)
+    const action = auctionAction(auction.auction_id, auction.status, !!iLead, live.viewer_order, !!auction.result_voided)
+    const won = iLead && auction.status === 'ENDED' && action.kind !== 'VOIDED'
     return shell(
       won ? <StateTag tone="ok" icon="emoji_events">Bạn đã thắng phiên này</StateTag> : <StateTag tone="mute" icon="gavel">{auction.status === 'CANCELLED' ? 'Phiên đã huỷ' : 'Phiên đã kết thúc'}</StateTag>,
       <>
@@ -136,6 +136,8 @@ export function BidPanel({
             ? 'Phiên đã bị huỷ. Tiền cọc được hoàn về ví của bạn.'
             : auction.status === 'UNSOLD'
               ? 'Phiên không đạt giá bảo lưu, không có người thắng. Tiền cọc được hoàn về ví.'
+            : action.kind === 'VOIDED'
+              ? 'Sản phẩm không còn đủ điều kiện bán trên sàn nên kết quả phiên đã bị huỷ. Tiền cọc của bạn đã được hoàn 100% về ví, bạn không bị trừ điểm.'
             : action.kind === 'ORDER'
               ? (live.viewer_order?.payment_status === 'REFUNDED' ? 'Đơn hàng đã hoàn tiền. Xem chi tiết đơn hàng và giao dịch.' : 'Đơn hàng đã thanh toán. Bạn có thể xem tình trạng giao hàng trong Đơn đấu giá.')
             : won

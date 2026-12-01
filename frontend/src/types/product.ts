@@ -13,6 +13,17 @@ export interface Product {
   imageUrl?: string | null
   stockQuantity?: number
   createdAt: string
+  /** Số đo đóng gói (trang chi tiết): thiếu thì chưa tính được phí GHN, chưa mua được */
+  shippingWeightGrams?: number | null
+  shippingLengthCm?: number | null
+  shippingWidthCm?: number | null
+  shippingHeightCm?: number | null
+}
+
+/** Đủ số đo đóng gói hợp lệ (cùng ngưỡng backend: 1–50.000 g, mỗi chiều 1–200 cm) để tính phí giao hàng */
+export function hasParcelData(p: Pick<Product, 'shippingWeightGrams' | 'shippingLengthCm' | 'shippingWidthCm' | 'shippingHeightCm'>): boolean {
+  const inRange = (v: number | null | undefined, max: number) => v != null && v >= 1 && v <= max
+  return inRange(p.shippingWeightGrams, 50000) && inRange(p.shippingLengthCm, 200) && inRange(p.shippingWidthCm, 200) && inRange(p.shippingHeightCm, 200)
 }
 
 export interface ProductListResponse {
