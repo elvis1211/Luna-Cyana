@@ -31,12 +31,14 @@ public record AuctionDetailResponse(
         /** Người thắng đang chờ người bán bổ sung dữ liệu (số đo đóng gói): chưa tính giờ thanh toán (V64) */
         @JsonProperty("awaiting_seller_data") boolean awaitingSellerData,
         /** Hạn thanh toán của người thắng; null khi phiên chưa có người thắng hoặc đang chờ người bán bổ sung dữ liệu */
-        @JsonProperty("payment_due_at") Instant paymentDueAt) {
+        @JsonProperty("payment_due_at") Instant paymentDueAt,
+        /** Kết quả lô đã bị huỷ (settlement VOIDED, V66): sản phẩm không còn được bán, cọc người thắng đã hoàn; không thanh toán nữa */
+        @JsonProperty("result_voided") boolean resultVoided) {
 
     public AuctionDetailResponse(String auctionId, String productId, String sellerId, BigDecimal startingPrice, BigDecimal currentPrice,
                                  BigDecimal bidIncrement, String status, Instant startTime, Instant endTime, String lotNumber,
                                  String auctionName, String vaultLocation, int extendedMinutes) {
         this(auctionId, productId, sellerId, startingPrice, currentPrice, bidIncrement, status, startTime, endTime, lotNumber,
-                auctionName, vaultLocation, extendedMinutes, false, null, java.util.List.of(), "ONLINE", null, false, null);
+                auctionName, vaultLocation, extendedMinutes, false, null, java.util.List.of(), "ONLINE", null, false, null, false);
     }
 }

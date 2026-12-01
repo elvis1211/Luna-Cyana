@@ -286,8 +286,9 @@ public class AuctionQueryServiceImpl implements AuctionQueryService {
                 a.isPremium() ? "PREMIUM" : "ONLINE",
                 a.getSpotPrice(),
                 a.getWinnerId() != null && a.isAwaitingSellerData(),
-                a.getWinnerId() == null || paymentClock == null ? null
-                        : java.util.Optional.ofNullable(paymentClock.dueAt(a.paymentClockStart())).map(OffsetDateTime::toInstant).orElse(null));
+                a.getWinnerId() == null || paymentClock == null || "VOIDED".equals(a.getSettlementStatus()) ? null
+                        : java.util.Optional.ofNullable(paymentClock.dueAt(a.paymentClockStart())).map(OffsetDateTime::toInstant).orElse(null),
+                "VOIDED".equals(a.getSettlementStatus()));
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
