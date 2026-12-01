@@ -79,7 +79,8 @@ public class OtpService {
         otpRepository.save(otp);
 
         String to = user.getUserMail();
-        Runnable send = () -> mailService.sendOtp(to, code, purpose, TTL.toMinutes());
+        String name = user.getUserName();
+        Runnable send = () -> mailService.sendOtp(to, name, code, purpose, TTL.toMinutes());
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override

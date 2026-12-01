@@ -38,6 +38,10 @@ public class WinnerPaymentClock {
     @Autowired(required = false)
     private MailService mail;
 
+    /** Mẫu "Xác nhận thắng đấu giá" (AUCTION_WIN) Admin soạn; không có thì dùng nội dung mặc định */
+    @Autowired(required = false)
+    private com.nexus.backend.admin.NotificationTemplateService templates;
+
     public WinnerPaymentClock(JdbcTemplate jdbc, @Value("${app.cart.payment-window-hours:24}") long paymentHours) {
         this.jdbc = jdbc;
         this.paymentHours = paymentHours;
@@ -55,10 +59,69 @@ public class WinnerPaymentClock {
     public void onWinner(Auction auction) {
         boolean missing = !PackedMeasurements.of(auction.getProduct()).complete();
         auction.setAwaitingSellerData(missing);
+        long id = auction.getAuctionId();
         if (missing) {
-            long id = auction.getAuctionId();
             afterCommit(() -> notifyPaused(id));
+        } else {
+            // Đủ dữ liệu: hạn thanh toán chạy ngay, báo người thắng theo mẫu AUCTION_WIN (trước đây không gửi gì)
+            afterCommit(() -> notifyWon(id));
         }
+    }
+
+    private void notifyWon(long auctionId) {
+        Map<String, Object> r = lot(auctionId);
+        if (r == null || mail == null || r.get("clock_start") == null) {
+            return;
+        }
+        String product = String.valueOf(r.get("product_name"));
+        OffsetDateTime due = dueAt(vietnam(r.get("clock_start")));
+        sendWin(r, due, "Kết quả đấu giá " + product,
+                "Xin chào " + name(r, "buyer") + ",\n\n"
+                        + "Bạn đã thắng lô \"" + product + "\" với giá " + vnd(r.get("hammer_price")) + ". "
+                        + "Tiền hàng còn lại: " + vnd(amountDue(r)) + ".\n"
+                        + "Hạn thanh toán: " + due.format(AT) + " (giờ Việt Nam). Phí giao hàng và tổng cuối cùng hiển thị khi thanh toán. "
+                        + "Quá hạn không thanh toán thì tiền cọc bị tịch thu.");
+    }
+
+    /**
+     * Email báo người thắng thanh toán: dùng mẫu AUCTION_WIN với dữ liệu thật của phiên; mẫu không dùng được thì gửi nội dung mặc định.
+     */
+    private void sendWin(Map<String, Object> r, OffsetDateTime due, String fallbackSubject, String fallbackBody) {
+        String to = (String) r.get("buyer_mail");
+        Map<String, String> values = new java.util.HashMap<>();
+        values.put("user_name", name(r, "buyer"));
+        values.put("lot_name", String.valueOf(r.get("product_name")));
+        values.put("ended_at", r.get("ended_at") == null ? "" : vietnam(r.get("ended_at")).format(AT));
+        values.put("hammer_price_vnd", vnd(r.get("hammer_price")));
+        values.put("deposit_deducted_vnd", vnd(r.get("deposit_amount")));
+        values.put("amount_due_vnd", vnd(amountDue(r)));
+        values.put("payment_deadline", due.format(AT));
+        var rendered = templates == null ? java.util.Optional.<com.nexus.backend.admin.NotificationTemplateService.RenderedEmail>empty()
+                : templates.renderEmail("AUCTION_WIN", values);
+        if (rendered.isPresent()) {
+            mail.sendRendered(to, rendered.get().subject(), rendered.get().body());
+        } else {
+            mail.sendNotice(to, fallbackSubject, fallbackBody);
+        }
+    }
+
+    private static java.math.BigDecimal amountDue(Map<String, Object> r) {
+        java.math.BigDecimal hammer = r.get("hammer_price") == null ? java.math.BigDecimal.ZERO : (java.math.BigDecimal) r.get("hammer_price");
+        java.math.BigDecimal deposit = r.get("deposit_amount") == null ? java.math.BigDecimal.ZERO : (java.math.BigDecimal) r.get("deposit_amount");
+        return hammer.subtract(deposit).max(java.math.BigDecimal.ZERO);
+    }
+
+    /** "1.000.000 đ" */
+    public static String vnd(Object amount) {
+        if (amount == null) {
+            return "";
+        }
+        java.math.BigDecimal v = ((java.math.BigDecimal) amount).setScale(0, java.math.RoundingMode.HALF_UP);
+        return String.format(java.util.Locale.ROOT, "%,d", v.longValueExact()).replace(',', '.') + " đ";
+    }
+
+    private static OffsetDateTime vietnam(Object at) {
+        return at instanceof java.sql.Timestamp t ? t.toInstant().atOffset(VIETNAM) : ((OffsetDateTime) at).withOffsetSameInstant(VIETNAM);
     }
 
     /** Dữ liệu sản phẩm vừa đủ: bắt đầu tính giờ cho các phiên đang chờ của sản phẩm này. */
@@ -113,11 +176,9 @@ public class WinnerPaymentClock {
             return;
         }
         String product = String.valueOf(r.get("product_name"));
-        Object at = r.get("payment_clock_at");
-        OffsetDateTime start = at instanceof java.sql.Timestamp t ? t.toInstant().atOffset(VIETNAM)
-                : ((OffsetDateTime) at).withOffsetSameInstant(VIETNAM);
-        OffsetDateTime due = dueAt(start);
-        mail.sendNotice((String) r.get("buyer_mail"), "Đã có thể thanh toán " + product,
+        OffsetDateTime due = dueAt(vietnam(r.get("payment_clock_at")));
+        // Người mua: mẫu AUCTION_WIN (hạn thanh toán bắt đầu từ lúc này); mẫu không dùng được thì nội dung mặc định
+        sendWin(r, due, "Đã có thể thanh toán " + product,
                 "Xin chào " + name(r, "buyer") + ",\n\n"
                         + "Người bán đã bổ sung đủ thông tin cho lô \"" + product + "\". Bạn có thể thanh toán ngay bây giờ.\n"
                         + "Hạn thanh toán: " + due.format(AT) + " (giờ Việt Nam, " + paymentHours + " giờ kể từ lúc này). "
@@ -131,7 +192,12 @@ public class WinnerPaymentClock {
     private Map<String, Object> lot(long auctionId) {
         try {
             return jdbc.queryForList("""
-                    select p.product_name, a.payment_clock_at,
+                    select p.product_name, a.payment_clock_at, a.hammer_price,
+                           coalesce(a.closed_at, a.end_time) as ended_at,
+                           case when a.awaiting_seller_data then null else coalesce(a.payment_clock_at, a.end_time) end as clock_start,
+                           (select d.required_amount from auction.auction_deposit d
+                            where d.auction_id = a.auction_id and d.user_id = a.winner_id and d.status in ('HELD', 'CLEARED')
+                            order by d.deposit_id desc limit 1) as deposit_amount,
                            bu.user_mail as buyer_mail, coalesce(bp.full_name, bu.user_name) as buyer_name,
                            (select ad.receiver_phone from identity.user_address ad where ad.user_id = a.winner_id and ad.status = 'ACTIVE'
                             order by ad.is_default desc nulls last, ad.address_id desc limit 1) as buyer_phone,

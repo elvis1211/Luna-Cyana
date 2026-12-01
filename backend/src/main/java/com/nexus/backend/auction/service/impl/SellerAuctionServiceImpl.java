@@ -53,6 +53,11 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class SellerAuctionServiceImpl implements SellerAuctionService {
 
+    /** Hạn thanh toán của người thắng (cấu hình app.cart.payment-window-hours, tính từ lúc đủ dữ liệu) */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.auction.service.WinnerPaymentClock paymentClock;
+
+
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_KEYWORD_LENGTH = 100;
     private static final Set<String> ALLOWED_CREATE_STATUSES = Set.of("DRAFT", "SCHEDULED");
@@ -774,6 +779,8 @@ public class SellerAuctionServiceImpl implements SellerAuctionService {
                 .hammerPrice(a.getHammerPrice())
                 .settlementStatus(settlementStatus)
                 .winnerId(a.getWinnerId())
+                .awaitingSellerData(a.getWinnerId() != null && a.isAwaitingSellerData())
+                .paymentDueAt(a.getWinnerId() != null && paymentClock != null ? paymentClock.dueAt(a.paymentClockStart()) : null)
                 .rejectReason(a.getRejectReason())
                 .cancelReason(a.getCancelReason())
                 .cancelEvidence(a.getCancelEvidence() == null ? null

@@ -115,6 +115,14 @@ public class SellerAuctionResponse {
     @JsonProperty("winner_id")
     private Long winnerId;
 
+    /** Người thắng đang chờ người bán bổ sung số đo đóng gói: hạn thanh toán chưa bắt đầu tính */
+    @JsonProperty("awaiting_seller_data")
+    private boolean awaitingSellerData;
+
+    /** Hạn thanh toán thật của người thắng (null khi chưa có người thắng hoặc đang chờ người bán bổ sung) */
+    @JsonProperty("payment_due_at")
+    private java.time.OffsetDateTime paymentDueAt;
+
     @JsonProperty("reject_reason")
     private String rejectReason;
 

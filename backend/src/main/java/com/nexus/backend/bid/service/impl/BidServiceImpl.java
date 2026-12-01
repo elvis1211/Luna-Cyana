@@ -51,6 +51,10 @@ public class BidServiceImpl implements BidService {
     private static final String DEPOSIT_HELD = "HELD";
 
     private final BidRepository bidRepository;
+
+    /** Hạn thanh toán của người thắng (cấu hình app.cart.payment-window-hours, tính từ lúc đủ dữ liệu) */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.nexus.backend.auction.service.WinnerPaymentClock paymentClock;
     private final AuctionDepositRepository depositRepository;
     private final AutoBidRepository autoBidRepository;
     private final ProductImageRepository productImageRepository;
@@ -233,7 +237,10 @@ public class BidServiceImpl implements BidService {
                     Boolean.TRUE.equals(a.getExtendedBidding()),
                     finished ? r.topAmount() : null,   // hammer price chỉ có khi auction đã chốt
                     deposit,
-                    autoBid);
+                    autoBid,
+                    WON.equals(status) && a.isAwaitingSellerData(),
+                    WON.equals(status) && paymentClock != null ? java.util.Optional.ofNullable(paymentClock.dueAt(a.paymentClockStart()))
+                            .map(java.time.OffsetDateTime::toInstant).orElse(null) : null);
         }).toList();
     }
 }

@@ -7,6 +7,9 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.nexus.backend.admin.NotificationTemplateService;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -28,6 +31,10 @@ public class MailService {
     private final String from;
     private final String fromName;
 
+    /** Mẫu Admin soạn (trang Mẫu thông báo); không có bean (test dựng tay) thì dùng nội dung mặc định */
+    @Autowired(required = false)
+    private NotificationTemplateService templates;
+
     /** Giờ Việt Nam cố định UTC+7 (không có giờ mùa hè) */
     private static final ZoneOffset VIETNAM = ZoneOffset.ofHours(7);
 
@@ -41,6 +48,25 @@ public class MailService {
 
     @Async
     public void sendOtp(String to, String code, OtpPurpose purpose, long validMinutes) {
+        sendOtp(to, null, code, purpose, validMinutes);
+    }
+
+    /**
+     * OTP xác thực email khi đăng ký dùng mẫu OTP_VERIFY Admin đang lưu; mẫu không dùng được (hoặc OTP đặt lại mật khẩu,
+     * chưa có mẫu riêng) thì dùng nội dung mặc định bên dưới.
+     */
+    @Async
+    public void sendOtp(String to, String userName, String code, OtpPurpose purpose, long validMinutes) {
+        if (purpose == OtpPurpose.REGISTER && templates != null) {
+            var rendered = templates.renderEmail("OTP_VERIFY", Map.of(
+                    "user_name", userName == null ? "" : userName,
+                    "otp_code", code,
+                    "expires_minutes", String.valueOf(validMinutes)));
+            if (rendered.isPresent()) {
+                send(to, rendered.get().subject(), rendered.get().body(), "OTP (" + purpose + ")");
+                return;
+            }
+        }
         String subject;
         String intro;
         switch (purpose) {
@@ -73,6 +99,29 @@ public class MailService {
         } catch (Exception ex) {
             // Không ném lỗi ra ngoài: đang chạy ở luồng async, và không được làm hỏng luồng đăng ký/quên mật khẩu
             log.error("Không gửi được email OTP ({}) tới {}: {}", purpose, to, ex.getMessage(), ex);
+        }
+    }
+
+    /** Email đã có đủ tiêu đề và nội dung (vd. render từ mẫu Admin), gửi nguyên văn. Lỗi gửi chỉ ghi log. */
+    @Async
+    public void sendRendered(String to, String subject, String body) {
+        if (to == null || to.isBlank()) {
+            return;
+        }
+        send(to, subject, body, "theo mẫu");
+    }
+
+    private void send(String to, String subject, String body, String kind) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+            helper.setFrom(from, fromName);
+            helper.setTo(to);
+            helper.setSubject(subject);
+            helper.setText(body, false);
+            mailSender.send(message);
+        } catch (Exception ex) {
+            log.error("Không gửi được email {} tới {}: {}", kind, to, ex.getMessage(), ex);
         }
     }
 
