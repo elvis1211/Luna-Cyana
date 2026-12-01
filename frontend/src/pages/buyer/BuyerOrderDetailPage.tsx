@@ -61,7 +61,7 @@ function Detail({ auctionId }: { auctionId: string }) {
   if (!o) {
     return (
       <EmptyBlock icon="search_off" title="Không tìm thấy đơn hàng" text={order.error || 'Đơn này không tồn tại hoặc không thuộc tài khoản của bạn.'}>
-        <Link to="/buyer/orders" className={btnPrimary}>Về danh sách đơn mua</Link>
+        <Link to="/buyer/orders" className={btnPrimary}>Về danh sách đơn đấu giá</Link>
       </EmptyBlock>
     )
   }
@@ -84,8 +84,10 @@ function Detail({ auctionId }: { auctionId: string }) {
     { icon: 'gavel', title: 'Thắng phiên đấu giá', time: full(bid.end_time), text: `Giá gõ búa ${money(o.price)}. Tiền cọc ${money(bid.deposit.required_amount)} được giữ để cấn trừ.`, state: 'done' },
     state === 'PAID'
       ? { icon: 'payments', title: 'Đã thanh toán', time: receipt ? full(receipt.paidAt) : undefined, text: 'Phần còn lại đã được thanh toán, tiền cọc đã cấn trừ.', state: 'done' }
+      : state === 'AWAITING' && o.awaitingSeller
+        ? { icon: 'hourglass_top', title: 'Chờ người bán bổ sung thông tin', text: 'Người bán đang bổ sung số đo đóng gói để tính phí giao hàng. Hạn thanh toán chỉ bắt đầu khi thông tin đủ; tiền cọc vẫn được giữ.', state: 'now' }
       : state === 'AWAITING'
-        ? { icon: 'payments', title: 'Chờ thanh toán', time: `Hạn: ${full(o.dueAt)}`, text: 'Thanh toán phần còn lại trong 24 giờ để giữ quyền sở hữu.', state: 'now' }
+        ? { icon: 'payments', title: 'Chờ thanh toán', time: `Hạn: ${full(o.dueAt)}`, text: 'Thanh toán phần còn lại trước hạn để giữ quyền sở hữu.', state: 'now' }
         : { icon: 'timer_off', title: state === 'CANCELLED' ? 'Đơn đã huỷ' : 'Quá hạn thanh toán', time: `Hạn: ${full(o.dueAt)}`, text: state === 'CANCELLED' ? 'Tiền cọc đã được hoàn về ví.' : 'Tiền cọc bị giữ lại theo quy định.', state: 'fail' },
     {
       icon: 'inventory_2',
@@ -113,7 +115,7 @@ function Detail({ auctionId }: { auctionId: string }) {
     <div className="flex flex-col gap-6">
       <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1.5 text-xs text-luna-body">
         <Link to="/buyer/home" className="hover:text-luna-primary">Tài khoản</Link><span>/</span>
-        <Link to="/buyer/orders" className="hover:text-luna-primary">Đơn mua</Link><span>/</span>
+        <Link to="/buyer/orders" className="hover:text-luna-primary">Đơn đấu giá</Link><span>/</span>
         <span className="text-luna-text">Đơn #{bid.auction_id}</span>
       </nav>
 
@@ -129,7 +131,7 @@ function Detail({ auctionId }: { auctionId: string }) {
             <span>Mã phiên: <strong className="luna-num text-luna-text">{bid.auction_id}</strong></span>
           </p>
         </div>
-        <Link to="/buyer/orders" className={btnGhost}><Icon name="arrow_back" className="text-base" />Quay lại Đơn mua</Link>
+        <Link to="/buyer/orders" className={btnGhost}><Icon name="arrow_back" className="text-base" />Quay lại Đơn đấu giá</Link>
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-12">
@@ -171,7 +173,13 @@ function Detail({ auctionId }: { auctionId: string }) {
         </div>
 
         <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:col-span-5">
-          {state === 'AWAITING' && (
+          {state === 'AWAITING' && o.awaitingSeller && (
+            <section className="rounded-luna border border-luna-primary/40 bg-luna-primary/10 p-5">
+              <p className="flex items-center gap-2 text-sm font-semibold text-luna-primary-soft"><Icon name="hourglass_top" className="text-lg" />Chờ người bán bổ sung thông tin</p>
+              <p className="mt-2 text-sm text-luna-body">Chưa tính giờ thanh toán. Khi người bán bổ sung đủ số đo đóng gói, bạn sẽ nhận email báo hạn thanh toán. Tiền cọc vẫn được giữ.</p>
+            </section>
+          )}
+          {state === 'AWAITING' && !o.awaitingSeller && (
             <section className="rounded-luna border border-luna-primary/40 bg-luna-primary/10 p-5">
               <p className="flex items-center gap-2 text-sm font-semibold text-luna-primary-soft"><Icon name="timer" className="text-lg" />Chờ thanh toán</p>
               <p className="mt-2 text-sm text-luna-body">Hạn chót <strong className="luna-num text-luna-text">{full(o.dueAt)}</strong>. Quá hạn sẽ mất tiền cọc.</p>

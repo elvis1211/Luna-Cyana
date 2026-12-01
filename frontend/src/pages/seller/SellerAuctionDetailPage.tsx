@@ -10,7 +10,7 @@ import { auctionHref, depositFor, hmsLeft, money } from '../../components/guest/
 import { Icon } from '../../components/common/Icon'
 import { LotBidChart } from '../../components/lot/LotBidChart'
 import { AUCTION_STATUS, FORMAT_LABEL } from '../../components/seller/auction/auctionLabels'
-import { PAY_HOURS } from '../../components/seller/dashboard/dashboardData'
+import { PAY_HOURS, payDueAt } from '../../components/seller/dashboard/dashboardData'
 import { useNow } from '../../hooks/useNow'
 import { getErrorMessage } from '../../services/apiError'
 import { auctionService } from '../../services/auctionService'
@@ -83,7 +83,8 @@ function Content({ auction: a }: { auction: SellerAuction }) {
   const reserve = a.reserve_price ?? null
   const reserveMet = reserve != null && price != null && price >= reserve
   const left = live ? hmsLeft(a.end_time, now) : null
-  const payDue = Date.parse(a.end_time) + PAY_HOURS * 3_600_000
+  // null: người thắng đang chờ bạn bổ sung số đo đóng gói, chưa tính giờ thanh toán
+  const payDue = payDueAt(a)
   const images = a.image_urls?.length ? a.image_urls : [a.image_url]
 
   // Đổi lịch sử đặt giá sang dạng biểu đồ dùng chung với phòng đấu giá
@@ -98,7 +99,7 @@ function Content({ auction: a }: { auction: SellerAuction }) {
   )
 
   // Kịch bản sau phiên: chỉ đánh dấu kịch bản đang áp dụng
-  const scenario = !ended ? null : a.hammer_price == null ? 'unsold' : a.settlement_status === 'COMPLETED' ? 'paid' : payDue > now ? 'waiting' : 'overdue'
+  const scenario = !ended ? null : a.hammer_price == null ? 'unsold' : a.settlement_status === 'COMPLETED' ? 'paid' : payDue === null || payDue > now ? 'waiting' : 'overdue'
 
   return (
     <div className="flex flex-col gap-6">
@@ -207,7 +208,9 @@ function Content({ auction: a }: { auction: SellerAuction }) {
           <p className="mb-4 text-sm text-luna-body">{ended ? 'Kết quả đang áp dụng cho phiên này được đánh dấu.' : 'Các trường hợp có thể xảy ra khi phiên kết thúc.'}</p>
           <div className="grid gap-3 md:grid-cols-3">
             <Scenario on={scenario === 'paid' || scenario === 'waiting'} icon="local_shipping" title="Đã bán" tone="cyan">
-              {scenario === 'waiting'
+              {scenario === 'waiting' && payDue === null
+                ? <>Người thắng chưa thanh toán được: hãy bổ sung số đo đóng gói (khối lượng, dài, rộng, cao). Hạn {PAY_HOURS} giờ chỉ bắt đầu khi bản bổ sung được duyệt.</>
+                : scenario === 'waiting' && payDue !== null
                 ? <>Người thắng có {PAY_HOURS} giờ để thanh toán, còn <span className="luna-num font-semibold text-luna-text">{(() => { const l = hmsLeft(new Date(payDue).toISOString(), now); return `${pad2(l.h)}:${pad2(l.m)}:${pad2(l.s)}` })()}</span>.</>
                 : scenario === 'paid'
                   ? <>Người mua đã thanh toán <span className="luna-num font-semibold text-luna-text">{money(a.hammer_price)}</span>. <Link to={`/seller/orders/${encodeURIComponent(a.auction_id)}`} className="text-luna-primary hover:underline">Xem đơn bán</Link> để chuẩn bị bàn giao.</>

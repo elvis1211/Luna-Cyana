@@ -22,7 +22,7 @@ const PAY_HOURS = 24
 const EMPTY: DeliveryAddress = { name: '', phone: '', street: '', city: '', district: '', ward: '' }
 
 /**
- * Form thanh toán dùng chung cho 1 lô (/auction/:id/pay) và nhiều lô (Giỏ đồ):
+ * Form thanh toán dùng chung cho 1 lô (/auction/:id/pay) và nhiều lô (Giỏ lô đấu giá):
  * địa chỉ GHN → phương thức (ví / VNPAY) → xác nhận, cột phải là chi tiết tiền.
  * Cha nên đặt key={session.id} để form tự làm mới khi tạo lại phiên thanh toán.
  */
@@ -129,7 +129,7 @@ export function CheckoutForm({ session, blocked = false, onRestart, summaryTop, 
       {error && <Banner tone="alert" icon="error">{error}</Banner>}
       {holdExpired && (
         <Banner tone="warn" icon="timer_off" title="Phiên thanh toán đã hết thời gian giữ" action={<button type="button" onClick={() => void restart()} disabled={busy} className={btnGhost}>Tạo lại phiên thanh toán</button>}>
-          Mỗi phiên thanh toán chỉ giữ giá trong ít phút. Bạn vẫn còn hạn {PAY_HOURS} giờ kể từ lúc phiên kết thúc để thanh toán.
+          Mỗi phiên thanh toán chỉ giữ giá trong ít phút. Hạn thanh toán của lô ({PAY_HOURS} giờ kể từ khi bắt đầu tính giờ) vẫn giữ nguyên.
         </Banner>
       )}
 

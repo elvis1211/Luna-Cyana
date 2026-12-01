@@ -11,10 +11,10 @@ import { getErrorMessage } from '../../services/apiError'
 import { getSession, startCheckout } from '../../services/paymentService'
 import type { CheckoutSession } from '../../types/payment'
 
-/** Thanh toán các lô đã chọn trong Giỏ đồ (một phiên checkout chứa nhiều lô). */
+/** Thanh toán các lô đã chọn trong Giỏ lô đấu giá (một phiên checkout chứa nhiều lô). */
 export function BuyerCartCheckoutPage() {
   return (
-    <BuyerLayout title="Thanh toán giỏ đồ">
+    <BuyerLayout title="Thanh toán giỏ lô đấu giá">
       <CartCheckout />
     </BuyerLayout>
   )
@@ -45,10 +45,10 @@ function CartCheckout() {
 
   const header = (
     <PageHeader
-      trail={['Tài khoản người mua', 'Giỏ đồ', 'Thanh toán']}
-      title="Thanh toán giỏ đồ"
+      trail={['Tài khoản người mua', 'Giỏ lô đấu giá', 'Thanh toán']}
+      title="Thanh toán giỏ lô đấu giá"
       text="Thanh toán phần còn lại của các lô đã chọn sau khi cấn trừ tiền cọc, giao chung một lần qua GHN."
-      aside={<Link to="/buyer/cart" className={btnGhost}>Quay lại giỏ đồ</Link>}
+      aside={<Link to="/buyer/cart" className={btnGhost}>Quay lại giỏ lô đấu giá</Link>}
     />
   )
 
@@ -58,8 +58,8 @@ function CartCheckout() {
     return (
       <div className="flex flex-col gap-6">
         {header}
-        <EmptyBlock icon="shopping_bag" title="Chưa có phiên thanh toán" text={error || 'Hãy chọn lô trong giỏ đồ rồi bấm Thanh toán.'}>
-          <Link to="/buyer/cart" className={btnPrimary}>Về giỏ đồ</Link>
+        <EmptyBlock icon="shopping_bag" title="Chưa có phiên thanh toán" text={error || 'Hãy chọn lô trong Giỏ lô đấu giá rồi bấm Thanh toán.'}>
+          <Link to="/buyer/cart" className={btnPrimary}>Về giỏ lô đấu giá</Link>
         </EmptyBlock>
       </div>
     )

@@ -8,7 +8,7 @@ import { EmptyBlock } from '../../components/guest/LunaUi'
 import { hmsLeft, money, timeLeftText } from '../../components/guest/lunaFormat'
 import { useAsync } from '../../components/guest/useAsync'
 import { Icon } from '../../components/common/Icon'
-import { PAY_HOURS, awaitingPayment, consignmentHref, inventoryHref, loadSellerDashboard, productHref, sellerAuctionHref } from '../../components/seller/dashboard/dashboardData'
+import { PAY_HOURS, awaitingPayment, payDueAt, consignmentHref, inventoryHref, loadSellerDashboard, productHref, sellerAuctionHref } from '../../components/seller/dashboard/dashboardData'
 import type { SellerDashboard } from '../../components/seller/dashboard/dashboardData'
 import { AuctionPerformance, AuctionStatusOverview, LiveAuctions, UpcomingAuctions } from '../../components/seller/dashboard/SellerOverviewSections'
 import { useNow } from '../../hooks/useNow'
@@ -39,7 +39,10 @@ function buildTasks(d: SellerDashboard, now: number): Task[] {
     tasks.push({ key: `p-${p.product_id}`, tone: 'alert', badge: revision ? 'Bản sửa không đạt' : 'Bị từ chối', title: `Sửa và gửi lại: ${p.name}`, text: p.category_name, meta: revision ? 'Bản đang bán vẫn giữ nguyên. Xem phản hồi trong chi tiết sản phẩm.' : 'Xem phản hồi của bộ phận thẩm định trong chi tiết sản phẩm.', action: 'Xem & sửa', to: productHref(p.product_id) })
   }
   for (const a of d.ended.filter((x) => awaitingPayment(x, now))) {
-    tasks.push({ key: `a-${a.auction_id}`, tone: 'warn', badge: 'Chờ thanh toán', title: `Người thắng chưa thanh toán · ${a.product_name}`, text: `Giá gõ búa ${money(a.hammer_price)}`, meta: `Người thắng có ${PAY_HOURS} giờ để thanh toán. Quá hạn, tiền cọc của họ bị giữ lại.`, action: 'Xem phiên', to: sellerAuctionHref(a.auction_id), due: Date.parse(a.end_time) + PAY_HOURS * 3_600_000 })
+    const due = payDueAt(a)
+    tasks.push(due === null
+      ? { key: `a-${a.auction_id}`, tone: 'warn', badge: 'Cần bổ sung', title: `Bổ sung số đo đóng gói · ${a.product_name}`, text: `Giá gõ búa ${money(a.hammer_price)}`, meta: 'Người thắng chưa thanh toán được cho tới khi bản bổ sung số đo được duyệt.', action: 'Xem phiên', to: sellerAuctionHref(a.auction_id), due: Date.parse(a.end_time) }
+      : { key: `a-${a.auction_id}`, tone: 'warn', badge: 'Chờ thanh toán', title: `Người thắng chưa thanh toán · ${a.product_name}`, text: `Giá gõ búa ${money(a.hammer_price)}`, meta: `Người thắng có ${PAY_HOURS} giờ để thanh toán. Quá hạn, tiền cọc của họ bị giữ lại.`, action: 'Xem phiên', to: sellerAuctionHref(a.auction_id), due })
   }
   return tasks
 }
@@ -220,6 +223,11 @@ function Dashboard() {
 function Settlement({ a, now }: { a: SellerAuction; now: number }) {
   if (a.hammer_price == null) return <Pill tone="mute">Không có người thắng</Pill>
   if (a.settlement_status === 'COMPLETED') return <Pill tone="ok" icon="check_circle">Người mua đã thanh toán</Pill>
-  if (awaitingPayment(a, now)) return <Pill tone="warn">Chờ thanh toán · {timeLeftText(new Date(Date.parse(a.end_time) + PAY_HOURS * 3_600_000).toISOString(), now).replace('Còn ', 'còn ')}</Pill>
+  if (awaitingPayment(a, now)) {
+    const due = payDueAt(a)
+    return due === null
+      ? <Pill tone="warn">Chờ bạn bổ sung số đo đóng gói</Pill>
+      : <Pill tone="warn">Chờ thanh toán · {timeLeftText(new Date(due).toISOString(), now).replace('Còn ', 'còn ')}</Pill>
+  }
   return <Pill tone="alert">Quá hạn thanh toán</Pill>
 }

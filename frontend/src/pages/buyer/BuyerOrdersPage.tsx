@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { BuyerLayout } from '../../components/buyer/BuyerLayout'
 import { Banner, PageHeader, Pill, Select, StatTile } from '../../components/buyer/BuyerUi'
 import { btnGhost, btnPrimary, inputCls, relativeDay } from '../../components/buyer/buyerStyles'
-import { ORDER_STATE, loadOrders, orderHref, payHref } from '../../components/buyer/orders/orderData'
+import { ORDER_STATE, PAY_HOURS, loadOrders, orderHref, payHref } from '../../components/buyer/orders/orderData'
 import type { Order, OrderState } from '../../components/buyer/orders/orderData'
 import { FallbackImg } from '../../components/guest/LunaCards'
 import { EmptyBlock } from '../../components/guest/LunaUi'
@@ -17,7 +17,6 @@ import { pad2 } from '../../utils/format'
 
 const TABS: { key: OrderState | ''; label: string }[] = [
   { key: '', label: 'Tất cả' },
-  { key: 'AWAITING', label: 'Chờ thanh toán' },
   { key: 'PAID', label: 'Đã thanh toán' },
   { key: 'OVERDUE', label: 'Quá hạn' },
   { key: 'CANCELLED', label: 'Đã huỷ' },
@@ -27,15 +26,16 @@ const SORTS = [
   { key: '', label: 'Mới nhất' },
   { key: 'gia-cao', label: 'Giá trị cao nhất' },
   { key: 'gia-thap', label: 'Giá trị thấp nhất' },
-  { key: 'han-gap', label: 'Hạn thanh toán gấp' },
 ]
 
 /**
- * Đơn mua (Quản_lí_đơn_buyer.html). Mỗi phiên đã thắng (GET /bids/me?status=WON) là một dòng; phiên đã trả tiền kèm đơn thật từ GET /orders. Đơn Mua trên sàn giá cố định, trạng thái giao hàng, huỷ đơn: chưa có backend.
+ * Đơn mua (Quản_lí_đơn_buyer.html): lô đã có kết quả thanh toán (đã thanh toán, quá hạn, đã huỷ). Lô vừa thắng còn chờ thanh toán
+ * (kể cả đang chờ người bán bổ sung số đo) nằm ở Giỏ lô đấu giá, trang này chỉ báo số lượng và dẫn sang giỏ.
+ * Mỗi phiên đã thắng (GET /bids/me?status=WON) là một dòng; phiên đã trả tiền kèm đơn thật từ GET /orders. Đơn Mua trên sàn giá cố định, trạng thái giao hàng, huỷ đơn: chưa có backend.
  */
 export function BuyerOrdersPage() {
   return (
-    <BuyerLayout title="Đơn mua">
+    <BuyerLayout title="Đơn đấu giá">
       <Orders />
     </BuyerLayout>
   )
@@ -64,38 +64,47 @@ function Orders() {
   }, [draft, keyword])
 
   const data = useAsync(() => loadOrders(keyword), `orders-${keyword}`)
-  const all = data.data ?? []
+  const won = data.data ?? []
+  // Tách vai trò: lô chưa thanh toán thuộc Giỏ lô đấu giá, Đơn mua chỉ giữ lô đã có kết quả
+  const awaiting = won.filter((o) => o.state === 'AWAITING')
+  const all = won.filter((o) => o.state !== 'AWAITING')
   const count = (s: OrderState | '') => (s ? all.filter((o) => o.state === s).length : all.length)
   const list = all
     .filter((o) => !tab || o.state === tab)
     .sort((a, b) =>
       sort === 'gia-cao' ? b.price - a.price
         : sort === 'gia-thap' ? a.price - b.price
-          : sort === 'han-gap' ? Number(b.state === 'AWAITING') - Number(a.state === 'AWAITING') || Date.parse(a.dueAt) - Date.parse(b.dueAt)
-            : 0,
+          : 0,
     )
-  const awaiting = all.filter((o) => o.state === 'AWAITING')
+  const waitingSeller = awaiting.filter((o) => o.awaitingSeller).length
   const paidValue = all.filter((o) => o.state === 'PAID').reduce((s, o) => s + o.price, 0)
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader trail={['Tài khoản người mua', 'Quản lý giao dịch']} title="Đơn mua" text="Theo dõi thanh toán và giao nhận các lô bạn đã thắng đấu giá." />
+      <PageHeader trail={['Tài khoản người mua', 'Quản lý giao dịch']} title="Đơn đấu giá" text="Theo dõi giao nhận các lô đã thanh toán và lịch sử lô quá hạn, đã huỷ." />
 
-      <section aria-label="Tổng quan đơn mua" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatTile label="Tổng đơn" icon="inventory_2" value={data.data ? all.length : '—'} sub="Phiên đấu giá đã thắng" />
+      <section aria-label="Tổng quan đơn đấu giá" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatTile label="Tổng đơn" icon="inventory_2" value={data.data ? all.length : '—'} sub="Đã thanh toán, quá hạn hoặc đã huỷ" />
         <StatTile
           label="Chờ thanh toán"
           icon="timer"
           tone={awaiting.length ? 'alert' : 'cyan'}
           value={data.data ? awaiting.length : '—'}
-          sub={awaiting.length ? `Thanh toán trong ${24} giờ sau khi phiên kết thúc` : 'Không có đơn nào cần thanh toán'}
-          action={awaiting.length > 1 ? <Link to="/buyer/cart" className="shrink-0 font-semibold text-luna-primary hover:underline">Thanh toán gộp</Link> : undefined}
+          sub={
+            !awaiting.length ? 'Không có đơn nào cần thanh toán'
+              : waitingSeller === awaiting.length ? 'Chờ người bán bổ sung thông tin, chưa tính giờ'
+                : waitingSeller ? `${waitingSeller} đơn chờ người bán bổ sung thông tin`
+                  : `Thanh toán trong ${PAY_HOURS} giờ kể từ khi tính giờ`
+          }
+          action={awaiting.length ? <Link to="/buyer/cart" className="shrink-0 font-semibold text-luna-primary hover:underline">Mở giỏ</Link> : undefined}
         />
         <StatTile label="Đã thanh toán" icon="verified" value={<span className="text-luna-primary">{money(paidValue)}</span>} sub={`${count('PAID')} đơn`} />
       </section>
 
       <Banner tone="info" icon="info">
-        Đơn mua hiện gồm các phiên đấu giá bạn đã thắng. Đơn Mua trên sàn giá cố định, theo dõi giao hàng chi tiết và huỷ đơn sẽ có khi hệ thống hoàn thiện.
+        {awaiting.length
+          ? <>Bạn có <strong className="luna-num">{awaiting.length}</strong> lô đã thắng chưa thanh toán. Lô chưa thanh toán nằm ở <Link to="/buyer/cart" className="font-semibold text-luna-primary hover:underline">Giỏ lô đấu giá</Link>, nơi bạn chọn một hoặc nhiều lô để thanh toán; thanh toán xong lô sẽ chuyển sang đây.</>
+          : <>Đơn đấu giá gồm các lô đã thanh toán (theo dõi giao hàng), quá hạn hoặc đã huỷ. Lô vừa thắng và chưa thanh toán nằm ở <Link to="/buyer/cart" className="font-semibold text-luna-primary hover:underline">Giỏ lô đấu giá</Link>.</>}
       </Banner>
 
       {/* Bộ lọc */}
@@ -108,7 +117,7 @@ function Orders() {
               <button key={t.key || 'all'} role="tab" type="button" aria-selected={active} onClick={() => set('trang-thai', t.key || null)}
                 className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${active ? 'border-luna-primary bg-luna-primary text-luna-on-primary' : 'border-luna-line bg-luna-card text-luna-body hover:text-luna-primary'}`}>
                 {t.label}
-                {n != null && n > 0 && <span className={`luna-num rounded-full px-1.5 text-[10px] ${active ? 'bg-luna-surface/20' : t.key === 'AWAITING' ? 'bg-luna-danger/15 text-luna-danger' : 'bg-luna-elevated'}`}>{n}</span>}
+                {n != null && n > 0 && <span className={`luna-num rounded-full px-1.5 text-[10px] ${active ? 'bg-luna-surface/20' : 'bg-luna-elevated'}`}>{n}</span>}
               </button>
             )
           })}
@@ -127,10 +136,12 @@ function Orders() {
       {data.loading && !data.data ? (
         <div className="flex flex-col gap-4" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="h-52 rounded-luna bg-luna-elevated/50 motion-safe:animate-pulse" />)}</div>
       ) : data.error ? (
-        <EmptyBlock icon="cloud_off" title="Chưa tải được đơn mua" text={data.error} />
+        <EmptyBlock icon="cloud_off" title="Chưa tải được đơn đấu giá" text={data.error} />
       ) : list.length === 0 ? (
-        <EmptyBlock icon="inventory_2" title={all.length ? 'Không có đơn ở trạng thái này' : 'Bạn chưa có đơn mua nào'} text={all.length ? 'Chọn "Tất cả" để xem toàn bộ đơn.' : 'Khi bạn thắng một phiên đấu giá, đơn mua sẽ xuất hiện ở đây.'}>
-          {!all.length && <Link to="/buyer/auctions" className={btnPrimary}><Icon name="gavel" className="text-base" />Khám phá phiên đấu giá</Link>}
+        <EmptyBlock icon="inventory_2" title={all.length ? 'Không có đơn ở trạng thái này' : 'Bạn chưa có đơn đấu giá nào'} text={all.length ? 'Chọn "Tất cả" để xem toàn bộ đơn.' : awaiting.length ? 'Các lô bạn đã thắng đang chờ thanh toán trong Giỏ lô đấu giá. Thanh toán xong, đơn sẽ xuất hiện ở đây.' : 'Khi bạn thắng và thanh toán một phiên đấu giá, đơn sẽ xuất hiện ở đây.'}>
+          {!all.length && (awaiting.length
+            ? <Link to="/buyer/cart" className={btnPrimary}><Icon name="shopping_bag" className="text-base" />Mở giỏ lô đấu giá</Link>
+            : <Link to="/buyer/auctions" className={btnPrimary}><Icon name="gavel" className="text-base" />Khám phá phiên đấu giá</Link>)}
         </EmptyBlock>
       ) : (
         <ul className="flex flex-col gap-4">
@@ -158,7 +169,8 @@ function OrderCard({ order, now }: { order: Order; now: number }) {
         </span>
         <span className="flex flex-wrap items-center gap-2">
           {order.apiOrder ? <OrderStatusPills order={order.apiOrder} /> : <Pill tone={st.tone} icon={st.icon}>{st.label}</Pill>}
-          {state === 'AWAITING' && !left.done && <span className="luna-num font-semibold text-luna-primary-soft">Hết hạn sau {pad2(left.h)}:{pad2(left.m)}:{pad2(left.s)}</span>}
+          {state === 'AWAITING' && order.awaitingSeller && <span className="font-semibold text-luna-primary-soft">Chưa tính giờ thanh toán</span>}
+          {state === 'AWAITING' && !order.awaitingSeller && !left.done && <span className="luna-num font-semibold text-luna-primary-soft">Hết hạn sau {pad2(left.h)}:{pad2(left.m)}:{pad2(left.s)}</span>}
         </span>
       </div>
       <div className="flex flex-col gap-5 p-5 md:flex-row md:items-center">
@@ -171,8 +183,14 @@ function OrderCard({ order, now }: { order: Order; now: number }) {
           <p className="mt-1 text-xs text-luna-body">
             Mã sản phẩm: <span className="luna-num text-luna-text">{bid.product_id}</span> · Tiền cọc: <span className="luna-num text-luna-text">{money(bid.deposit.required_amount)}</span>
           </p>
+          {state === 'AWAITING' && order.awaitingSeller && (
+            <p className="mt-2 flex items-start gap-1.5 text-xs text-luna-primary-soft">
+              <Icon name="hourglass_top" className="text-sm" />
+              Người bán đang bổ sung số đo đóng gói để tính phí giao hàng. Hạn thanh toán chỉ bắt đầu khi thông tin đủ, bạn sẽ nhận email báo. Tiền cọc vẫn được giữ.
+            </p>
+          )}
           {state === 'PAID' && <p className="mt-2 flex items-center gap-1.5 text-xs text-luna-success"><Icon name="local_shipping" className="text-sm" />Đã thanh toán, người bán chuẩn bị giao qua GHN.</p>}
-          {state === 'OVERDUE' && <p className="mt-2 text-xs text-luna-danger">Đã quá hạn thanh toán {24} giờ. Tiền cọc bị giữ lại theo quy định.</p>}
+          {state === 'OVERDUE' && <p className="mt-2 text-xs text-luna-danger">Đã quá hạn thanh toán {PAY_HOURS} giờ. Tiền cọc bị giữ lại theo quy định.</p>}
           {state === 'CANCELLED' && <p className="mt-2 text-xs text-luna-body">Đơn đã huỷ, tiền cọc đã hoàn về ví.</p>}
         </div>
         <div className="flex shrink-0 flex-col gap-3 md:items-end">
@@ -182,7 +200,7 @@ function OrderCard({ order, now }: { order: Order; now: number }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <Link to={orderHref(bid.auction_id)} className={`${btnGhost} !px-4 !py-2`}>Xem chi tiết</Link>
-            {state === 'AWAITING' && <Link to={payHref(bid.auction_id)} className={`${btnPrimary} !px-4 !py-2`}><Icon name="account_balance_wallet" className="text-base" />Thanh toán ngay</Link>}
+            {state === 'AWAITING' && !order.awaitingSeller && <Link to={payHref(bid.auction_id)} className={`${btnPrimary} !px-4 !py-2`}><Icon name="account_balance_wallet" className="text-base" />Thanh toán ngay</Link>}
             {state === 'PAID' && <Link to={`${orderHref(bid.auction_id)}/tra-hang`} className={`${btnGhost} !px-4 !py-2`}>Yêu cầu trả hàng</Link>}
           </div>
         </div>

@@ -233,7 +233,7 @@ export function AuctionRulesPage() {
             </div>
             <ul className="list-disc space-y-1 pl-5">
               <li>Thanh toán bằng ví hoặc VNPAY; tiền chỉ được ghi nhận khi cổng thanh toán xác nhận.</li>
-              <li>Lô thắng tự vào giỏ đồ kèm đồng hồ đếm ngược hạn thanh toán.</li>
+              <li>Lô thắng tự vào Giỏ lô đấu giá kèm đồng hồ đếm ngược hạn thanh toán.</li>
               <li>Nếu lỗi do VNPAY, cổng thanh toán hoặc hệ thống, nhân viên xác minh trước; không tự động tịch thu cọc hay trừ điểm.</li>
             </ul>
           </Section>

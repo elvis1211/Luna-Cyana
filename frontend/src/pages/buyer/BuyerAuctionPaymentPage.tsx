@@ -89,7 +89,7 @@ function Payment({ auctionId }: { auctionId: string }) {
   if (!lot) {
     return (
       <EmptyBlock icon="cloud_off" title="Chưa tải được thông tin thanh toán" text={fatal || 'Vui lòng thử lại sau.'}>
-        <Link to="/buyer/orders" className={btnPrimary}>Về đơn mua</Link>
+        <Link to="/buyer/cart" className={btnPrimary}>Về giỏ lô đấu giá</Link>
       </EmptyBlock>
     )
   }
@@ -97,9 +97,9 @@ function Payment({ auctionId }: { auctionId: string }) {
   const header = (
     <>
       <PageHeader
-        trail={['Tài khoản người mua', 'Đơn mua', 'Thanh toán']}
+        trail={['Tài khoản người mua', 'Giỏ lô đấu giá', 'Thanh toán']}
         title="Thanh toán phiên đấu giá"
-        text="Thanh toán phần còn lại sau khi cấn trừ tiền cọc, trong vòng 24 giờ kể từ lúc phiên kết thúc."
+        text={`Thanh toán phần còn lại sau khi cấn trừ tiền cọc, trong vòng ${PAY_HOURS} giờ kể từ khi bắt đầu tính giờ thanh toán.`}
       />
       <LotRibbon lot={lot} due={due} dueLeft={dueLeft} awaitingSeller={awaitingSeller} />
     </>
@@ -131,7 +131,7 @@ function Payment({ auctionId }: { auctionId: string }) {
             </div>
           </div>
           <div className="flex flex-col gap-4 p-6 text-sm leading-relaxed text-luna-body">
-            <p>Đã quá {PAY_HOURS} giờ kể từ khi phiên kết thúc. Theo quy định, tiền cọc của phiên bị giữ lại và tài khoản bị trừ điểm uy tín.</p>
+            <p>Đã quá hạn {PAY_HOURS} giờ thanh toán. Theo quy định, tiền cọc của phiên bị giữ lại và tài khoản bị trừ điểm uy tín.</p>
             <div className="flex flex-wrap gap-2">
               <Link to="/buyer/auctions" className={btnGhost}><Icon name="arrow_back" className="text-base" />Quay lại danh sách đấu giá</Link>
               <Link to="/huong-dan" className={btnGhost}><Icon name="support_agent" className="text-base" />Xem hướng dẫn / hỗ trợ</Link>
@@ -148,7 +148,7 @@ function Payment({ auctionId }: { auctionId: string }) {
       <div className="flex flex-col gap-6">
         {header}
         <EmptyBlock icon="pending" title="Chưa thể thanh toán lô này" text="Người bán đang bổ sung số đo đóng gói để tính phí giao hàng. Thời hạn thanh toán chưa bắt đầu tính; bạn sẽ nhận email khi có thể thanh toán. Tiền cọc vẫn được giữ.">
-          <Link to="/buyer/orders" className={btnGhost}>Về đơn mua</Link>
+          <Link to="/buyer/cart" className={btnGhost}>Về giỏ lô đấu giá</Link>
         </EmptyBlock>
       </div>
     )
@@ -160,7 +160,7 @@ function Payment({ auctionId }: { auctionId: string }) {
         {header}
         <EmptyBlock icon="error" title="Chưa tạo được phiên thanh toán" text={fatal || 'Lô này có thể đã được thanh toán hoặc không còn khả dụng.'}>
           <button type="button" onClick={() => void retry()} disabled={busy} className={btnPrimary}>Thử lại</button>
-          <Link to="/buyer/orders" className={btnGhost}>Về đơn mua</Link>
+          <Link to="/buyer/cart" className={btnGhost}>Về giỏ lô đấu giá</Link>
         </EmptyBlock>
       </div>
     )

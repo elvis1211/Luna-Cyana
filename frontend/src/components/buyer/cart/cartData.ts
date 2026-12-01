@@ -1,4 +1,4 @@
-// Giỏ đồ của người mua = các lô đấu giá đã thắng đang chờ thanh toán (backend /carts chỉ nhận lô thắng, số lượng luôn 1).
+// Giỏ lô đấu giá của người mua = các lô đấu giá đã thắng đang chờ thanh toán (backend /carts chỉ nhận lô thắng, số lượng luôn 1).
 // Backend không tự bỏ lô vừa thắng vào giỏ, nên mỗi lần mở giỏ ta thêm các đơn "Chờ thanh toán" còn thiếu (POST /carts/items an toàn khi gọi lại).
 import { cartService } from '../../../services/cartService'
 import type { Cart, CartItem } from '../../../types/cart'
