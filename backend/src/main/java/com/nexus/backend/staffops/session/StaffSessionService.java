@@ -537,7 +537,9 @@ public class StaffSessionService {
         boolean live = lots.stream().anyMatch(l -> "ACTIVE".equals(l.get("status")));
         // UI-01: lô không đạt giá sàn (UNSOLD) cũng là lô đã kết thúc
         boolean ended = !lots.isEmpty() && lots.stream().allMatch(l -> TERMINAL_LOT_STATUSES.contains(l.get("status")));
-        boolean settled = ended && lots.stream().allMatch(l -> l.get("winner_id") == null || "COMPLETED".equals(l.get("settlement_status")));
+        boolean settled = ended && lots.stream().allMatch(l -> l.get("winner_id") == null || "COMPLETED".equals(l.get("settlement_status"))
+                // VOIDED (V66): kết quả lô đã huỷ, cọc đã hoàn, không còn việc phải làm
+                || "VOIDED".equals(l.get("settlement_status")));
         String status = live ? "LIVE" : ended ? (settled ? "SETTLED" : "CLOSED")
                 : starts.isBefore(now.plusHours(24)) ? "LOCKED" : "PREPARING";
         Map<String, Object> liveLot = lots.stream().filter(l -> "ACTIVE".equals(l.get("status"))).findFirst().map(l -> map(

@@ -109,8 +109,9 @@ class DirectCartIntegrationTest {
         long wh = jdbc.queryForObject("insert into catalog.warehouse (warehouse_name, warehouse_address) values (?, 'Test') returning warehouse_id",
                 Long.class, "dc-" + UUID.randomUUID());
         long product = jdbc.queryForObject("""
-                insert into catalog.product (category_id, product_name, price, status, review_status, sales_channel)
-                values (?, ?, ?, 'ACTIVE', 'APPROVED', 'DIRECT_SALE') returning product_id""", Long.class, category, "dc-" + UUID.randomUUID(),
+                insert into catalog.product (category_id, product_name, price, status, review_status, sales_channel,
+                    shipping_weight_grams, shipping_length_cm, shipping_width_cm, shipping_height_cm)
+                values (?, ?, ?, 'ACTIVE', 'APPROVED', 'DIRECT_SALE', 500, 20, 15, 10) returning product_id""", Long.class, category, "dc-" + UUID.randomUUID(),
                 new BigDecimal(price));
         jdbc.update("insert into catalog.inventory (user_id, warehouse_id, product_id, total_quantity) values (?, ?, ?, ?)", seller, wh, product, stock);
         return PublicId.format(PublicId.PRODUCT, product);
@@ -155,6 +156,25 @@ class DirectCartIntegrationTest {
         fields.put("vnp_TransactionNo", "14000001");
         fields.put("vnp_SecureHash", vnpay.sign(VnpayGateway.canonical(fields)));
         return fields;
+    }
+
+    @Test
+    void productWithoutParcelMeasurementsCannotBeAddedAndIsFlaggedInTheCart() {
+        // Thiếu số đo đóng gói: chưa tính được phí GHN, không cho thêm vào giỏ; dòng đã có trong giỏ bị đánh dấu chưa mua được
+        String bare = product(sellerA, "150000", 3);
+        long id = PublicId.parse(PublicId.PRODUCT, bare);
+        jdbc.update("update catalog.product set shipping_weight_grams = null where product_id = ?", id);
+        ApiException rejected = assertThrows(ApiException.class, () -> cart.add(buyer, bare, 1));
+        assertEquals(HttpStatus.CONFLICT, rejected.getStatus());
+        assertEquals(DirectOrderService.MSG_NO_PARCEL_DATA, rejected.getMessage());
+
+        jdbc.update("update catalog.product set shipping_weight_grams = 500 where product_id = ?", id);
+        cart.add(buyer, bare, 1);
+        jdbc.update("update catalog.product set shipping_weight_grams = null where product_id = ?", id);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> line = ((List<Map<String, Object>>) ((List<Map<String, Object>>) cart.cart(buyer).get("sellers")).getFirst().get("items")).getFirst();
+        assertEquals(false, line.get("purchasable"));
+        assertEquals("MISSING_PARCEL_DATA", line.get("issue"));
     }
 
     @Test

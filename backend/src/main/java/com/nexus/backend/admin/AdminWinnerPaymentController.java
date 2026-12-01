@@ -62,6 +62,8 @@ public class AdminWinnerPaymentController {
               left join commerce.payment_incident i on i.auction_id = a.auction_id
               left join identity.users du on du.user_id = i.decided_by left join identity.profile dp on dp.user_id = i.decided_by
               where a.status = 'ENDED' and a.winner_id is not null
+                -- VOIDED (V66): kết quả lô đã huỷ và hoàn cọc, không còn là khoản chờ thanh toán của người thắng
+                and a.settlement_status is distinct from 'VOIDED'
             ) x""";
 
     @Operation(summary = "Danh sách Winner theo trạng thái thanh toán; keyword theo tên sản phẩm / mã phiên")

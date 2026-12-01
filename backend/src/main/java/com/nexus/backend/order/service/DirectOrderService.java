@@ -57,6 +57,8 @@ public class DirectOrderService {
 
     public static final String MSG_NOT_FOR_SALE = "This product is not available for direct purchase";
     public static final String MSG_OUT_OF_STOCK = "Not enough stock for this product";
+    /** Sản phẩm thiếu số đo đóng gói (khối lượng, dài, rộng, cao): chưa tính được phí GHN nên chưa mua được */
+    public static final String MSG_NO_PARCEL_DATA = "This product has no packed parcel measurements yet";
     public static final String MSG_OWN_PRODUCT = "Seller cannot buy own product";
     public static final String MSG_TOTAL_CHANGED = "The total changed. Review your order before placing it";
     public static final String MSG_HOLD_EXPIRED = "The reservation for this order has expired";

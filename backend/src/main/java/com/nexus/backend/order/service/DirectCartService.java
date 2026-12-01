@@ -148,9 +148,10 @@ public class DirectCartService {
                        (select coalesce(sum(i.total_quantity - i.reserved_quantity - i.unavailable_quantity), 0) from catalog.inventory i
                         where i.product_id = p.product_id) as available,
                        (select im.image_url from catalog.product_image im where im.product_id = p.product_id
-                        order by im.is_primary desc, im.display_order, im.image_id limit 1) as image_url
+                        order by im.is_primary desc, im.display_order, im.image_id limit 1) as image_url,
+                       %s as measured
                 from commerce.direct_cart_item c join catalog.product p on p.product_id = c.product_id
-                where c.user_id = ? order by c.added_at, c.cart_item_id""", buyerId);
+                where c.user_id = ? order by c.added_at, c.cart_item_id""".formatted(MEASURED), buyerId);
         Map<Object, Map<String, Object>> sellers = new LinkedHashMap<>();
         BigDecimal subtotal = BigDecimal.ZERO;
         int count = 0;
@@ -159,7 +160,9 @@ public class DirectCartService {
                     && "ACTIVE".equals(r.get("status"));
             int qty = ((Number) r.get("quantity")).intValue();
             long available = ((Number) r.get("available")).longValue();
-            boolean ok = forSale && available >= qty;
+            // Thiếu số đo đóng gói thì chưa báo được phí GHN: đánh dấu ngay trong giỏ thay vì để Buyer tới bước báo phí mới biết
+            boolean measured = Boolean.TRUE.equals(r.get("measured"));
+            boolean ok = forSale && measured && available >= qty;
             BigDecimal price = (BigDecimal) r.get("price");
             BigDecimal line = price == null ? BigDecimal.ZERO : price.multiply(BigDecimal.valueOf(qty));
             Map<String, Object> group = sellers.computeIfAbsent(r.get("seller_id"), k -> {
@@ -179,7 +182,7 @@ public class DirectCartService {
             item.put("line_total", line);
             item.put("available", available);
             item.put("purchasable", ok);
-            item.put("issue", !forSale ? "NOT_FOR_SALE" : available < qty ? "OUT_OF_STOCK" : null);
+            item.put("issue", !forSale ? "NOT_FOR_SALE" : !measured ? "MISSING_PARCEL_DATA" : available < qty ? "OUT_OF_STOCK" : null);
             @SuppressWarnings("unchecked")
             List<Map<String, Object>> items = (List<Map<String, Object>>) group.get("items");
             items.add(item);
@@ -636,8 +639,16 @@ public class DirectCartService {
         if (orders.ownsProduct(buyerId, productId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, DirectOrderService.MSG_OWN_PRODUCT);
         }
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("select " + MEASURED + " from catalog.product p where p.product_id = ?", Boolean.class, productId))) {
+            throw new ApiException(HttpStatus.CONFLICT, DirectOrderService.MSG_NO_PARCEL_DATA);
+        }
         return product;
     }
+
+    /** Đủ số đo đóng gói hợp lệ (cùng ngưỡng PackedMeasurements: 1–50.000 g, mỗi chiều 1–200 cm). Alias p = catalog.product. */
+    static final String MEASURED = """
+            (p.shipping_weight_grams between 1 and 50000 and p.shipping_length_cm between 1 and 200
+             and p.shipping_width_cm between 1 and 200 and p.shipping_height_cm between 1 and 200)""";
 
     private static void requireQuantity(int qty) {
         if (qty < 1 || qty > MAX_QUANTITY) {
