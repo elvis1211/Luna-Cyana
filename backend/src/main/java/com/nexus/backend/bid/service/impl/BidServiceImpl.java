@@ -37,6 +37,10 @@ public class BidServiceImpl implements BidService {
     static final String OUTBID = "OUTBID";
     static final String WON = "WON";
     static final String LOST = "LOST";
+    /** auction.settlement_status khi người thắng đã thanh toán xong phần còn lại */
+    static final String SETTLEMENT_COMPLETED = "COMPLETED";
+    /** auction.settlement_status khi kết quả lô bị huỷ và cọc người thắng đã hoàn */
+    static final String SETTLEMENT_VOIDED = "VOIDED";
     static final String CANCELLED = "CANCELLED";
 
     private static final Set<String> STATUSES = Set.of(LEADING, OUTBID, WON, LOST, CANCELLED);
@@ -211,6 +215,8 @@ public class BidServiceImpl implements BidService {
             String status = r.status();
             boolean live = LEADING.equals(status) || OUTBID.equals(status);
             boolean finished = WON.equals(status) || LOST.equals(status);
+            boolean paid = WON.equals(status) && SETTLEMENT_COMPLETED.equals(a.getSettlementStatus());
+            boolean voided = WON.equals(status) && SETTLEMENT_VOIDED.equals(a.getSettlementStatus());
 
             AuctionDeposit d = deposits.get(a.getAuctionId());
             MyBidResponse.Deposit deposit = d == null
@@ -238,9 +244,11 @@ public class BidServiceImpl implements BidService {
                     finished ? r.topAmount() : null,   // hammer price chỉ có khi auction đã chốt
                     deposit,
                     autoBid,
-                    WON.equals(status) && a.isAwaitingSellerData(),
-                    WON.equals(status) && paymentClock != null ? java.util.Optional.ofNullable(paymentClock.dueAt(a.paymentClockStart()))
-                            .map(java.time.OffsetDateTime::toInstant).orElse(null) : null);
+                    WON.equals(status) && !paid && !voided && a.isAwaitingSellerData(),
+                    WON.equals(status) && !paid && !voided && paymentClock != null ? java.util.Optional.ofNullable(paymentClock.dueAt(a.paymentClockStart()))
+                            .map(java.time.OffsetDateTime::toInstant).orElse(null) : null,
+                    paid,
+                    voided);
         }).toList();
     }
 }
