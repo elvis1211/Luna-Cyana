@@ -118,7 +118,7 @@ public class ReputationService {
                 where upper(r.role_name) = 'ADMIN'
                 on conflict (source_key) do nothing""",
                 "Tài khoản bị khoá tự động do điểm uy tín",
-                who + " (" + role.name() + ") còn " + after.stripTrailingZeros().toPlainString()
+                who + " (" + (role == ReputationRole.SELLER ? "người bán" : "người mua") + ") còn " + after.stripTrailingZeros().toPlainString()
                         + " điểm, dưới ngưỡng " + policy.lockedBelow().toPlainString() + ". Lý do lần trừ gần nhất: " + entry.reason(),
                 "/admin/reputation/users/" + PublicId.format(PublicId.USER, userId),
                 entry.historyId());
