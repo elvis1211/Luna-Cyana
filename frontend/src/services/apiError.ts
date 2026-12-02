@@ -38,6 +38,11 @@ export const CODE_MESSAGES: Record<string, string> = {
 /** Câu tiếng Anh cố định của backend (không có mã lỗi riêng) đổi sang tiếng Việt */
 const TEXT_MESSAGES: Record<string, string> = {
   'Queue is empty': 'Hàng đợi đang trống, chưa có việc mới để nhận.',
+  'Parcel is heavier than the slot weight limit': 'Kiện nặng hơn sức chịu tải của ô này. Đồ nặng phải để ở tầng thấp hơn.',
+  'Warehouse slot is already occupied': 'Ô này đã đủ số kiện tối đa. Hãy chọn ô khác.',
+  'Slot load would exceed its weight limit': 'Thêm kiện này thì pallet vượt sức chịu tải. Hãy chọn pallet khác.',
+  'Unknown warehouse slot': 'Không có ô này trong sơ đồ kho.',
+  'Parcel is not in the warehouse': 'Kiện này không còn nằm trong kho.',
   'Duplicate image: a product cannot have the same photo twice': 'Có ảnh bị trùng: mỗi sản phẩm không được đăng cùng một ảnh hai lần. Hãy bỏ ảnh trùng rồi thử lại.',
   'Not enough stock for this product': 'Sản phẩm không còn đủ hàng cho số lượng bạn chọn.',
   'This product has no packed parcel measurements yet': 'Người bán chưa cập nhật số đo đóng gói của sản phẩm nên chưa tính được phí giao hàng. Vui lòng quay lại sau hoặc liên hệ người bán.',

@@ -87,6 +87,7 @@ import { StaffPremiumCheckPage } from './pages/staff/auction/StaffPremiumCheckPa
 import { StaffAuctionCancelPage } from './pages/staff/auction/StaffAuctionCancelPage'
 import { StaffConsignmentReturnsPage } from './pages/staff/warehouse/StaffConsignmentReturnsPage'
 import { StaffDirectOrdersPage } from './pages/staff/warehouse/StaffDirectOrdersPage'
+import { StaffWarehouseMapPage } from './pages/staff/warehouse/StaffWarehouseMapPage'
 import { StaffReputationAppealsPage } from './pages/staff/support/StaffReputationAppealsPage'
 import { StaffOrderCancellationsPage } from './pages/staff/support/StaffOrderCancellationsPage'
 import { BuyerDirectReturnCreatePage } from './pages/buyer/BuyerDirectReturnCreatePage'
@@ -263,6 +264,7 @@ export const router = createBrowserRouter([
       { path: 'warehouse/outbound', element: <StaffGroupGuard area="warehouse"><StaffOutboundPage /></StaffGroupGuard> },
       { path: 'warehouse/returns', element: <StaffGroupGuard area="warehouse"><StaffReturnsPage /></StaffGroupGuard> },
       { path: 'warehouse/adjustments', element: <StaffGroupGuard area="warehouse"><StaffInventoryAdjustmentsPage /></StaffGroupGuard> },
+      { path: 'warehouse/map', element: <StaffGroupGuard area="warehouse"><StaffWarehouseMapPage /></StaffGroupGuard> },
       { path: 'warehouse/consignment-returns', element: <StaffGroupGuard area="warehouse"><StaffConsignmentReturnsPage /></StaffGroupGuard> },
       { path: 'warehouse/direct-orders', element: <StaffGroupGuard area="warehouse"><StaffDirectOrdersPage /></StaffGroupGuard> },
       // ĐẤU GIÁ (nhóm AUCTION)

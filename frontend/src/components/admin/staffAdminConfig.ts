@@ -95,6 +95,7 @@ export const AUDIT_ACTION: Record<AuditAction, { label: string; tone: Tone }> = 
   DEPOSIT_FORFEITED: { label: 'Tịch thu tiền cọc', tone: 'coral' },
   // Kho & vận chuyển
   INBOUND_RECEIVED: { label: 'Nhận hàng nhập kho', tone: 'plain' },
+  WAREHOUSE_SLOT_ASSIGNED: { label: 'Xếp kiện vào ô kệ', tone: 'plain' },
   INBOUND_DISCREPANCY: { label: 'Lệch hàng nhập kho', tone: 'coral' },
   INBOUND_GHN_DEMO_ARRIVED: { label: 'Hàng nhập kho đã đến (giả lập GHN)', tone: 'muted' },
   OUTBOUND_HANDED_OVER: { label: 'Bàn giao hàng xuất kho', tone: 'plain' },

@@ -12,6 +12,8 @@ export const STAFF_WAREHOUSE_PATHS = {
   directOrders: '/staff/warehouse/direct-orders',
   returns: '/staff/warehouse/returns',
   adjustments: '/staff/warehouse/adjustments',
+  /** Sơ đồ kho: dãy > kệ > tầng > ô, xem 3D / 2D */
+  map: '/staff/warehouse/map',
 } as const
 /** Màn tiếp nhận (kiểm đếm, chụp ảnh, nhập kho) một đơn gửi kho */
 export const staffInboundReceivePath = (orderId: string) => `${STAFF_WAREHOUSE_PATHS.inbound}/${encodeURIComponent(orderId)}`

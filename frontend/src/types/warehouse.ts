@@ -328,3 +328,59 @@ export interface ReturnFlagPayload {
   video: Blob | null
   photos: Blob[]
 }
+
+// ── Sơ đồ kho: dãy > kệ > tầng > ô (đồ nặng để dưới, đồ nhẹ để trên) ──
+
+/** Kiện ký gửi đang nằm trong kho */
+export interface WarehouseMapItem {
+  inbound_id: string
+  consignment_id: string
+  product_name: string
+  image_url: string | null
+  /** Cân nặng dùng để xếp: số vừa cân, không có thì số khai báo */
+  weight_kg: number | null
+  received_at: string | null
+  /** Chỉ có ở kiện đang nằm trong ô */
+  assigned_at?: string | null
+  /** Kiện nặng hơn sức chịu tải của ô đang chứa nó */
+  overweight?: boolean
+  /** Chỉ có ở kiện chưa xếp ô: ô vừa nhất hệ thống gợi ý */
+  suggested_slot?: string | null
+  /** Kho này hết ô vừa với kiện: các kho khác còn ô đủ sức chịu tải (nhiều chỗ trước) */
+  other_warehouses?: { warehouse_id: number; name: string; free_slots: number }[]
+}
+
+export interface WarehouseSlot {
+  /** A-02-T3-1 = dãy A, kệ 02, tầng 3, ô 1 */
+  slot_code: string
+  /** SHELF = ô trên kệ · FLOOR = ô pallet ở khu sàn cho hàng quá tải */
+  kind: 'SHELF' | 'FLOOR'
+  zone: string
+  rack: number
+  /** 1 = tầng sát sàn */
+  level: number
+  position: number
+  max_weight_kg: number
+  /** Số kiện tối đa: ô kệ 1, ô pallet nhiều kiện */
+  max_items: number
+  /** Các kiện đang nằm trong ô (ô kệ tối đa 1) */
+  items: WarehouseMapItem[]
+  /** Kiện đầu tiên trong ô, tiện cho ô kệ */
+  item: WarehouseMapItem | null
+  /** Tổng cân nặng các kiện trong ô */
+  load_kg: number
+  /** Tổng cân nặng vượt sức chịu tải của ô */
+  overloaded: boolean
+}
+
+export interface WarehouseMap {
+  warehouses: { warehouse_id: number; name: string }[]
+  warehouse: { warehouse_id: number; name: string }
+  /** Sức chịu tải từng tầng, tầng 1 trước */
+  levels: { level: number; max_weight_kg: number }[]
+  /** Khu sàn / pallet: sức chịu tải mỗi ô pallet */
+  floor: { max_weight_kg: number; max_items: number }
+  slots: WarehouseSlot[]
+  unplaced: WarehouseMapItem[]
+  stats: { total: number; used: number; free: number; overweight: number; unplaced: number }
+}
