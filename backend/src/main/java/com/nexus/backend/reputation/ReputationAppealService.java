@@ -174,7 +174,7 @@ public class ReputationAppealService {
                 from identity.role_user ru join identity.role r using (role_id) where upper(r.role_name) = 'ADMIN'
                 on conflict (source_key) do nothing""",
                 "Khiếu nại điểm uy tín chờ duyệt",
-                "Support đề xuất " + ("ACCEPT".equals(recommendation) ? "chấp nhận" : "từ chối") + " khiếu nại " + PublicId.format(PREFIX, id),
+                "Bộ phận CSKH đề xuất " + ("ACCEPT".equals(recommendation) ? "chấp nhận" : "từ chối") + " khiếu nại " + PublicId.format(PREFIX, id),
                 "/admin/reputation/appeals/" + PublicId.format(PREFIX, id), id);
     }
 

@@ -343,7 +343,7 @@ public class AuctionCancelService {
                 where upper(r.role_name) = 'ADMIN'
                 on conflict (source_key) do nothing""",
                 "Đơn hủy phiên chờ duyệt",
-                a.get("product_name") + " (Reserve " + reserve.stripTrailingZeros().toPlainString() + "đ). Lý do: " + why,
+                a.get("product_name") + " (giá sàn " + com.nexus.backend.auction.service.WinnerPaymentClock.vnd(reserve) + "). Lý do: " + why,
                 "/admin/auction-cancellations/" + Ops.id(PREFIX, requestId), requestId);
     }
 

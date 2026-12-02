@@ -80,12 +80,16 @@ public class StaffWorkGenerator {
      * task mới trong nhóm và task sắp quá SLA cho Staff; task ở hàng không có lease mà 24 giờ không có thao tác thì báo Admin.
      * source_key giữ mỗi sự kiện chỉ báo một lần dù job chạy lặp.
      */
+    /** Nhãn tiếng Việt cho loại task / hàng đợi trong nội dung thông báo (không hiện mã kỹ thuật cho Staff) */
+    private static final String TYPE_LABEL_SQL = com.nexus.backend.task.TaskTypes.sqlLabel("t.task_type", com.nexus.backend.task.TaskTypes.TYPE_LABEL, "task");
+    private static final String QUEUE_LABEL_SQL = com.nexus.backend.task.TaskTypes.sqlLabel("upper(t.queue)", com.nexus.backend.task.TaskTypes.QUEUE_LABEL, "của nhóm");
+
     void taskAlerts() {
         // Task mới trong nhóm → thành viên nhóm có quyền nhận task, tài khoản không bị khoá
         jdbc.update("""
                 insert into ops.staff_notification (user_id, kind, title, body, link, source_key)
                 select m.user_id, 'TASK_NEW', 'Có task mới trong nhóm',
-                       'Task TSK-' || lpad(t.task_id::text, greatest(3, length(t.task_id::text)), '0') || ' (' || t.task_type || ') vừa vào hàng ' || t.queue || '.',
+                       'Task TSK-' || lpad(t.task_id::text, greatest(3, length(t.task_id::text)), '0') || ' · ' || {TYPE} || ' vừa vào hàng đợi ' || {QUEUE} || '.',
                        '/staff/home', 'task-new:' || t.task_id || ':' || m.user_id
                 from ops.staff_task t
                 join identity.staff_group_member m on m.group_code = t.queue
@@ -93,7 +97,7 @@ public class StaffWorkGenerator {
                 where t.status = 'OPEN' and t.created_at >= now() - interval '1 day'
                   and exists (select 1 from identity.group_permission gp join identity.permission p on p.permission_id = gp.permission_id
                               where gp.group_code = m.group_code and p.code = 'TASK.CLAIM')
-                on conflict (source_key) do nothing""");
+                on conflict (source_key) do nothing""".replace("{TYPE}", TYPE_LABEL_SQL).replace("{QUEUE}", QUEUE_LABEL_SQL));
         // Task sắp quá SLA → người đang giữ; task chưa ai nhận → cả nhóm
         jdbc.update("""
                 insert into ops.staff_notification (user_id, kind, title, body, link, source_key)
@@ -118,7 +122,7 @@ public class StaffWorkGenerator {
         jdbc.update("""
                 insert into ops.staff_notification (user_id, kind, title, body, link, source_key)
                 select a.user_id, 'TASK_OVERDUE', 'Task chưa ai nhận đã quá hạn',
-                       'Task TSK-' || lpad(t.task_id::text, greatest(3, length(t.task_id::text)), '0') || ' (' || t.queue
+                       'Task TSK-' || lpad(t.task_id::text, greatest(3, length(t.task_id::text)), '0') || ' (hàng đợi ' || {QUEUE}
                            || ') chưa có người nhận, quá hạn SLA từ '
                            || to_char(t.sla_due_at at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI DD/MM') || '. Giao cho nhân viên trong nhóm.',
                        '/admin/tasks?queue=' || upper(t.queue),
@@ -127,13 +131,13 @@ public class StaffWorkGenerator {
                 cross join (select ru.user_id from identity.role_user ru join identity.role r using (role_id)
                             where upper(r.role_name) = 'ADMIN') a
                 where t.status = 'OPEN' and t.sla_due_at is not null and t.sla_due_at <= now()
-                on conflict (source_key) do nothing""");
+                on conflict (source_key) do nothing""".replace("{QUEUE}", QUEUE_LABEL_SQL));
         // Task ở hàng có giới hạn (không lease) mà không có thao tác quá idleAlertAfter → mọi Admin; mỗi đợt im lặng báo một lần
         List<String> unlimited = taskProperties.getUnlimitedQueues().stream().map(q -> q.toUpperCase(java.util.Locale.ROOT)).toList();
         jdbc.update("""
                 insert into ops.staff_notification (user_id, kind, title, body, link, source_key)
                 select a.user_id, 'TASK_IDLE', 'Task không có thao tác quá 24 giờ',
-                       'Task TSK-' || lpad(t.task_id::text, greatest(3, length(t.task_id::text)), '0') || ' (' || t.queue || ') do '
+                       'Task TSK-' || lpad(t.task_id::text, greatest(3, length(t.task_id::text)), '0') || ' (hàng đợi ' || {QUEUE} || ') do '
                            || coalesce(p.full_name, s.user_name) || ' giữ, không có thao tác từ '
                            || to_char(coalesce(t.last_activity_at, t.claimed_at) at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI DD/MM')
                            || '. Thu hồi hoặc giao lại nếu cần.',
@@ -146,7 +150,7 @@ public class StaffWorkGenerator {
                 where t.status = 'IN_PROGRESS' and t.lease_expires_at is null
                   and upper(t.queue) <> all (?::text[])
                   and coalesce(t.last_activity_at, t.claimed_at) <= now() - ? * interval '1 second'
-                on conflict (source_key) do nothing""",
+                on conflict (source_key) do nothing""".replace("{QUEUE}", QUEUE_LABEL_SQL),
                 unlimited.toArray(new String[0]), taskProperties.getIdleAlertAfter().toSeconds());
     }
 

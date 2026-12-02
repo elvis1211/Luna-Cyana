@@ -81,4 +81,42 @@ public final class TaskTypes {
     public static Set<String> types() {
         return QUEUE_BY_TYPE.keySet();
     }
+
+    /** Tên tiếng Việt của hàng đợi (nhóm Staff), dùng trong nội dung thông báo; khớp GROUP_META ở frontend */
+    public static final Map<String, String> QUEUE_LABEL = Map.of(
+            SUPPORT, "Chăm sóc khách hàng",
+            REVIEW, "Kiểm duyệt",
+            AUCTION, "Đấu giá",
+            OPERATIONS, "Kho & Vận hành",
+            FINANCE, "Tài chính");
+
+    /** Tên tiếng Việt của loại task, dùng trong nội dung thông báo; khớp TASK_TYPE_LABEL ở frontend */
+    public static final Map<String, String> TYPE_LABEL = Map.ofEntries(
+            Map.entry(PRODUCT_REVIEW, "Duyệt sản phẩm mới"),
+            Map.entry(PRODUCT_REVISION_REVIEW, "Duyệt bản chỉnh sửa"),
+            Map.entry(AUCTION_REVIEW, "Duyệt phiên đấu giá"),
+            Map.entry(CONSIGNMENT_REQUEST, "Yêu cầu ký gửi"),
+            Map.entry(INBOUND_RECEIVE, "Nhận hàng nhập kho"),
+            Map.entry(OUTBOUND_DISPATCH, "Xuất kho & bàn giao"),
+            Map.entry(SUPPORT_REQUEST, "Yêu cầu hỗ trợ"),
+            Map.entry(PAYOUT_APPROVAL, "Duyệt giải ngân"),
+            Map.entry(REFUND_APPROVAL, "Hoàn tiền khiếu nại"),
+            Map.entry(RETURN_REVIEW, "Xem xét hàng trả"),
+            Map.entry(GHN_CLAIM_REVIEW, "Khiếu nại GHN"),
+            Map.entry(REPUTATION_APPEAL, "Khiếu nại điểm uy tín"),
+            Map.entry(ORDER_PICKUP_DELAY, "GHN chưa lấy hàng"),
+            Map.entry(ORDER_CANCEL_REVIEW, "Xét lý do huỷ đơn"),
+            Map.entry(PREMIUM_CHECK, "Kiểm tra hàng Premium"),
+            Map.entry(RELIST_INQUIRY, "Hỏi đấu giá lại"),
+            Map.entry(CONSIGNMENT_RETURN, "Trả hàng ký gửi"));
+
+    /**
+     * Biểu thức SQL đổi mã (cột column) sang nhãn tiếng Việt theo labels; mã chưa có nhãn ra fallback.
+     * Chỉ dùng với hằng số trong lớp này (không phải dữ liệu người dùng).
+     */
+    public static String sqlLabel(String column, Map<String, String> labels, String fallback) {
+        StringBuilder sql = new StringBuilder("case ").append(column);
+        labels.forEach((code, label) -> sql.append(" when '").append(code.replace("'", "''")).append("' then '").append(label.replace("'", "''")).append("'"));
+        return sql.append(" else '").append(fallback.replace("'", "''")).append("' end").toString();
+    }
 }
