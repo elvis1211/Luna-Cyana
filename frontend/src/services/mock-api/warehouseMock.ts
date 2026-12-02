@@ -27,6 +27,9 @@ import type {
   ReturnTagCheck,
   StorageLocation,
   WarehouseDashboard,
+  WarehouseMap,
+  WarehouseMapItem,
+  WarehouseSlot,
 } from '../../types/warehouse'
 import { ApiError } from '../apiError'
 import { MOCK_PRODUCT_IMAGE } from './mockAssets'
@@ -743,4 +746,99 @@ export async function flagReturnMismatch(id: string, p: ReturnFlagPayload): Prom
   r.completed_at = new Date().toISOString()
   r.check_note = 'Đã chuyển khoang cách ly SEC-BAY 02'
   return { ...r }
+}
+
+// ── Sơ đồ kho (mock): 3 dãy × 4 kệ × 4 tầng × 3 ô, tầng 1 chịu 50 kg … tầng 4 chịu 3 kg ──
+
+const MAP_LEVEL_MAX = [50, 20, 8, 3]
+const MAP_FLOOR_MAX = 500
+const MAP_FLOOR_SLOTS = 6
+const MAP_FLOOR_ITEMS = 4
+const mapCode = (zone: string, rack: number, level: number, pos: number) => `${zone}-${String(rack).padStart(2, '0')}-T${level}-${pos}`
+const mapItem = (n: number, name: string, kg: number): WarehouseMapItem => ({
+  inbound_id: `INB-${String(n).padStart(3, '0')}`,
+  consignment_id: `CSG-${String(n).padStart(3, '0')}`,
+  product_name: name,
+  image_url: MOCK_PRODUCT_IMAGE,
+  weight_kg: kg,
+  received_at: new Date(Date.now() - n * 36e5).toISOString(),
+})
+type MockSlot = Omit<WarehouseSlot, 'item' | 'load_kg' | 'overloaded'>
+const mapSlots: MockSlot[] = ['A', 'B', 'C'].flatMap((zone): MockSlot[] =>
+  [1, 2, 3, 4].flatMap((rack) =>
+    MAP_LEVEL_MAX.flatMap((max, i) => [1, 2, 3].map((position) => ({
+      slot_code: mapCode(zone, rack, i + 1, position), kind: 'SHELF', zone, rack, level: i + 1, position, max_weight_kg: max, max_items: 1, items: [],
+    }))),
+  ),
+).concat(Array.from({ length: MAP_FLOOR_SLOTS }, (_, i): MockSlot => ({
+  slot_code: `PL-${String(i + 1).padStart(2, '0')}`, kind: 'FLOOR', zone: 'PL', rack: 1, level: 1, position: i + 1,
+  max_weight_kg: MAP_FLOOR_MAX, max_items: MAP_FLOOR_ITEMS, items: [],
+})))
+const mapLoad = (s: MockSlot) => s.items.reduce((t, it) => t + (it.weight_kg ?? 0), 0)
+const placeMock = (code: string, item: WarehouseMapItem) => {
+  mapSlots.find((s) => s.slot_code === code)?.items.push({ ...item, assigned_at: new Date().toISOString() })
+}
+placeMock('A-01-T1-1', mapItem(11, 'Tủ gỗ trắc chạm khắc', 32))
+placeMock('A-01-T2-2', mapItem(12, 'Bình gốm Bát Tràng men lam', 6.5))
+placeMock('A-02-T3-1', mapItem(13, 'Máy ảnh Leica M3', 1.2))
+placeMock('B-01-T4-3', mapItem(14, 'Đồng hồ Omega Seamaster', 0.4))
+placeMock('B-03-T2-1', mapItem(15, 'Tượng đồng Phật Bà', 14))
+placeMock('PL-01', mapItem(18, 'Tủ thờ gỗ gụ khảm xà cừ', 120))
+placeMock('PL-01', mapItem(21, 'Bộ bàn ghế đá ong', 160))
+let mapUnplaced: WarehouseMapItem[] = [mapItem(16, 'Đàn guitar Martin D-28', 4.8), mapItem(17, 'Bộ ấm trà Tử Sa', 1.1), mapItem(19, 'Sập gụ chân quỳ', 95), mapItem(20, 'Chuông đồng đại', 640)]
+
+const mockFits = (s: MockSlot, kg: number) => s.items.length < s.max_items && mapLoad(s) + kg <= s.max_weight_kg
+
+function suggestMock(kg: number | null) {
+  const need = kg ?? MAP_LEVEL_MAX[0]
+  return [...mapSlots]
+    .filter((s) => mockFits(s, need))
+    .sort((a, b) => a.max_weight_kg - b.max_weight_kg || b.items.length - a.items.length || a.zone.localeCompare(b.zone) || a.rack - b.rack || a.position - b.position)[0]?.slot_code ?? null
+}
+
+function mapSnapshot(): WarehouseMap {
+  const slots: WarehouseSlot[] = mapSlots.map((s) => {
+    const load_kg = mapLoad(s)
+    const overloaded = load_kg > s.max_weight_kg
+    const items = s.items.map((it) => ({ ...it, overweight: overloaded }))
+    return { ...s, items, item: items[0] ?? null, load_kg, overloaded }
+  })
+  const used = slots.filter((s) => s.items.length).length
+  return {
+    warehouses: [{ warehouse_id: 1, name: 'Kho trung tâm Hồ Chí Minh' }, { warehouse_id: 2, name: 'Kho Hà Nội' }],
+    warehouse: { warehouse_id: 1, name: 'Kho trung tâm Hồ Chí Minh' },
+    levels: MAP_LEVEL_MAX.map((max_weight_kg, i) => ({ level: i + 1, max_weight_kg })),
+    floor: { max_weight_kg: MAP_FLOOR_MAX, max_items: MAP_FLOOR_ITEMS },
+    slots,
+    unplaced: mapUnplaced.map((u) => {
+      const suggested_slot = suggestMock(u.weight_kg)
+      // Mock: kho khác luôn còn chỗ cho kiện không quá khổ
+      const other_warehouses = suggested_slot || (u.weight_kg ?? 0) > MAP_FLOOR_MAX ? [] : [{ warehouse_id: 2, name: 'Kho Hà Nội', free_slots: 4 }]
+      return { ...u, suggested_slot, other_warehouses }
+    }),
+    stats: { total: slots.length, used, free: slots.length - used, overweight: slots.filter((s) => s.overloaded).length, unplaced: mapUnplaced.length },
+  }
+}
+
+export async function getWarehouseMap(warehouseId?: number): Promise<WarehouseMap> {
+  void warehouseId
+  await mockDelay()
+  return mapSnapshot()
+}
+
+export async function assignWarehouseSlot(inboundId: string, slotCode: string): Promise<WarehouseMap> {
+  await mockDelay()
+  const slot = mapSlots.find((s) => s.slot_code === slotCode)
+  if (!slot) throw new ApiError(400, 'Không có ô này trong sơ đồ.')
+  const from = mapSlots.find((s) => s.items.some((it) => it.inbound_id === inboundId))
+  const item = from?.items.find((it) => it.inbound_id === inboundId) ?? mapUnplaced.find((u) => u.inbound_id === inboundId)
+  if (!item) throw new ApiError(404, 'Không tìm thấy kiện này trong kho.')
+  if (from === slot) return mapSnapshot()
+  if ((item.weight_kg ?? 0) > slot.max_weight_kg) throw new ApiError(400, 'Kiện nặng hơn sức chịu tải của ô: đồ nặng phải để tầng thấp hơn.')
+  if (slot.items.length >= slot.max_items) throw new ApiError(409, 'Ô này đã đủ số kiện tối đa. Hãy chọn ô khác.')
+  if (mapLoad(slot) + (item.weight_kg ?? 0) > slot.max_weight_kg) throw new ApiError(400, 'Thêm kiện này thì pallet vượt sức chịu tải. Hãy chọn pallet khác.')
+  if (from) from.items = from.items.filter((it) => it.inbound_id !== inboundId)
+  mapUnplaced = mapUnplaced.filter((u) => u.inbound_id !== inboundId)
+  placeMock(slotCode, item)
+  return mapSnapshot()
 }

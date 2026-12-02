@@ -62,6 +62,7 @@ const STAFF_ITEMS: SidebarItem[] = [
   ...(
     [
       ['Nhập & lưu kho', 'Nhập kho', STAFF_WAREHOUSE_PATHS.inbound, 'move_to_inbox'],
+      ['Nhập & lưu kho', 'Sơ đồ kho', STAFF_WAREHOUSE_PATHS.map, 'view_in_ar'],
       ['Nhập & lưu kho', 'Điều chỉnh tồn kho', STAFF_WAREHOUSE_PATHS.adjustments, 'tune'],
       ['Xuất & giao hàng', 'Xuất kho & Vận chuyển', STAFF_WAREHOUSE_PATHS.outbound, 'local_shipping'],
       ['Hàng trả', 'Hàng trả về', STAFF_WAREHOUSE_PATHS.returns, 'assignment_return'],
@@ -153,7 +154,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const query = new URLSearchParams(search)
   return (
     <>
-      <nav aria-label="Console" className="flex flex-col gap-1 p-4">
+      {/* Menu dài hơn màn hình thì cuộn trong sidebar; logo và phần chân luôn hiện */}
+      <nav aria-label="Console" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain p-4 [scrollbar-width:thin]">
         {items.map((item, index) => {
           const active = item.isActive(pathname, query)
           const heading = item.group && item.group !== items[index - 1]?.group ? item.group : null
@@ -179,7 +181,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           )
         })}
       </nav>
-      <div className="mt-auto border-t border-white/5 p-4">
+      <div className="mt-auto shrink-0 border-t border-white/5 p-4">
         <p className="flex items-center gap-2 px-2 text-sm text-luna-body">
           <Icon name="verified_user" className="text-lg text-luna-primary" />
           {systemLabel}
@@ -295,7 +297,7 @@ export function ConsoleLayout() {
   return (
     <div className="min-h-screen lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-white/5 bg-luna-surface lg:flex">
-        <div className="flex h-20 items-center border-b border-white/5 px-6">
+        <div className="flex h-20 shrink-0 items-center border-b border-white/5 px-6">
           <Logo size="sm" />
         </div>
         <SidebarContent />
@@ -315,7 +317,7 @@ export function ConsoleLayout() {
           <Logo />
         </div>
         {menuOpen && (
-          <div className="flex flex-col border-t border-white/5">
+          <div className="flex max-h-[calc(100dvh-4rem)] flex-col border-t border-white/5">
             <SidebarContent onNavigate={() => setMenuOpen(false)} />
           </div>
         )}

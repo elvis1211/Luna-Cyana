@@ -16,6 +16,7 @@ import type {
   ReturnListResponse,
   ReturnTagCheck,
   WarehouseDashboard,
+  WarehouseMap,
 } from '../../types/warehouse'
 import { request, toQuery } from './httpClient'
 
@@ -98,3 +99,11 @@ export const completeReturnInspection = (id: string, p: ReturnInspectionPayload)
 /** POST /staff/warehouse/returns/{id}/flag — cảnh báo nghi vấn sai lệch / tráo hàng, chuyển khoang cách ly */
 export const flagReturnMismatch = (id: string, p: ReturnFlagPayload) =>
   request<ReturnItem>('POST', `${returnPath(id)}/flag`, evidenceForm({ reason: p.reason, tag_code: p.tag_code ?? '' }, p.video, p.photos))
+
+/** GET /staff/warehouse/map — sơ đồ kho: ô, kiện trong từng ô, kiện chưa xếp ô */
+export const getWarehouseMap = (warehouseId?: number) =>
+  request<WarehouseMap>('GET', `/staff/warehouse/map${toQuery({ warehouse_id: warehouseId })}`)
+
+/** POST /staff/warehouse/map/assign — xếp hoặc chuyển kiện vào ô; backend từ chối nếu kiện nặng hơn sức chịu tải của ô */
+export const assignWarehouseSlot = (inboundId: string, slotCode: string) =>
+  request<WarehouseMap>('POST', '/staff/warehouse/map/assign', { inbound_id: inboundId, slot_code: slotCode })
