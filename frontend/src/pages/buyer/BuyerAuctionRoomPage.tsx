@@ -30,10 +30,13 @@ import type { ProductDetail } from '../../types/product'
 import { PremiumBadge } from '../../components/guest/AuctionKind'
 
 const EMPTY_LIVE: LotLiveData = { bids: null, next: null, deposit: null }
+/** Khung đặt giá lộ ít nhất chừng này (giá + nút) thì ẩn thanh dính đáy trên điện thoại */
+const PANEL_VISIBLE_PX = 260
 
 /**
  * Phòng đấu giá của buyer (Trang_đấu_giá_buyer.html): GET phòng (giá, lượt đặt, cọc), SSE cập nhật trực tiếp,
- * đặt cọc (Model_đặt_cọc_buyer.html), đặt giá, Mua ngay. Chưa cọc thì tự mở hộp thoại đặt cọc một lần khi vào phòng.
+ * đặt cọc (Model_đặt_cọc_buyer.html), đặt giá, Mua ngay. Hộp thoại đặt cọc chỉ mở khi buyer bấm "Đặt cọc"
+ * (không tự bật lúc vào phòng: buyer cần xem lô trước khi bị hỏi tiền).
  */
 export function BuyerAuctionRoomPage() {
   const { auctionId = '' } = useParams()
@@ -91,8 +94,6 @@ function Room({ auctionId }: { auctionId: string }) {
         applyPublic(room)
         setLive((prev) => ({ ...prev, deposit: room.deposit, viewer_order: room.viewer_order }))
         setProduct(p)
-        const isSeller = user != null && String(user.user_id) === String(room.auction.seller_id)
-        setShowDeposit(!isSeller && (room.auction.status === 'ACTIVE' || room.auction.status === 'SCHEDULED') && room.deposit != null && !room.deposit.is_registered)
       })
       .catch((err: unknown) => {
         if (!alive) return
@@ -101,8 +102,6 @@ function Room({ auctionId }: { auctionId: string }) {
       })
       .finally(() => alive && setLoading(false))
     return () => { alive = false }
-    // user chỉ dùng để quyết định mở hộp thoại cọc ở lần tải đầu
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auctionId, applyPublic])
 
   const isActive = auction?.status === 'ACTIVE'
@@ -112,6 +111,23 @@ function Room({ auctionId }: { auctionId: string }) {
 
   const countdown = useCountdown(isActive ? auction?.end_time : undefined)
   const onDeposited = useCallback(() => { setShowDeposit(false); void refresh() }, [refresh])
+
+  // Thanh dính đáy trên điện thoại chỉ hiện khi khung đặt giá đã ra khỏi màn hình
+  const panelRef = useRef<HTMLDivElement | null>(null)
+  const [panelInView, setPanelInView] = useState(true)
+  const hasPanel = !!auction && !!product
+  useEffect(() => {
+    const el = panelRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    // Chỉ coi là "đã thấy" khi phần giá + nút của khung lộ đủ cao, không phải khi mới ló mép trên
+    const thresholds = Array.from({ length: 21 }, (_, i) => i / 20)
+    const io = new IntersectionObserver(([entry]) => {
+      const need = Math.min(PANEL_VISIBLE_PX, entry.boundingClientRect.height)
+      setPanelInView(entry.intersectionRect.height >= need)
+    }, { threshold: thresholds })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [hasPanel])
 
   if (loading) return <RoomSkeleton />
   if (notFound || error || !auction || !product) {
@@ -141,6 +157,21 @@ function Room({ auctionId }: { auctionId: string }) {
     ...(auction.buy_now_price ? [{ label: 'Giá Mua ngay', value: money(auction.buy_now_price) }] : []),
   ]
   const paragraphs = product.description.split(/\n{2,}/).filter(Boolean)
+  const timeText = open && countdown
+    ? `${countdown.h > 0 ? `${pad2(countdown.h)}:` : ''}${pad2(countdown.m)}:${pad2(countdown.s)}`
+    : startText(auction.status === 'SCHEDULED' ? auction.start_time : auction.end_time)
+  const needsDeposit = !isSeller && !!live.deposit && !live.deposit.is_registered
+  // Cùng cách tính với BidPanel: lượt cao nhất là của mình → dẫn đầu; mình từng đặt mà không dẫn đầu → bị vượt
+  const leader = live.bids?.data[0]
+  const iLead = leader?.status === 'LEADING' && !!leader.is_mine
+  const outbid = !iLead && !!live.bids?.data.some((b) => b.is_mine)
+  const barLabel = !open ? (auction.status === 'SCHEDULED' ? 'Giá khởi điểm' : 'Giá hiện tại') : outbid ? 'Bị vượt giá' : iLead ? 'Đang dẫn đầu' : 'Giá hiện tại'
+  const barLabelTone = open && outbid ? 'text-luna-danger' : open && iLead ? 'text-luna-success' : 'text-luna-body'
+  const showMobileBar = !isSeller && !closed && (open || auction.status === 'SCHEDULED')
+  const goToBid = () => {
+    panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById('bid-amount')?.focus({ preventScroll: true })
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -175,9 +206,7 @@ function Room({ auctionId }: { auctionId: string }) {
           </p>
           <p role={open ? 'timer' : undefined} className={`luna-num mt-1 flex items-center gap-2 text-3xl font-bold ${urgent ? 'text-luna-danger' : 'text-luna-text'}`}>
             <Icon name={open ? 'timer' : auction.status === 'SCHEDULED' ? 'event' : 'flag'} className="text-2xl" />
-            {open && countdown
-              ? `${countdown.h > 0 ? `${pad2(countdown.h)}:` : ''}${pad2(countdown.m)}:${pad2(countdown.s)}`
-              : startText(auction.status === 'SCHEDULED' ? auction.start_time : auction.end_time)}
+            {timeText}
           </p>
           {open && <p className="mt-1 text-[11px] text-luna-body">Tự gia hạn khi có lượt đặt giá phút cuối{auction.extended_minutes ? ` · đã gia hạn ${auction.extended_minutes} phút` : ''}</p>}
         </div>
@@ -216,7 +245,7 @@ function Room({ auctionId }: { auctionId: string }) {
           <div className="nx-theme max-lg:order-5"><LotBidChart bids={live.bids} startingPrice={auction.starting_price} live={open} /></div>
         </div>
 
-        <div className="max-lg:order-2 lg:col-span-5">
+        <div ref={panelRef} className="max-lg:order-2 scroll-mt-20 lg:col-span-5">
           <BidPanel
             auction={auction}
             live={live}
@@ -250,6 +279,38 @@ function Room({ auctionId }: { auctionId: string }) {
           </ol>
         </section>
       </div>
+
+      {showMobileBar && (
+        <div
+          data-room-bar=""
+          aria-hidden={panelInView}
+          inert={panelInView}
+          className={`fixed inset-x-0 bottom-0 z-40 border-t border-luna-line bg-luna-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-12px_32px_rgb(1_10_17/0.4)] backdrop-blur transition-[translate,opacity] duration-200 ease-luna-out lg:hidden ${panelInView ? 'pointer-events-none translate-y-full opacity-0' : ''}`}
+        >
+          <div className="mx-auto flex max-w-xl items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className={`flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider ${barLabelTone}`}>
+                {open && (outbid || iLead) && <Icon name={outbid ? 'error' : 'verified'} className="text-sm" />}
+                {barLabel}
+              </p>
+              <p className={`luna-num truncate text-xl font-bold ${open && outbid ? 'text-luna-danger' : 'text-luna-primary'}`}>{money(price)}</p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className={`text-[11px] font-semibold uppercase tracking-wider ${urgent ? 'text-luna-danger' : 'text-luna-body'}`}>{open ? 'Còn lại' : 'Mở phiên'}</p>
+              <p className={`luna-num text-base font-bold ${urgent ? 'text-luna-danger' : 'text-luna-text'}`}>{timeText}</p>
+            </div>
+            {needsDeposit ? (
+              <button type="button" onClick={() => setShowDeposit(true)} className={`${btnPrimary} shrink-0 !px-4 !py-3`}>
+                <Icon name="account_balance_wallet" className="text-base" />Đặt cọc
+              </button>
+            ) : open ? (
+              <button type="button" onClick={goToBid} className={`${btnPrimary} shrink-0 !px-4 !py-3`}>
+                <Icon name="gavel" className="text-base" />{outbid ? 'Đặt lại' : 'Đặt giá'}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      )}
 
       {showDeposit && (
         <DepositDialog

@@ -272,7 +272,7 @@ export function AdminJobsPage() {
           tone="cyan"
           foot={
             <span className="block h-1.5 overflow-hidden rounded-full bg-white/5">
-              <span className="block h-full rounded-full bg-luna-primary transition-all" style={{ width: `${okRate * 100}%` }} />
+              <span className="block h-full w-full rounded-full bg-luna-primary transition-transform duration-300 ease-luna-out" style={{ transform: `translateX(${okRate * 100 - 100}%)` }} />
             </span>
           }
         >

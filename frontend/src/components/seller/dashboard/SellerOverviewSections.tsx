@@ -13,8 +13,8 @@ const vnDay = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', w
 const vnTime = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false })
 
 /**
- * Tình trạng toàn bộ phiên: tổng số làm điểm neo, một thanh tỉ lệ cho thấy phiên đang nằm ở bước nào,
- * chú giải bên dưới là đường tắt sang đúng tab của trang Phiên đấu giá.
+ * Tình trạng toàn bộ phiên: tổng số làm điểm neo, các ô số theo từng trạng thái
+ * là đường tắt sang đúng tab của trang Phiên đấu giá.
  */
 export function AuctionStatusOverview({ summary }: { summary: SellerAuctionSummary | null }) {
   if (!summary) {
@@ -26,12 +26,11 @@ export function AuctionStatusOverview({ summary }: { summary: SellerAuctionSumma
   }
   const other = (summary.pending_review ?? 0) + summary.draft + (summary.cancelled ?? 0) + (summary.rejected ?? 0)
   const parts = [
-    { key: 'LIVE', label: 'Đang diễn ra', value: summary.live, bar: 'bg-luna-primary', dot: 'bg-luna-primary' },
-    { key: 'UPCOMING', label: 'Sắp mở', value: summary.upcoming, bar: 'bg-luna-primary/45', dot: 'bg-luna-primary/45' },
-    { key: 'ENDED', label: 'Đã kết thúc', value: summary.ended, bar: 'bg-luna-body/45', dot: 'bg-luna-body/45' },
-    { key: undefined, label: 'Chờ duyệt, nháp, huỷ', value: other, bar: 'bg-white/10', dot: 'bg-white/20' },
+    { key: 'LIVE', label: 'Đang diễn ra', value: summary.live, dot: 'bg-luna-primary' },
+    { key: 'UPCOMING', label: 'Sắp mở', value: summary.upcoming, dot: 'bg-luna-primary/45' },
+    { key: 'ENDED', label: 'Đã kết thúc', value: summary.ended, dot: 'bg-luna-body/45' },
+    { key: undefined, label: 'Chờ duyệt, nháp, huỷ', value: other, dot: 'bg-white/20' },
   ].filter((p) => p.value > 0 || p.key)
-  const total = Math.max(1, summary.total)
 
   return (
     <section aria-label="Tình trạng phiên" className="grid gap-6 border-y border-luna-line py-6 md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] md:items-center md:gap-10">
@@ -46,10 +45,7 @@ export function AuctionStatusOverview({ summary }: { summary: SellerAuctionSumma
         </p>
       </div>
       <div className="min-w-0">
-        <div className="flex h-2.5 overflow-hidden rounded-full bg-white/5" role="img" aria-label={parts.map((p) => `${p.label} ${p.value}`).join(', ')}>
-          {parts.map((p) => (p.value > 0 ? <span key={p.label} className={`${p.bar} h-full`} style={{ width: `${(p.value / total) * 100}%` }} /> : null))}
-        </div>
-        <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
           {parts.map((p) => (
             <li key={p.label}>
               <Link to={auctionsTab(p.key)} className="group block">

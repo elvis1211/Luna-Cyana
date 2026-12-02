@@ -47,7 +47,7 @@ export function BackToMyTasksBanner() {
     setPending(null)
   }
   return (
-    <div role="status" className="fixed bottom-6 left-1/2 z-50 flex w-[min(92vw,560px)] -translate-x-1/2 items-center gap-3 rounded-xl border border-luna-primary/40 bg-luna-surface/95 px-4 py-3 shadow-2xl backdrop-blur">
+    <div role="status" className="fixed bottom-6 left-1/2 z-50 flex w-[min(92vw,560px)] -translate-x-1/2 items-center gap-3 rounded-xl border border-luna-primary/40 bg-luna-surface/95 px-4 py-3 shadow-2xl backdrop-blur transition-[opacity,translate] duration-400 ease-[ease] starting:opacity-0 motion-safe:starting:translate-y-full">
       <Icon name="task_alt" className="text-2xl text-luna-success" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-luna-text">{pending.message}</p>

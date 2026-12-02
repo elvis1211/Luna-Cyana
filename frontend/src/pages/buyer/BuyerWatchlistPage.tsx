@@ -121,7 +121,7 @@ function Watchlist() {
       )}
 
       {toast && (
-        <div role="status" className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-luna-primary/40 bg-luna-card/95 px-5 py-2.5 text-sm text-luna-text shadow-2xl backdrop-blur">
+        <div role="status" className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-luna-primary/40 bg-luna-card/95 px-5 py-2.5 text-sm text-luna-text shadow-2xl backdrop-blur transition-[opacity,translate] duration-400 ease-[ease] starting:opacity-0 motion-safe:starting:translate-y-full">
           <Icon name="favorite" className="text-base text-luna-danger" />{toast}
         </div>
       )}

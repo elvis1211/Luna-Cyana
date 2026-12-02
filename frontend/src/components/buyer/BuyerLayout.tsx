@@ -84,7 +84,7 @@ function UserMenu({ name, email, rating, onLogout }: { name: string; email: stri
         <Icon name="expand_more" className={`hidden text-lg text-luna-body transition-transform md:block ${isOpen ? 'rotate-180' : ''}`} />
       </button>
       {isOpen && (
-        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-luna border border-luna-line bg-luna-card shadow-2xl">
+        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-64 origin-top-right overflow-hidden rounded-luna border border-luna-line bg-luna-card shadow-2xl transition-[opacity,scale] duration-150 ease-luna-out starting:opacity-0 motion-safe:starting:scale-97">
           <div className="border-b border-luna-line px-4 py-3">
             <p className="truncate text-sm font-semibold text-luna-text">{name}</p>
             <p className="truncate text-xs text-luna-body">{email}</p>

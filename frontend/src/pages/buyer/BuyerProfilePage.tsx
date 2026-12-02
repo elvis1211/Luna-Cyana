@@ -173,7 +173,7 @@ function Profile() {
               <span className="luna-num font-bold text-luna-text">{percent}%</span>
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-luna-elevated" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Độ hoàn thiện hồ sơ">
-              <div className={`h-full rounded-full transition-all ${percent === 100 ? 'bg-luna-success' : 'bg-luna-primary'}`} style={{ width: `${percent}%` }} />
+              <div className={`h-full w-full rounded-full transition-[transform,background-color] duration-300 ease-luna-out ${percent === 100 ? 'bg-luna-success' : 'bg-luna-primary'}`} style={{ transform: `translateX(${percent - 100}%)` }} />
             </div>
           </div>
         )}
@@ -296,7 +296,7 @@ function RatingRing({ value }: { value: number | null }) {
     <div className="relative size-24 shrink-0">
       <svg viewBox="0 0 80 80" className="size-full -rotate-90" aria-hidden="true">
         <circle cx="40" cy="40" r={r} fill="none" strokeWidth="6" className="stroke-luna-elevated" />
-        <circle cx="40" cy="40" r={r} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-luna-primary transition-all" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} />
+        <circle cx="40" cy="40" r={r} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-luna-primary transition-[stroke-dashoffset] duration-500 ease-luna-out" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">
         <span className="luna-num text-2xl font-bold leading-none text-luna-text">{value != null ? value.toFixed(1) : '—'}<span className="block text-[10px] font-medium text-luna-body">/ 5</span></span>
