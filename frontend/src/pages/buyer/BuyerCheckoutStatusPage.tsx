@@ -161,7 +161,7 @@ function Pending({ session, checking, onRecheck }: { session: CheckoutSession; c
             {left ? `${left.h > 0 ? `${pad2(left.h)}:` : ''}${pad2(left.m)}:${pad2(left.s)}` : '—'}
           </p>
           <div className="relative mt-4 h-1.5 overflow-hidden rounded-full bg-luna-elevated">
-            <div className={`h-full rounded-full transition-all ${urgent ? 'bg-luna-danger' : 'bg-luna-primary'}`} style={{ width: `${pct}%` }} />
+            <div className={`h-full w-full rounded-full transition-transform duration-1000 ease-linear ${urgent ? 'bg-luna-danger' : 'bg-luna-primary'}`} style={{ transform: `translateX(${pct - 100}%)` }} />
           </div>
           <p className="relative mt-3 text-xs text-luna-body">Hết thời gian giữ hàng mà chưa thanh toán, phiên thanh toán sẽ tự huỷ.</p>
           {urgent && <p className="relative mt-3 flex items-center gap-1.5 text-xs font-semibold text-luna-danger"><Icon name="warning" className="text-base" />Thời gian giữ hàng sắp hết (dưới 2 phút)</p>}

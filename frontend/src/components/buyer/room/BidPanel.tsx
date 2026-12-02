@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError, getErrorMessage } from '../../../services/apiError'
@@ -27,11 +27,13 @@ export interface LotLiveData {
   deposit: DepositRequirement | null
 }
 
-function StateTag({ tone, icon, dot, children }: { tone: 'cyan' | 'ok' | 'warn' | 'mute'; icon?: string; dot?: boolean; children: ReactNode }) {
+function StateTag({ tone, icon, dot, children }: { tone: 'cyan' | 'ok' | 'warn' | 'alert' | 'mute'; icon?: string; dot?: boolean; children: ReactNode }) {
   const cls = {
     cyan: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary',
     ok: 'border-luna-success/40 bg-luna-success/10 text-luna-success',
     warn: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary-soft',
+    // Bị vượt giá: Blood Moon Coral theo DESIGN.md
+    alert: 'border-luna-danger/50 bg-luna-danger-fill/70 text-luna-danger',
     mute: 'border-luna-line bg-luna-elevated text-luna-body',
   }[tone]
   return (
@@ -84,6 +86,7 @@ export function BidPanel({
   const iLead = leader?.status === 'LEADING' && leader.is_mine
   const outbid = !iLead && !!live.bids?.data.some((b) => b.is_mine)
   const price = scheduled ? auction.starting_price : (live.next?.current_price ?? auction.current_price)
+  const [firstPrice] = useState(price)
   const increment = live.next?.bid_increment ?? auction.bid_increment
   const deposit = live.deposit
   // deposit null = backend không trả (vd. chưa xác định): không chặn, để backend tự kiểm tra khi đặt giá
@@ -93,15 +96,22 @@ export function BidPanel({
   const canBuyNow = open && buyNowPrice != null && price < buyNowPrice
   const urgent = open && minutesLeft != null && minutesLeft < URGENT_MINUTES
   const payHref = `/auction/${encodeURIComponent(auction.auction_id)}/pay`
+  const standing = open && !isSeller ? (iLead ? 'lead' : outbid ? 'outbid' : null) : null
+  useOutbidTabAlert(standing === 'outbid')
 
   const shell = (tag: ReactNode, body: ReactNode, border = 'border-luna-primary/30') => (
     <aside aria-label="Đặt giá" className={`flex flex-col gap-5 rounded-luna border bg-luna-elevated/60 p-5 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] sm:p-6 lg:sticky lg:top-24 ${border}`}>
+      {/* Vùng đọc cho trình đọc màn hình: luôn có mặt để thay đổi được đọc lên */}
+      <p aria-live="assertive" className="sr-only">
+        {standing === 'outbid' ? `Bạn đã bị vượt giá. Giá hiện tại ${money(price)}.` : standing === 'lead' ? 'Bạn đang dẫn đầu.' : ''}
+      </p>
+      <p aria-live="polite" className="sr-only">{open ? `Giá hiện tại ${money(price)}` : ''}</p>
       <div className="flex flex-wrap items-center justify-between gap-2">{tag}</div>
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">
           {closed ? (auction.status === 'CANCELLED' ? 'Giá trước khi huỷ' : 'Giá chốt') : scheduled ? 'Giá khởi điểm' : 'Giá hiện tại'}
         </p>
-        <p className="luna-num mt-1 text-4xl font-bold tracking-tight text-luna-primary">{money(price)}</p>
+        <p key={price} className={`luna-num mt-1 origin-left text-4xl font-bold tracking-tight ${standing === 'outbid' ? 'text-luna-danger' : 'text-luna-primary'} ${price !== firstPrice ? 'nx-pop' : ''}`}>{money(price)}</p>
         {live.bids && <p className="luna-num mt-1 text-xs text-luna-body">{live.bids.total_bids} lượt đặt giá</p>}
       </div>
       {body}
@@ -238,7 +248,7 @@ export function BidPanel({
   return shell(
     <>
       <StateTag tone="ok" icon="check_circle">Cọc đã khoá {deposit ? money(deposit.required_amount) : ''}</StateTag>
-      {outbid && <StateTag tone="warn" icon="error">Bạn đã bị vượt giá</StateTag>}
+      {outbid && <StateTag tone="alert" icon="error">Bạn đã bị vượt giá</StateTag>}
     </>,
     <>
       {urgent && <UrgentNote />}
@@ -248,7 +258,24 @@ export function BidPanel({
       <AutoBidBox auctionId={auction.auction_id} next={live.next} buyNowPrice={buyNowPrice} onChanged={onChanged} />
       {dialogs}
     </>,
+    outbid ? 'border-luna-danger/50' : undefined,
   )
+}
+
+/** Bị vượt giá khi buyer đang ở tab khác: thêm tiền tố vào tiêu đề tab, gỡ khi quay lại hoặc hết bị vượt */
+function useOutbidTabAlert(active: boolean) {
+  useEffect(() => {
+    if (!active) return
+    const base = document.title
+    const prefix = '(!) Bị vượt giá · '
+    const sync = () => { document.title = document.hidden ? prefix + base : base }
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      document.removeEventListener('visibilitychange', sync)
+      document.title = base
+    }
+  }, [active])
 }
 
 function UrgentNote() {
@@ -279,6 +306,13 @@ function BoughtNote({ bought, payHref }: { bought: BuyNowResponse; payHref: stri
   )
 }
 
+/** Giá đặt cao hơn giá hiện tại quá số bước này thì phải bấm xác nhận lần hai */
+const ARM_ABOVE_STEPS = 2
+/** Thời gian chờ bấm lần hai */
+const ARM_WINDOW_MS = 4000
+/** Lần bấm thứ hai phải cách lần đầu ít nhất chừng này mới tính (chặn bấm đúp vô tình) */
+const ARM_MIN_GAP_MS = 600
+
 /** Ô nhập giá + nút chọn nhanh + nút đặt giá */
 function BidForm({ auctionId, next, buyNowPrice, onBuyNow, onChanged }: { auctionId: string; next: NextMinimumBid; buyNowPrice: number | null; onBuyNow: () => void; onChanged: () => Promise<void> }) {
   const min = next.next_minimum_bid
@@ -297,13 +331,28 @@ function BidForm({ auctionId, next, buyNowPrice, onBuyNow, onChanged }: { auctio
   const tooLow = amount < min
   const reachesBuyNow = buyNowPrice != null && amount >= buyNowPrice
   const steps = [1, 2, 5].map((n) => ({ n, value: next.current_price + n * next.bid_increment }))
+  // Giá vượt quá 2 bước giá: bấm lần đầu chỉ "lên cò", phải bấm lần nữa trong vài giây mới gửi (chống bấm nhầm số lớn)
+  const bigStep = amount > next.current_price + ARM_ABOVE_STEPS * next.bid_increment
+  const [armed, setArmed] = useState<{ amount: number; at: number } | null>(null)
+  const isArmed = armed?.amount === amount
+  useEffect(() => {
+    if (armed == null) return
+    const t = window.setTimeout(() => setArmed(null), ARM_WINDOW_MS)
+    return () => window.clearTimeout(t)
+  }, [armed])
 
-  const choose = (v: number | null) => { setDraft(v); setConfirmAt(null); setKey(newKey()) }
+  const choose = (v: number | null) => { setDraft(v); setConfirmAt(null); setArmed(null); setKey(newKey()) }
 
   const submit = async (confirmed = false) => {
     if (tooLow || busy) return
     if (reachesBuyNow) return setSuggest(true)
     if (!confirmed && needsHighBidConfirm(amount, next.current_price)) return setConfirmAt(next.current_price)
+    if (!confirmed && bigStep) {
+      if (!isArmed) return setArmed({ amount, at: Date.now() })
+      // Bấm đúp (lần hai đến quá nhanh) không được tính là xác nhận
+      if (Date.now() - armed.at < ARM_MIN_GAP_MS) return
+    }
+    setArmed(null)
     setBusy(true)
     setError('')
     setNotice(null)
@@ -365,10 +414,19 @@ function BidForm({ auctionId, next, buyNowPrice, onBuyNow, onChanged }: { auctio
         ))}
       </div>
       {reachesBuyNow && buyNowPrice != null && <p className="text-xs text-luna-primary">Giá bạn nhập đạt giá Mua ngay {money(buyNowPrice)}.</p>}
-      <button type="submit" disabled={tooLow || busy} className={`${btnPrimary} w-full !py-3.5 !text-sm`}>
-        {busy ? <Icon name="progress_activity" className="animate-spin text-lg" /> : <Icon name="gavel" className="text-lg" />}
-        Đặt giá {money(amount)}
+      <p className="flex items-start gap-1.5 text-xs leading-relaxed text-luna-body">
+        <Icon name="gavel" className="mt-px shrink-0 text-sm text-luna-primary" />
+        Lượt đặt giá có giá trị ràng buộc, gửi rồi không rút lại được.
+      </p>
+      <button type="submit" disabled={tooLow || busy} aria-describedby={isArmed ? 'bid-arm-hint' : undefined} className={`${btnPrimary} w-full !py-3.5 !text-sm`}>
+        {busy ? <Icon name="progress_activity" className="animate-spin text-lg" /> : <Icon name={isArmed ? 'check_circle' : 'gavel'} className="text-lg" />}
+        {isArmed ? `Xác nhận đặt ${money(amount)}` : `Đặt giá ${money(amount)}`}
       </button>
+      {isArmed && (
+        <p id="bid-arm-hint" role="status" className="text-center text-xs text-luna-primary-soft">
+          Giá này cao hơn giá hiện tại <span className="luna-num">{Math.round((amount - next.current_price) / next.bid_increment)}</span> bước giá. Bấm lần nữa để xác nhận.
+        </p>
+      )}
       {notice?.price === next.current_price && <p role="status" className="rounded-luna-sm border border-luna-success/40 bg-luna-success/10 p-3 text-xs text-luna-success">{notice.text}</p>}
       {error && <p role="alert" className="rounded-luna-sm border border-luna-danger/40 bg-luna-danger-fill/50 p-3 text-xs text-luna-danger">{error}</p>}
 

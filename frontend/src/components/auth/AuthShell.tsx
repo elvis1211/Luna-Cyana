@@ -130,7 +130,7 @@ export function AuthHeading({ title, aside, children }: { title: string; aside?:
 export function StepBar({ step, total }: { step: number; total: number }) {
   return (
     <div className="-mt-3 mb-4 h-1 w-full overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step}>
-      <div className="h-full rounded-full bg-luna-primary transition-all duration-500" style={{ width: `${(step / total) * 100}%` }} />
+      <div className="h-full w-full rounded-full bg-luna-primary transition-transform duration-300 ease-luna-out" style={{ transform: `translateX(${(step / total) * 100 - 100}%)` }} />
     </div>
   )
 }
@@ -436,7 +436,7 @@ export function RedirectProgress({ label, pct }: { label: string; pct: number })
         <span className="luna-num font-semibold">{pct}%</span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-        <div className="h-full rounded-full bg-luna-primary transition-[width] duration-200 ease-linear" style={{ width: `${pct}%` }} />
+        <div className="h-full w-full rounded-full bg-luna-primary transition-transform duration-100 ease-linear" style={{ transform: `translateX(${pct - 100}%)` }} />
       </div>
     </div>
   )

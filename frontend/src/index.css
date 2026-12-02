@@ -88,6 +88,7 @@
   --radius-luna-sm: 0.75rem;
   --radius-luna: 1rem;
 
+  --ease-luna-out: cubic-bezier(0.16, 1, 0.3, 1);
   --animate-slide-in: slide-in 0.45s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-flicker: flicker 7s ease-in-out infinite;
   @keyframes flicker {
@@ -431,6 +432,13 @@ body::after {
     animation: none;
   }
   .animate-slide-in { animation: none; }
+}
+
+/* Phòng đấu giá trên điện thoại: chừa chỗ dưới chân trang cho thanh dính đáy (giá + đồng hồ + nút) để không che link cuối trang */
+@media (max-width: 1023.98px) {
+  body:has([data-room-bar]) {
+    padding-bottom: 6rem;
+  }
 }
 
 /* Băng chuyền phiên đang chạy ở dashboard người bán: 1 thẻ trên di động, 2 thẻ trên desktop */

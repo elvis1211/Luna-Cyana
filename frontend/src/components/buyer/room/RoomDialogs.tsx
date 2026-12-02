@@ -28,14 +28,14 @@ export function Dialog({ onClose, busy, labelledBy, tone = 'cyan', children }: {
   }, [onClose, busy])
   const border = tone === 'alert' ? 'border-luna-danger/40' : tone === 'warn' ? 'border-luna-primary/40' : 'border-luna-primary/30'
   return (
-    <div className="luna fixed inset-0 z-[60] grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-luna-bg/80 p-4 backdrop-blur-md" onMouseDown={() => !busy && onClose()}>
+    <div className="luna fixed inset-0 z-[60] grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-luna-bg/80 p-4 backdrop-blur-md transition-opacity duration-200 ease-luna-out starting:opacity-0" onMouseDown={() => !busy && onClose()}>
       <div className="pointer-events-none fixed left-1/2 top-1/2 size-[480px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-luna-primary/10 blur-3xl" aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
         onMouseDown={(e) => e.stopPropagation()}
-        className={`relative my-auto w-full max-w-[480px] rounded-luna border bg-luna-card p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)] sm:p-7 ${border}`}
+        className={`relative my-auto w-full max-w-[480px] rounded-luna border bg-luna-card p-6 shadow-[0_24px_60px_rgb(1_10_17/0.7)] transition-[opacity,scale] duration-200 ease-luna-out starting:opacity-0 motion-safe:starting:scale-96 sm:p-7 ${border}`}
       >
         {children}
       </div>
