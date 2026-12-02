@@ -42,16 +42,18 @@ public class StaffWarehouseService {
     private final AuditService audit;
     private final OpsFiles files;
     private final OpsSettings settings;
+    private final WarehouseMapService slots;
     private final ObjectMapper json = new ObjectMapper();
 
     public StaffWarehouseService(com.nexus.backend.staffops.common.OpsJdbc opsJdbc, OpsTasks tasks, StaffTaskService taskService, AuditService audit,
-                                 OpsFiles files, OpsSettings settings) {
+                                 OpsFiles files, OpsSettings settings, WarehouseMapService slots) {
         this.jdbc = opsJdbc.template();
         this.tasks = tasks;
         this.taskService = taskService;
         this.audit = audit;
         this.files = files;
         this.settings = settings;
+        this.slots = slots;
     }
 
     // ===================================================================== dashboard
@@ -209,13 +211,9 @@ public class StaffWarehouseService {
                 left join identity.users ru on ru.user_id = o.received_by left join identity.profile rp on rp.user_id = o.received_by
                 left join identity.users iu on iu.user_id = o.issue_reported_by left join identity.profile ip on ip.user_id = o.issue_reported_by
                 where o.inbound_id = ?""", id);
-        List<Map<String, Object>> locations = jdbc.query("""
-                select w.warehouse_id, w.warehouse_name, w.warehouse_address,
-                       (select count(*) from ops.inbound_order x where x.warehouse_id = w.warehouse_id and x.status = 'RECEIVED') as used
-                from catalog.warehouse w order by w.warehouse_id""", (rs, i) -> map(
-                "location_id", "WH-" + rs.getLong("warehouse_id"), "name", rs.getString("warehouse_name"),
-                "description", rs.getString("warehouse_address") == null ? "" : rs.getString("warehouse_address"),
-                "free_slots", null, "total_slots", null, "vip_priority", false));
+        // Vị trí gợi ý = ô trống trong sơ đồ kho vừa với cân nặng khai báo (đồ nặng để dưới, đồ nhẹ để trên)
+        List<Map<String, Object>> locations = slots.receiveSuggestions(
+                o.get("warehouse_id") == null ? null : ((Number) o.get("warehouse_id")).longValue(), (BigDecimal) o.get("declared_weight_kg"));
         return map(
                 "order", order,
                 "declared_weight_kg", o.get("declared_weight_kg"),
@@ -314,6 +312,11 @@ public class StaffWarehouseService {
                        location_id = ?, receive_note = ?, photos = ?::jsonb, checklist = ?::jsonb, received_at = now(), received_by = ?
                 where inbound_id = ?""",
                 measuredWeight, location, Ops.blankToNull(note), json.writeValueAsString(saved), json.writeValueAsString(ticks), staffId, id);
+        Long warehouseId = o.get("warehouse_id") == null ? null : ((Number) o.get("warehouse_id")).longValue();
+        if (slots.isSlot(warehouseId, location)) {
+            // Chọn ô trong sơ đồ: kiểm tra sức chịu tải bằng số vừa cân
+            slots.place(staffId, id, location, measuredWeight);
+        }
         long consignmentId = ((Number) o.get("consignment_id")).longValue();
         jdbc.update("update ops.consignment set status = ?, updated_at = now() where consignment_id = ?",
                 discrepancy ? "DISCREPANCY" : "RECEIVED", consignmentId);

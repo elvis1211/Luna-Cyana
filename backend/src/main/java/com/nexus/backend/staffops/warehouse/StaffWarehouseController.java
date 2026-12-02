@@ -28,9 +28,27 @@ import org.springframework.web.multipart.MultipartFile;
 public class StaffWarehouseController {
 
     private final StaffWarehouseService service;
+    private final WarehouseMapService slots;
 
-    public StaffWarehouseController(StaffWarehouseService service) {
+    public StaffWarehouseController(StaffWarehouseService service, WarehouseMapService slots) {
         this.service = service;
+        this.slots = slots;
+    }
+
+    // ------------------------------------------------------------------ sơ đồ kho
+
+    @Operation(summary = "Sơ đồ kho: dãy > kệ > tầng > ô, kiện đang nằm ở từng ô và kiện chưa xếp ô (đồ nặng để dưới, đồ nhẹ để trên)")
+    @GetMapping("/map")
+    @PreAuthorize("hasAuthority('INBOUND.VIEW')")
+    public Map<String, Object> warehouseMap(@RequestParam(name = "warehouse_id", required = false) Long warehouseId) {
+        return slots.layout(warehouseId);
+    }
+
+    @Operation(summary = "Xếp hoặc chuyển kiện vào một ô; từ chối nếu kiện nặng hơn sức chịu tải của ô")
+    @PostMapping("/map/assign")
+    @PreAuthorize("hasAuthority('INBOUND.RECEIVE')")
+    public Map<String, Object> assignSlot(@AuthenticationPrincipal AuthenticatedUser user, @RequestBody Map<String, String> body) {
+        return slots.assign(user.userId(), body.get("inbound_id"), body.get("slot_code"));
     }
 
     @GetMapping("/dashboard")
