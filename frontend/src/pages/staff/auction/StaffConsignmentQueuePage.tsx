@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Icon } from '../../../components/common/Icon'
 import { Pagination } from '../../../components/common/Pagination'
 import { Photo } from '../../../components/staff/review/ReviewGallery'
@@ -65,7 +65,6 @@ const shortMoney = (n: number) => (n >= 1e9 ? `${decimal1.format(n / 1e9)} tỷ`
 /** Hàng đợi ký gửi của Staff nhóm AUCTION: nhận hồ sơ theo FIFO (ưu tiên VIP) rồi thẩm định & đề xuất giá. */
 export function StaffConsignmentQueuePage() {
   const { user } = useAuth()
-  const navigate = useNavigate()
   const now = useNow(30_000)
   const [tab, setTab] = useState<ConsignmentQueueTab>('ALL')
   const [sort, setSort] = useState<ConsignmentQueueSort>('PRIORITY')
@@ -78,6 +77,7 @@ export function StaffConsignmentQueuePage() {
   const [error, setError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   const reload = useCallback(() => setTick((t) => t + 1), [])
 
@@ -111,24 +111,23 @@ export function StaffConsignmentQueuePage() {
     changeFilter(() => setSubmitted(query.trim()))
   }
 
-  /** Nhận hồ sơ rồi chuyển thẳng sang màn thẩm định & đề xuất giá */
-  async function claim(taskId?: string, consignmentId?: string) {
+  /** Nhận hồ sơ ngay tại hàng đợi rồi ở lại để nhận tiếp; mở thẩm định bằng nút "Tiếp tục" của hồ sơ mình đang giữ */
+  async function claim(taskId?: string, consignmentId?: string, title?: string) {
     setBusy(taskId ?? 'next')
     setActionError(null)
+    setNotice(null)
     try {
       const task = taskId ? await staffAuctionService.claimConsignment(taskId) : await staffAuctionService.claimNextConsignment()
-      const path = pricingPathAfterClaim(task, consignmentId)
-      if (path) {
-        navigate(path)
+      if (pricingPathAfterClaim(task, consignmentId)) {
+        setNotice(`Đã nhận ${title ? `"${title}"` : 'hồ sơ'}. Bạn có thể nhận tiếp hoặc bấm "Tiếp tục" để thẩm định.`)
       } else {
         setActionError(MISSING_CONSIGNMENT_MESSAGE)
-        reload()
       }
     } catch (cause) {
       setActionError(getErrorMessage(cause))
-      reload()
     } finally {
       setBusy(null)
+      reload()
     }
   }
 
@@ -162,7 +161,7 @@ export function StaffConsignmentQueuePage() {
         </div>
         <button
           type="button"
-          onClick={() => void claim()}
+          onClick={() => void claim(undefined, undefined, data?.next_up?.title)}
           disabled={busy != null || !data?.next_up}
           className="group flex min-h-16 items-center gap-4 rounded-lg border border-luna-primary/25 bg-luna-card px-5 py-3 text-left shadow-[0_0_24px_rgb(116_220_229/0.12)] transition hover:border-luna-primary/60 disabled:cursor-not-allowed disabled:opacity-50 lg:max-w-sm"
         >
@@ -192,6 +191,12 @@ export function StaffConsignmentQueuePage() {
           >
             {error ? 'Thử lại' : 'Đóng'}
           </button>
+        </div>
+      )}
+
+      {notice && !actionError && (
+        <div role="status" className="rounded-md border border-luna-success/40 bg-luna-success/10 px-4 py-3 text-sm text-luna-success">
+          {notice}
         </div>
       )}
 
@@ -284,7 +289,7 @@ export function StaffConsignmentQueuePage() {
                     mine={isMine(item)}
                     busy={busy === item.task_id}
                     disabled={busy != null}
-                    onClaim={() => void claim(item.task_id, item.consignment_id)}
+                    onClaim={() => void claim(item.task_id, item.consignment_id, item.title)}
                   />
                 ))}
               </tbody>

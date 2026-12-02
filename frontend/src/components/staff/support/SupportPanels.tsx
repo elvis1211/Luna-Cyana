@@ -22,7 +22,15 @@ export function ReasonPill({ reason }: { reason: ComplaintReason }) {
 const GRID = 'md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.8fr)_minmax(0,1fr)_auto] md:items-center md:gap-6'
 
 /** Bảng khiếu nại dạng các hàng tách rời: sản phẩm, lý do, người mua + thời gian, nút xử lý */
-export function ComplaintTable({ items, now, showStatus = false }: { items: Complaint[]; now: number; showStatus?: boolean }) {
+export function ComplaintTable({ items, now, showStatus = false, onClaim, claiming }: {
+  items: Complaint[]
+  now: number
+  showStatus?: boolean
+  /** Có thì hiện nút "Nhận" ngay trên dòng của khiếu nại chưa ai nhận (nhận liên tiếp, không phải vào chi tiết) */
+  onClaim?: (task: ComplaintTask, complaint: Complaint) => void
+  /** task_id đang được nhận */
+  claiming?: string | null
+}) {
   return (
     <div role="table" aria-label="Danh sách khiếu nại" className="flex flex-col gap-3">
       <div role="row" className={`hidden px-6 pb-1 text-xs font-medium uppercase tracking-wider text-luna-body ${GRID}`}>
@@ -56,10 +64,22 @@ export function ComplaintTable({ items, now, showStatus = false }: { items: Comp
             <p className="truncate text-base text-luna-text">{c.buyer_name}</p>
             <p className="luna-num mt-0.5 text-xs text-luna-muted">{agoText(c.created_at, now)}</p>
           </div>
-          <div role="cell" className="md:text-right">
+          <div role="cell" className="flex flex-wrap items-center gap-2 md:justify-end">
+            {onClaim && c.task?.status === 'OPEN' && (
+              <button
+                type="button"
+                disabled={claiming != null}
+                onClick={() => onClaim(c.task!, c)}
+                className="inline-flex min-h-10 items-center justify-center rounded-lg bg-luna-primary px-5 text-sm font-bold text-luna-on-primary transition hover:bg-luna-primary-hover disabled:opacity-50"
+              >
+                {claiming === c.task.task_id ? 'Đang nhận…' : 'Nhận'}
+              </button>
+            )}
             <Link
               to={staffComplaintPath(c.complaint_id)}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-luna-primary px-5 text-sm font-bold text-luna-on-primary transition hover:bg-luna-primary-hover"
+              className={onClaim && c.task?.status === 'OPEN'
+                ? 'inline-flex min-h-10 items-center justify-center rounded-lg border border-white/10 px-5 text-sm font-bold text-luna-text transition hover:border-luna-primary/50 hover:text-luna-primary'
+                : 'inline-flex min-h-10 items-center justify-center rounded-lg bg-luna-primary px-5 text-sm font-bold text-luna-on-primary transition hover:bg-luna-primary-hover'}
             >
               {c.status === 'NEW' ? 'Xử lý' : 'Xem'}
             </Link>

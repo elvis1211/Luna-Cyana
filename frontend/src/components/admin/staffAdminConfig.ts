@@ -67,45 +67,167 @@ export const TONE: Record<Tone, string> = {
   muted: 'border-white/5 bg-transparent text-luna-muted',
 }
 
+/** Mọi mã thao tác backend ghi vào audit_log (gọi audit.record / auditService.record), kể cả mã ghép như PREMIUM_CHECK_* */
 export const AUDIT_ACTION: Record<AuditAction, { label: string; tone: Tone }> = {
+  // Task
   TASK_CLAIMED: { label: 'Nhận task', tone: 'plain' },
   TASK_RELEASED: { label: 'Trả / thu hồi task', tone: 'muted' },
   TASK_LEASE_EXPIRED: { label: 'Hết hạn giữ task', tone: 'coral' },
   TASK_REASSIGNED: { label: 'Giao lại task', tone: 'cyan' },
+  // Sản phẩm
   PRODUCT_APPROVED: { label: 'Duyệt sản phẩm', tone: 'cyan' },
   PRODUCT_REJECTED: { label: 'Từ chối sản phẩm', tone: 'coral' },
-  PROPOSAL_CREATED: { label: 'Đề xuất giá', tone: 'plain' },
+  INVENTORY_ADJUSTED: { label: 'Điều chỉnh tồn kho', tone: 'plain' },
+  // Ký gửi & kiểm định
+  PROPOSAL_CREATED: { label: 'Đề xuất giá ký gửi', tone: 'plain' },
+  CONSIGNMENT_INSPECTION_REQUESTED: { label: 'Yêu cầu kiểm định ký gửi', tone: 'plain' },
+  CONSIGNMENT_REJECTED: { label: 'Từ chối ký gửi', tone: 'coral' },
+  CONSIGNMENT_RETURN_HANDED_OVER: { label: 'Bàn giao hàng trả ký gửi', tone: 'plain' },
+  PREMIUM_CHECK_MATCH: { label: 'Kiểm tra Premium: khớp hồ sơ', tone: 'cyan' },
+  PREMIUM_CHECK_ADJUST: { label: 'Kiểm tra Premium: đề xuất lại giá', tone: 'plain' },
+  PREMIUM_CHECK_WITHDRAW: { label: 'Kiểm tra Premium: rút khỏi đấu giá', tone: 'coral' },
+  // Phiên đấu giá
   AUCTION_SCHEDULED: { label: 'Lên lịch phiên', tone: 'cyan' },
   AUCTION_CANCELLED: { label: 'Huỷ phiên', tone: 'coral' },
-  INBOUND_RECEIVED: { label: 'Nhận hàng', tone: 'plain' },
-  INBOUND_DISCREPANCY: { label: 'Lệch hàng nhập', tone: 'coral' },
+  AUCTION_CANCEL_REQUESTED: { label: 'Yêu cầu huỷ phiên', tone: 'plain' },
+  AUCTION_CANCEL_REJECTED: { label: 'Từ chối yêu cầu huỷ phiên', tone: 'muted' },
+  AUCTION_EXTENDED: { label: 'Gia hạn phiên', tone: 'plain' },
+  DEPOSIT_FORFEITED: { label: 'Tịch thu tiền cọc', tone: 'coral' },
+  // Kho & vận chuyển
+  INBOUND_RECEIVED: { label: 'Nhận hàng nhập kho', tone: 'plain' },
+  INBOUND_DISCREPANCY: { label: 'Lệch hàng nhập kho', tone: 'coral' },
+  INBOUND_GHN_DEMO_ARRIVED: { label: 'Hàng nhập kho đã đến (giả lập GHN)', tone: 'muted' },
+  OUTBOUND_HANDED_OVER: { label: 'Bàn giao hàng xuất kho', tone: 'plain' },
+  OUTBOUND_DELIVERED: { label: 'Giao hàng thành công', tone: 'cyan' },
+  GHN_EVENT_RECORDED: { label: 'Ghi nhận trạng thái GHN', tone: 'plain' },
+  GHN_CLAIM_UPDATED: { label: 'Cập nhật yêu cầu bồi thường GHN', tone: 'plain' },
+  COD_RECONCILED: { label: 'Đối soát COD', tone: 'plain' },
+  // Đơn hàng, khiếu nại, trả hàng
+  ORDER_CANCELLED_PICKUP_DELAY: { label: 'Huỷ đơn do lấy hàng trễ', tone: 'coral' },
+  ORDER_CANCEL_PENALTY_APPLIED: { label: 'Áp phạt huỷ đơn', tone: 'coral' },
+  ORDER_CANCEL_PENALTY_WAIVED: { label: 'Miễn phạt huỷ đơn', tone: 'cyan' },
+  COMPLAINT_ACCEPTED: { label: 'Chấp nhận khiếu nại', tone: 'cyan' },
+  COMPLAINT_REJECTED: { label: 'Từ chối khiếu nại', tone: 'coral' },
+  REFUND_RECORDED: { label: 'Ghi nhận hoàn tiền', tone: 'plain' },
+  RETURN_ARRIVED: { label: 'Hàng trả đã về kho', tone: 'plain' },
+  RETURN_INSPECTED: { label: 'Kiểm tra hàng trả', tone: 'plain' },
+  RETURN_FLAGGED: { label: 'Gắn cờ hàng trả có vấn đề', tone: 'coral' },
+  RETURN_RESOLVED: { label: 'Xử lý xong trả hàng', tone: 'cyan' },
+  // Tài chính
+  PAYOUT_RELEASED: { label: 'Giải ngân cho người bán', tone: 'cyan' },
+  PAYOUT_HELD: { label: 'Tạm giữ giải ngân', tone: 'coral' },
+  PAYOUT_UNHELD: { label: 'Bỏ tạm giữ giải ngân', tone: 'plain' },
+  PAYMENT_INCIDENT_VERIFIED: { label: 'Xác minh sự cố thanh toán', tone: 'plain' },
+  WEBHOOK_REPLAYED: { label: 'Phát lại webhook', tone: 'plain' },
+  FEE_SCHEDULE_PUBLISHED: { label: 'Xuất bản biểu phí ký gửi', tone: 'cyan' },
+  // Uy tín
+  REPUTATION_ADJUSTED: { label: 'Điều chỉnh điểm uy tín', tone: 'plain' },
+  REPUTATION_APPEAL_PROPOSED: { label: 'Đề xuất xử lý kháng nghị uy tín', tone: 'plain' },
+  REPUTATION_APPEAL_APPROVED: { label: 'Duyệt kháng nghị uy tín', tone: 'cyan' },
+  REPUTATION_APPEAL_REJECTED: { label: 'Từ chối kháng nghị uy tín', tone: 'coral' },
+  REPUTATION_UNLOCKED: { label: 'Mở khoá tài khoản (uy tín)', tone: 'cyan' },
+  // Nhân viên & hệ thống
   STAFF_GROUPS_CHANGED: { label: 'Đổi nhóm nhân viên', tone: 'cyan' },
+  STAFF_LOCKED: { label: 'Khoá tài khoản nhân viên', tone: 'coral' },
+  STAFF_UNLOCKED: { label: 'Mở khoá tài khoản nhân viên', tone: 'cyan' },
   NOTIFICATION_TEMPLATE_UPDATED: { label: 'Cập nhật mẫu thông báo', tone: 'cyan' },
+  NOTIFICATION_TEMPLATE_PUBLISHED: { label: 'Lưu mẫu thông báo', tone: 'cyan' },
+  NOTIFICATION_TEMPLATE_TEST_SENT: { label: 'Gửi thử mẫu thông báo', tone: 'muted' },
 }
 
+/** Loại đối tượng trong nhật ký (target_type do backend ghi); cũng là danh sách của bộ lọc "Đối tượng" */
 export const TARGET_LABEL: Record<string, string> = {
   TASK: 'Task',
   PRODUCT: 'Sản phẩm',
+  PRODUCT_REVISION: 'Bản sửa sản phẩm',
+  INVENTORY: 'Tồn kho',
   CONSIGNMENT: 'Ký gửi',
+  CONSIGNMENT_RETURN: 'Trả hàng ký gửi',
   AUCTION: 'Phiên đấu giá',
-  SHIPMENT: 'Vận đơn',
-  USER: 'Nhân viên',
+  INBOUND: 'Nhập kho',
+  OUTBOUND: 'Xuất kho',
+  ORDER: 'Đơn hàng',
+  COMPLAINT: 'Khiếu nại',
+  RETURN: 'Trả hàng',
+  GHN_CLAIM: 'Bồi thường GHN',
   PAYOUT: 'Giải ngân',
-  TEMPLATE: 'Mẫu thông báo',
+  PAYMENT_INCIDENT: 'Sự cố thanh toán',
+  WEBHOOK: 'Webhook thanh toán',
+  FEE_SCHEDULE: 'Biểu phí ký gửi',
+  REPUTATION_APPEAL: 'Kháng nghị uy tín',
+  USER: 'Tài khoản',
+  NOTIFICATION_TEMPLATE: 'Mẫu thông báo',
 }
 
 /** Dịch giá trị trạng thái trong nhật ký audit sang tiếng Việt */
 export const VALUE_LABEL: Record<string, string> = {
+  // Task
   OPEN: 'Đang chờ nhận',
   IN_PROGRESS: 'Đang xử lý',
   DONE: 'Hoàn tất',
-  CANCELLED: 'Đã huỷ',
+  ASSIGNEE: 'Người đang giữ',
+  SYSTEM: 'Hệ thống',
+  // Duyệt
   PENDING_REVIEW: 'Chờ duyệt',
   APPROVED: 'Đã duyệt',
   REJECTED: 'Từ chối',
+  DRAFT: 'Bản nháp',
+  // Phiên & ký gửi
   SCHEDULED: 'Đã lên lịch',
+  ENDED: 'Đã kết thúc',
+  UNSOLD: 'Không bán được',
+  CANCELLED: 'Đã huỷ',
+  SUBMITTED: 'Đã nộp',
+  PROPOSED: 'Đã đề xuất giá',
+  REVISION_REQUESTED: 'Yêu cầu chỉnh sửa',
+  ACCEPTED: 'Đã chấp nhận',
+  FEE_PAID: 'Đã đóng phí',
+  INBOUND_CREATED: 'Đã tạo phiếu nhập',
+  DISCREPANCY: 'Lệch hồ sơ',
+  VERIFIED: 'Đã kiểm tra khớp',
+  MATCH: 'Khớp hồ sơ',
+  ADJUST: 'Đề xuất lại giá',
+  WITHDRAW: 'Rút khỏi đấu giá',
+  TIER_1: 'Bậc 1',
+  TIER_2: 'Bậc 2',
+  TIER_3: 'Bậc 3',
+  ORIGINAL: 'Lỗi từ hàng gốc',
+  SELLER: 'Người bán',
+  BUYER: 'Người mua',
+  // Kho & vận chuyển
+  IN_TRANSIT: 'Đang vận chuyển',
+  ARRIVED: 'Đã đến kho',
+  RECEIVED: 'Đã nhận',
+  ISSUE: 'Có vấn đề',
+  PACKING: 'Đang đóng gói',
+  READY: 'Sẵn sàng giao',
+  HANDED_OVER: 'Đã bàn giao',
+  PICKED_UP: 'Đã lấy hàng',
+  DELIVERED: 'Đã giao',
+  RECORDED: 'Đã ghi nhận',
+  // Đơn & khiếu nại
+  NEW: 'Mới',
+  AWAITING_RETURN: 'Chờ trả hàng',
+  CLOSED: 'Đã đóng',
+  PAID: 'Đã thanh toán',
+  UNPAID: 'Chưa thanh toán',
+  PENDING: 'Đang chờ',
+  SHIPPED: 'Đã gửi hàng',
+  RETURN_REQUESTED: 'Yêu cầu trả hàng',
+  RETURNED: 'Đã trả hàng',
+  // Tiền
+  NOT_ELIGIBLE: 'Chưa đủ điều kiện',
+  PENDING_APPROVAL: 'Chờ phê duyệt',
+  ELIGIBLE: 'Đủ điều kiện giải ngân',
+  ON_HOLD: 'Đang tạm giữ',
+  RELEASED: 'Đã giải ngân',
+  AWAITING_PAYMENT: 'Chờ thanh toán',
+  VOIDED: 'Đã huỷ kết quả',
   ...Object.fromEntries(Object.entries(GROUP_META).map(([code, meta]) => [code, meta.label])),
 }
+
+/** Nhãn cho mã thao tác chưa có trong AUDIT_ACTION: không lộ tên mã kỹ thuật ra giao diện */
+export const UNKNOWN_ACTION = { label: 'Thao tác khác', tone: 'muted' as Tone }
 
 const viDate = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' })
 /** "04/10/2026" theo giờ Việt Nam */

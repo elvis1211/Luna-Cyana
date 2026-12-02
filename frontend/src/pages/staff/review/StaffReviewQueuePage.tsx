@@ -7,7 +7,7 @@ import { Pagination } from '../../../components/common/Pagination'
 import { LeaseTimer } from '../../../components/staff/common/LeaseTimer'
 import { Photo } from '../../../components/staff/review/ReviewGallery'
 import { chipCyan, chipLight, chipMuted, reviewCard } from '../../../components/staff/review/reviewStyles'
-import { ApiError, getErrorMessage } from '../../../services/apiError'
+import { getErrorMessage } from '../../../services/apiError'
 import { reviewTaskService } from '../../../services/reviewTaskService'
 import { useAuth } from '../../../state/authStore'
 import type { InventoryType, ReviewQueueTask, ReviewRequestType } from '../../../types/reviewTask'
@@ -59,7 +59,8 @@ function ReviewQueue() {
   const [rows, setRows] = useState<ReviewQueueTask[]>([])
   const [totalPages, setTotalPages] = useState(1)
   const [counts, setCounts] = useState<Record<Tab, number | null>>({ OPEN: null, IN_PROGRESS: null })
-  const [mine, setMine] = useState<ReviewQueueTask | null>(null)
+  const [mine, setMine] = useState<ReviewQueueTask[]>([])
+  const [claimNotice, setClaimNotice] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -80,7 +81,7 @@ function ReviewQueue() {
     Promise.all([
       reviewTaskService.listReviewTasks({ status: tab, ...filters, page, size: PAGE_SIZE }),
       reviewTaskService.listReviewTasks({ status: 'OPEN', size: 1 }),
-      // Số task đang xử lý rất ít (mỗi staff tối đa 1) nên lấy hết để tìm task của mình
+      // Số task đang xử lý của cả nhóm không nhiều nên lấy hết để tìm các task của mình
       reviewTaskService.listReviewTasks({ status: 'IN_PROGRESS', size: 100 }),
     ])
       .then(([list, open, inProgress]) => {
@@ -88,7 +89,7 @@ function ReviewQueue() {
         setRows(list.data)
         setTotalPages(list.pagination.total_pages)
         setCounts({ OPEN: open.pagination.total_items, IN_PROGRESS: inProgress.pagination.total_items })
-        setMine(inProgress.data.find((t) => user && sameUser(t.assignee_id, user.user_id)) ?? null)
+        setMine(inProgress.data.filter((t) => user && sameUser(t.assignee_id, user.user_id)))
         setError(null)
         setLoading(false)
       })
@@ -118,16 +119,19 @@ function ReviewQueue() {
     update({ q: draftQ.trim() || undefined })
   }
 
+  /** Nhận ngay trong hàng đợi rồi ở lại để nhận tiếp; mở hồ sơ từ thanh "Bạn đang giữ" hoặc tab Đang xử lý */
   async function claim(row: ReviewQueueTask) {
     setClaiming(row.task_id)
     setActionError(null)
+    setClaimNotice(null)
     try {
       await reviewTaskService.claimTask(row.task_id)
-      navigate(staffReviewDetailPath(row.review.request_id), { state: { returnTo } })
+      setClaimNotice(`Đã nhận "${row.review.product_name}". Bạn có thể nhận tiếp hoặc mở hồ sơ để thẩm định.`)
     } catch (cause) {
-      setClaiming(null)
       setActionError(getErrorMessage(cause))
-      if (cause instanceof ApiError && cause.status === 409) setReloadKey((k) => k + 1)
+    } finally {
+      setClaiming(null)
+      setReloadKey((k) => k + 1)
     }
   }
 
@@ -157,17 +161,33 @@ function ReviewQueue() {
         </div>
       )}
 
-      {mine && (
+      {claimNotice && (
+        <div role="status" className="rounded-xl border border-luna-success/40 bg-luna-success/10 px-4 py-3 text-sm text-luna-success">
+          {claimNotice}
+        </div>
+      )}
+
+      {mine.length === 1 && (
         <div className="flex flex-col gap-3 rounded-xl border border-luna-primary/30 bg-luna-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-luna-text">
-            Bạn đang giữ <span className="font-bold text-luna-text">{mine.review.product_name}</span>.
+            Bạn đang giữ <span className="font-bold text-luna-text">{mine[0].review.product_name}</span>.
           </p>
           <div className="flex items-center gap-3">
-            {mine.lease_expires_at && <LeaseTimer expiresAt={mine.lease_expires_at} compact />}
-            <Link to={staffReviewDetailPath(mine.review.request_id)} state={{ returnTo }} className="nx-gold inline-flex min-h-9 items-center px-4 text-xs!">
+            {mine[0].lease_expires_at && <LeaseTimer expiresAt={mine[0].lease_expires_at} compact />}
+            <Link to={staffReviewDetailPath(mine[0].review.request_id)} state={{ returnTo }} className="nx-gold inline-flex min-h-9 items-center px-4 text-xs!">
               Tiếp tục xử lý
             </Link>
           </div>
+        </div>
+      )}
+      {mine.length > 1 && (
+        <div className="flex flex-col gap-3 rounded-xl border border-luna-primary/30 bg-luna-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-luna-text">
+            Bạn đang giữ <span className="luna-num font-bold text-luna-text">{mine.length}</span> hồ sơ. Mỗi hồ sơ có 2 giờ để thẩm định kể từ lúc nhận.
+          </p>
+          <button type="button" onClick={() => update({ status: 'IN_PROGRESS' })} className="nx-gold inline-flex min-h-9 items-center px-4 text-xs!">
+            Xem hồ sơ đang giữ
+          </button>
         </div>
       )}
 
