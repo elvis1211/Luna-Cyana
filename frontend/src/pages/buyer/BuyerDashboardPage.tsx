@@ -48,12 +48,13 @@ function Dashboard() {
 
   const show = (v: number | undefined | null) => (hidden ? MASKED_AMOUNT : v == null ? '—' : money(v))
   const closed = (myBids.data ?? []).filter((b) => ENDED.has(b.status)).sort((a, b) => +new Date(b.end_time) - +new Date(a.end_time)).slice(0, 5)
-  const won = (myBids.data ?? []).filter((b) => b.status === 'WON')
+  // Lô thắng chưa thanh toán (lô đã trả xong chỉ còn xem đơn)
+  const won = (myBids.data ?? []).filter((b) => b.status === 'WON' && !b.paid)
   const awaiting = summary?.won_awaiting_payment ?? 0
   // Lô chờ người bán bổ sung số đo: chưa thanh toán được, đồng hồ thanh toán chưa chạy -> không giục trả trước hạn
   const waitingSeller = Math.min(summary?.won_awaiting_seller ?? 0, awaiting)
   const payable = awaiting - waitingSeller
-  // /bids/me không cho biết phiên thắng nào đã trả; chỉ chỉ thẳng tới 1 phiên khi chắc chắn (1 phiên thắng = 1 phiên chờ trả)
+  // Chỉ thẳng tới 1 phiên khi chắc chắn: đúng 1 phiên thắng chưa trả và cũng đúng 1 phiên chờ trả
   const onlyOne = awaiting === 1 && won.length === 1 ? won[0] : null
   const profileMissing = profile != null && (!profile.phone_number || (addresses.data != null && addresses.data.length === 0))
   const name = profile?.full_name || profile?.user_name
@@ -239,12 +240,12 @@ function ClosedRow({ bid }: { bid: MyBid }) {
       </td>
       <td className="px-5 py-3 text-right">
         <Link
-          to={won ? `/auction/${encodeURIComponent(bid.auction_id)}/pay` : `/auction/${encodeURIComponent(bid.auction_id)}`}
+          to={won && bid.paid ? `/buyer/orders/${encodeURIComponent(bid.auction_id)}` : won ? `/auction/${encodeURIComponent(bid.auction_id)}/pay` : `/auction/${encodeURIComponent(bid.auction_id)}`}
           className={`inline-flex rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors ${
-            won ? 'bg-luna-primary text-luna-on-primary hover:bg-luna-primary-hover' : 'border border-luna-line text-luna-body hover:text-luna-primary'
+            won && !bid.paid ? 'bg-luna-primary text-luna-on-primary hover:bg-luna-primary-hover' : 'border border-luna-line text-luna-body hover:text-luna-primary'
           }`}
         >
-          {won ? 'Thanh toán / Xem' : 'Xem lại'}
+          {won && bid.paid ? 'Xem đơn' : won ? 'Thanh toán' : 'Xem lại'}
         </Link>
       </td>
     </tr>
