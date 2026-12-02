@@ -5,9 +5,12 @@ import { Icon } from '../../../components/common/Icon'
 import { ComplaintTable, SupportFooter } from '../../../components/staff/support/SupportPanels'
 import { STATUS_LABEL, supportCard } from '../../../components/staff/support/supportStyles'
 import { useNow } from '../../../hooks/useNow'
-import { getErrorMessage } from '../../../services/apiError'
+import { ApiError, getErrorMessage } from '../../../services/apiError'
+import { staffV08Service } from '../../../services/staffV08Service'
+import { useAuth } from '../../../state/authStore'
+import { hasPermission } from '../../../utils/permissions'
 import { supportService } from '../../../services/supportService'
-import type { ComplaintListResponse, ComplaintStatus } from '../../../types/support'
+import type { Complaint, ComplaintListResponse, ComplaintStatus, ComplaintTask } from '../../../types/support'
 
 const TABS: ComplaintStatus[] = ['NEW', 'AWAITING_RETURN', 'REJECTED', 'REFUNDED']
 const isTab = (v: string | null): v is ComplaintStatus => TABS.includes(v as ComplaintStatus)
@@ -23,6 +26,28 @@ export function StaffSupportComplaintsPage() {
   /** Bộ lọc của lần tải gần nhất đã xong — khác bộ lọc hiện tại nghĩa là đang tải */
   const [doneKey, setDoneKey] = useState<string | null>(null)
   const loading = doneKey !== `${status}|${q}`
+  const { user } = useAuth()
+  const canClaim = hasPermission(user, 'TASK.CLAIM')
+  const [tick, setTick] = useState(0)
+  const [claiming, setClaiming] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [claimError, setClaimError] = useState<string | null>(null)
+
+  /** Nhận ngay trên danh sách rồi ở lại nhận tiếp; mở chi tiết bằng nút Xử lý */
+  async function claim(task: ComplaintTask, complaint: Complaint) {
+    setClaiming(task.task_id)
+    setNotice(null)
+    setClaimError(null)
+    try {
+      await staffV08Service.claimTask(task.task_id)
+      setNotice(`Đã nhận khiếu nại "${complaint.product_name}". Bạn có thể nhận tiếp hoặc bấm Xử lý để mở hồ sơ.`)
+    } catch (e) {
+      setClaimError(e instanceof ApiError && e.code === 'TASK_LIMIT_REACHED' ? 'Bạn đang giữ đủ số task tối đa. Hoàn thành hoặc trả bớt một task trước khi nhận thêm.' : getErrorMessage(e))
+    } finally {
+      setClaiming(null)
+      setTick((t) => t + 1)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -38,7 +63,7 @@ export function StaffSupportComplaintsPage() {
     return () => {
       active = false
     }
-  }, [status, q])
+  }, [status, q, tick])
 
   function update(next: { status?: ComplaintStatus; q?: string }) {
     const p = new URLSearchParams(params)
@@ -56,6 +81,9 @@ export function StaffSupportComplaintsPage() {
         <h1 className="bm-ui-title text-[2rem] text-luna-text sm:text-[2.5rem]">Khiếu nại</h1>
         <p className="mt-1 max-w-2xl text-base text-luna-body">Tiếp nhận và theo dõi các yêu cầu trả hàng, hoàn tiền của người mua.</p>
       </header>
+
+      {notice && <p role="status" className="rounded-xl border border-luna-success/40 bg-luna-success/10 px-4 py-3 text-sm text-luna-success">{notice}</p>}
+      {claimError && <p role="alert" className="rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">{claimError}</p>}
 
       <section className={`${supportCard} flex flex-col gap-6 p-5 sm:p-8`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -99,7 +127,7 @@ export function StaffSupportComplaintsPage() {
           </p>
         ) : (
           <div className={loading ? 'opacity-60 transition' : 'transition'}>
-            <ComplaintTable items={data.data} now={now} />
+            <ComplaintTable items={data.data} now={now} onClaim={canClaim ? (t, c) => void claim(t, c) : undefined} claiming={claiming} />
           </div>
         )}
       </section>

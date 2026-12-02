@@ -18,7 +18,7 @@ import { StaffAuctionDashboardPage } from './auction/StaffAuctionDashboardPage'
 import { StaffFinanceDashboardPage } from './finance/StaffFinanceDashboardPage'
 import { StaffSupportDashboardPage } from './support/StaffSupportDashboardPage'
 import { StaffWarehouseDashboardPage } from './warehouse/StaffWarehouseDashboardPage'
-import { REVIEW_DAILY_TARGET, REVIEW_LEASE_MS, REVIEW_MAX_IN_PROGRESS, REVIEW_SLA_WARNING_MS, startOfTodayVn } from '../../utils/reviewConfig'
+import { REVIEW_LEASE_MS, REVIEW_SLA_WARNING_MS, startOfTodayVn } from '../../utils/reviewConfig'
 import { INVENTORY_LABEL } from '../../utils/reviewCriteria'
 import { STAFF_REVIEW_PATH, staffReviewDetailPath } from '../../utils/staffPaths'
 import { sameUser } from '../../utils/sameUser'
@@ -59,9 +59,11 @@ async function loadDashboard(userId: number | string | undefined): Promise<Dashb
     recent: reason(recent),
   }
 
-  const mine = inProgress.status === 'fulfilled'
-    ? inProgress.value.data.find((t) => userId != null && sameUser(t.assignee_id, userId)) ?? null
-    : null
+  // Có thể giữ nhiều hồ sơ cùng lúc: thẻ "Task đang xử lý" hiện hồ sơ nhận sớm nhất (sắp hết thời gian giữ trước)
+  const mineAll = inProgress.status === 'fulfilled'
+    ? inProgress.value.data.filter((t) => userId != null && sameUser(t.assignee_id, userId))
+    : []
+  const mine = [...mineAll].sort((a, b) => Date.parse(a.lease_expires_at ?? a.created_at) - Date.parse(b.lease_expires_at ?? b.created_at))[0] ?? null
   let detail: ReviewRequestDetail | null = null
   if (mine) {
     try {
@@ -75,7 +77,7 @@ async function loadDashboard(userId: number | string | undefined): Promise<Dashb
   const openRows = open.status === 'fulfilled' ? open.value.data : null
   const waits = (openRows ?? []).map((t) => now - Date.parse(t.created_at)).filter((ms) => ms >= 0)
   return {
-    holding: inProgress.status === 'fulfilled' ? (mine ? 1 : 0) : null,
+    holding: inProgress.status === 'fulfilled' ? mineAll.length : null,
     mine,
     detail,
     openCount: open.status === 'fulfilled' ? open.value.pagination.total_items : null,
@@ -198,7 +200,6 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
   }, [])
 
   const holding = data?.holding ?? 0
-  const percent = data?.doneToday != null ? Math.round((data.doneToday / REVIEW_DAILY_TARGET) * 100) : 0
   const errs = data?.errors ?? {}
 
   return (
@@ -240,7 +241,7 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
         <KpiCard
           title="Đang xử lý"
           value={data?.holding ?? null}
-          unit={`/ ${REVIEW_MAX_IN_PROGRESS} tối đa`}
+          unit="hồ sơ"
           icon="lock"
           note={errs.inProgress ? <span className="text-luna-danger">Không tải được: {errs.inProgress}</span> : holding ? `${holding} hồ sơ đang khoá quyền thẩm định` : 'Chưa giữ hồ sơ nào'}
         />
@@ -264,10 +265,10 @@ function ReviewDashboard({ userId }: { userId: number | string | undefined }) {
         <KpiCard
           title="Hoàn thành hôm nay"
           value={data?.doneToday ?? null}
-          unit={`/ ${REVIEW_DAILY_TARGET} hồ sơ mốc`}
+          unit="hồ sơ"
           icon="verified"
           highlight
-          note={errs.doneToday ? <span className="text-luna-danger">Không tải được lịch sử duyệt hôm nay. {errs.doneToday}</span> : <span className="text-luna-primary">Đạt {percent}% chỉ tiêu ca trực</span>}
+          note={errs.doneToday ? <span className="text-luna-danger">Không tải được lịch sử duyệt hôm nay. {errs.doneToday}</span> : 'Đã thẩm định xong trong ngày'}
         />
         <KpiCard
           title="Sắp quá hạn SLA"

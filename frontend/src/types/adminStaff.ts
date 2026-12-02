@@ -133,20 +133,8 @@ export interface QueueSummaryResponse {
   queues: QueueSummary[]
 }
 
-export type AuditAction =
-  | 'TASK_CLAIMED'
-  | 'TASK_RELEASED'
-  | 'TASK_LEASE_EXPIRED'
-  | 'TASK_REASSIGNED'
-  | 'PRODUCT_APPROVED'
-  | 'PRODUCT_REJECTED'
-  | 'PROPOSAL_CREATED'
-  | 'AUCTION_SCHEDULED'
-  | 'AUCTION_CANCELLED'
-  | 'INBOUND_RECEIVED'
-  | 'INBOUND_DISCREPANCY'
-  | 'STAFF_GROUPS_CHANGED'
-  | 'NOTIFICATION_TEMPLATE_UPDATED'
+/** Mã thao tác do backend ghi (vd TASK_CLAIMED, PAYOUT_RELEASED); nhãn tiếng Việt nằm ở AUDIT_ACTION */
+export type AuditAction = string
 
 export interface AuditLog {
   audit_id: string

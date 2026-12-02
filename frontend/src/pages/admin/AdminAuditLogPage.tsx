@@ -33,12 +33,36 @@ const FIELDS: [key: string, label: string, kind?: FieldKind][] = [
   ['queue', 'Hàng đợi'],
   ['assignee', 'Người xử lý'],
   ['staff_groups', 'Nhóm'],
+  ['decision', 'Quyết định'],
+  ['revision_status', 'Trạng thái bản sửa'],
+  ['allocation_status', 'Trạng thái phân bổ'],
+  ['event', 'Sự kiện vận chuyển'],
+  ['starts_at', 'Bắt đầu'],
+  ['ends_at', 'Kết thúc'],
+  ['start_price', 'Giá khởi điểm', 'money'],
+  ['opening_bid', 'Giá mở phiên', 'money'],
+  ['reserve_price', 'Giá sàn', 'money'],
+  ['buy_now_price', 'Giá Mua ngay', 'money'],
+  ['bid_increment', 'Bước giá', 'money'],
+  ['estimate_low', 'Ước tính thấp', 'money'],
+  ['estimate_high', 'Ước tính cao', 'money'],
+  ['market_value_tier', 'Bậc giá trị'],
+  ['service_fee', 'Phí dịch vụ', 'money'],
+  ['fee_refund', 'Phí hoàn lại', 'money'],
+  ['measured_weight_kg', 'Khối lượng đo (kg)'],
+  ['damage_cause', 'Nguyên nhân hư hỏng'],
+  ['return_shipping_payer', 'Bên trả phí gửi trả'],
   ['amount', 'Số tiền', 'money'],
+  ['received_amount', 'Số tiền nhận', 'money'],
+  ['net_amount', 'Số tiền thực nhận', 'money'],
   ['seller_share', 'Phần người bán', 'money'],
   ['platform_share', 'Phần nền tảng', 'money'],
+  ['deposit', 'Tiền cọc', 'money'],
   ['deposit_status', 'Trạng thái cọc'],
   ['settlement_status', 'Trạng thái tất toán'],
   ['penalty_points', 'Điểm uy tín bị trừ'],
+  ['released_by', 'Người trả task'],
+  ['triggered_by', 'Kích hoạt bởi'],
 ]
 
 /** Giá trị riêng của nhật ký, bổ sung cho VALUE_LABEL dùng chung */
@@ -57,9 +81,13 @@ const EXTRA_VALUE_LABEL: Record<string, string> = {
 
 const label = (v: string) => VALUE_LABEL[v] ?? EXTRA_VALUE_LABEL[v] ?? v
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
+
 function show(value: unknown, kind: FieldKind = 'text') {
   if (value === null || value === undefined || value === '') return '—'
   if (kind === 'money' && Number.isFinite(Number(value))) return formatVnd(Number(value))
+  if (typeof value === 'string' && ISO_DATE.test(value)) return formatViDateTime(value)
+  if (typeof value === 'boolean') return value ? 'Có' : 'Không'
   if (Array.isArray(value)) return value.map((v) => label(String(v))).join(', ')
   if (typeof value === 'string') return label(value)
   if (typeof value === 'object') {
@@ -74,6 +102,9 @@ const IMPLIED_BY_ACTION: Record<string, string[]> = {
   TASK_CLAIMED: ['status'],
   TASK_RELEASED: ['status'],
   TASK_LEASE_EXPIRED: ['status'],
+  PREMIUM_CHECK_MATCH: ['decision'],
+  PREMIUM_CHECK_ADJUST: ['decision'],
+  PREMIUM_CHECK_WITHDRAW: ['decision'],
   PRODUCT_APPROVED: ['review_status'],
   PRODUCT_REJECTED: ['review_status'],
   STAFF_GROUPS_CHANGED: [],
@@ -238,7 +269,7 @@ export function AdminAuditLogPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <AuditActionPill action={log.action} />
-                      <span className="text-sm text-luna-muted">{TARGET_LABEL[log.target_type] ?? log.target_type}</span>
+                      <span className="text-sm text-luna-muted">{TARGET_LABEL[log.target_type] ?? 'Đối tượng khác'}</span>
                     </div>
                     {title && <p className="mt-2 text-base font-medium text-luna-text">{title}</p>}
                     {log.reason && (

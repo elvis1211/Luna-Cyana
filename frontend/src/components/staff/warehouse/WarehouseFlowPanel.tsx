@@ -154,7 +154,7 @@ export function WarehouseFlowPanel({
         linkLabel="Mở điều chỉnh tồn kho"
         hero={{ label: 'Hiện vật đang lưu', value: kpis?.stored_items, unit: 'hiện vật', tone: 'plain' }}
         heroNote={kpis && <>Bảo hiểm <Num>{formatDong(kpis.insured_value)}</Num></>}
-        footer={kpis && <ShiftProgress done={kpis.done_today} target={kpis.daily_target} />}
+        footer={kpis && <ShiftDone done={kpis.done_today} />}
       />
       <Stage
         title="Xuất kho"
@@ -276,32 +276,12 @@ function Stage({
   )
 }
 
-/** Tiến độ chỉ tiêu ca trực: số đơn kho đã hoàn tất (nhập + xuất) so với mốc của ca */
-function ShiftProgress({ done, target }: { done: number; target: number }) {
-  const pct = target > 0 ? Math.round((done / target) * 100) : 0
-  const met = done >= target
+/** Số đơn kho đã hoàn tất trong ca (nhập + xuất); không đặt mốc chỉ tiêu */
+function ShiftDone({ done }: { done: number }) {
   return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="text-luna-body">Hoàn tất trong ca</span>
-        <span>
-          <Num className={met ? 'text-luna-success' : 'text-luna-text'}>{formatCount(done)}</Num>
-          <span className="luna-num text-luna-body"> / {formatCount(target)} đơn</span>
-        </span>
-      </div>
-      <div
-        role="meter"
-        aria-label="Tiến độ chỉ tiêu ca trực"
-        aria-valuenow={Math.min(pct, 100)}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/5"
-      >
-        <div className={`h-full rounded-full ${met ? 'bg-luna-success' : 'bg-luna-primary'}`} style={{ width: `${Math.min(pct, 100)}%` }} />
-      </div>
-      <p className="mt-1.5 text-xs text-luna-body">
-        <span className="luna-num">{pct}%</span> chỉ tiêu{met ? ' · đã đạt' : ''}
-      </p>
+    <div className="flex items-baseline justify-between gap-3 text-sm">
+      <span className="text-luna-body">Hoàn tất trong ca</span>
+      <span><Num className="text-luna-text">{formatCount(done)}</Num><span className="luna-num text-luna-body"> đơn</span></span>
     </div>
   )
 }

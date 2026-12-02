@@ -4,12 +4,12 @@ import type { FormEvent, ReactNode } from 'react'
 import { Icon } from '../common/Icon'
 import type { AdminStaff, AdminTask, AuditAction } from '../../types/adminStaff'
 import type { StaffGroupCode } from '../../types/user'
-import { AUDIT_ACTION, GROUP_META, GROUP_ORDER, TASK_TYPE_LABEL, TONE, adminPill, adminTag, initials, isTaskStale, staffName } from './staffAdminConfig'
-import type { Tone } from './staffAdminConfig'
+import { AUDIT_ACTION, GROUP_META, GROUP_ORDER, TASK_TYPE_LABEL, TONE, UNKNOWN_ACTION, adminPill, adminTag, initials, isTaskStale, staffName } from './staffAdminConfig'
 
 export function AuditActionPill({ action }: { action: AuditAction }) {
-  const meta = AUDIT_ACTION[action] ?? { label: action, tone: 'plain' as Tone }
-  return <span className={`${adminPill} whitespace-nowrap ${TONE[meta.tone]}`}>{meta.label}</span>
+  const meta = AUDIT_ACTION[action] ?? UNKNOWN_ACTION
+  // Mã chưa có nhãn: vẫn giữ mã gốc ở tooltip để admin tra cứu, không hiện thẳng ra
+  return <span title={AUDIT_ACTION[action] ? undefined : action} className={`${adminPill} whitespace-nowrap ${TONE[meta.tone]}`}>{meta.label}</span>
 }
 
 export function GroupChip({ group }: { group: StaffGroupCode }) {
