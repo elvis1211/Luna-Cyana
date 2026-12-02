@@ -6,7 +6,6 @@ import type { Product } from '../../types/product'
 import { categoryArt } from './lunaHomeData'
 import { auctionHref, conditionText, depositFor, hmsLeft, lotCode, money, productHref, startText } from './lunaFormat'
 import { FavoriteLink, StatusPill } from './LunaUi'
-import { PremiumBadge } from './AuctionKind'
 import { isAuctionClosed } from '../../utils/auctionOutcome'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -62,9 +61,12 @@ export function AuctionCard({ lot, now, href, watch }: {
       urgent ? 'border-luna-danger/50 hover:border-luna-danger'
         : premium ? 'border-luna-warning/50 ring-1 ring-luna-warning/20 hover:border-luna-warning'
           : 'border-luna-line hover:border-luna-primary/60'}`}>
-      <div className={`flex items-center justify-between gap-2 px-4 py-2 text-[11px] font-bold uppercase tracking-wider ${bar.cls}`}>
-        <span className="flex items-center gap-1.5"><Icon name={bar.icon} className="text-base" />{bar.label}</span>
-        {bar.value && <span className="luna-num text-sm normal-case tracking-normal" role={live ? 'timer' : undefined}>{bar.value}</span>}
+      {/* Loại phiên (Premium / Online) đứng đầu thẻ; cùng quy tắc với bộ lọc: không phải Premium thì là Online */}
+      <div className={`flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-wider ${
+        premium ? 'bg-luna-warning/10 text-luna-warning' : 'bg-luna-elevated/90 text-luna-body'}`}>
+        <Icon name={premium ? 'workspace_premium' : 'storefront'} className="text-base" />
+        {premium ? 'Premium' : 'Online'}
+        <span className="truncate font-medium normal-case tracking-normal opacity-80">· {premium ? 'Lưu kho Luna Cyana, đã kiểm tra' : 'Người bán tự giữ hàng'}</span>
       </div>
       <div className="relative h-56 w-full overflow-hidden bg-luna-card">
         <FallbackImg src={lot.image_url} categoryName={lot.category_name} alt={lot.product_name}
@@ -84,6 +86,10 @@ export function AuctionCard({ lot, now, href, watch }: {
           ) : <FavoriteLink name={lot.product_name} />)}
         </div>
       </div>
+      <div className={`flex items-center justify-between gap-2 px-4 py-2 text-[11px] font-bold uppercase tracking-wider ${bar.cls}`}>
+        <span className="flex items-center gap-1.5"><Icon name={bar.icon} className="text-base" />{bar.label}</span>
+        {bar.value && <span className="luna-num text-sm normal-case tracking-normal" role={live ? 'timer' : undefined}>{bar.value}</span>}
+      </div>
       <div className="flex flex-1 flex-col justify-between gap-4 p-5">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-1.5">
@@ -94,7 +100,6 @@ export function AuctionCard({ lot, now, href, watch }: {
             ) : (
               <StatusPill live={live}>{live ? 'Đang diễn ra' : 'Sắp diễn ra'}</StatusPill>
             )}
-            {premium && <PremiumBadge />}
           </div>
           <span className="text-[11px] uppercase tracking-wider text-luna-body">{lot.category_name} • Mã: {lotCode(lot)}</span>
           <h3 className="mt-0.5 line-clamp-1 text-lg font-semibold text-luna-text transition-colors group-hover:text-luna-primary">{lot.product_name}</h3>

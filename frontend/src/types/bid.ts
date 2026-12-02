@@ -25,6 +25,10 @@ export interface MyBid {
   awaiting_seller_data?: boolean
   /** Hạn thanh toán thật do backend tính (từ lúc đủ dữ liệu, theo cấu hình cửa sổ thanh toán); null khi chưa có hạn */
   payment_due_at?: string | null
+  /** Lô thắng đã thanh toán xong phần còn lại: chỉ còn xem đơn, không thanh toán nữa */
+  paid?: boolean
+  /** Kết quả lô thắng đã bị huỷ, cọc đã hoàn: không thanh toán nữa */
+  result_voided?: boolean
 }
 
 export interface MyBidsParams {

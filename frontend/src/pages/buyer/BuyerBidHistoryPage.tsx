@@ -267,7 +267,8 @@ function PriceCell({ label, value, note, accent }: { label: string; value: React
 }
 
 function BidCard({ bid, now, hidden }: { bid: MyBid; now: number; hidden: boolean }) {
-  const st = STATUS_VIEW[bid.status]
+  // Lô thắng nhưng kết quả đã huỷ (cọc đã hoàn): không còn là "Đã thắng"
+  const st = bid.status === 'WON' && bid.result_voided ? { label: 'Đã huỷ kết quả', tone: 'mute' as const, icon: 'block' } : STATUS_VIEW[bid.status]
   const live = isLive(bid.status)
   const left = hmsLeft(bid.end_time, now)
   // Trạng thái lạ từ backend không được làm sập cả trang
@@ -280,7 +281,9 @@ function BidCard({ bid, now, hidden }: { bid: MyBid; now: number; hidden: boolea
     switch (bid.status) {
       case 'LEADING': return { label: 'Giá hiện tại', note: 'Giá của bạn cao nhất', accent: 'text-luna-primary' }
       case 'OUTBID': return { label: 'Giá cao nhất', note: `Cần ít nhất ${money(bid.current_price + bid.bid_increment)}`, accent: 'text-luna-danger' }
-      case 'WON': return { label: 'Giá gõ búa', note: 'Bạn thắng phiên này', accent: 'text-luna-success' }
+      case 'WON': return bid.result_voided
+        ? { label: 'Giá gõ búa', note: 'Kết quả đã huỷ, cọc đã hoàn' }
+        : { label: 'Giá gõ búa', note: 'Bạn thắng phiên này', accent: 'text-luna-success' }
       case 'LOST': return { label: 'Giá kết thúc', note: 'Bạn không thắng phiên này' }
       case 'CANCELLED': return { label: 'Giá trước khi huỷ', note: 'Phiên đã bị huỷ' }
     }
@@ -338,8 +341,11 @@ function BidAction({ bid, href }: { bid: MyBid; href: string }) {
     case 'OUTBID':
       return <Link to={href} className={`${full} inline-flex items-center justify-center gap-2 rounded-full bg-luna-danger px-5 text-xs font-bold uppercase tracking-wider text-luna-on-primary transition-colors hover:bg-luna-danger/90`}>Đặt giá lại<Icon name="open_in_full" className="text-base" /></Link>
     case 'WON':
-      // /bids/me chưa cho biết đã thanh toán hay chưa: trang /pay tự hiện đúng trạng thái
-      return <Link to={`${href}/pay`} className={`${btnPrimary} ${full}`}>Thanh toán / Xem<Icon name="payments" className="text-base" /></Link>
+      // Kết quả lô bị huỷ (cọc đã hoàn): chỉ xem lại phòng, không thanh toán
+      if (bid.result_voided) return <Link to={href} className={`${btnGhost} ${full}`}>Xem kết quả phiên<Icon name="visibility" className="text-base" /></Link>
+      // Đã thanh toán xong: chỉ còn xem đơn đấu giá
+      if (bid.paid) return <Link to={`/buyer/orders/${encodeURIComponent(bid.auction_id)}`} className={`${btnGhost} ${full}`}>Xem đơn hàng<Icon name="receipt_long" className="text-base" /></Link>
+      return <Link to={`${href}/pay`} className={`${btnPrimary} ${full}`}>Thanh toán<Icon name="payments" className="text-base" /></Link>
     default:
       return <Link to={href} className={`${btnGhost} ${full}`}>Xem kết quả phiên<Icon name="visibility" className="text-base" /></Link>
   }
