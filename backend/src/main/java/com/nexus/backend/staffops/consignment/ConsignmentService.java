@@ -69,7 +69,11 @@ public class ConsignmentService {
         }
         long pid = Ops.parse(PublicId.PRODUCT, Ops.required(productId, "product_id"));
         String type = Ops.oneOf(Ops.required(serviceType, "service_type"), "service_type", List.of("ONLINE", "PREMIUM"));
-        if (desiredReserve != null && desiredReserve.signum() <= 0) {
+        // Giá sàn mong muốn bắt buộc khi gửi yêu cầu ký gửi: sản phẩm Kho Ký Gửi không còn nhập giá lúc thêm vào kho
+        if (desiredReserve == null) {
+            throw Ops.badRequest("desired_reserve is required");
+        }
+        if (desiredReserve.signum() <= 0) {
             throw Ops.badRequest("desired_reserve must be positive");
         }
         List<Map<String, Object>> rows = jdbc.queryForList("""
@@ -551,9 +555,61 @@ public class ConsignmentService {
 
     private Map<String, Object> returnShipment(long id) {
         return jdbc.queryForList("select * from ops.consignment_return where consignment_id = ?", id).stream().findFirst()
-                .map(x -> map("reason", x.get("reason"), "status", x.get("status"), "shipping_paid_by", x.get("shipping_paid_by"),
-                        "tracking_code", x.get("tracking_code"), "handed_over_at", x.get("handed_over_at")))
+                .map(x -> map("return_id", Ops.id("CRT", ((Number) x.get("return_id")).longValue()), "reason", x.get("reason"),
+                        "status", x.get("status"), "shipping_paid_by", x.get("shipping_paid_by"),
+                        "tracking_code", x.get("tracking_code"), "created_at", x.get("created_at"), "handed_over_at", x.get("handed_over_at"),
+                        "delivered_at", x.get("delivered_at"), "received_at", x.get("received_at")))
                 .orElse(null);
+    }
+
+    /**
+     * Trang theo dõi trả hàng ký gửi của Seller: trạng thái đơn trả, mã vận đơn, kho gửi đi và địa chỉ nhận (địa chỉ mặc định
+     * của Seller). Chỉ chủ hồ sơ xem được.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> returnDetail(long sellerId, String consignmentId) {
+        long id = Ops.parse(Ops.CONSIGNMENT, consignmentId);
+        Map<String, Object> r = row(id);
+        if (((Number) r.get("seller_id")).longValue() != sellerId) {
+            throw Ops.notFound();
+        }
+        Map<String, Object> shipment = returnShipment(id);
+        if (shipment == null) {
+            throw Ops.notFound();
+        }
+        String warehouse = jdbc.queryForList(
+                "select w.warehouse_name from ops.inbound_order o join catalog.warehouse w on w.warehouse_id = o.warehouse_id where o.consignment_id = ?",
+                String.class, id).stream().findFirst()
+                .orElseGet(() -> jdbc.queryForList("select warehouse_name from catalog.warehouse order by warehouse_id limit 1", String.class)
+                        .stream().findFirst().orElse(null));
+        Map<String, Object> address = jdbc.queryForList(
+                "select receiver_name, receiver_phone, street_detail, ward, district, province from identity.user_address "
+                        + "where user_id = ? and status = 'ACTIVE' order by is_default desc, address_id limit 1", sellerId).stream().findFirst()
+                .map(a -> map("receiver_name", a.get("receiver_name"), "receiver_phone", a.get("receiver_phone"),
+                        "line", String.join(", ", java.util.stream.Stream.of("street_detail", "ward", "district", "province")
+                                .map(k -> (String) a.get(k)).filter(v -> v != null && !v.isBlank()).toList())))
+                .orElse(null);
+        shipment.put("consignment_id", Ops.id(Ops.CONSIGNMENT, id));
+        shipment.put("product_name", r.get("product_name"));
+        shipment.put("cover_url", r.get("cover_url"));
+        shipment.put("service_type", r.get("service_type"));
+        shipment.put("carrier", "GHN");
+        shipment.put("from_warehouse", warehouse);
+        shipment.put("to_address", address);
+        return shipment;
+    }
+
+    /** Seller xác nhận đã nhận lại hàng: đóng đơn trả (được khi hàng đã giao GHN hoặc GHN báo đã giao) */
+    @Transactional
+    public Map<String, Object> confirmReturnReceived(long sellerId, String consignmentId) {
+        long id = lockOwned(sellerId, consignmentId);
+        int updated = jdbc.update(
+                "update ops.consignment_return set status = 'RECEIVED', received_at = now(), delivered_at = coalesce(delivered_at, now()) "
+                        + "where consignment_id = ? and status in ('HANDED_OVER', 'DELIVERED')", id);
+        if (updated == 0) {
+            throw Ops.conflict("Return is not on its way to the seller");
+        }
+        return returnDetail(sellerId, consignmentId);
     }
 
     public Map<String, Object> row(long id) {

@@ -108,6 +108,20 @@ public class ConsignmentController {
         return service.declineRelist(user.userId(), consignmentId);
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "Theo dõi trả hàng ký gửi về Seller: trạng thái, mã vận đơn GHN, kho gửi và địa chỉ nhận")
+    @GetMapping("/seller/consignments/{consignmentId}/return")
+    @PreAuthorize("hasRole('SELLER')")
+    public Map<String, Object> returnDetail(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String consignmentId) {
+        return service.returnDetail(user.userId(), consignmentId);
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "Seller xác nhận đã nhận lại hàng ký gửi trả về (đóng đơn trả)")
+    @PostMapping("/seller/consignments/{consignmentId}/return/confirm-received")
+    @PreAuthorize("hasRole('SELLER')")
+    public Map<String, Object> confirmReturnReceived(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String consignmentId) {
+        return service.confirmReturnReceived(user.userId(), consignmentId);
+    }
+
     public record DiscrepancyResponse(String decision, String note) {
     }
 

@@ -171,7 +171,7 @@ class StaffOperationsIntegrationTest {
         long appraiser = user("STAFF", "AUCTION");
         long product = product(seller, "CONSIGNMENT", new BigDecimal("10000000"));
         String body = mvc.perform(post("/api/v1/seller/consignments").cookie(token(seller, "SELLER")).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"product_id\":\"PRD-" + product + "\",\"service_type\":\"ONLINE\"}"))
+                        .content("{\"product_id\":\"PRD-" + product + "\",\"service_type\":\"ONLINE\",\"desired_reserve\":10000000}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String consignment = body.replaceAll(".*\"consignment_id\":\"(CSG-\\d+)\".*", "$1");
         tasks.claim(activeTask("CONSIGNMENT", idOf(consignment)), appraiser);

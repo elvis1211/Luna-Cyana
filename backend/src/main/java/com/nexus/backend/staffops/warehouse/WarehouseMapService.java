@@ -37,14 +37,20 @@ public class WarehouseMapService {
         this.audit = audit;
     }
 
-    /** Kiện i (bảng ops.inbound_order) còn nằm trong kho */
-    private static String inStock(String i) {
+    /**
+     * Kiện i (bảng ops.inbound_order) còn nằm trong kho: đã nhận, chưa giao GHN trả về Seller (đã bàn giao, GHN đã giao hay
+     * Seller đã nhận đều là đã rời kho) và chưa bàn giao GHN cho người mua. Dùng chung cho sơ đồ kho và danh sách hiện vật,
+     * nên tên bảng tạm bên trong đặt tiền tố stk_ để không trùng tên với truy vấn bên ngoài.
+     */
+    static String inStock(String i) {
         return """
                 (%1$s.status = 'RECEIVED'
-                 and not exists (select 1 from ops.consignment_return r where r.consignment_id = %1$s.consignment_id and r.status = 'HANDED_OVER')
-                 and not exists (select 1 from ops.outbound_package op join trading.order_product o on o.order_id = op.order_id
-                                 join ops.consignment c on c.consignment_id = %1$s.consignment_id
-                                 where op.status = 'HANDED_OVER' and o.product_id = c.product_id and op.handed_over_at >= %1$s.received_at))
+                 and not exists (select 1 from ops.consignment_return stk_r where stk_r.consignment_id = %1$s.consignment_id
+                                 and stk_r.status in ('HANDED_OVER', 'DELIVERED', 'RECEIVED'))
+                 and not exists (select 1 from ops.outbound_package stk_op join trading.order_product stk_ol on stk_ol.order_id = stk_op.order_id
+                                 join ops.consignment stk_c on stk_c.consignment_id = %1$s.consignment_id
+                                 where stk_op.status = 'HANDED_OVER' and stk_ol.product_id = stk_c.product_id
+                                   and stk_op.handed_over_at >= %1$s.received_at))
                 """.formatted(i);
     }
 

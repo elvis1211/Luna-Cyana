@@ -426,6 +426,35 @@ public class GhnService {
         return out;
     }
 
+    /**
+     * Vận đơn trả hàng ký gửi từ kho Luna Cyana về Seller (không thu COD). Mã khách hàng CR-{returnId} để gọi lại sau lỗi không
+     * tạo vận đơn thứ hai. Chưa cấu hình GHN (demo/test) thì sinh mã demo GHNDEMO-RT-..., không gọi ra ngoài.
+     */
+    public Waybill createReturnWaybill(long returnId,Address address,Line line) {
+        if (!enabled()) {
+            return new Waybill("GHNDEMO-RT-"+returnId+"-"+Long.toString(System.currentTimeMillis()%1_000_000,36).toUpperCase(),true);
+        }
+        JsonNode parcels=parcels(json.valueToTree(payload(List.of(line.item()),address,false)));
+        if (parcels.isEmpty()) throw unavailable("The returned item is not available for shipping");
+        String clientCode="CR-"+returnId;
+        var request=(ObjectNode)parcels.get(0).path("request");
+        request.put("client_order_code",clientCode);
+        request.put("cod_amount",0);
+        JsonNode response;
+        try {
+            response=call("POST","/v2/shipping-order/create",request);
+        } catch (ApiException e) {
+            try {
+                response=call("GET","/v2/shipping-order/detail-by-client-code?client_order_code="+VnpayGateway.encode(clientCode),null);
+            } catch (ApiException lookup) {
+                throw e;
+            }
+        }
+        String tracking=response.path("order_code").asText("");
+        if (tracking.isBlank()) throw unavailable("GHN did not return a tracking code; try again later");
+        return new Waybill(tracking,false);
+    }
+
     /** Chia tiền COD theo tỷ lệ giá trị hàng từng kiện (làm tròn đồng), kiện cuối nhận phần còn lại. */
     static List<BigDecimal> splitCod(BigDecimal cod,List<BigDecimal> values) {
         var out=new ArrayList<BigDecimal>();

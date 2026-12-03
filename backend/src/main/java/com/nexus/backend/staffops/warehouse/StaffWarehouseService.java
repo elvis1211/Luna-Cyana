@@ -43,10 +43,12 @@ public class StaffWarehouseService {
     private final OpsFiles files;
     private final OpsSettings settings;
     private final WarehouseMapService slots;
+    private final com.nexus.backend.payment.service.GhnService ghn;
     private final ObjectMapper json = new ObjectMapper();
 
     public StaffWarehouseService(com.nexus.backend.staffops.common.OpsJdbc opsJdbc, OpsTasks tasks, StaffTaskService taskService, AuditService audit,
-                                 OpsFiles files, OpsSettings settings, WarehouseMapService slots) {
+                                 OpsFiles files, OpsSettings settings, WarehouseMapService slots,
+                                 com.nexus.backend.payment.service.GhnService ghn) {
         this.jdbc = opsJdbc.template();
         this.tasks = tasks;
         this.taskService = taskService;
@@ -54,6 +56,7 @@ public class StaffWarehouseService {
         this.files = files;
         this.settings = settings;
         this.slots = slots;
+        this.ghn = ghn;
     }
 
     // ===================================================================== dashboard
@@ -68,10 +71,15 @@ public class StaffWarehouseService {
         List<Map<String, Object>> vault = vaultItems();
         long returnsAwaiting = jdbc.queryForObject("select count(*) from ops.return_package where stage <> 'COMPLETED'", Long.class);
         long outboundReady = jdbc.queryForObject("select count(*) from ops.outbound_package where status in ('PACKING', 'READY')", Long.class);
-        long doneToday = jdbc.queryForObject("""
-                select (select count(*) from ops.inbound_order where received_at >= ?)
-                     + (select count(*) from ops.outbound_package where handed_over_at >= ?)
-                     + (select count(*) from ops.return_package where completed_at >= ?)""", Long.class, today, today, today);
+        // Việc kho hoàn tất từ 0 giờ hôm nay (giờ Việt Nam): nhập kiện ký gửi, bàn giao GHN cho người mua,
+        // kiểm tra xong hàng người mua trả, bàn giao GHN trả hàng ký gửi về Seller
+        Map<String, Object> doneBreakdown = jdbc.queryForMap("""
+                select (select count(*) from ops.inbound_order where received_at >= ?) as inbound_received,
+                       (select count(*) from ops.outbound_package where handed_over_at >= ?) as outbound_handed_over,
+                       (select count(*) from ops.return_package where completed_at >= ?) as buyer_returns_checked,
+                       (select count(*) from ops.consignment_return where handed_over_at >= ?) as consignment_returns_handed_over""",
+                today, today, today, today);
+        long doneToday = doneBreakdown.values().stream().mapToLong(v -> ((Number) v).longValue()).sum();
         List<Map<String, Object>> pending = new ArrayList<>();
         for (Map<String, Object> o : inbound) {
             if (!"RECEIVED".equals(o.get("status"))) {
@@ -100,7 +108,7 @@ public class StaffWarehouseService {
                 .stream().findFirst().orElse("Kho trung tâm");
         BigDecimal insured = vault.stream().map(v -> (BigDecimal) v.get("insured_value")).reduce(BigDecimal.ZERO, BigDecimal::add);
         return map(
-                "shift", map("warehouse_name", warehouse, "shift_name", "Ca hiện tại", "synced_at", Ops.now()),
+                "shift", map("warehouse_name", warehouse, "shift_name", "Hôm nay", "synced_at", Ops.now()),
                 "kpis", map(
                         "inbound_waiting", inbound.stream().filter(o -> WAITING.contains((String) o.get("status"))).count(),
                         "inbound_vip", 0,
@@ -110,6 +118,7 @@ public class StaffWarehouseService {
                         "outbound_waiting", outboundReady,
                         "outbound_note", outboundReady == 0 ? "Không có kiện chờ xuất" : "Chờ bàn giao cho GHN",
                         "done_today", doneToday,
+                        "done_today_breakdown", doneBreakdown,
                         "daily_target", settings.warehouseDailyTarget),
                 "pending", Ops.slice(filtered, p, sz),
                 "pending_total", filtered.size(),
@@ -359,7 +368,7 @@ public class StaffWarehouseService {
     /** Phiếu trả hàng về Seller (rút sau khi tới kho, bị từ chối, không tái đấu giá); Seller chịu phí ship */
     @Transactional(readOnly = true)
     public Map<String, Object> consignmentReturns(String status) {
-        String st = Ops.oneOf(status, "status", List.of("PENDING", "HANDED_OVER"));
+        String st = Ops.oneOf(status, "status", List.of("PENDING", "HANDED_OVER", "DELIVERED", "RECEIVED"));
         List<Map<String, Object>> data = jdbc.query("""
                 select r.*, c.service_type, p.product_name, coalesce(pr.full_name, u.user_name) as seller_name
                 from ops.consignment_return r join ops.consignment c on c.consignment_id = r.consignment_id
@@ -375,8 +384,27 @@ public class StaffWarehouseService {
                 "status", rs.getString("status"),
                 "tracking_code", rs.getString("tracking_code"),
                 "created_at", rs.getObject("created_at", java.time.OffsetDateTime.class),
-                "handed_over_at", rs.getObject("handed_over_at", java.time.OffsetDateTime.class)), st, st);
+                "handed_over_at", rs.getObject("handed_over_at", java.time.OffsetDateTime.class),
+                "delivered_at", rs.getObject("delivered_at", java.time.OffsetDateTime.class),
+                "received_at", rs.getObject("received_at", java.time.OffsetDateTime.class)), st, st);
         return map("data", data);
+    }
+
+    /**
+     * GHN demo: ghi nhận GHN đã giao hàng trả về tới Seller (HANDED_OVER -> DELIVERED). Chưa có webhook GHN cho chiều trả hàng
+     * nên Operations ghi tay, giống các sự kiện GHN demo khác. Seller vẫn tự xác nhận đã nhận để đóng đơn.
+     */
+    @Transactional
+    public Map<String, Object> ghnDemoReturnDelivered(long staffId, String returnId) {
+        long id = Ops.parse("CRT", returnId);
+        int updated = jdbc.update(
+                "update ops.consignment_return set status = 'DELIVERED', delivered_at = now() where return_id = ? and status = 'HANDED_OVER'", id);
+        if (updated == 0) {
+            throw Ops.conflict("Return is not handed over to the carrier");
+        }
+        audit.record(staffId, "CONSIGNMENT_RETURN_DELIVERED", "CONSIGNMENT_RETURN", Ops.id("CRT", id), null, null,
+                map("status", "HANDED_OVER"), map("status", "DELIVERED"));
+        return consignmentReturns(null);
     }
 
     /** Bàn giao hàng trả về Seller cho GHN (phải giữ task CONSIGNMENT_RETURN) */
@@ -384,7 +412,8 @@ public class StaffWarehouseService {
     public Map<String, Object> handOverReturn(long staffId, String returnId, String trackingCode, String note) {
         long id = Ops.parse("CRT", returnId);
         long taskId = tasks.requireHeld(TaskTypes.CONSIGNMENT_RETURN, "CONSIGNMENT_RETURN", id, staffId);
-        String tracking = Ops.required(trackingCode, "tracking_code");
+        // Mã vận đơn do GHN tạo khi bàn giao (giống đơn Mua trên sàn), Operations không tự nhập; trackingCode cũ bỏ qua
+        String tracking = createReturnWaybill(id);
         int updated = jdbc.update("""
                 update ops.consignment_return set status = 'HANDED_OVER', tracking_code = ?, note = ?, handed_over_at = now(), handed_over_by = ?
                 where return_id = ? and status = 'PENDING'""", tracking, Ops.blankToNull(note), staffId, id);
@@ -395,6 +424,41 @@ public class StaffWarehouseService {
         audit.record(staffId, "CONSIGNMENT_RETURN_HANDED_OVER", "CONSIGNMENT_RETURN", Ops.id("CRT", id), Ops.blankToNull(note), null,
                 map("status", "PENDING"), map("status", "HANDED_OVER", "tracking_code", tracking));
         return consignmentReturns(null);
+    }
+
+    /**
+     * Tạo vận đơn GHN cho phiếu trả: lấy hàng ở kho đang giữ hiện vật, giao tới địa chỉ mặc định của Seller, không thu COD.
+     * Khai giá theo giá trị bảo hiểm của hiện vật (điều chỉnh của kho, giá thị trường bộ phận đấu giá thẩm định, hoặc giá sản phẩm).
+     */
+    private String createReturnWaybill(long returnId) {
+        Map<String, Object> r = jdbc.queryForList("""
+                select r.status, c.seller_id, p.product_id, p.product_name, i.inventory_id,
+                       coalesce(i.insured_value,
+                                (select pp.assessed_market_value from ops.consignment_proposal pp
+                                 where pp.consignment_id = c.consignment_id and pp.status = 'ACCEPTED' order by pp.version desc limit 1),
+                                p.price, 0) as insured_value
+                from ops.consignment_return r join ops.consignment c on c.consignment_id = r.consignment_id
+                join catalog.product p on p.product_id = c.product_id
+                left join catalog.inventory i on i.product_id = p.product_id and i.user_id = c.seller_id
+                where r.return_id = ? order by i.inventory_id limit 1""", returnId).stream().findFirst().orElseThrow(Ops::notFound);
+        if (!"PENDING".equals(r.get("status"))) {
+            throw Ops.conflict("Return is not pending");
+        }
+        if (r.get("inventory_id") == null) {
+            throw Ops.conflict("The returned item has no warehouse stock record");
+        }
+        long sellerId = ((Number) r.get("seller_id")).longValue();
+        Map<String, Object> a = jdbc.queryForList("""
+                select receiver_name, receiver_phone, street_detail, province, district, ward from identity.user_address
+                where user_id = ? and status = 'ACTIVE' order by is_default desc, address_id limit 1""", sellerId).stream().findFirst()
+                .orElseThrow(() -> Ops.badRequest("Seller has no delivery address for the return"));
+        var address = new com.nexus.backend.payment.dto.CheckoutModels.Address(
+                (String) a.get("receiver_name"), (String) a.get("receiver_phone"), (String) a.get("street_detail"),
+                (String) a.get("province"), (String) a.get("district"), (String) a.get("ward")).normalized();
+        var line = new com.nexus.backend.payment.service.GhnService.Line(((Number) r.get("product_id")).longValue(),
+                (String) r.get("product_name"), ((BigDecimal) r.get("insured_value")).setScale(0, java.math.RoundingMode.HALF_UP), 1,
+                ((Number) r.get("inventory_id")).longValue());
+        return ghn.createReturnWaybill(returnId, address, line).trackingCode();
     }
 
     private Map<String, Object> lockInbound(long id) {
@@ -749,6 +813,7 @@ public class StaffWarehouseService {
 
     // ===================================================================== hiện vật & điều chỉnh giá trị (áp dụng ngay, có audit)
 
+    /** Hiện vật đang nằm trong kho (cùng quy tắc với sơ đồ kho), kể cả hàng đã đóng hồ sơ đang chờ trả về Seller */
     private List<Map<String, Object>> vaultItems() {
         return jdbc.query("""
                 select i.inventory_id, p.product_name, p.product_condition, coalesce(o.location_id, w.warehouse_name) as location,
@@ -762,8 +827,8 @@ public class StaffWarehouseService {
                 left join catalog.warehouse w on w.warehouse_id = i.warehouse_id
                 left join lateral (select assessed_market_value from ops.consignment_proposal x
                                    where x.consignment_id = c.consignment_id and x.status = 'ACCEPTED' order by version desc limit 1) pp on true
-                where c.status in ('RECEIVED', 'DISCREPANCY', 'VERIFIED', 'SCHEDULED', 'UNSOLD', 'NOT_COMPLETED')
-                order by p.product_name, i.inventory_id""", (rs, i) -> map(
+                where %s
+                order by p.product_name, i.inventory_id""".formatted(WarehouseMapService.inStock("o")), (rs, i) -> map(
                 "item_id", Ops.id(Ops.ITEM, rs.getLong("inventory_id")),
                 "name", rs.getString("product_name"),
                 "image_url", rs.getString("image_url"),

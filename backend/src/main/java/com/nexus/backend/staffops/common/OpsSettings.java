@@ -56,9 +56,6 @@ public class OpsSettings {
     /** Hạn Seller phản hồi đề xuất ký gửi */
     @Value("${app.ops.consignment.respond-within:48h}")
     public Duration respondWithin;
-    /** Số lô mục tiêu cho một phiên */
-    @Value("${app.ops.session.lot-target:12}")
-    public int lotTarget;
     /** Thời gian giữ tiền sau khi giao hàng trước khi được giải ngân */
     @Value("${app.ops.payout.hold-period:7d}")
     public Duration payoutHold;

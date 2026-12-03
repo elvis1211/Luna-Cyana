@@ -123,7 +123,7 @@ public class StaffWarehouseController {
 
     // ------------------------------------------------------------------ trả hàng Premium về Seller
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "Phiếu trả hàng ký gửi về Seller (status: PENDING, HANDED_OVER)")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Phiếu trả hàng ký gửi về Seller (status: PENDING, HANDED_OVER, DELIVERED, RECEIVED)")
     @GetMapping("/consignment-returns")
     @PreAuthorize("hasAuthority('OUTBOUND.VIEW')")
     public Map<String, Object> consignmentReturns(@RequestParam(required = false) String status) {
@@ -133,12 +133,19 @@ public class StaffWarehouseController {
     public record ReturnHandover(String tracking_code, String note) {
     }
 
-    @io.swagger.v3.oas.annotations.Operation(summary = "Bàn giao hàng trả về Seller cho GHN (phải giữ task CONSIGNMENT_RETURN); Seller chịu phí ship")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Bàn giao hàng trả về Seller cho GHN (phải giữ task CONSIGNMENT_RETURN): hệ thống tạo vận đơn GHN tới địa chỉ mặc định của Seller; Seller chịu phí ship")
     @PostMapping("/consignment-returns/{returnId}/handover")
     @PreAuthorize("hasAuthority('OUTBOUND.DISPATCH')")
     public Map<String, Object> handOverReturn(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String returnId,
                                               @RequestBody(required = false) ReturnHandover body) {
         return service.handOverReturn(user.userId(), returnId, body == null ? null : body.tracking_code(), body == null ? null : body.note());
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(summary = "GHN demo: GHN đã giao hàng trả về tới Seller (HANDED_OVER -> DELIVERED)")
+    @PostMapping("/consignment-returns/{returnId}/ghn-demo/delivered")
+    @PreAuthorize("hasAuthority('OUTBOUND.DISPATCH')")
+    public Map<String, Object> ghnDemoReturnDelivered(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String returnId) {
+        return service.ghnDemoReturnDelivered(user.userId(), returnId);
     }
 
     // ------------------------------------------------------------------ xuất kho

@@ -146,7 +146,8 @@ class StaffProductReviewIntegrationTest {
                  "price":100,"totalQuantity":1,"salesChannel":"CONSIGNMENT","imageUrls":[],
                  "shippingWeightGrams":750,"shippingLengthCm":25,"shippingWidthCm":18,"shippingHeightCm":12}
                 """.formatted(category);
-        for (String changed:List.of(body.replace("\"price\":100","\"price\":200"),
+        // Giá không có trong danh sách: Kho Ký Gửi bỏ qua giá gửi lên (giá sàn khai báo khi gửi yêu cầu ký gửi)
+        for (String changed:List.of(
                 body.replace("\"totalQuantity\":1","\"totalQuantity\":2"),
                 body.replace("\"shippingWeightGrams\":750","\"shippingWeightGrams\":800"),
                 body.replace("\"productBranch\":null","\"productBranch\":\"Khác\""),

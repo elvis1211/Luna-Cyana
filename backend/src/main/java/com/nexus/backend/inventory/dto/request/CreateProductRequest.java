@@ -36,7 +36,7 @@ public record CreateProductRequest(
         /** Độ dài kiểm tra ở service, sau khi đã bỏ khoảng trắng hai đầu. */
         String description,
 
-        @NotNull(message = "price is required")
+        /** Bắt buộc với Kho Mua ngay; Kho Ký Gửi không nhập giá (giá sàn mong muốn khai báo khi gửi yêu cầu ký gửi) */
         @DecimalMin(value = "0.00", inclusive = false, message = "price must be greater than 0")
         @Digits(integer = 16, fraction = 2, message = "price must have at most 16 integer digits and 2 decimals")
         BigDecimal price,
