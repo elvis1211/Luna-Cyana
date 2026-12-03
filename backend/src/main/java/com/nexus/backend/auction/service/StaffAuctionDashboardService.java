@@ -16,9 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class StaffAuctionDashboardService {
     private final JdbcTemplate jdbc;
+    private final BidAnomalyDetector anomalies;
 
-    public StaffAuctionDashboardService(JdbcTemplate jdbc) {
+    public StaffAuctionDashboardService(JdbcTemplate jdbc, BidAnomalyDetector anomalies) {
         this.jdbc = jdbc;
+        this.anomalies = anomalies;
     }
 
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
@@ -78,13 +80,18 @@ public class StaffAuctionDashboardService {
         result.put("categories", sessions.stream().map(s -> (String) s.get("category")).distinct().sorted().toList());
         result.put("appraisal_total", null);
         result.put("urgent_appraisals", null);
-        result.put("anomaly", null);
+        // Bước giá bất thường: cảnh báo nặng nhất hiện ở dashboard, kèm tổng số và danh sách để xem thêm
+        List<Map<String, Object>> alerts = anomalies.detect();
+        result.put("anomaly", alerts.isEmpty() ? null : alerts.get(0));
+        result.put("anomalies", alerts);
+        result.put("anomaly_total", alerts.size());
+        result.put("anomaly_rule", anomalies.rule());
         result.put("anti_snipe", null);
         result.put("guard_engine", null);
         result.put("unavailable_fields", List.of("kpis.live_activity", "kpis.pending_consignments",
                 "kpis.vip_priority", "kpis.vip_tier", "kpis.upcoming_note", "kpis.hammer_rate",
                 "kpis.hammer_rate_delta", "live_sessions.priority", "live_sessions.flag",
-                "appraisal_total", "urgent_appraisals", "anomaly", "anti_snipe", "guard_engine"));
+                "appraisal_total", "urgent_appraisals", "anti_snipe", "guard_engine"));
         return result;
     }
 }

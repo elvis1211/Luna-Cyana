@@ -32,6 +32,7 @@ import com.nexus.backend.product.service.ProductImageService;
 import com.nexus.backend.task.TaskTypes;
 import com.nexus.backend.task.entity.StaffTask;
 import com.nexus.backend.task.service.StaffTaskService;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -213,7 +214,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         product.setProductCondition(blankToNull(request.productCondition()));
         product.setProductBranch(brandFor(category, request.productBranch(), null));
         product.setDescription(description);
-        product.setPrice(request.price());
+        product.setPrice(priceFor(request.salesChannel(), request.price(), null));
         product.setStatus(INITIAL_STATUS);
         product.setCreatedAt(OffsetDateTime.now());
         product.setReviewStatus(ReviewStatus.DRAFT); // AC-01: tạo mới luôn ở DRAFT
@@ -335,7 +336,8 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
         product.setProductCondition(blankToNull(request.productCondition()));
         product.setProductBranch(brand);
         product.setDescription(description);
-        product.setPrice(request.price());
+        product.setPrice(priceFor(product.getSalesChannel() != null ? product.getSalesChannel() : requestedChannel,
+                request.price(), product.getPrice()));
         product.setSerialNumber(blankToNull(request.serialNumber()));
         PackedMeasurements.merge(product,request.shippingWeightGrams(),request.shippingLengthCm(),request.shippingWidthCm(),request.shippingHeightCm()).apply(product);
         if (product.getSalesChannel() == null && requestedChannel != null) {
@@ -395,7 +397,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
                     List.of(new FieldIssue("totalQuantity", "totalQuantity must be 1 when serialNumber is set")));
         }
         // Giá và số lượng: áp dụng ngay
-        product.setPrice(request.price());
+        product.setPrice(priceFor(product.getSalesChannel(), request.price(), product.getPrice()));
         first.setTotalQuantity(firstQuantity);
         if (contentChanged) {
             parcel.requireComplete();
@@ -427,6 +429,21 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
      * Bản sửa KHÔNG chứa giá và số lượng (đã áp dụng ngay) để khi được duyệt không ghi đè thay đổi mới hơn của Seller.
      * Task tham chiếu theo revision_id (ref_type PRODUCT_REVISION) vì một sản phẩm có thể có nhiều bản sửa theo thời gian.
      */
+    /**
+     * Giá lưu cho sản phẩm. Kho Mua ngay: bắt buộc, lấy giá người bán nhập. Kho Ký Gửi: người bán không nhập giá vì giá sàn
+     * mong muốn khai báo khi gửi yêu cầu ký gửi và giá chính thức do bộ phận đấu giá đề xuất; giữ giá cũ nếu có, mới thì 0.
+     */
+    private static BigDecimal priceFor(SalesChannel channel, BigDecimal requested, BigDecimal current) {
+        if (channel == SalesChannel.CONSIGNMENT) {
+            return current != null ? current : BigDecimal.ZERO;
+        }
+        if (requested == null) {
+            throw new FieldValidationException("Product is not ready to be submitted for review",
+                    List.of(new FieldIssue("price", "price is required")));
+        }
+        return requested;
+    }
+
     private boolean isParcelFillOnly(Product product,List<Inventory> mine,UpdateProductRequest request) {
         if (!product.isApproved() || PackedMeasurements.of(product).complete()
                 || request.shippingWeightGrams()==null || request.shippingLengthCm()==null
@@ -441,7 +458,7 @@ public class SellerInventoryServiceImpl implements SellerInventoryService {
                 || !java.util.Objects.equals(blankToNull(request.productBranch()),blankToNull(product.getProductBranch()))
                 || !java.util.Objects.equals(blankToNull(request.description()),blankToNull(product.getDescription()))
                 || !java.util.Objects.equals(blankToNull(request.serialNumber()),blankToNull(product.getSerialNumber()))
-                || request.price().compareTo(product.getPrice())!=0
+                || priceFor(product.getSalesChannel(), request.price(), product.getPrice()).compareTo(product.getPrice())!=0
                 || request.totalQuantity()!=mine.stream().mapToInt(i -> i.getTotalQuantity()==null?0:i.getTotalQuantity()).sum()
                 || (request.salesChannel()!=null && request.salesChannel()!=product.getSalesChannel())) return false;
         return request.imageUrls()==null || request.imageUrls().equals(productImageService.currentImageUrls(product.getProductId()));

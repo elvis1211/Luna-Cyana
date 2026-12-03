@@ -152,13 +152,14 @@ public class StaffReviewRepository {
                 (rs, i) -> rs.getString(1), revisionId).stream().findFirst().orElse(null);
     }
 
-    /** Người bán: tên, điểm uy tín (rating) và số sản phẩm khác đã được duyệt. */
+    /** Người bán: tên, điểm uy tín vai trò người bán (identity.reputation_score) và số sản phẩm khác đã được duyệt. */
     public record SellerRow(String name, BigDecimal reputationScore, long approvedProducts) {
     }
 
     public SellerRow sellerStats(Long sellerId) {
         return jdbc.query("""
-                        select u.user_name, u.rating,
+                        select u.user_name,
+                               (select s.score from identity.reputation_score s where s.user_id = u.user_id and s.role = 'SELLER') as score,
                                (select count(distinct i.product_id)
                                 from catalog.inventory i
                                 join catalog.product p on p.product_id = i.product_id and p.review_status = 'APPROVED'

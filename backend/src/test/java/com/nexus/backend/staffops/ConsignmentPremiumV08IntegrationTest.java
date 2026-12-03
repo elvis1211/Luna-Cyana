@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -101,7 +102,9 @@ class ConsignmentPremiumV08IntegrationTest {
                 values (?, ?, 10000000, 'ACTIVE', 'APPROVED', 'CONSIGNMENT', 'Like new', 'A premium watch in very good condition') returning product_id""",
                 Long.class, category, "cp-" + UUID.randomUUID());
         jdbc.update("insert into catalog.inventory (user_id, warehouse_id, product_id, total_quantity) values (?, ?, ?, 1)", seller, wh, product);
-        String c = (String) consignments.create(seller, PublicId.format(PublicId.PRODUCT, product), "PREMIUM", null).get("consignment_id");
+        // Giá sàn mong muốn bắt buộc khi gửi yêu cầu ký gửi
+        assertThrows(ApiException.class, () -> consignments.create(seller, PublicId.format(PublicId.PRODUCT, product), "PREMIUM", null));
+        String c = (String) consignments.create(seller, PublicId.format(PublicId.PRODUCT, product), "PREMIUM", new BigDecimal("2000000")).get("consignment_id");
         hold("CONSIGNMENT_REQUEST", id(c), auction);
         staffConsignments.propose(auction, c, new HashMap<>(Map.of("opening_bid", 6000000, "estimate_low", 8000000,
                 "estimate_high", 12000000, "reserve_price", 9000000, "bid_increment", 300000)));
@@ -172,6 +175,49 @@ class ConsignmentPremiumV08IntegrationTest {
         assertEquals("SELLER", jdbc.queryForObject("select shipping_paid_by from ops.consignment_return where consignment_id = ?", String.class, id(c)));
         assertEquals(1, jdbc.queryForObject("select count(*) from ops.staff_task where task_type = 'CONSIGNMENT_RETURN' and status = 'OPEN'"
                 + " and ref_id = (select return_id from ops.consignment_return where consignment_id = ?)", Integer.class, id(c)));
+    }
+
+    @Test
+    @DisplayName("Trả hàng về Seller: chờ kho -> giao GHN -> GHN báo đã giao -> Seller xác nhận đã nhận; người khác không xem được")
+    void returnShipmentIsTrackedUntilSellerConfirmsReceipt() {
+        String c = paidPremium();
+        receive(c, Map.of(), null);
+        consignments.withdraw(seller, c);
+        Map<String, Object> pending = consignments.returnDetail(seller, c);
+        assertEquals("PENDING", pending.get("status"));
+        assertEquals("GHN", pending.get("carrier"));
+        assertThrows(ApiException.class, () -> consignments.returnDetail(user("SELLER"), c));
+        assertThrows(ApiException.class, () -> consignments.confirmReturnReceived(seller, c)); // chưa giao GHN thì chưa xác nhận được
+        String returnId = (String) pending.get("return_id");
+        // Hàng chờ trả vẫn nằm trong kho (hồ sơ đã đóng nhưng chưa giao GHN)
+        String item = "ITM-" + String.format("%03d", jdbc.queryForObject(
+                "select i.inventory_id from catalog.inventory i join ops.consignment c on c.product_id = i.product_id where c.consignment_id = ? limit 1",
+                Long.class, id(c)));
+        assertTrue(warehouse.vaultItemList().stream().anyMatch(v -> item.equals(v.get("item_id"))));
+        long task = jdbc.queryForObject("select task_id from ops.staff_task where task_type = 'CONSIGNMENT_RETURN' and status = 'OPEN' and ref_id = ?",
+                Long.class, Long.parseLong(returnId.replaceAll("\\D", "")));
+        jdbc.update("update ops.staff_task set status = 'IN_PROGRESS', assignee_id = ?, claimed_at = now(), lease_expires_at = now() + interval '1 hour' where task_id = ?",
+                ops, task);
+        // Người bán chưa có địa chỉ: chưa tạo được vận đơn trả hàng
+        assertThrows(ApiException.class, () -> warehouse.handOverReturn(ops, returnId, null, null));
+        jdbc.update("""
+                insert into identity.user_address (user_id, receiver_name, receiver_phone, province, district, ward, street_detail, address_type, is_default, status)
+                values (?, 'QA Seller', '0912345678', 'Hồ Chí Minh', 'Quận 1', 'Phường Bến Nghé', '1 Lê Lợi', 'HOME', true, 'ACTIVE')""", seller);
+        // Mã vận đơn do GHN tạo khi bàn giao (GHN chưa cấu hình trong test: mã demo), Operations không tự nhập
+        warehouse.handOverReturn(ops, returnId, null, null);
+        String tracking = jdbc.queryForObject("select tracking_code from ops.consignment_return where consignment_id = ?", String.class, id(c));
+        assertTrue(tracking.startsWith("GHNDEMO-RT-"));
+        assertThrows(ApiException.class, () -> warehouse.handOverReturn(ops, returnId, null, null));
+        assertTrue(warehouse.vaultItemList().stream().noneMatch(v -> item.equals(v.get("item_id")))); // đã giao GHN: rời kho
+        warehouse.ghnDemoReturnDelivered(ops, returnId);
+        assertTrue(warehouse.vaultItemList().stream().noneMatch(v -> item.equals(v.get("item_id"))));
+        Map<String, Object> delivered = consignments.returnDetail(seller, c);
+        assertEquals("DELIVERED", delivered.get("status"));
+        assertEquals(tracking, delivered.get("tracking_code"));
+        assertTrue(delivered.get("delivered_at") != null);
+        assertEquals("RECEIVED", consignments.confirmReturnReceived(seller, c).get("status"));
+        assertTrue(warehouse.vaultItemList().stream().noneMatch(v -> item.equals(v.get("item_id")))); // người bán đã nhận: không quay lại kho
+        assertThrows(ApiException.class, () -> consignments.confirmReturnReceived(seller, c));
     }
 
     @Test

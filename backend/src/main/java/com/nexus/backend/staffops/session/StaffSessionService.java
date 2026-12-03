@@ -144,7 +144,6 @@ public class StaffSessionService {
             return copy;
         }).toList());
         out.put("deposit_rate_options", List.of(DEPOSIT_RATE));
-        out.put("lot_target", settings.lotTarget);
         return out;
     }
 

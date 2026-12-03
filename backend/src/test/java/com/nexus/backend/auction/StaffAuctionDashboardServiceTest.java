@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import com.nexus.backend.auction.service.BidAnomalyDetector;
 import com.nexus.backend.auction.service.StaffAuctionDashboardService;
 import com.nexus.backend.common.exception.ApiException;
 import java.math.BigDecimal;
@@ -17,7 +18,8 @@ import org.springframework.jdbc.core.RowMapper;
 
 class StaffAuctionDashboardServiceTest {
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
-    private final StaffAuctionDashboardService service = new StaffAuctionDashboardService(jdbc);
+    private final BidAnomalyDetector anomalies = mock(BidAnomalyDetector.class);
+    private final StaffAuctionDashboardService service = new StaffAuctionDashboardService(jdbc, anomalies);
 
     @Test
     void rejectsUnknownRangeBeforeReadingData() {
@@ -50,6 +52,8 @@ class StaffAuctionDashboardServiceTest {
         assertNull(kpis.get("hammer_rate"));
         assertNull(response.get("urgent_appraisals"));
         assertNull(response.get("guard_engine"));
+        assertNull(response.get("anomaly")); // không có lượt bid bất thường
+        assertEquals(0, response.get("anomaly_total"));
         assertEquals(List.of("Ceramics"), response.get("categories"));
         var sessions = (List<Map<String, Object>>) response.get("live_sessions");
         assertEquals(new BigDecimal("1400"), sessions.getFirst().get("current_price"));

@@ -122,6 +122,32 @@ class SellerInventoryUpdateTest {
     }
 
     @Test
+    @DisplayName("Kho Ký Gửi không nhập giá: tạo mới lưu 0, sửa giữ giá cũ; Kho Mua ngay thiếu giá thì bị từ chối")
+    void consignmentNeedsNoPriceButDirectSaleDoes() {
+        when(warehouseRepository.findById(1L)).thenReturn(Optional.of(inventory.getWarehouse()));
+        when(productRepository.save(any(Product.class))).thenAnswer(call -> {
+            Product created = call.getArgument(0);
+            created.setProductId(8L);
+            return created;
+        });
+        when(inventoryRepository.save(any(Inventory.class))).thenAnswer(call -> call.getArgument(0));
+        var consignment = new CreateProductRequest("1", "Name", "Good", null, " Short ", null,
+                1L, null, 1, null, SalesChannel.CONSIGNMENT, null);
+        assertEquals(0, BigDecimal.ZERO.compareTo(service.addProduct(SELLER, consignment).price()));
+
+        product.setSalesChannel(SalesChannel.CONSIGNMENT);
+        service.updateProduct(SELLER, "6", new UpdateProductRequest("1", "New name", "Good", "Rolex", "Like new", null, 5));
+        assertEquals(BigDecimal.ONE, product.getPrice());
+
+        product.setSalesChannel(SalesChannel.DIRECT_SALE);
+        var direct = new CreateProductRequest("1", "Name", "Good", null, VALID_DESCRIPTION, null,
+                1L, null, 1, null, SalesChannel.DIRECT_SALE, null);
+        assertThrows(com.nexus.backend.common.exception.FieldValidationException.class, () -> service.addProduct(SELLER, direct));
+        assertThrows(com.nexus.backend.common.exception.FieldValidationException.class,
+                () -> service.updateProduct(SELLER, "6", new UpdateProductRequest("1", "New name", "Good", "Rolex", VALID_DESCRIPTION, null, 5)));
+    }
+
+    @Test
     void consignmentCanBeCreatedAndEditedWithShortDescription() {
         Warehouse warehouse = inventory.getWarehouse();
         when(warehouseRepository.findById(1L)).thenReturn(Optional.of(warehouse));
