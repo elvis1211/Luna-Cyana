@@ -195,10 +195,10 @@ function Inventory() {
         <>
           <div className={`overflow-hidden rounded-luna border border-luna-line bg-luna-elevated/40 transition-opacity ${loading ? 'opacity-60' : ''}`}>
             <div className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)_80px_200px] gap-4 border-b border-luna-line px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-luna-body lg:grid">
-              <span>Sản phẩm</span><span>Danh mục</span><span>Trạng thái duyệt</span><span className="text-right">{direct ? 'Giá bán' : 'Giá mong muốn'}</span><span className="text-right">Số lượng</span><span className="text-right">Thao tác</span>
+              <span>Sản phẩm</span><span>Danh mục</span><span>Trạng thái duyệt</span><span className="text-right">{direct ? 'Giá bán' : 'Giá'}</span><span className="text-right">Số lượng</span><span className="text-right">Thao tác</span>
             </div>
             <ul className="divide-y divide-luna-line/60">
-              {rows.map((r) => <Row key={r.product_id} r={r} />)}
+              {rows.map((r) => <Row key={r.product_id} r={r} direct={direct} />)}
             </ul>
           </div>
           <Pager page={current} totalPages={totalPages} total={filtered.length} shown={rows.length} size={PAGE_SIZE} unit="sản phẩm" onChange={(p) => update({ page: String(p) })} />
@@ -208,7 +208,8 @@ function Inventory() {
   )
 }
 
-function Row({ r }: { r: SellerProductSummary }) {
+/** direct = Kho Mua ngay; Kho Ký Gửi không có giá bán, giá do phiên đấu giá quyết định */
+function Row({ r, direct }: { r: SellerProductSummary; direct: boolean }) {
   const href = `/seller/inventory/${encodeURIComponent(r.product_id)}`
   const editable = r.status !== 'PENDING_REVIEW' && r.revision_status !== 'PENDING_REVIEW' && !r.locked_reason
   return (
@@ -230,7 +231,9 @@ function Row({ r }: { r: SellerProductSummary }) {
         {r.status === 'REJECTED' && r.reject_reason && <p className="mt-1.5 line-clamp-2 text-xs text-luna-danger/90">{r.reject_reason}</p>}
       </div>
       <div className="col-span-2 flex items-center justify-between gap-3 border-t border-luna-line/60 pt-3 lg:contents">
-        <p className="luna-num text-sm font-semibold text-luna-text lg:text-right">{r.price != null ? money(r.price) : '—'}</p>
+        {direct
+          ? <p className="luna-num text-sm font-semibold text-luna-text lg:text-right">{r.price != null ? money(r.price) : '—'}</p>
+          : <p className="text-sm text-luna-muted lg:text-right">Theo phiên đấu giá</p>}
         <p className="luna-num text-sm text-luna-body lg:text-right"><span className="lg:hidden">SL </span>{String(r.quantity).padStart(2, '0')}</p>
         <div className="flex justify-end gap-2">
           <Link to={href} className="whitespace-nowrap rounded-luna-sm px-3 py-1.5 text-xs font-semibold text-luna-body hover:bg-luna-elevated hover:text-luna-text">Xem</Link>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '../../../components/common/Icon'
-import { auctionCard, auctionGhostButton } from '../../../components/staff/auction/auctionOpsStyles'
+import { auctionCard } from '../../../components/staff/auction/auctionOpsStyles'
 import { FinanceSection, GeneralSection, LotPickerDialog, LotsSection, ScheduleSection } from '../../../components/staff/auction/SessionSetupSections'
 import { getErrorMessage } from '../../../services/apiError'
 import { staffAuctionService } from '../../../services/staffAuctionService'
@@ -36,6 +36,14 @@ function publishIssues(d: SessionDraft): string[] {
  * - Không tham số: phiên mới trống. ?draft=SES-xx: mở lại một bản nháp của mình (giữ được nhiều bản nháp cùng lúc).
  * - ?session=SES-xx: sửa đúng phiên đã lên lịch đó (giữ nguyên thông tin phiên), lưu bằng PUT, không qua bản nháp.
  */
+
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-luna-primary'
+/** Nút hành động của trang: cùng cao 40px; chỉ "Xuất bản" (hoặc "Lưu thay đổi") là nút cyan đặc */
+const ghostButton = `inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text transition hover:border-luna-primary/40 hover:text-luna-primary disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`
+const dangerButton = `inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-luna-danger/40 px-4 text-sm font-semibold text-luna-danger transition hover:bg-luna-danger-fill disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`
+/** Màn nhỏ: nút vuông chỉ có biểu tượng */
+const compact = 'w-10 px-0 sm:w-auto sm:px-4'
+const primaryButton = `nx-gold inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap px-4 ${focusRing}`
 export function StaffSessionSetupPage() {
   const [params] = useSearchParams()
   const sessionParam = params.get('session') ?? undefined
@@ -229,49 +237,61 @@ function SessionSetup({ sessionId, draftParam }: { sessionId?: string; draftPara
     navigate(editing ? STAFF_AUCTION_PATHS.sessions : '/staff/home')
   }
 
+  // Hành động chỉ nằm ở thanh dính cuối trang (luôn nhìn thấy), không lặp lại ở đầu trang
   const actionButtons = editing ? (
     <button
       type="button"
       onClick={() => void saveEdit()}
       disabled={busy != null || locked}
-      className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-luna-primary px-5 text-sm font-bold text-luna-on-primary shadow-[0_0_24px_rgb(116_220_229/0.3)] transition hover:bg-luna-primary-hover disabled:opacity-60"
+      className={primaryButton}
     >
       <Icon name="save" className="text-lg" /> {busy === 'publish' ? 'Đang lưu…' : 'Lưu thay đổi phiên'}
     </button>
   ) : (
     <>
-      <button type="button" onClick={startNew} disabled={busy != null} className={`${auctionGhostButton} min-h-11`}>
-        <Icon name="add" className="text-lg" /> Phiên mới
+      {/* Màn nhỏ: nút phụ chỉ còn biểu tượng để thanh dính không che nội dung */}
+      <button type="button" onClick={startNew} disabled={busy != null} aria-label="Phiên mới" title="Phiên mới" className={`${ghostButton} ${compact}`}>
+        <Icon name="add" className="text-lg" /> <span className="hidden sm:inline">Phiên mới</span>
       </button>
       {draftId && (
-        <button type="button" onClick={() => void removeDraft()} disabled={busy != null} className={`${auctionGhostButton} min-h-11 text-luna-danger!`}>
-          <Icon name="delete" className="text-lg" /> Xoá nháp
+        <button type="button" onClick={() => void removeDraft()} disabled={busy != null} aria-label="Xoá nháp" title="Xoá nháp" className={`${dangerButton} ${compact}`}>
+          <Icon name="delete" className="text-lg" /> <span className="hidden sm:inline">Xoá nháp</span>
         </button>
       )}
-      <button type="button" onClick={() => void save()} disabled={busy != null} className={`${auctionGhostButton} min-h-11`}>
-        <Icon name="save" className="text-lg" /> {busy === 'save' ? 'Đang lưu…' : 'Lưu nháp'}
+      <button type="button" onClick={() => void save()} disabled={busy != null} aria-label="Lưu nháp" title="Lưu nháp" className={`${ghostButton} ${compact}`}>
+        <Icon name="save" className="text-lg" /> <span className="hidden sm:inline">{busy === 'save' ? 'Đang lưu…' : 'Lưu nháp'}</span>
       </button>
-      <button
-        type="button"
-        onClick={() => void publish()}
-        disabled={busy != null}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-luna-primary px-5 text-sm font-bold text-luna-on-primary shadow-[0_0_24px_rgb(116_220_229/0.3)] transition hover:bg-luna-primary-hover disabled:opacity-60"
-      >
-        <Icon name="send" className="text-lg" /> {busy === 'publish' ? 'Đang xuất bản…' : 'Xuất bản & Lên lịch phiên'}
+      <button type="button" onClick={() => void publish()} disabled={busy != null} className={`${primaryButton} flex-1 sm:flex-none`}>
+        <Icon name="send" className="text-lg" />
+        {busy === 'publish' ? (
+          'Đang xuất bản…'
+        ) : (
+          <>
+            <span className="sm:hidden">Xuất bản</span>
+            <span className="hidden sm:inline">Xuất bản & Lên lịch phiên</span>
+          </>
+        )}
       </button>
     </>
   )
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-4">
+      <header className="flex flex-col gap-3">
+        <button
+          type="button"
+          onClick={leave}
+          className="inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-semibold text-luna-body transition hover:text-luna-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-luna-primary"
+        >
+          <Icon name="arrow_back" className="text-lg" /> {editing ? 'Danh sách phiên' : 'Quay lại'}
+        </button>
         <div className="min-w-0">
           <h1 className="text-3xl font-semibold leading-tight text-luna-text sm:text-4xl">
             {editing ? 'Cập nhật phiên đấu giá đã lên lịch' : 'Cấu hình & Lên lịch phiên đấu giá mới'}
           </h1>
           <p className="mt-2 flex flex-wrap items-center gap-3 text-sm">
             <span className="inline-flex items-center gap-1.5 text-luna-body">
-              <span aria-hidden className={`size-1.5 rounded-full ${dirty ? 'bg-[#f5b94a]' : 'bg-luna-primary'}`} />
+              <span aria-hidden className={`size-1.5 rounded-full ${dirty ? 'bg-luna-warning' : 'bg-luna-primary'}`} />
               {dirty ? 'Có thay đổi chưa lưu' : editing ? `Phiên ${editing.session_id} đã lên lịch${savedAt ? ` · cập nhật lúc ${savedTime.format(new Date(savedAt))}` : ''}`
                 : draftId && savedAt ? `Bản nháp ${draftId} · lưu lúc ${savedTime.format(new Date(savedAt))}` : 'Phiên mới, chưa lưu'}
             </span>
@@ -293,17 +313,11 @@ function SessionSetup({ sessionId, draftParam }: { sessionId?: string; draftPara
             </p>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={leave} className={`${auctionGhostButton} min-h-11`}>
-            <Icon name="arrow_back" className="text-lg" /> Quay lại
-          </button>
-          {actionButtons}
-        </div>
       </header>
 
-      <section aria-label="Tóm tắt phiên" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <section aria-label="Tóm tắt phiên" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <Summary icon="edit_document" label="Trạng thái" value={editing ? (dirty ? 'Chưa lưu thay đổi' : 'Đã lên lịch') : savedAt && !dirty ? 'Bản nháp đã lưu' : 'Chưa lưu'} />
-        <Summary icon="inventory_2" label="Số lô phân bổ" value={formatCount(lots.length)} unit={`/ ${setup.lot_target} mục tiêu`} />
+        <Summary icon="inventory_2" label="Số lô phân bổ" value={formatCount(lots.length)} />
         <Summary icon="payments" label="Tổng khởi điểm tích lũy" value={formatDong(totalOpening)} accent />
         <Summary icon="timer" label="Thời lượng dự kiến" value={`${minutes} phút`} unit={minutes >= 60 ? `(${(minutes / 60).toFixed(1).replace('.0', '').replace('.', ',')} giờ)` : undefined} />
       </section>
@@ -325,9 +339,14 @@ function SessionSetup({ sessionId, draftParam }: { sessionId?: string; draftPara
         onAdd={() => setPicker(true)}
       />
 
-      <section aria-label="Xuất bản" className={`rounded-lg border border-luna-line bg-luna-surface sticky bottom-4 z-10 flex flex-col gap-4 p-5 shadow-[0_12px_40px_rgb(1_10_17/0.45)] lg:flex-row lg:items-center lg:justify-between`}>
-        <div className="flex min-w-0 items-start gap-3">
-          <Icon name={triedPublish && issues.length ? 'error' : 'task_alt'} className={`text-2xl ${triedPublish && issues.length ? 'text-luna-danger' : 'text-luna-primary'}`} />
+      <section
+        aria-label="Xuất bản"
+        className="sticky bottom-4 z-10 flex flex-col gap-3 rounded-lg border border-luna-line bg-luna-surface px-4 py-3 shadow-[0_12px_32px_rgb(1_10_17/0.4)] sm:px-5 lg:flex-row lg:items-center lg:justify-between"
+      >
+        <div
+          className={`min-w-0 items-start gap-3 ${triedPublish && issues.length ? 'flex' : message ? 'flex' : 'hidden sm:flex'}`}
+        >
+          <Icon name={triedPublish && issues.length ? 'error' : 'task_alt'} className={`mt-0.5 text-xl ${triedPublish && issues.length ? 'text-luna-danger' : 'text-luna-primary'}`} />
           <div className="min-w-0">
             {triedPublish && issues.length ? (
               <>
@@ -339,10 +358,10 @@ function SessionSetup({ sessionId, draftParam }: { sessionId?: string; draftPara
                 </ul>
               </>
             ) : (
-              <>
-                <p className="font-bold text-luna-text">Sẵn sàng xuất bản lên hệ thống công khai?</p>
-                <p className="text-sm text-luna-muted">Phiên chuyển sang trạng thái "Chuẩn bị diễn ra" và phát sinh đếm ngược trên cổng khách hàng.</p>
-              </>
+              <div>
+                <p className="text-sm font-bold text-luna-text">Sẵn sàng xuất bản lên hệ thống công khai?</p>
+                <p className="text-xs text-luna-muted">Phiên chuyển sang trạng thái "Chuẩn bị diễn ra" và phát sinh đếm ngược trên cổng khách hàng.</p>
+              </div>
             )}
             {message && (
               <p role={message.ok ? 'status' : 'alert'} className={`mt-1 text-sm ${message.ok ? 'text-luna-primary' : 'text-luna-danger'}`}>
@@ -351,7 +370,7 @@ function SessionSetup({ sessionId, draftParam }: { sessionId?: string; draftPara
             )}
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 lg:shrink-0">{actionButtons}</div>
+        <div className="flex flex-nowrap gap-2 lg:shrink-0">{actionButtons}</div>
       </section>
 
       {picker && (
@@ -399,10 +418,10 @@ function PublishedCard({ draft }: { result: SessionSaveResult; draft: SessionDra
       </p>
       <p className="mt-4 text-sm text-luna-muted">Phiên đang ở trạng thái "Chuẩn bị diễn ra" và đã hiển thị đếm ngược trên cổng khách hàng.</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link to={STAFF_AUCTION_PATHS.sessions} className="nx-gold inline-flex min-h-11 items-center gap-2 px-5">
+        <Link to={STAFF_AUCTION_PATHS.sessions} className={primaryButton}>
           Xem danh sách phiên <Icon name="arrow_forward" className="text-lg!" />
         </Link>
-        <Link to="/staff/home" className={`${auctionGhostButton} min-h-11`}>
+        <Link to="/staff/home" className={ghostButton}>
           Về bảng điều khiển
         </Link>
       </div>

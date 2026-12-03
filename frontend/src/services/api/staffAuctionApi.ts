@@ -16,7 +16,7 @@ import type {
 } from '../../types/staffAuction'
 import { request, toQuery } from './httpClient'
 
-/** GET /staff/auctions/dashboard — KPI ca trực, phiên đang chạy, ký gửi cần định giá gấp, cảnh báo giá (đề xuất) */
+/** GET /staff/auctions/dashboard — KPI hôm nay, phiên đang chạy, ký gửi cần định giá gấp, cảnh báo giá (đề xuất) */
 export const getAuctionOpsDashboard = (params: { range: AuctionOpsRange }) =>
   request<AuctionOpsDashboard>('GET', `/staff/auctions/dashboard${toQuery({ ...params })}`)
 

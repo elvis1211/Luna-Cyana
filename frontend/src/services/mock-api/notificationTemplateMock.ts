@@ -72,7 +72,7 @@ const templates: NotificationTemplate[] = [
     ],
     email: {
       subject: 'Đơn {{order_code}} đang chờ đóng gói và bàn giao',
-      body: 'Chào {{staff_name}},\n\nĐơn {{order_code}} vừa được thanh toán và đang chờ xử lý trong ca trực.\n\n!! Còn {{handle_within}}\n\n- Hiện vật: {{lot_name}}\n- Giá trị bảo hiểm: {{insured_vnd}}\n\nQuay video khi đóng gói và niêm phong trước khi bàn giao cho bưu tá.',
+      body: 'Chào {{staff_name}},\n\nĐơn {{order_code}} vừa được thanh toán và đang chờ xử lý.\n\n!! Còn {{handle_within}}\n\n- Hiện vật: {{lot_name}}\n- Giá trị bảo hiểm: {{insured_vnd}}\n\nQuay video khi đóng gói và niêm phong trước khi bàn giao cho bưu tá.',
       cta_label: 'Mở hàng đợi xuất kho',
     },
     short_text: null,

@@ -152,9 +152,10 @@ function DetailView({ detail, notice, onDismiss }: { detail: SellerProductDetail
               <h2 className="text-base font-semibold text-luna-text">{detail.status === 'APPROVED' ? 'Bản đang áp dụng' : 'Nội dung đã gửi'}</h2>
               <Pill tone="cyan" icon={detail.inventory_type === 'CONSIGNMENT' ? 'gavel' : 'storefront'}>{KHO_LABEL[detail.inventory_type]}</Pill>
             </div>
-            {product.price != null && (
+            {/* Kho Ký Gửi không có giá bán: giá sàn mong muốn khai báo khi gửi yêu cầu ký gửi */}
+            {detail.inventory_type === 'DIRECT_SALE' && product.price != null && (
               <div className="mb-4 rounded-luna-sm border border-luna-primary/30 bg-luna-primary/5 px-4 py-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">{detail.inventory_type === 'DIRECT_SALE' ? 'Giá bán niêm yết' : 'Giá mong muốn'}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-luna-body">Giá bán niêm yết</p>
                 <p className="luna-num mt-0.5 text-2xl font-bold text-luna-primary">{money(product.price)}</p>
               </div>
             )}

@@ -20,7 +20,7 @@ import type {
 } from '../../types/warehouse'
 import { request, toQuery } from './httpClient'
 
-/** GET /staff/warehouse/dashboard — số liệu ca trực, kiện cần xử lý, lịch bàn giao, môi trường kho */
+/** GET /staff/warehouse/dashboard — số liệu hôm nay, kiện cần xử lý, lịch bàn giao, môi trường kho */
 export const getWarehouseDashboard = (params: { q?: string; page: number; size: number }) =>
   request<WarehouseDashboard>('GET', `/staff/warehouse/dashboard${toQuery({ ...params })}`)
 

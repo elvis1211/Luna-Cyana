@@ -38,6 +38,12 @@ export const CODE_MESSAGES: Record<string, string> = {
 /** Câu tiếng Anh cố định của backend (không có mã lỗi riêng) đổi sang tiếng Việt */
 const TEXT_MESSAGES: Record<string, string> = {
   'Queue is empty': 'Hàng đợi đang trống, chưa có việc mới để nhận.',
+  'Return is not on its way to the seller': 'Đơn trả hàng chưa được giao cho GHN nên chưa xác nhận đã nhận được.',
+  'Return is not handed over to the carrier': 'Đơn trả hàng chưa bàn giao cho GHN.',
+  'Seller has no delivery address for the return': 'Người bán chưa có địa chỉ nhận hàng nên chưa tạo được vận đơn trả. Liên hệ người bán bổ sung địa chỉ.',
+  'The returned item has no warehouse stock record': 'Không tìm thấy bản ghi tồn kho của hiện vật nên chưa tạo được vận đơn trả.',
+  'Return is not pending': 'Phiếu trả hàng này đã được bàn giao.',
+  'desired_reserve is required': 'Nhập giá sàn mong muốn trước khi gửi yêu cầu ký gửi.',
   'Parcel is heavier than the slot weight limit': 'Kiện nặng hơn sức chịu tải của ô này. Đồ nặng phải để ở tầng thấp hơn.',
   'Warehouse slot is already occupied': 'Ô này đã đủ số kiện tối đa. Hãy chọn ô khác.',
   'Slot load would exceed its weight limit': 'Thêm kiện này thì pallet vượt sức chịu tải. Hãy chọn pallet khác.',

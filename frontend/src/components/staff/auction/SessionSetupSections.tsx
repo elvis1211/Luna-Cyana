@@ -207,9 +207,9 @@ export function FinanceSection({ lots }: { lots: EligibleLot[] }) {
         <p className="text-xs font-medium uppercase tracking-wider text-luna-body">Cọc & bước giá từng lô</p>
         {lots.length ? (
           <div className="mt-2 overflow-x-auto rounded-md border border-white/5">
-            <table className="w-full min-w-[560px] text-left text-sm">
+            <table className="w-full min-w-[26rem] text-left text-sm">
               <thead className="bg-luna-bg text-xs uppercase tracking-wider text-luna-body">
-                <tr>
+                <tr className="[&>th]:whitespace-nowrap">
                   <th scope="col" className="px-3 py-2.5 font-bold">Lô</th>
                   <th scope="col" className="px-3 py-2.5 text-right font-bold">Khởi điểm</th>
                   <th scope="col" className="px-3 py-2.5 text-right font-bold">Bước giá</th>
@@ -220,25 +220,31 @@ export function FinanceSection({ lots }: { lots: EligibleLot[] }) {
               <tbody>
                 {lots.map((l, i) => (
                   <tr key={l.consignment_id} className="border-t border-white/5">
-                    <td className="max-w-[16rem] px-3 py-2.5">
+                    <td className="max-w-[11rem] px-3 py-2.5">
                       <span className="block truncate text-luna-text" title={l.title}>
                         <span className="luna-num text-luna-muted">{pad2(i + 1)}.</span> {l.title}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-right luna-num text-luna-text">{formatDong(l.opening_bid)}</td>
-                    <td className="px-3 py-2.5 text-right">
-                      <span className="block font-bold luna-num text-luna-primary">{formatDong(l.bid_increment)}</span>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right luna-num text-luna-text" title={formatDong(l.opening_bid)}>
+                      {shortMoney(l.opening_bid)}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right" title={formatDong(l.bid_increment)}>
+                      <span className="block font-bold luna-num text-luna-primary">{shortMoney(l.bid_increment)}</span>
                       <span className="block text-[0.6875rem] luna-num text-luna-muted">{decimal1.format(pct(l))}% khởi điểm</span>
                     </td>
-                    <td className="px-3 py-2.5 text-right luna-num text-luna-text">{formatDong(l.deposit)}</td>
-                    <td className="px-3 py-2.5 text-right luna-num text-luna-body">{l.buy_now_price ? formatDong(l.buy_now_price) : '—'}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right luna-num text-luna-text" title={formatDong(l.deposit)}>
+                      {shortMoney(l.deposit)}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right luna-num text-luna-body">
+                      {l.buy_now_price ? shortMoney(l.buy_now_price) : <span className="text-luna-muted">Không có</span>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : (
-          <p className="mt-2 text-sm text-luna-muted">Thêm lô ở bước 04 để xem cọc và bước giá.</p>
+          <p className="mt-2 text-sm text-luna-muted">Thêm lô ở bước 4 để xem cọc và bước giá.</p>
         )}
       </div>
 
@@ -297,7 +303,7 @@ export function LotsSection({
     <section aria-labelledby="step-4" className={`${auctionCard} overflow-hidden`}>
       <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex items-start gap-3">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-luna-primary/15 text-sm font-bold text-luna-primary">04</span>
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-luna-primary/15 text-sm font-semibold text-luna-primary">4</span>
           <div>
             <h2 id="step-4" className="flex flex-wrap items-center gap-2 text-lg font-semibold text-luna-text">
               Danh mục hiện vật đã thẩm định gán vào phiên
@@ -307,14 +313,14 @@ export function LotsSection({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={onSort} disabled={lots.length < 2} className={auctionGhostButton}>
+          <button type="button" onClick={onSort} disabled={lots.length < 2} className={`${auctionGhostButton} border border-white/10 hover:border-luna-primary/40`}>
             <Icon name="swap_vert" className="text-lg" /> Xếp theo giá cao trước
           </button>
           <button
             type="button"
             onClick={onAdd}
             disabled={available === 0}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-luna-primary px-4 text-sm font-bold text-luna-on-primary transition hover:bg-luna-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-2 rounded-md border border-luna-primary/40 bg-luna-primary/10 px-4 text-sm font-semibold text-luna-primary transition hover:border-luna-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Icon name="add_circle" className="text-lg" /> Thêm hiện vật đã duyệt ({available})
           </button>
@@ -324,7 +330,7 @@ export function LotsSection({
         <table className="w-full min-w-[760px] text-left">
           <thead className="bg-luna-bg text-xs uppercase tracking-wider text-luna-body">
             <tr>
-              <th scope="col" className="w-20 px-5 py-3 font-bold">Thứ tự</th>
+              <th scope="col" className="w-24 whitespace-nowrap px-5 py-3 font-bold">Thứ tự</th>
               <th scope="col" className="px-4 py-3 font-bold">Hiện vật & hồ sơ</th>
               <th scope="col" className="px-4 py-3 font-bold">Phân loại</th>
               <th scope="col" className="px-4 py-3 text-right font-bold">Giá khởi điểm</th>
@@ -343,7 +349,7 @@ export function LotsSection({
             )}
             {lots.map((l, i) => (
               <tr key={l.consignment_id} className="border-t border-white/5 odd:bg-white/[0.015]">
-                <td className="whitespace-nowrap px-5 py-3 text-sm font-bold luna-num text-luna-primary">Lô {pad2(i + 1)}</td>
+                <td className="whitespace-nowrap px-5 py-3 text-sm font-semibold luna-num text-luna-body">Lô {pad2(i + 1)}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <Photo url={l.image_url} alt={l.title} className="size-12 shrink-0 rounded-lg object-cover" />
@@ -356,7 +362,7 @@ export function LotsSection({
                 <td className="px-4 py-3">
                   <span className="whitespace-nowrap rounded-md bg-luna-card px-2 py-1 text-xs text-luna-body">{l.category}</span>
                 </td>
-                <td className="px-4 py-3 text-right text-base font-bold luna-num text-luna-primary">{formatDong(l.opening_bid)}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-right text-base font-semibold luna-num text-luna-text">{formatDong(l.opening_bid)}</td>
                 <td className="px-5 py-3">
                   <div className="flex justify-end gap-1">
                     <IconButton icon="arrow_upward" label={`Đưa ${l.title} lên trước`} disabled={i === 0} onClick={() => onMove(i, -1)} />
@@ -390,7 +396,7 @@ function IconButton({ icon, label: aria, onClick, disabled = false, danger = fal
       disabled={disabled}
       aria-label={aria}
       title={aria}
-      className={`grid size-9 place-items-center rounded-lg bg-luna-card transition disabled:opacity-30 ${danger ? 'text-luna-danger hover:text-luna-danger' : 'text-luna-body hover:text-luna-primary'}`}
+      className={`grid size-9 place-items-center rounded-lg border border-white/5 bg-luna-card transition disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-luna-primary ${danger ? 'text-luna-danger hover:border-luna-danger/40' : 'text-luna-body hover:border-luna-primary/40 hover:text-luna-primary'}`}
     >
       <Icon name={icon} className="text-lg" />
     </button>

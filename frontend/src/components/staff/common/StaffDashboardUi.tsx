@@ -9,9 +9,24 @@ import { Icon } from '../../common/Icon'
  * - Tiêu đề khối 20px semibold, phụ đề 14px.
  */
 
-export function StaffDashboardHeader({ title, text, meta, aside }: { title: string; text?: ReactNode; meta?: ReactNode; aside?: ReactNode }) {
+export function StaffDashboardHeader({
+  title,
+  text,
+  meta,
+  aside,
+  asideBesideFrom = 'lg',
+}: {
+  title: string
+  text?: ReactNode
+  meta?: ReactNode
+  aside?: ReactNode
+  /** Từ cỡ màn hình nào thì cụm nút nằm cạnh tiêu đề (cụm nút dài nên chọn xl để không ép tiêu đề) */
+  asideBesideFrom?: 'lg' | 'xl'
+}) {
   return (
-    <header className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+    <header
+      className={`flex flex-col justify-between gap-5 ${asideBesideFrom === 'xl' ? 'xl:flex-row xl:items-end' : 'lg:flex-row lg:items-end'}`}
+    >
       <div className="flex min-w-0 flex-col gap-2">
         <h1 className="text-3xl font-semibold text-luna-text sm:text-4xl">{title}</h1>
         {text && <p className="max-w-2xl text-sm leading-relaxed text-luna-body">{text}</p>}

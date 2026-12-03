@@ -56,6 +56,7 @@ import { StaffInventoryAdjustmentsPage } from './pages/staff/warehouse/StaffInve
 import { BuyerAddressBookPage } from './pages/buyer/BuyerAddressBookPage'
 import { SellerRelistPage } from './pages/seller/SellerRelistPage'
 import { SellerInboundTrackingPage } from './pages/seller/SellerInboundTrackingPage'
+import { SellerConsignmentReturnPage } from './pages/seller/SellerConsignmentReturnPage'
 import { SearchPage } from './pages/guest/SearchPage'
 import { AuctionRulesPage } from './pages/guest/AuctionRulesPage'
 import { SellerProfilePage } from './pages/guest/SellerProfilePage'
@@ -226,6 +227,10 @@ export const router = createBrowserRouter([
   {
     path: '/seller/consignments/:consignmentId/inbound',
     element: <RoleGuard role="SELLER"><SellerInboundTrackingPage /></RoleGuard>,
+  },
+  {
+    path: '/seller/consignments/:consignmentId/return',
+    element: <RoleGuard role="SELLER"><SellerConsignmentReturnPage /></RoleGuard>,
   },
   {
     path: '/seller/auctions',

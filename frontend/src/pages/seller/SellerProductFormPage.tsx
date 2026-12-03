@@ -199,7 +199,8 @@ function ProductForm({ productId }: { productId: string | null }) {
       quantity: Number(form.quantity),
       condition: form.condition.trim() || null,
       description: form.description.trim(),
-      price: form.price.trim() === '' ? null : Number(form.price),
+      // Kho Ký Gửi không gửi giá: giá sàn mong muốn khai báo khi gửi yêu cầu ký gửi
+      price: !direct || form.price.trim() === '' ? null : Number(form.price),
       shipping_weight_grams: form.shipping_weight_grams.trim() === '' ? null : Number(form.shipping_weight_grams),
       shipping_length_cm: form.shipping_length_cm.trim() === '' ? null : Number(form.shipping_length_cm),
       shipping_width_cm: form.shipping_width_cm.trim() === '' ? null : Number(form.shipping_width_cm),
@@ -242,7 +243,7 @@ function ProductForm({ productId }: { productId: string | null }) {
     { icon: 'photo_camera', label: 'Hình ảnh', done: images.length >= IMAGE_MIN },
     { icon: 'description', label: 'Thông tin chi tiết', done: !!(form.category_id && form.name.trim() && form.description.trim()) },
     { icon: 'inventory_2', label: 'Đóng gói', done: !!(form.shipping_weight_grams && form.shipping_length_cm && form.shipping_width_cm && form.shipping_height_cm) },
-    { icon: 'sell', label: 'Giá & số lượng', done: !!(form.price && Number(form.quantity) >= 1) },
+    { icon: 'sell', label: direct ? 'Giá & số lượng' : 'Số lượng', done: !!((!direct || form.price) && Number(form.quantity) >= 1) },
   ]
 
   return (
@@ -402,14 +403,16 @@ function ProductForm({ productId }: { productId: string | null }) {
             </Section>
 
             <fieldset disabled={parcelFillOnly} className="contents">
-            <Section step={4} icon="sell" title={direct ? 'Giá niêm yết & số lượng' : 'Giá mong muốn & số lượng'} sub={direct ? 'Giá do bạn quyết định; bộ phận thẩm định không định giá.' : 'Giá khởi điểm và giá sàn chính thức do bộ phận đấu giá đề xuất sau khi thẩm định.'}>
+            <Section step={4} icon="sell" title={direct ? 'Giá niêm yết & số lượng' : 'Số lượng'} sub={direct ? 'Giá do bạn quyết định; bộ phận thẩm định không định giá.' : 'Không cần nhập giá ở bước này. Khi gửi yêu cầu lên phiên đấu giá, bạn khai báo giá sàn mong muốn; giá khởi điểm và giá sàn chính thức do bộ phận đấu giá đề xuất.'}>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <Field label={direct ? 'Giá bán niêm yết (VND)' : 'Giá mong muốn (VND)'} htmlFor="f-price" required error={errors.price} hint={form.price && Number(form.price) > 0 ? <span className="luna-num text-luna-primary">{money(Number(form.price))}</span> : undefined}>
+                {direct && (
+                <Field label="Giá bán niêm yết (VND)" htmlFor="f-price" required error={errors.price} hint={form.price && Number(form.price) > 0 ? <span className="luna-num text-luna-primary">{money(Number(form.price))}</span> : undefined}>
                   <div className="relative">
                     <input id="f-price" type="number" min={1} step={1000} inputMode="numeric" value={form.price} onChange={(e) => set('price', e.target.value)} aria-invalid={errors.price ? true : undefined} className={`${fieldCls(errors.price)} luna-num !pr-14`} />
                     <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-luna-input-ink/60">VND</span>
                   </div>
                 </Field>
+                )}
                 <Field label="Số lượng" htmlFor="f-quantity" required error={errors.quantity} hint={hasSerial ? 'Đã khoá theo serial.' : undefined}>
                   <div className="flex items-center gap-2">
                     <button type="button" aria-label="Giảm số lượng" disabled={hasSerial || Number(form.quantity) <= 1} onClick={() => set('quantity', String(Math.max(1, Number(form.quantity) - 1)))} className="grid size-11 shrink-0 place-items-center rounded-luna-sm border border-luna-line text-luna-body hover:text-luna-primary disabled:opacity-40"><Icon name="remove" className="text-lg" /></button>
@@ -435,7 +438,7 @@ function ProductForm({ productId }: { productId: string | null }) {
             <section className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5">
               <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-luna-text"><Icon name="verified" className="text-xl text-luna-primary" />Quy trình thẩm định</h2>
               <ol className="flex flex-col gap-3 text-sm text-luna-body">
-                {['Bạn gửi hồ sơ: ảnh, thông tin, giá.', 'Bộ phận thẩm định kiểm tra ảnh và mô tả.', direct ? 'Được duyệt: sản phẩm lên kênh Mua trên sàn.' : 'Được duyệt: bạn đăng ký dịch vụ ký gửi để lên phiên.', 'Không đạt: bạn nhận phản hồi, sửa và gửi lại.'].map((t, i) => (
+                {[direct ? 'Bạn gửi hồ sơ: ảnh, thông tin, giá.' : 'Bạn gửi hồ sơ: ảnh và thông tin.', 'Bộ phận thẩm định kiểm tra ảnh và mô tả.', direct ? 'Được duyệt: sản phẩm lên kênh Mua trên sàn.' : 'Được duyệt: bạn đăng ký dịch vụ ký gửi để lên phiên.', 'Không đạt: bạn nhận phản hồi, sửa và gửi lại.'].map((t, i) => (
                   <li key={t} className="flex gap-3"><span className="luna-num grid size-6 shrink-0 place-items-center rounded-full bg-luna-primary/15 text-[11px] font-bold text-luna-primary">{i + 1}</span>{t}</li>
                 ))}
               </ol>

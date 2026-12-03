@@ -104,18 +104,24 @@ export interface ConsignmentReturn {
   seller_name: string
   reason: string
   shipping_paid_by: string
-  status: 'PENDING' | 'HANDED_OVER'
+  status: 'PENDING' | 'HANDED_OVER' | 'DELIVERED' | 'RECEIVED'
   tracking_code: string | null
   created_at: string
   handed_over_at: string | null
+  delivered_at?: string | null
+  received_at?: string | null
 }
 
 export const consignmentReturns = (status?: string) =>
   request<{ data: ConsignmentReturn[] }>('GET', `/staff/warehouse/consignment-returns${toQuery({ status })}`)
 
-/** Phải giữ task CONSIGNMENT_RETURN */
-export const handOverReturn = (returnId: string, trackingCode: string, note: string) =>
-  request<Record<string, unknown>>('POST', `/staff/warehouse/consignment-returns/${enc(returnId)}/handover`, { tracking_code: trackingCode, note: note || null })
+/** GHN demo: GHN đã giao hàng trả về tới người bán (chưa có webhook GHN chiều trả hàng) */
+export const ghnDemoReturnDelivered = (returnId: string) =>
+  request<{ data: ConsignmentReturn[] }>('POST', `/staff/warehouse/consignment-returns/${enc(returnId)}/ghn-demo/delivered`)
+
+/** Phải giữ task CONSIGNMENT_RETURN. Hệ thống tạo vận đơn GHN tới địa chỉ mặc định của người bán (không nhập mã tay) */
+export const handOverReturn = (returnId: string, note?: string) =>
+  request<Record<string, unknown>>('POST', `/staff/warehouse/consignment-returns/${enc(returnId)}/handover`, { note: note || null })
 
 export interface StaffDirectOrder {
   order_id: string
