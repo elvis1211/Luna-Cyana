@@ -3,6 +3,7 @@
 //  - AUCTION gửi đề xuất ~10 giây sau khi Seller gửi yêu cầu (hoặc yêu cầu xem lại);
 //  - OPERATIONS xác nhận nhận hàng Premium ~20 giây sau khi đơn gửi kho được tạo.
 import type {
+  ConsignmentReturnDetail,
   ConsignmentDetail,
   ConsignmentProposal,
   ConsignmentSummary,
@@ -166,6 +167,37 @@ function seed() {
       recommended_note: 'Mức này sát giá cao nhất phiên trước (82 triệu), giúp tránh chạm sàn ngay khi mở phiên.',
     },
     relist_request: null,
+    _due: null,
+  })
+  // Premium không đấu giá lại: hàng đang được trả về người bán (đã giao GHN)
+  items.push({
+    consignment_id: `KG-${++seq}`,
+    product_id: 'SP-091',
+    product_name: 'Bình gốm men lam thời Lê',
+    cover_url: antiqueImg,
+    service_type: 'PREMIUM',
+    status: 'CLOSED',
+    created_at: iso(-20 * 24 * H),
+    updated_at: iso(-2 * 24 * H),
+    desired_reserve: 30_000_000,
+    proposals: [unsoldProposal],
+    revision_reason: null,
+    fee_paid_at: iso(-18 * 24 * H),
+    inbound: { inbound_id: 'IB-31', tracking_code: 'GHN-LMN9022', status: 'RECEIVED', received_at: iso(-15 * 24 * H), discrepancy_report: null },
+    auction_id: null,
+    auction_start_at: null,
+    relist_request: null,
+    return_shipment: {
+      return_id: 'CRT-007',
+      reason: 'CLOSED',
+      status: 'HANDED_OVER',
+      shipping_paid_by: 'SELLER',
+      tracking_code: 'GHN-RT-55210',
+      created_at: iso(-2 * 24 * H),
+      handed_over_at: iso(-20 * H),
+      delivered_at: null,
+      received_at: null,
+    },
     _due: null,
   })
 }
@@ -435,4 +467,29 @@ export async function requestRelist(consignmentId: string, input?: RelistInput):
     relist_request: input ? { ...input, note: input.note?.trim() || null, submitted_at: new Date().toISOString() } : null,
     updated_at: new Date().toISOString(),
   })
+}
+
+// ── Trả hàng ký gửi về người bán (mock): dựng từ return_shipment của hồ sơ ──
+export async function getConsignmentReturn(consignmentId: string): Promise<ConsignmentReturnDetail> {
+  const d = await getConsignment(consignmentId)
+  const r = d.return_shipment
+  if (!r) throw new ApiError(404, 'Chưa có đơn trả hàng.')
+  return {
+    ...r,
+    return_id: r.return_id ?? 'CRT-001',
+    created_at: r.created_at ?? new Date(Date.now() - 864e5).toISOString(),
+    consignment_id: d.consignment_id,
+    product_name: d.product_name,
+    cover_url: d.cover_url ?? null,
+    service_type: d.service_type,
+    carrier: 'GHN',
+    from_warehouse: 'Kho trung tâm Hồ Chí Minh',
+    to_address: { receiver_name: 'Người bán demo', receiver_phone: '0900000000', line: '12 Nguyễn Huệ, Phường Bến Nghé, Quận 1, Hồ Chí Minh' },
+  }
+}
+
+export async function confirmReturnReceived(consignmentId: string): Promise<ConsignmentReturnDetail> {
+  const d = await getConsignmentReturn(consignmentId)
+  if (d.status !== 'HANDED_OVER' && d.status !== 'DELIVERED') throw new ApiError(409, 'Đơn trả hàng chưa được giao cho GHN.')
+  return { ...d, status: 'RECEIVED', received_at: new Date().toISOString(), delivered_at: d.delivered_at ?? new Date().toISOString() }
 }

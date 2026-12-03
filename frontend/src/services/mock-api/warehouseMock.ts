@@ -105,7 +105,7 @@ export async function getWarehouseDashboard(params: { q?: string; page: number; 
     : PENDING
   const start = (params.page - 1) * params.size
   return {
-    shift: { warehouse_name: 'Kho trung tâm Vault 01', shift_name: 'Ca trực 2', synced_at: new Date().toISOString() },
+    shift: { warehouse_name: 'Kho trung tâm Vault 01', shift_name: 'Hôm nay', synced_at: new Date().toISOString() },
     kpis: {
       inbound_waiting: 14,
       inbound_vip: 8,
@@ -115,6 +115,7 @@ export async function getWarehouseDashboard(params: { q?: string; page: number; 
       outbound_waiting: 9,
       outbound_note: 'Đã niêm phong, chờ tài xế GHN đến nhận',
       done_today: 32,
+      done_today_breakdown: { inbound_received: 10, outbound_handed_over: 18, buyer_returns_checked: 4, consignment_returns_handed_over: 0 },
       daily_target: 32,
     },
     pending: matched.slice(start, start + params.size),

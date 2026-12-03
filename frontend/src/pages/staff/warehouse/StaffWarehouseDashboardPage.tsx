@@ -23,7 +23,7 @@ const card = 'rounded-luna border border-luna-line bg-luna-elevated/50 shadow-[0
 /** Màu cảnh báo (chờ xử lý) — không có trong thang Tailwind đã ghi đè */
 const WARN = 'text-[#f5b94a]'
 
-/** Dashboard ca trực của Staff nhóm OPERATIONS: kiện chờ xử lý và lịch bàn giao vận chuyển. */
+/** Dashboard của Staff nhóm OPERATIONS (số liệu tính từ 0 giờ hôm nay): kiện chờ xử lý và lịch bàn giao vận chuyển. */
 export function StaffWarehouseDashboardPage() {
   const [data, setData] = useState<WarehouseDashboard | null>(null)
   const [error, setError] = useState<string | null>(null)

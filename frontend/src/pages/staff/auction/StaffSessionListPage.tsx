@@ -35,6 +35,17 @@ const STATUS: Record<SessionStatus, { label: string; className: string; dot: str
 
 const KIND_LABEL: Record<SessionKind, string> = { REGULAR: 'Định kỳ', SPECIAL: 'Đặc biệt' }
 
+/** Nút thao tác trong bảng: cùng bề ngang để cột Thao tác thẳng hàng */
+const rowAction =
+  'inline-flex h-9 w-36 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-luna-primary'
+const rowGhost = `${rowAction} border-white/10 bg-luna-card text-luna-text hover:border-luna-primary/40 hover:text-luna-primary`
+/** Phiên đang chạy: viền cyan nhạt, nút cyan đặc duy nhất trên trang là "Lên lịch phiên mới" */
+const rowLive = `${rowAction} border-luna-primary/40 bg-luna-primary/10 text-luna-primary hover:border-luna-primary`
+
+/** Nút trên đầu trang: cao 40px như dashboard */
+const headButton =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-white/10 bg-luna-card px-4 text-sm font-semibold text-luna-text transition hover:border-luna-primary/40 hover:text-luna-primary disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-luna-primary'
+
 const select =
   'h-10 w-full appearance-none rounded-md border border-luna-line bg-luna-bg pl-3 pr-10 text-sm text-luna-text focus:border-luna-primary/60 focus:outline-none'
 
@@ -133,11 +144,14 @@ export function StaffSessionListPage() {
             {data?.month_label && <> Chu kỳ tháng <span className="luna-num font-semibold text-luna-text">{data.month_label}</span>.</>}
           </p>
         </div>
-        <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => void exportReport()} disabled={exporting || !data} className={`${auctionGhostButton} min-h-11`}>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => void exportReport()} disabled={exporting || !data} className={headButton}>
             <Icon name="download" className="text-lg" /> {exporting ? 'Đang xuất…' : 'Xuất báo cáo'}
           </button>
-          <Link to={STAFF_AUCTION_PATHS.schedule} className="nx-gold inline-flex min-h-11 items-center gap-2 px-5 text-base!">
+          <Link
+            to={STAFF_AUCTION_PATHS.schedule}
+            className="nx-gold inline-flex h-10 items-center gap-2 px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-luna-primary"
+          >
             <Icon name="add_circle" className="text-xl!" /> Lên lịch phiên mới
           </Link>
         </div>
@@ -208,7 +222,7 @@ export function StaffSessionListPage() {
           <label className="relative">
             <span className="sr-only">Phân loại</span>
             <select value={kind} onChange={(e) => reset(() => setKind(e.target.value as SessionKind | ''))} className={select}>
-              <option value="">Phân loại: Định kỳ & Đặc biệt</option>
+              <option value="">Phân loại: Tất cả</option>
               <option value="REGULAR">Định kỳ</option>
               <option value="SPECIAL">Đặc biệt</option>
             </select>
@@ -219,13 +233,21 @@ export function StaffSessionListPage() {
 
       <section className={`${auctionCard} overflow-hidden`}>
         <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[1000px] text-left">
+          <table className="w-full min-w-[1040px] table-fixed text-left">
+            <colgroup>
+              <col />
+              <col className="w-[9rem]" />
+              <col className="w-[8.5rem]" />
+              <col className="w-[11.5rem]" />
+              <col className="w-[11.5rem]" />
+              <col className="w-[11.5rem]" />
+            </colgroup>
             <thead className="border-b border-luna-line text-xs font-medium uppercase tracking-wider text-luna-body">
-              <tr>
+              <tr className="[&>th]:whitespace-nowrap">
                 <th scope="col" className="px-5 py-3 font-medium">Tên phiên đấu giá</th>
                 <th scope="col" className="px-4 py-3 font-medium">Danh mục / Lô</th>
                 <th scope="col" className="px-4 py-3 font-medium">Khung thời gian</th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">Tổng khởi điểm / Doanh số</th>
+                <th scope="col" className="px-4 py-3 text-right font-medium">Khởi điểm / Doanh số</th>
                 <th scope="col" className="px-4 py-3 font-medium">Trạng thái</th>
                 <th scope="col" className="px-5 py-3 text-right font-medium">Thao tác</th>
               </tr>
@@ -289,7 +311,7 @@ export function StaffSessionListPage() {
           Theo dõi phiên là chỉ đọc: không tạm dừng, không rút bid, không khoá bidder. Khi có sự cố thật, huỷ phiên: Reserve dưới 50 triệu bạn tự quyết, từ 50 triệu gửi Admin duyệt; cọc được hoàn 100%.
         </span>
         <span className="flex gap-2">
-          <Link to={STAFF_AUCTION_PATHS.monitor} className={auctionGhostButton}>
+          <Link to={STAFF_AUCTION_PATHS.monitor} className={`${auctionGhostButton} border border-white/10 hover:border-luna-primary/40`}>
             <Icon name="visibility" className="text-lg" /> Theo dõi phiên
           </Link>
           <Link
@@ -311,42 +333,44 @@ function SessionRow({ session: s, expanded, onToggle }: { session: SessionListIt
   let action: ReactNode
   if (s.status === 'LIVE' && s.live_lot) {
     action = (
-      <Link to={staffAuctionMonitorPath(s.live_lot.auction_id)} className="nx-gold inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap px-4 text-sm!">
-        <Icon name="sensors" className="text-lg!" /> Vào giám sát
+      <Link to={staffAuctionMonitorPath(s.live_lot.auction_id)} className={rowLive}>
+        <Icon name="sensors" className="text-lg" /> Vào giám sát
       </Link>
     )
   } else if (s.status === 'DRAFT') {
     // Mở đúng bản nháp này (Staff giữ được nhiều bản nháp)
     action = (
-      <Link to={staffSessionDraftPath(s.session_id)} className={`${auctionGhostButton} whitespace-nowrap`}>
+      <Link to={staffSessionDraftPath(s.session_id)} className={rowGhost}>
         <Icon name="edit_note" className="text-lg" /> Tiếp tục soạn
       </Link>
     )
   } else if (s.status === 'PREPARING') {
     action = (
-      <Link to={staffSessionEditPath(s.session_id)} className={`${auctionGhostButton} whitespace-nowrap`}>
+      <Link to={staffSessionEditPath(s.session_id)} className={rowGhost}>
         <Icon name="edit_calendar" className="text-lg" /> Cập nhật phiên
       </Link>
     )
   } else {
     action = (
-      <button type="button" onClick={onToggle} aria-expanded={expanded} className={`${auctionGhostButton} whitespace-nowrap`}>
+      <button type="button" onClick={onToggle} aria-expanded={expanded} className={`${rowGhost} ${expanded ? 'border-luna-primary/40 text-luna-primary' : ''}`}>
         <Icon name={ended ? 'receipt_long' : 'checklist'} className="text-lg" />
         {ended ? 'Xem kết quả' : 'Kiểm tra lô'}
-        <Icon name={expanded ? 'expand_less' : 'expand_more'} className="text-lg" />
+        <Icon name="expand_more" className={`-mr-1 text-lg transition-transform ${expanded ? 'rotate-180' : ''}`} />
       </button>
     )
   }
   return (
     <tr className={`border-t border-white/5 transition hover:bg-white/[0.02] ${s.status === 'LIVE' ? 'bg-luna-primary/[0.03]' : ''}`}>
       <td className="relative py-4 pl-5 pr-4">
-        <p className="font-semibold text-luna-text">{s.name}</p>
-        <p className="mt-1 text-xs text-luna-muted">
+        <p className="line-clamp-2 font-semibold text-luna-text" title={s.name}>
+          {s.name}
+        </p>
+        <p className="mt-1 truncate text-xs text-luna-muted">
           Phụ trách: {s.host_name} · {KIND_LABEL[s.kind]}
         </p>
       </td>
       <td className="px-4 py-4">
-        <span className="text-sm text-luna-text">{s.category_label}</span>
+        <span className="line-clamp-2 text-sm text-luna-text">{s.category_label}</span>
         <p className={`mt-1 text-xs ${ended ? 'font-semibold text-luna-text' : 'text-luna-muted'}`}>
           <span className="luna-num">{ended && s.lots_sold != null ? `Đã bán ${s.lots_sold}/${s.lot_count} lô` : `${s.lot_count} lô`}</span>
         </p>
@@ -363,12 +387,14 @@ function SessionRow({ session: s, expanded, onToggle }: { session: SessionListIt
       </td>
       <td className="px-4 py-4 text-right">
         <p className={`luna-num text-base font-semibold tracking-tight ${ended ? 'text-luna-primary' : 'text-luna-text'}`}>{formatDong(s.hammer_total ?? s.total_opening)}</p>
-        <p className={`mt-1 text-xs ${s.status === 'LIVE' ? 'text-luna-primary' : 'text-luna-muted'}`}>
+        <p
+          className={`mt-1 text-xs leading-5 ${s.status === 'LIVE' ? 'text-luna-primary' : 'text-luna-muted'}`}
+        >
           {ended ? `Khởi điểm: ${formatDong(s.total_opening)}` : s.ops_note}
         </p>
       </td>
       <td className="px-4 py-4">
-        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-0.5 text-xs font-medium ring-1 ${st.className}`}>
+        <span className={`inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${st.className}`}>
           <span aria-hidden className={`size-1.5 rounded-full ${st.dot}`} /> {st.label}
         </span>
       </td>

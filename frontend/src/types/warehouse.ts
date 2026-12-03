@@ -14,7 +14,14 @@ export interface WarehouseKpis {
   insured_value: number
   outbound_waiting: number
   outbound_note: string
+  /** Việc kho hoàn tất từ 0 giờ hôm nay (tổng của done_today_breakdown) */
   done_today: number
+  done_today_breakdown?: {
+    inbound_received: number
+    outbound_handed_over: number
+    buyer_returns_checked: number
+    consignment_returns_handed_over: number
+  }
   daily_target: number
 }
 

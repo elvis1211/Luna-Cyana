@@ -1,5 +1,6 @@
 // Gọi API thật — dịch vụ ký gửi Online/Premium (Đặc tả bàn giao Dev §5.5)
-import type { ConsignmentDetail, ConsignmentSummary, CreateConsignmentInput, FeePaymentResult, RelistInput } from '../../types/consignment'
+import type {
+  ConsignmentReturnDetail, ConsignmentDetail, ConsignmentSummary, CreateConsignmentInput, FeePaymentResult, RelistInput } from '../../types/consignment'
 import { request } from './httpClient'
 import type { DiscrepancyDecision } from '../../types/consignment'
 
@@ -38,3 +39,11 @@ export const requestRelist = (consignmentId: string, input?: RelistInput) =>
 /** Seller phản hồi biên bản sai lệch nhập kho: chấp nhận hiện trạng hoặc khiếu nại (đề xuất) */
 export const respondDiscrepancy = (consignmentId: string, decision: DiscrepancyDecision, note: string) =>
   request<ConsignmentDetail>('POST', `/seller/consignments/${id(consignmentId)}/inbound/discrepancy-response`, { decision, note })
+
+/** GET /seller/consignments/{id}/return — theo dõi trả hàng ký gửi về người bán */
+export const getConsignmentReturn = (consignmentId: string) =>
+  request<ConsignmentReturnDetail>('GET', `/seller/consignments/${id(consignmentId)}/return`)
+
+/** POST /seller/consignments/{id}/return/confirm-received — người bán xác nhận đã nhận lại hàng */
+export const confirmReturnReceived = (consignmentId: string) =>
+  request<ConsignmentReturnDetail>('POST', `/seller/consignments/${id(consignmentId)}/return/confirm-received`)

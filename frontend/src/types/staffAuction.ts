@@ -60,13 +60,25 @@ export interface UrgentAppraisal {
 export interface BidAnomaly {
   auction_id: string
   title: string
-  /** Mức tăng so với biên độ cho phép (4.2 = +420%) */
+  /** Mức tăng so với giá liền trước trong phiên (0.9 = +90%) */
   spike_ratio: number
   price_from: number
   price_to: number
+  /** Thời điểm đặt lượt bid bị gắn cờ */
+  bid_at?: string
   bidder_alias: string
   bidder_note: string
+  /** Tài khoản trả giá mới tạo (dấu hiệu đặt giá ảo) */
+  new_account?: boolean
   status: 'OPEN'
+}
+
+/** Ngưỡng backend đang dùng để gắn cờ bước giá bất thường */
+export interface BidAnomalyRule {
+  /** Mức tăng tối thiểu so với giá liền trước (0.5 = +50%) */
+  spike_ratio: number
+  lookback_hours: number
+  new_account_hours: number
 }
 
 export interface AuctionOpsDashboard {
@@ -77,7 +89,12 @@ export interface AuctionOpsDashboard {
   categories: string[]
   appraisal_total: number | null
   urgent_appraisals: UrgentAppraisal[] | null
+  /** Cảnh báo nặng nhất (null: không có) */
   anomaly: BidAnomaly | null
+  /** Tối đa vài cảnh báo, nặng nhất trước */
+  anomalies?: BidAnomaly[]
+  anomaly_total?: number
+  anomaly_rule?: BidAnomalyRule | null
   /** Thời gian tự gia hạn khi có giá ở những giây cuối */
   anti_snipe: { window_seconds: number; extend_minutes: number } | null
   guard_engine: { name: string; healthy: boolean; socket_latency_ms: number } | null
@@ -353,8 +370,6 @@ export interface SessionSetup {
   categories: string[]
   eligible_lots: EligibleLot[]
   deposit_rate_options: number[]
-  /** Chỉ tiêu số lô cho một phiên */
-  lot_target: number
   /** Có khi mở sửa một phiên đã lên lịch (?session=): draft là thông tin của chính phiên đó */
   editing?: SessionEditing | null
 }

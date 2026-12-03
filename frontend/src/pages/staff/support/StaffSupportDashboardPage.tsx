@@ -14,7 +14,7 @@ import { STAFF_SUPPORT_PATHS } from '../../../utils/staffPaths'
 /** Tự làm mới số liệu mỗi 60 giây */
 const POLL_MS = 60_000
 
-/** Dashboard của Staff nhóm SUPPORT (CSKH): khiếu nại trả hàng & hoàn tiền trong ca trực. */
+/** Dashboard của Staff nhóm SUPPORT (CSKH): khiếu nại trả hàng & hoàn tiền. */
 export function StaffSupportDashboardPage() {
   const now = useNow(30_000)
   const [data, setData] = useState<SupportDashboard | null>(null)
@@ -46,7 +46,7 @@ export function StaffSupportDashboardPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <StaffDashboardHeader title="Bảng điều khiển" text="Tổng quan các yêu cầu khiếu nại trả hàng và hoàn tiền trong ca trực." />
+      <StaffDashboardHeader title="Bảng điều khiển" text="Tổng quan các yêu cầu khiếu nại trả hàng và hoàn tiền." />
 
       {error && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-luna-danger/40 bg-luna-danger-fill/70 px-4 py-3 text-sm text-luna-danger">

@@ -97,7 +97,6 @@ export async function getSessionSetup(_sessionId?: string, _draftId?: string): P
     categories: [...new Set(LOTS.map((l) => l.category))],
     eligible_lots: LOTS,
     deposit_rate_options: [0.1],
-    lot_target: 12,
   }
 }
 

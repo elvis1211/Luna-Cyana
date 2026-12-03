@@ -125,7 +125,7 @@ export interface ConsignmentDetail extends ConsignmentSummary {
   /** Kết luận kiểm tra hàng Premium của bộ phận đấu giá */
   premium_check?: { decision: 'MATCH' | 'ADJUST' | 'WITHDRAW' | 'REJECT'; note: string | null; at: string } | null
   /** Phiếu trả hàng về Seller (Premium rút / bị từ chối / không tái đấu giá) */
-  return_shipment?: { reason: string; status: 'PENDING' | 'HANDED_OVER'; shipping_paid_by: string; tracking_code: string | null; handed_over_at: string | null } | null
+  return_shipment?: ConsignmentReturnShipment | null
 }
 
 export interface RelistPolicy {
@@ -195,4 +195,34 @@ export interface FeePaymentResult {
   /** URL VNPAY Sandbox; null khi đã thanh toán xong (mock) */
   payment_url: string | null
   consignment: ConsignmentDetail
+}
+
+// ── Trả hàng ký gửi về người bán ──
+
+/** PENDING kho chuẩn bị · HANDED_OVER đã giao GHN · DELIVERED GHN đã giao tới người bán · RECEIVED người bán xác nhận đã nhận */
+export type ConsignmentReturnStatus = 'PENDING' | 'HANDED_OVER' | 'DELIVERED' | 'RECEIVED'
+
+export interface ConsignmentReturnShipment {
+  return_id?: string
+  reason: string
+  status: ConsignmentReturnStatus
+  shipping_paid_by: string
+  tracking_code: string | null
+  created_at?: string
+  handed_over_at: string | null
+  delivered_at?: string | null
+  received_at?: string | null
+}
+
+/** GET /seller/consignments/{id}/return */
+export interface ConsignmentReturnDetail extends ConsignmentReturnShipment {
+  return_id: string
+  created_at: string
+  consignment_id: string
+  product_name: string
+  cover_url: string | null
+  service_type: string
+  carrier: string
+  from_warehouse: string | null
+  to_address: { receiver_name: string; receiver_phone: string; line: string } | null
 }

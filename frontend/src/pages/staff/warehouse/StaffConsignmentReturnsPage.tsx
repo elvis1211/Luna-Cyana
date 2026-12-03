@@ -9,6 +9,8 @@ import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const card = 'rounded-2xl border border-white/5 bg-luna-surface'
 const idNum = (v: unknown) => Number(String(v ?? '').replace(/\D/g, '')) || -1
+type Tab = ConsignmentReturn['status']
+const TABS: [Tab, string][] = [['PENDING', 'Chờ bàn giao'], ['HANDED_OVER', 'Đang giao'], ['DELIVERED', 'GHN đã giao'], ['RECEIVED', 'Người bán đã nhận']]
 const REASON: Record<string, string> = {
   WITHDRAWN: 'Rút ký gửi (Seller hoặc Auction)', REJECTED: 'Auction từ chối sau kiểm tra', CLOSED: 'Seller không tái đấu giá',
 }
@@ -19,10 +21,9 @@ const REASON: Record<string, string> = {
  */
 export function StaffConsignmentReturnsPage() {
   const { user } = useAuth()
-  const [status, setStatus] = useState<'PENDING' | 'HANDED_OVER'>('PENDING')
+  const [status, setStatus] = useState<Tab>('PENDING')
   const [rows, setRows] = useState<ConsignmentReturn[] | null>(null)
   const [tasks, setTasks] = useState<StaffTask[]>([])
-  const [codes, setCodes] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [tick, setTick] = useState(0)
@@ -54,12 +55,12 @@ export function StaffConsignmentReturnsPage() {
     <div className="flex flex-col gap-6">
       <header>
         <h1 className="bm-ui-title text-[2rem] text-luna-text">Trả hàng ký gửi về Seller</h1>
-        <p className="mt-1 text-sm text-luna-body">Seller chịu phí ship. Nhận task rồi nhập mã vận đơn GHN khi bàn giao.</p>
+        <p className="mt-1 text-sm text-luna-body">Seller chịu phí ship. Nhận task rồi bấm bàn giao: hệ thống tạo vận đơn GHN tới địa chỉ mặc định của người bán. Khi GHN giao xong, người bán xác nhận đã nhận để đóng đơn.</p>
       </header>
-      <div className="flex gap-2">
-        {(['PENDING', 'HANDED_OVER'] as const).map((s) => (
+      <div className="flex flex-wrap gap-2">
+        {TABS.map(([s, label]) => (
           <button key={s} type="button" onClick={() => { setStatus(s); setRows(null) }} className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${status === s ? 'border-luna-primary bg-luna-primary/10 text-luna-primary' : 'border-luna-line text-luna-body'}`}>
-            {s === 'PENDING' ? 'Chờ bàn giao' : 'Đã bàn giao'}
+            {label}
           </button>
         ))}
       </div>
@@ -75,17 +76,24 @@ export function StaffConsignmentReturnsPage() {
                   <span className="block font-semibold text-luna-text">{r.product_name} <span className="font-mono text-xs font-normal text-luna-muted">{r.return_id} · {r.consignment_id}</span></span>
                   <span className="block text-xs text-luna-muted">{r.seller_name} · {REASON[r.reason] ?? r.reason} · tạo {formatViDateTime(r.created_at)}</span>
                   {r.tracking_code && <span className="block text-xs text-luna-body">GHN {r.tracking_code} · {r.handed_over_at ? formatViDateTime(r.handed_over_at) : ''}</span>}
+                  {r.delivered_at && <span className="block text-xs text-luna-body">GHN đã giao {formatViDateTime(r.delivered_at)}</span>}
+                  {r.received_at && <span className="block text-xs text-luna-success">Người bán xác nhận đã nhận {formatViDateTime(r.received_at)}</span>}
                 </span>
+                {r.status === 'HANDED_OVER' && (
+                  <button type="button" disabled={busy === r.return_id} onClick={() => void run(r.return_id, () => staffV08Service.ghnDemoReturnDelivered(r.return_id))}
+                    className="inline-flex min-h-9 items-center rounded-lg border border-luna-primary/40 px-3 text-sm font-semibold text-luna-primary transition hover:bg-luna-primary/10 disabled:opacity-50">
+                    GHN đã giao (demo)
+                  </button>
+                )}
                 {r.status === 'PENDING' && (
                   held ? (
-                    <span className="flex items-center gap-2">
-                      <input aria-label="Mã vận đơn GHN" placeholder="Mã vận đơn GHN" value={codes[r.return_id] ?? ''} onChange={(e) => setCodes((c) => ({ ...c, [r.return_id]: e.target.value }))}
-                        className="w-44 rounded-lg border border-luna-line bg-luna-bg px-2.5 py-1.5 text-sm text-luna-text" />
-                      <button type="button" disabled={busy === r.return_id || !(codes[r.return_id] ?? '').trim()}
-                        onClick={() => void run(r.return_id, () => staffV08Service.handOverReturn(r.return_id, codes[r.return_id].trim(), '')
-                          .then((x) => { backToMyTasks(`Đã bàn giao trả hàng ${r.return_id} cho người bán.`); return x }))}
-                        className="nx-gold inline-flex min-h-9 items-center px-3 text-sm disabled:opacity-50">Bàn giao</button>
-                    </span>
+                    // Mã vận đơn do GHN tạo khi bàn giao (tới địa chỉ mặc định của người bán), không nhập tay
+                    <button type="button" disabled={busy === r.return_id}
+                      onClick={() => void run(r.return_id, () => staffV08Service.handOverReturn(r.return_id)
+                        .then((x) => { backToMyTasks(`Đã bàn giao trả hàng ${r.return_id} cho GHN.`); return x }))}
+                      className="nx-gold inline-flex min-h-9 items-center px-3 text-sm disabled:opacity-50">
+                      {busy === r.return_id ? 'Đang tạo vận đơn…' : 'Bàn giao & tạo vận đơn GHN'}
+                    </button>
                   ) : t?.status === 'OPEN' ? (
                     <button type="button" disabled={busy === r.return_id} onClick={() => void run(r.return_id, () => staffV08Service.claimTask(t.task_id))} className="nx-gold inline-flex min-h-9 items-center px-3 text-sm disabled:opacity-50">Nhận task</button>
                   ) : <span className="text-xs text-luna-muted">{t ? 'Đồng nghiệp đang giữ' : 'Không có task mở'}</span>

@@ -28,9 +28,11 @@ export function ConsignmentRequestDialog({
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const desired = reserve.trim() ? Number(reserve) : null
-    if (desired !== null && (!Number.isInteger(desired) || desired <= 0)) {
-      setError('Giá mong muốn phải là số nguyên VND lớn hơn 0.')
+    // Bắt buộc: sản phẩm Kho Ký Gửi không nhập giá lúc thêm vào kho, đây là nơi duy nhất người bán khai báo giá
+    const desired = Number(reserve)
+    if (!reserve.trim() || !Number.isInteger(desired) || desired <= 0) {
+      setError('Nhập giá sàn mong muốn (số nguyên VND lớn hơn 0).')
+      document.getElementById('consign-reserve')?.focus()
       return
     }
     setBusy(true)
@@ -74,12 +76,12 @@ export function ConsignmentRequestDialog({
         </div>
 
         <label className="mt-5 block">
-          <span className={labelCls}>Giá sàn mong muốn (VND)<span className="normal-case tracking-normal text-luna-muted">Tuỳ chọn</span></span>
-          <input type="number" min={1} step={100000} inputMode="numeric" value={reserve} onChange={(e) => setReserve(e.target.value)} className={inputCls} />
+          <span className={labelCls}>Giá sàn mong muốn (VND)<span className="normal-case tracking-normal text-luna-danger">Bắt buộc</span></span>
+          <input id="consign-reserve" type="number" min={1} step={100000} inputMode="numeric" required value={reserve} onChange={(e) => setReserve(e.target.value)} className={inputCls} />
         </label>
         <p className="mt-1.5 text-xs text-luna-body">
           {reserve && Number(reserve) > 0 && <span className="luna-num text-luna-text">{money(Number(reserve))} · </span>}
-          Chỉ là mong muốn; bộ phận đấu giá đưa ra đề xuất chính thức về giá và phí.
+          Mức thấp nhất bạn chấp nhận bán. Bộ phận đấu giá dựa vào đây để đề xuất chính thức về giá và phí.
         </p>
 
         {error && <p role="alert" className="mt-4 rounded-luna-sm border border-luna-danger/40 bg-luna-danger-fill/40 px-3 py-2 text-sm text-luna-danger">{error}</p>}

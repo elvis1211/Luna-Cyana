@@ -335,7 +335,7 @@ export function StaffOutboundPage() {
             <h2 id="rule-title" className="text-lg font-bold text-luna-text">Quy chuẩn bàn giao tài sản đấu giá</h2>
             <p className="mt-1.5 max-w-[70ch] text-sm leading-6 text-luna-body">
               Kiểm tra độ nguyên vẹn của dải keo nhiệt hologram và số seal trên kẹp chì trước khi tài xế ký nhận biên bản. Seal có dấu hiệu rách hoặc
-              méo: dừng xuất kiện đó, không chọn vào lô và báo ngay cho trưởng ca.
+              méo: dừng xuất kiện đó, không chọn vào lô và báo ngay cho quản lý kho.
             </p>
           </div>
         </section>

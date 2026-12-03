@@ -16,7 +16,14 @@ import { getErrorMessage } from '../../services/apiError'
 import { consignmentService } from '../../services/consignmentService'
 import { accountV08Service } from '../../services/accountV08Service'
 import { notifyWalletChanged } from '../../components/buyer/buyerShell'
-import type { ConsignmentDetail, ConsignmentProposal } from '../../types/consignment'
+import type { ConsignmentDetail, ConsignmentProposal, ConsignmentReturnStatus } from '../../types/consignment'
+
+const RETURN_TITLE: Record<ConsignmentReturnStatus, string> = {
+  PENDING: 'Kho đang chuẩn bị trả hàng về bạn',
+  HANDED_OVER: 'Hàng đã giao cho GHN, đang trên đường về bạn',
+  DELIVERED: 'GHN đã giao hàng tới bạn, hãy xác nhận đã nhận',
+  RECEIVED: 'Bạn đã nhận lại hàng',
+}
 
 /** Chi tiết hồ sơ ký gửi (Chi_tiết_kí_gửi_seller.html) */
 const PREMIUM_CHECK_TITLE = {
@@ -188,8 +195,14 @@ function ConsignmentView({ consignmentId }: { consignmentId: string }) {
         </Banner>
       )}
       {data.return_shipment && (
-        <Banner tone="info" icon="keyboard_return" title={data.return_shipment.status === 'HANDED_OVER' ? 'Hàng đã giao cho GHN trả về bạn' : 'Kho đang chuẩn bị trả hàng về bạn'}>
-          Bạn chịu phí ship trả hàng.{data.return_shipment.tracking_code ? ` Mã vận đơn: ${data.return_shipment.tracking_code}.` : ''}
+        <Banner
+          tone={data.return_shipment.status === 'RECEIVED' ? 'ok' : 'info'}
+          icon="keyboard_return"
+          title={RETURN_TITLE[data.return_shipment.status]}
+          action={<Link to={`${consignmentHref(data.consignment_id)}/return`} className={btnGhost}><Icon name="local_shipping" className="text-base" />Theo dõi trả hàng</Link>}
+        >
+          {data.return_shipment.shipping_paid_by === 'SELLER' ? 'Bạn chịu phí ship trả hàng.' : 'Luna Cyana chịu phí ship trả hàng.'}
+          {data.return_shipment.tracking_code ? ` Mã vận đơn: ${data.return_shipment.tracking_code}.` : ''}
         </Banner>
       )}
 

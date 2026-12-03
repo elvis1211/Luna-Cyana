@@ -97,7 +97,7 @@ export function WarehouseSidePanel({
 }
 
 /**
- * Luồng hàng trong ca: Nhập kho → Lưu kho → Xuất kho.
+ * Luồng hàng hôm nay: Nhập kho → Lưu kho → Xuất kho.
  * Mỗi chặng mở đầu bằng con số cần làm tiếp (kiện chờ tiếp nhận, kiện chờ bàn giao), các số phụ xếp thành danh sách gọn bên dưới.
  */
 export function WarehouseFlowPanel({
@@ -118,7 +118,7 @@ export function WarehouseFlowPanel({
 
   return (
     <section
-      aria-label="Luồng hàng trong ca"
+      aria-label="Luồng hàng hôm nay"
       className={`${panel} lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_minmax(0,1.15fr)]`}
     >
       <Stage
@@ -154,7 +154,7 @@ export function WarehouseFlowPanel({
         linkLabel="Mở điều chỉnh tồn kho"
         hero={{ label: 'Hiện vật đang lưu', value: kpis?.stored_items, unit: 'hiện vật', tone: 'plain' }}
         heroNote={kpis && <>Bảo hiểm <Num>{formatDong(kpis.insured_value)}</Num></>}
-        footer={kpis && <ShiftDone done={kpis.done_today} />}
+        footer={kpis && <DoneToday kpis={kpis} />}
       />
       <Stage
         title="Xuất kho"
@@ -276,12 +276,23 @@ function Stage({
   )
 }
 
-/** Số đơn kho đã hoàn tất trong ca (nhập + xuất); không đặt mốc chỉ tiêu */
-function ShiftDone({ done }: { done: number }) {
+/**
+ * Việc kho đã xong từ 0 giờ hôm nay (giờ Việt Nam), tách theo loại để không hiểu nhầm là số hàng đang lưu.
+ * Hệ thống không có ca trực nên tính theo ngày; không đặt mốc chỉ tiêu.
+ */
+function DoneToday({ kpis }: { kpis: WarehouseKpis }) {
+  const b = kpis.done_today_breakdown
+  const parts: [string, number][] = b
+    ? [['nhập kho', b.inbound_received], ['xuất cho người mua', b.outbound_handed_over], ['kiểm hàng trả', b.buyer_returns_checked], ['trả ký gửi', b.consignment_returns_handed_over]]
+    : []
+  const detail = parts.map(([label, n]) => `${formatCount(n)} ${label}`).join(' · ')
   return (
-    <div className="flex items-baseline justify-between gap-3 text-sm">
-      <span className="text-luna-body">Hoàn tất trong ca</span>
-      <span><Num className="text-luna-text">{formatCount(done)}</Num><span className="luna-num text-luna-body"> đơn</span></span>
+    <div className="flex flex-col gap-1 text-sm" title={detail ? `Từ 0 giờ hôm nay: ${detail}` : undefined}>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-luna-body">Việc kho hoàn tất hôm nay</span>
+        <span><Num className="text-luna-text">{formatCount(kpis.done_today)}</Num><span className="luna-num text-luna-body"> việc</span></span>
+      </div>
+      {detail && <p className="text-xs text-luna-muted">{detail}</p>}
     </div>
   )
 }

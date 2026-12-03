@@ -150,16 +150,31 @@ const appraisals: UrgentAppraisal[] = [
   },
 ]
 
-const anomaly: BidAnomaly | null = {
-  auction_id: 'lot-915',
-  title: 'Bộ trà Tử Sa thế kỷ 18',
-  spike_ratio: 4.2,
-  price_from: 180_000_000,
-  price_to: 950_000_000,
-  bidder_alias: 'User_HN_9801',
-  bidder_note: 'Mới tạo 2 giờ trước, cọc mức cơ bản 50M. Nguy cơ đặt ảo.',
-  status: 'OPEN',
-}
+/** Giống backend: lượt bid tăng từ 50% trở lên so với giá liền trước, nặng nhất trước */
+const anomalies: BidAnomaly[] = [
+  {
+    auction_id: 'lot-915',
+    title: 'Bộ trà Tử Sa thế kỷ 18',
+    spike_ratio: 4.2778,
+    price_from: 180_000_000,
+    price_to: 950_000_000,
+    bidder_alias: 'Bidder-4',
+    bidder_note: 'Tài khoản mới tạo 2 giờ trước, dễ là đặt giá ảo · 1 lượt bid trong phiên',
+    new_account: true,
+    status: 'OPEN',
+  },
+  {
+    auction_id: 'lot-894',
+    title: 'Patek Philippe Grand Complications 5270P',
+    spike_ratio: 0.6,
+    price_from: 50_000_000,
+    price_to: 80_000_000,
+    bidder_alias: 'Bidder-2',
+    bidder_note: 'Tài khoản tạo ngày 12/03/2025 · 3 lượt bid trong phiên',
+    new_account: false,
+    status: 'OPEN',
+  },
+]
 
 /** Dùng cho mock giám sát: phiên đang chạy theo id (bản gốc để đồng bộ giá về dashboard) */
 export function findMockLiveSession(auctionId: string): LiveSession | undefined {
@@ -189,9 +204,12 @@ export async function getAuctionOpsDashboard({ range }: { range: AuctionOpsRange
     categories: [...new Set(liveSessions.map((s) => s.category))],
     appraisal_total: 19,
     urgent_appraisals: appraisals,
-    anomaly: anomaly && { ...anomaly },
+    anomaly: anomalies[0] ? { ...anomalies[0] } : null,
+    anomalies: anomalies.map((a) => ({ ...a })),
+    anomaly_total: anomalies.length,
+    anomaly_rule: { spike_ratio: 0.5, lookback_hours: 24, new_account_hours: 72 },
     anti_snipe: { window_seconds: 600, extend_minutes: 3 },
-    guard_engine: { name: 'GuardV4', healthy: true, socket_latency_ms: 0 },
+    guard_engine: null,
   }
 }
 
