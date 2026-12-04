@@ -4,7 +4,7 @@ import { staffV08Service } from '../../../services/staffV08Service'
 import type { ConsignmentReturn, StaffTask } from '../../../services/api/staffV08Api'
 import { useAuth } from '../../../state/authStore'
 import { formatViDateTime } from '../../../utils/format'
-import { sameUser } from '../../../utils/sameUser'
+import { heldByColleague, sameUser } from '../../../utils/sameUser'
 import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const card = 'rounded-2xl border border-white/5 bg-luna-surface'
@@ -37,6 +37,8 @@ export function StaffConsignmentReturnsPage() {
   }, [status, tick])
 
   const taskFor = (returnId: string) => tasks.find((t) => t.ref_id === idNum(returnId) && ['OPEN', 'IN_PROGRESS'].includes(t.status))
+  // Ẩn phiếu đồng nghiệp đang giữ task
+  const visible = (rows ?? []).filter((r) => !heldByColleague(taskFor(r.return_id), user?.user_id))
 
   const run = async (key: string, fn: () => Promise<unknown>) => {
     setBusy(key)
@@ -65,9 +67,9 @@ export function StaffConsignmentReturnsPage() {
         ))}
       </div>
       {error && <p role="alert" className="text-sm text-luna-danger">{error}</p>}
-      {!rows ? <div className={`${card} h-40 animate-pulse`} /> : rows.length === 0 ? <p className={`${card} p-6 text-sm text-luna-muted`}>Không có phiếu nào.</p> : (
+      {!rows ? <div className={`${card} h-40 animate-pulse`} /> : visible.length === 0 ? <p className={`${card} p-6 text-sm text-luna-muted`}>Không có phiếu nào.</p> : (
         <ul className="flex flex-col gap-2">
-          {rows.map((r) => {
+          {visible.map((r) => {
             const t = taskFor(r.return_id)
             const held = !!t && t.status === 'IN_PROGRESS' && !!user && sameUser(t.assignee_id, user.user_id)
             return (
@@ -96,7 +98,7 @@ export function StaffConsignmentReturnsPage() {
                     </button>
                   ) : t?.status === 'OPEN' ? (
                     <button type="button" disabled={busy === r.return_id} onClick={() => void run(r.return_id, () => staffV08Service.claimTask(t.task_id))} className="nx-gold inline-flex min-h-9 items-center px-3 text-sm disabled:opacity-50">Nhận task</button>
-                  ) : <span className="text-xs text-luna-muted">{t ? 'Đồng nghiệp đang giữ' : 'Không có task mở'}</span>
+                  ) : <span className="text-xs text-luna-muted">Không có task mở</span>
                 )}
               </li>
             )

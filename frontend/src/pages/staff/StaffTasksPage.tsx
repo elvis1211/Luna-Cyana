@@ -11,17 +11,16 @@ import { useNow } from '../../hooks/useNow'
 import { sameUser } from '../../utils/sameUser'
 
 const QUEUE_LABEL: Record<string, string> = { AUCTION: 'Đấu giá', OPERATIONS: 'Kho & vận hành', SUPPORT: 'Chăm sóc khách hàng', FINANCE: 'Tài chính' }
+// Staff chỉ thấy task chưa ai nhận và task của mình; Admin phân chia task nên không cần xem task đồng nghiệp đang giữ
 const SCOPES: { key: TaskScope; label: string }[] = [
   { key: 'UNCLAIMED', label: 'Chưa ai nhận' },
   { key: 'MINE', label: 'Của tôi' },
-  { key: 'COLLEAGUES', label: 'Của đồng nghiệp' },
-  { key: 'ALL', label: 'Tất cả' },
 ]
 const card = 'rounded-2xl border border-white/5 bg-luna-surface'
 
 /**
  * Hàng đợi task của các nhóm không có lease (v0.8 mục 9.3): AUCTION, OPERATIONS, SUPPORT, FINANCE. Xếp theo hạn SLA gần nhất,
- * mỗi người giữ tối đa 5 task; task 24 giờ không thao tác thì Admin được cảnh báo. Task của đồng nghiệp chỉ xem.
+ * mỗi người giữ tối đa 5 task; task 24 giờ không thao tác thì Admin được cảnh báo. Chỉ hiện task chưa ai nhận và task của mình.
  * REVIEW có hàng đợi riêng (có lease 2 giờ).
  */
 export function StaffTasksPage() {
@@ -114,7 +113,7 @@ export function StaffTasksPage() {
                 </p>
                 <p className="mt-0.5 text-xs text-luna-muted">
                   {t.sla_due_at ? `Hạn ${formatViDateTime(t.sla_due_at)}` : 'Không có SLA'} · tạo {formatViDateTime(t.created_at)}
-                  {t.status === 'IN_PROGRESS' && (mine ? ' · bạn đang giữ' : ' · đồng nghiệp đang giữ')}
+                  {t.status === 'IN_PROGRESS' && mine && ' · bạn đang giữ'}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
