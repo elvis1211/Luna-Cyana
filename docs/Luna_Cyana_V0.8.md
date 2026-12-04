@@ -368,7 +368,7 @@ Một phiên là một lô hàng, có hai cách bid (Manual Bid và Auto-bid) v�
 ### 6.2 Bước giá và anti-sniping
 
 - Mỗi phiên có **một bước giá cố định**, do Auction chọn khi cấu hình: 5%, 10%, 15% hoặc tùy chỉnh nhưng không thấp hơn 5% Starting. Bước tính từ Starting, không từ giá hiện tại. Làm tròn lên 1.000đ khi bước dưới 10.000đ, ngược lại lên 10.000đ. Các phiên khác nhau có thể có bước khác nhau, trong một phiên bước không đổi.
-- Bid hợp lệ thấp nhất = **giá hiện tại cộng một bước**.
+- Bid hợp lệ thấp nhất = **giá hiện tại cộng một bước**; chưa có lượt đặt nào thì bid đầu tiên được đặt **đúng bằng Starting**.
 - **Anti-sniping:** bid hợp lệ trong 10 phút cuối cộng thêm 3 phút vào giờ kết thúc, **không giới hạn số lần**. Ví dụ phiên kết thúc 20:00, có bid lúc 19:55 thì kéo tới 20:03; bid lúc 20:01 thì kéo tới 20:04. Auto-bid cũng tính như bid thường. Mua ngay không cộng thời gian vì phiên đóng ngay.
 - Thời gian và giá cập nhật gần thời gian thực (trễ tối đa 3 giây). Công nghệ truyền (WebSocket hay SSE) do đội kỹ thuật chọn.
 
@@ -394,7 +394,7 @@ Bảng ví dụ bước giá tối thiểu (mức 5% Starting, do BA gửi), là
 **Manual Bid** là Buyer tự nhập một giá mỗi lần bid. **Auto-bid** là Buyer nhập một mức trần, hệ thống bid thay cho đến mức đó. Hai cách chạy song song trong cùng một phiên.
 
 1. **Điều kiện:** phiên `ACTIVE`, cọc `LOCKED`, Buyer không phải Seller của phiên.
-2. **Mức trần hợp lệ:** từ giá hiện tại cộng một bước trở lên; thấp hơn thì từ chối ngay lúc nhập.
+2. **Mức trần hợp lệ:** từ giá hiện tại cộng một bước trở lên (chưa có lượt đặt nào thì từ Starting); thấp hơn thì từ chối ngay lúc nhập.
 3. **Cách đặt:** hệ thống chỉ đặt mức thấp nhất để dẫn đầu (cao hơn đối thủ đúng một bước), không bid thẳng tới trần. Mỗi khi có bid khác, hệ thống tự nâng tới tối đa bằng trần.
 4. **Trần khác nhau:** trần cao hơn dẫn đầu; giá bằng trần thấp hơn cộng một bước (không vượt trần cao).
 5. **Trần bằng nhau:** người đến trước giữ ưu tiên, tính theo thời điểm ghi nhận của máy chủ (chính xác tới mili giây). Người sau nhận thông báo. Máy chủ xử lý từng yêu cầu lần lượt, không xử lý hai yêu cầu cùng lúc.

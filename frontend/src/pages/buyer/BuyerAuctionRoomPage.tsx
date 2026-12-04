@@ -242,7 +242,8 @@ function Room({ auctionId }: { auctionId: string }) {
           </div>
 
           <div id="seller" className="max-lg:order-4 scroll-mt-24"><ShopCard sellerId={auction.seller_id} buyer /></div>
-          <div className="nx-theme max-lg:order-5"><LotBidChart bids={live.bids} startingPrice={auction.starting_price} live={open} /></div>
+          {/* Biểu đồ chỉ hiện khi đã có lượt đặt; chưa có thì bảng "Lịch sử đặt giá công khai" bên dưới đã nói đủ */}
+          {(live.bids?.total_bids ?? 0) > 0 && <div className="nx-theme max-lg:order-5"><LotBidChart bids={live.bids} startingPrice={auction.starting_price} live={open} /></div>}
         </div>
 
         <div ref={panelRef} className="max-lg:order-2 scroll-mt-20 lg:col-span-5">
@@ -261,7 +262,7 @@ function Room({ auctionId }: { auctionId: string }) {
 
       {/* Lịch sử đặt giá + quy chế */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        <BidHistoryTable bids={live.bids?.data ?? []} total={live.bids?.total_bids ?? 0} startPrice={auction.starting_price} startTime={auction.start_time} />
+        <BidHistoryTable bids={live.bids?.data ?? []} total={live.bids?.total_bids ?? 0} />
         <section className="rounded-luna border border-luna-line bg-luna-card/70 p-5 sm:p-6 lg:col-span-5">
           <h2 className="flex items-center gap-2 text-lg font-semibold text-luna-text"><Icon name="gavel" className="text-xl text-luna-primary" />Quy chế phiên đấu giá</h2>
           <ol className="mt-4 flex flex-col gap-4 text-sm leading-relaxed text-luna-body">
@@ -339,8 +340,8 @@ const BID_STATUS: Record<AuctionBid['status'], { label: string; cls: string }> =
   CANCELLED: { label: 'Đã huỷ', cls: 'border-luna-line bg-luna-elevated text-luna-body line-through' },
 }
 
-/** Bảng lượt đặt giá công khai (bí danh người đặt), dòng cuối là giá khởi điểm */
-function BidHistoryTable({ bids, total, startPrice, startTime }: { bids: AuctionBid[]; total: number; startPrice: number; startTime: string }) {
+/** Bảng lượt đặt giá công khai: chỉ các lượt của người đặt (bí danh), không thêm dòng giá khởi điểm */
+function BidHistoryTable({ bids, total }: { bids: AuctionBid[]; total: number }) {
   const time = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   return (
     <section className="overflow-hidden rounded-luna border border-luna-line bg-luna-elevated/50 lg:col-span-7">
@@ -379,12 +380,11 @@ function BidHistoryTable({ bids, total, startPrice, startTime }: { bids: Auction
                 </tr>
               )
             })}
-            <tr className="bg-luna-surface/40">
-              <td className="luna-num px-5 py-2.5 text-luna-body">{time(startTime)}</td>
-              <td className="px-5 py-2.5 text-luna-body">HỆ THỐNG</td>
-              <td className="luna-num px-5 py-2.5 text-right text-luna-body">{money(startPrice)}</td>
-              <td className="px-5 py-2.5 text-right"><span className="inline-flex rounded-full border border-luna-line px-2 py-0.5 text-[11px] text-luna-body">Giá khởi điểm</span></td>
-            </tr>
+            {bids.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-5 py-6 text-center text-sm text-luna-body">Chưa có lượt đặt giá nào.</td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

@@ -134,11 +134,11 @@ export function LotBidChart({
 
   if (!bids || !geo) {
     return (
-      <section aria-label="Lịch sử đặt giá" className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] sm:p-6">
-        <h2 className="text-xl font-semibold text-luna-text">Lịch sử đặt giá</h2>
+      <section aria-label="Diễn biến giá" className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] sm:p-6">
+        <h2 className="text-xl font-semibold text-luna-text">Diễn biến giá</h2>
         <p className="mt-3 flex items-center gap-2 text-sm text-luna-body">
           <Icon name="gavel" className="text-lg! text-luna-primary" />
-          {bids ? 'Chưa có lượt đặt giá nào.' : 'Chưa tải được lịch sử đặt giá.'}
+          {bids ? 'Chưa có lượt đặt giá nào.' : 'Chưa tải được diễn biến giá.'}
         </p>
       </section>
     )
@@ -176,10 +176,10 @@ export function LotBidChart({
   }
 
   return (
-    <section aria-label="Lịch sử đặt giá" className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] sm:p-6">
+    <section aria-label="Diễn biến giá" className="rounded-luna border border-luna-line bg-luna-elevated/50 p-5 shadow-[0_12px_32px_-8px_rgb(1_10_17/0.65)] sm:p-6">
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div>
-          <h2 className="text-xl font-semibold text-luna-text">Lịch sử đặt giá</h2>
+          <h2 className="text-xl font-semibold text-luna-text">Diễn biến giá</h2>
           {(live || geo.compressed || total > series.length) && (
             <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-luna-body">
               {total > series.length && <span>Hiển thị {series.length} / {total} lượt gần nhất</span>}

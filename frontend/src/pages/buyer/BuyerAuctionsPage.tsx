@@ -6,14 +6,14 @@ import { Chip, PageHeader, Pager, Select } from '../../components/buyer/BuyerUi'
 import { btnGhost, btnPrimary, inputCls } from '../../components/buyer/buyerStyles'
 import { AuctionCard, CardSkeletons } from '../../components/guest/LunaCards'
 import { EmptyBlock } from '../../components/guest/LunaUi'
-import { CONDITION_LABEL, money } from '../../components/guest/lunaFormat'
+import { money } from '../../components/guest/lunaFormat'
 import { sortByDesignOrder } from '../../components/guest/lunaHomeData'
 import { useAsync } from '../../components/guest/useAsync'
 import { Icon } from '../../components/common/Icon'
 import { useNow } from '../../hooks/useNow'
 import { liveAuctionService } from '../../services/liveAuctionService'
 import { getErrorMessage } from '../../services/apiError'
-import type { AuctionSort, AuctionTab, AuctionTabCounts, LiveAuctionFilters, LotCondition } from '../../types/liveAuction'
+import type { AuctionSort, AuctionTab, AuctionTabCounts, LiveAuctionFilters } from '../../types/liveAuction'
 import { AuctionKindToggle } from '../../components/guest/AuctionKind'
 import { KIND_PARAM } from '../../components/guest/auctionKindData'
 
@@ -53,8 +53,6 @@ function parsePrice(v: string | null): { min?: number; max?: number } {
 const priceText = ({ min, max }: { min?: number; max?: number }) =>
   min != null && max != null ? `${money(min)} – ${money(max)}` : min != null ? `Từ ${money(min)}` : max != null ? `Đến ${money(max)}` : ''
 
-const CONDITIONS = Object.entries(CONDITION_LABEL) as [LotCondition, string][]
-
 /**
  * Danh sách đấu giá của buyer (Danh_sách_đấu_giá_buyer.html): GET /auction/auction_list, /auction/auction_tabs,
  * /category/category_list, POST/DELETE /watchlist. Bộ lọc nằm trên URL để giữ khi tải lại / quay lại.
@@ -74,7 +72,6 @@ function Auctions() {
   const category = params.get('danh-muc') ?? ''
   const priceParam = params.get('gia') ?? ''
   const price = parsePrice(priceParam)
-  const condition = (CONDITIONS.find(([k]) => k === params.get('tinh-trang'))?.[0] ?? '') as LotCondition | ''
   // Có từ khoá: mặc định "Liên quan nhất" (BM25 + fuzzy ở backend); không có từ khoá thì không hiện lựa chọn này
   const defaultSort: AuctionSort = keyword ? 'RELEVANCE' : 'ENDING_SOONEST'
   const sortOptions = keyword ? SORTS : SORTS.filter((s) => s.value !== 'RELEVANCE')
@@ -121,7 +118,6 @@ function Auctions() {
     category_id: category || undefined,
     min_price: price.min,
     max_price: price.max,
-    condition: condition || undefined,
     service_type: kind ? KIND_PARAM[kind] : undefined,
   }
   const filtersKey = JSON.stringify(filters)
@@ -175,9 +171,8 @@ function Auctions() {
     ...(keyword ? [{ key: 'q', label: `“${keyword}”`, clear: () => { setDraft(''); update({ q: null }) } }] : []),
     ...(category ? [{ key: 'c', label: catName, clear: () => update({ 'danh-muc': null }) }] : []),
     ...(priceParam ? [{ key: 'p', label: priceText(price), clear: () => update({ gia: null }) }] : []),
-    ...(condition ? [{ key: 't', label: `Tình trạng: ${CONDITION_LABEL[condition]}`, clear: () => update({ 'tinh-trang': null }) }] : []),
   ]
-  const resetAll = () => { setDraft(''); update({ q: null, 'danh-muc': null, gia: null, 'tinh-trang': null, loai: null }) }
+  const resetAll = () => { setDraft(''); update({ q: null, 'danh-muc': null, gia: null, loai: null }) }
   const isPreset = PRICE_PRESETS.some((p) => p.value === priceParam)
   const grid = 'grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'
 
@@ -242,10 +237,6 @@ function Auctions() {
               </form>
             )}
           </div>
-          <Select label="Tình trạng" value={condition} onChange={(v) => update({ 'tinh-trang': v || null })}>
-            <option value="">Mọi tình trạng</option>
-            {CONDITIONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-          </Select>
         </div>
 
         <AuctionKindToggle value={kind} onChange={(k) => update({ loai: k || null })} />

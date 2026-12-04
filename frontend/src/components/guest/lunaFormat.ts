@@ -1,13 +1,4 @@
 import { formatVnd, pad2 } from '../../utils/format'
-import type { LotCondition } from '../../types/liveAuction'
-
-export const CONDITION_LABEL: Record<LotCondition, string> = {
-  EXCELLENT: 'Xuất sắc',
-  VERY_GOOD: 'Rất tốt',
-  GOOD: 'Tốt',
-}
-export const conditionText = (c: string | null | undefined) =>
-  c ? (CONDITION_LABEL as Record<string, string>)[c] ?? c : '—'
 
 /**
  * Tiền cọc dự kiến — cùng công thức backend (common/util/DepositAmounts.java):
