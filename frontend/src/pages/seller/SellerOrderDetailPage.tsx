@@ -43,6 +43,10 @@ function Detail({ auctionId }: { auctionId: string }) {
 
 type StepState = 'done' | 'now' | 'todo' | 'fail'
 
+// order_status sau khi kho bàn giao GHN (đơn chuyển SHIPPING) và sau khi GHN giao xong (DELIVERED trở đi)
+const HANDED_OVER = new Set(['SHIPPING', 'SHIPPED', 'DELIVERED', 'COMPLETED', 'RETURN_REQUESTED', 'RETURNING', 'RETURNED'])
+const DELIVERED = new Set(['DELIVERED', 'COMPLETED', 'RETURN_REQUESTED', 'RETURNING', 'RETURNED'])
+
 function Step({ state, icon, title, time, children }: { state: StepState; icon: string; title: string; time?: string; children?: ReactNode }) {
   const dot = state === 'done' ? 'bg-luna-primary text-luna-on-primary' : state === 'now' ? 'bg-luna-surface text-luna-primary ring-2 ring-luna-primary' : state === 'fail' ? 'bg-luna-danger text-luna-on-primary' : 'bg-luna-elevated text-luna-body'
   const tag = state === 'done' ? 'Hoàn tất' : state === 'now' ? 'Hiện tại' : state === 'fail' ? 'Không hoàn tất' : 'Sắp diễn ra'
@@ -66,6 +70,11 @@ function View({ s }: { s: Sale }) {
   const left = s.state === 'AWAITING' && !s.awaitingSeller ? hmsLeft(s.payDue, now) : null
   const paid = s.state === 'PAID'
   const failed = s.state === 'FORFEITED'
+  const orderStatus = String(s.apiOrder?.order_status ?? '').toUpperCase()
+  const handedOver = paid && HANDED_OVER.has(orderStatus)
+  const delivered = paid && DELIVERED.has(orderStatus)
+  const completed = orderStatus === 'COMPLETED'
+  const tracking = s.apiOrder?.shipments?.find((x) => x.tracking_number)?.tracking_number ?? null
 
   return (
     <div className="flex flex-col gap-6">
@@ -114,7 +123,12 @@ function View({ s }: { s: Sale }) {
           </div>
         </section>
       )}
-      {paid && (
+      {handedOver && !delivered && (
+        <Banner tone="info" icon="local_shipping" title="Đã bàn giao cho GHN">
+          Kiện hàng đang trên đường tới người mua{tracking ? <> · mã vận đơn <span className="luna-num font-semibold">{tracking}</span></> : null}.
+        </Banner>
+      )}
+      {paid && !handedOver && (
         <Banner tone="info" icon="local_shipping" title="Chuẩn bị bàn giao cho GHN">
           Người mua đã thanh toán, hệ thống đã tự tạo vận đơn GHN. Đóng gói và bàn giao trong 48 giờ (tối đa 72 giờ). Quá 72 giờ đơn có thể bị huỷ, hoàn tiền người mua và bạn có thể bị trừ 20 điểm uy tín.
         </Banner>
@@ -138,9 +152,17 @@ function View({ s }: { s: Sale }) {
               </Step>
               {!failed && (
                 <>
-                  <Step state={paid ? 'now' : 'todo'} icon="inventory_2" title="Đóng gói & bàn giao GHN">Trong 48 giờ, tối đa 72 giờ kể từ khi người mua thanh toán.</Step>
-                  <Step state="todo" icon="local_shipping" title="Giao hàng tới người mua">Người mua kiểm tra niêm phong trước khi ký nhận.</Step>
-                  <Step state="todo" icon="account_balance_wallet" title="Nhận tiền bán">Tiền được giữ 7 ngày sau khi giao; chuyển cho bạn nếu không có yêu cầu trả hàng.</Step>
+                  <Step state={handedOver ? 'done' : paid ? 'now' : 'todo'} icon="inventory_2" title="Đóng gói & bàn giao GHN">
+                    {handedOver
+                      ? <>Đã bàn giao cho GHN{tracking ? <> · mã vận đơn <span className="luna-num font-semibold text-luna-text">{tracking}</span></> : null}.</>
+                      : 'Trong 48 giờ, tối đa 72 giờ kể từ khi người mua thanh toán.'}
+                  </Step>
+                  <Step state={delivered ? 'done' : handedOver ? 'now' : 'todo'} icon="local_shipping" title="Giao hàng tới người mua">
+                    {delivered ? 'GHN đã giao hàng cho người mua.' : 'Người mua kiểm tra niêm phong trước khi ký nhận.'}
+                  </Step>
+                  <Step state={completed ? 'done' : delivered ? 'now' : 'todo'} icon="account_balance_wallet" title="Nhận tiền bán">
+                    {completed ? 'Đơn đã hoàn tất, tiền bán được giải ngân cho bạn.' : 'Tiền được giữ 7 ngày sau khi giao; chuyển cho bạn nếu không có yêu cầu trả hàng.'}
+                  </Step>
                 </>
               )}
             </ol>
