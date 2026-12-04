@@ -70,6 +70,14 @@ export async function loadEnded(): Promise<SellerAuction[]> {
   return rows.sort((a, b) => Date.parse(b.end_time) - Date.parse(a.end_time))
 }
 
+// GET /seller/orders trả mã phiên dạng "AUC-019", còn GET /auction/{id}/detail trả "19": đưa về cùng một khoá để ghép đơn với phiên
+const AUCTION_ID_PREFIX = 'AUC-'
+const auctionKey = (id: string) => {
+  const raw = id.trim().toUpperCase()
+  const digits = raw.startsWith(AUCTION_ID_PREFIX) ? raw.slice(AUCTION_ID_PREFIX.length) : raw
+  return /^\d+$/.test(digits) ? String(Number(digits)) : raw
+}
+
 /** Đơn bán thật từ GET /seller/orders, gom theo mã phiên. Lỗi thì bỏ qua: danh sách vẫn dựng từ phiên đã kết thúc. */
 async function loadApiOrdersByAuction(): Promise<Map<string, ApiOrder>> {
   const byAuction = new Map<string, ApiOrder>()
@@ -77,7 +85,7 @@ async function loadApiOrdersByAuction(): Promise<Map<string, ApiOrder>> {
     for (let page = 1; page <= MAX_PAGES; page++) {
       const res = await orderService.sellerList({ page, size: PAGE })
       // API sorts newest first; a failed earlier attempt must not replace the latest order.
-      for (const o of res.items) for (const i of o.items) if (i.auction_id && !byAuction.has(i.auction_id)) byAuction.set(i.auction_id, o)
+      for (const o of res.items) for (const i of o.items) if (i.auction_id && !byAuction.has(auctionKey(i.auction_id))) byAuction.set(auctionKey(i.auction_id), o)
       if (page * res.size >= res.total) break
     }
   } catch {
@@ -89,7 +97,7 @@ async function loadApiOrdersByAuction(): Promise<Map<string, ApiOrder>> {
 /** Gắn đơn thật kèm chi tiết (có địa chỉ giao hàng, chỉ Seller của đơn thấy) vào một đơn bán. */
 export async function withOrderDetail(sale: Sale | null): Promise<Sale | null> {
   if (!sale) return sale
-  const real = (await loadApiOrdersByAuction()).get(sale.auction.auction_id)
+  const real = (await loadApiOrdersByAuction()).get(auctionKey(sale.auction.auction_id))
   if (!real) return sale
   try {
     return withApiOrder(sale, await orderService.sellerGet(real.order_id))
@@ -105,7 +113,7 @@ export async function loadSales(): Promise<{ sales: Sale[]; unsold: SellerAuctio
   const unsold: SellerAuction[] = []
   for (const a of ended) {
     const s = toSale(a)
-    if (s) sales.push(withApiOrder(s, real.get(a.auction_id) ?? null))
+    if (s) sales.push(withApiOrder(s, real.get(auctionKey(a.auction_id)) ?? null))
     else unsold.push(a)
   }
   return { sales, unsold }
