@@ -117,7 +117,7 @@ Bảng này gộp toàn bộ mã BR của v0.7 (kể cả nhóm mã bổ sung) v
 | BR-BID-02 | Anti-sniping: bid trong 10 phút cuối cộng 3 phút, không giới hạn số lần; Auto-bid cũng tính | 6.2 | Giữ (bổ sung Auto-bid) |
 | BR-BID-03 | Mua ngay hiện suốt phiên, giá > Reserve, đóng phiên ngay, Winner trả trong 24 giờ, hoa hồng 6%, không cộng giờ | 6.5 | Đổi |
 | BR-BID-04 | Auction chọn bước 5%, 10%, 15% hoặc tùy chỉnh | 6.2 | Giữ |
-| BR-BID-05 | Auto-bid: Buyer nhập trần, hệ thống chỉ đặt đúng một bước trên đối thủ; trần đầu vào từ giá hiện tại cộng một bước; trần bí mật; chỉ tăng, không giảm; tắt bất cứ lúc; không vượt giá Mua ngay; chạy song song Manual Bid | 6.4 | Mới |
+| BR-BID-05 | Auto-bid: Buyer nhập trần, hệ thống chỉ đặt đúng một bước trên đối thủ; trần đầu vào từ giá hiện tại cộng một bước (chưa có lượt đặt thì từ Starting); trần bí mật; chỉ tăng, không giảm; tắt bất cứ lúc; không vượt giá Mua ngay; chạy song song Manual Bid | 6.4 | Mới |
 | BR-BID-06 | Hai trần bằng nhau thì người đến trước thắng theo giờ máy chủ; xử lý tuần tự; bid, thanh toán, Mua ngay đều idempotent | 6.4, 6.5 | Mới |
 | BR-AUC-02 | Không đạt Reserve là UNSOLD, hoàn 100% cọc | 6.6 | Giữ |
 | BR-AUC-03 | Winner có 24 giờ thanh toán phần còn lại | 6.6 | Giữ |
