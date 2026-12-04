@@ -39,6 +39,8 @@ export const paymentDue = (b: MyBid) =>
   b.payment_due_at ?? new Date(Date.parse(b.end_time) + PAY_HOURS * 3_600_000).toISOString()
 
 export function orderState(b: MyBid, now = Date.now()): OrderState {
+  // Kết quả phiên bị huỷ (cọc hoàn hoặc đang hoàn): không bao giờ là đơn chờ thanh toán
+  if (b.result_voided) return 'CANCELLED'
   switch (b.deposit.status) {
     case 'CLEARED': return 'PAID'
     case 'FORFEITED': return 'OVERDUE'

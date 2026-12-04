@@ -197,7 +197,6 @@ export function CheckoutForm({ session, blocked = false, onRestart, summaryTop, 
                   <span className="flex items-center gap-2 text-sm font-semibold text-luna-text">
                     <Icon name={m.id === 'wallet' ? 'account_balance_wallet' : 'qr_code_scanner'} className="text-lg text-luna-primary" />
                     {m.id === 'wallet' ? 'Ví Luna Cyana' : m.id === 'vnpay' ? 'Cổng VNPAY (QR & thẻ)' : m.id}
-                    {m.id === 'vnpay' && <span className="rounded-full bg-luna-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-luna-primary">Khuyên dùng</span>}
                   </span>
                   <span className="mt-1 block text-xs text-luna-body">
                     {m.id === 'wallet' ? <>Số dư khả dụng: <span className="luna-num text-luna-text">{money(options?.walletBalance ?? 0)}</span></> : 'Quét QR bằng ứng dụng ngân hàng hoặc dùng thẻ ATM / quốc tế.'}

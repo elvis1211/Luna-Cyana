@@ -22,6 +22,8 @@ const RESULT: Record<string, { label: string; cls: string; icon: string }> = {
   WON: { label: 'Đã thắng', cls: 'border-luna-primary/40 bg-luna-primary/10 text-luna-primary', icon: 'emoji_events' },
   LOST: { label: 'Không trúng (hoàn cọc)', cls: 'border-luna-line bg-luna-elevated text-luna-body', icon: 'undo' },
   CANCELLED: { label: 'Phiên đã huỷ', cls: 'border-luna-line bg-luna-elevated text-luna-body', icon: 'block' },
+  // Thắng nhưng kết quả bị huỷ (vd. sản phẩm không còn đủ điều kiện bán), cọc đã hoàn: không thanh toán nữa
+  VOIDED: { label: 'Đã huỷ kết quả (hoàn cọc)', cls: 'border-luna-line bg-luna-elevated text-luna-body', icon: 'block' },
 }
 
 /**
@@ -49,7 +51,7 @@ function Dashboard() {
   const show = (v: number | undefined | null) => (hidden ? MASKED_AMOUNT : v == null ? '—' : money(v))
   const closed = (myBids.data ?? []).filter((b) => ENDED.has(b.status)).sort((a, b) => +new Date(b.end_time) - +new Date(a.end_time)).slice(0, 5)
   // Lô thắng chưa thanh toán (lô đã trả xong chỉ còn xem đơn)
-  const won = (myBids.data ?? []).filter((b) => b.status === 'WON' && !b.paid)
+  const won = (myBids.data ?? []).filter((b) => b.status === 'WON' && !b.paid && !b.result_voided)
   const awaiting = summary?.won_awaiting_payment ?? 0
   // Lô chờ người bán bổ sung số đo: chưa thanh toán được, đồng hồ thanh toán chưa chạy -> không giục trả trước hạn
   const waitingSeller = Math.min(summary?.won_awaiting_seller ?? 0, awaiting)
@@ -215,9 +217,10 @@ function Dashboard() {
 }
 
 function ClosedRow({ bid }: { bid: MyBid }) {
-  const r = RESULT[bid.status] ?? RESULT.CANCELLED
-  const won = bid.status === 'WON'
-  const price = won && bid.hammer_price != null ? bid.hammer_price : bid.my_bid_amount
+  const voided = bid.status === 'WON' && !!bid.result_voided
+  const r = voided ? RESULT.VOIDED : RESULT[bid.status] ?? RESULT.CANCELLED
+  const won = bid.status === 'WON' && !voided
+  const price = bid.status === 'WON' && bid.hammer_price != null ? bid.hammer_price : bid.my_bid_amount
   return (
     <tr className="transition-colors hover:bg-luna-elevated/40">
       <td className="px-5 py-3">
@@ -237,6 +240,7 @@ function ClosedRow({ bid }: { bid: MyBid }) {
       <td className="px-5 py-3 text-right">
         <span className={`luna-num font-semibold ${won ? 'text-luna-primary' : 'text-luna-text'}`}>{money(price)}</span>
         {won && <span className="luna-num block text-[11px] text-luna-body">Đã cọc: {money(bid.deposit.required_amount)}</span>}
+        {voided && <span className="luna-num block text-[11px] text-luna-body">Cọc đã hoàn: {money(bid.deposit.required_amount)}</span>}
       </td>
       <td className="px-5 py-3 text-right">
         <Link
