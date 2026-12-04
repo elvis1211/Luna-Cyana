@@ -5,7 +5,7 @@ import { staffV08Service } from '../../../services/staffV08Service'
 import type { GhnEvent, StaffDirectOrder, StaffTask } from '../../../services/api/staffV08Api'
 import { useAuth } from '../../../state/authStore'
 import { formatViDateTime } from '../../../utils/format'
-import { sameUser } from '../../../utils/sameUser'
+import { heldByColleague, sameUser } from '../../../utils/sameUser'
 import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 import { StaffDashboardHeader } from '../../../components/staff/common/StaffDashboardUi'
 import { ShippingTabs } from '../../../components/staff/warehouse/ShippingTabs'
@@ -31,6 +31,9 @@ export function StaffDirectOrdersPage() {
   const [delayed, setDelayed] = useState(params.get('delayed') === '1')
   const [rows, setRows] = useState<StaffDirectOrder[] | null>(null)
   const [tasks, setTasks] = useState<StaffTask[]>([])
+  const taskOf = (orderId: string) => tasks.find((x) => x.ref_id === idNum(orderId) && ['OPEN', 'IN_PROGRESS'].includes(x.status))
+  // Ẩn đơn đồng nghiệp đang giữ task
+  const visible = (rows ?? []).filter((o) => !heldByColleague(taskOf(o.order_id), user?.user_id))
   const [reason, setReason] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -73,10 +76,10 @@ export function StaffDirectOrdersPage() {
       </label>
       {notice && <p role="status" className="text-sm text-luna-success">{notice}</p>}
       {error && <p role="alert" className="text-sm text-luna-danger">{error}</p>}
-      {!rows ? (error ? null : <div className={`${card} h-40 animate-pulse`} />) : rows.length === 0 ? <p className={`${card} p-6 text-sm text-luna-muted`}>Không có đơn nào.</p> : (
+      {!rows ? (error ? null : <div className={`${card} h-40 animate-pulse`} />) : visible.length === 0 ? <p className={`${card} p-6 text-sm text-luna-muted`}>Không có đơn nào.</p> : (
         <ul className="flex flex-col gap-2">
-          {rows.map((o) => {
-            const t = tasks.find((x) => x.ref_id === idNum(o.order_id) && ['OPEN', 'IN_PROGRESS'].includes(x.status))
+          {visible.map((o) => {
+            const t = taskOf(o.order_id)
             const held = !!t && t.status === 'IN_PROGRESS' && !!user && sameUser(t.assignee_id, user.user_id)
             return (
               <li key={o.order_id} className={`${card} flex flex-col gap-3 p-4`}>
@@ -110,7 +113,7 @@ export function StaffDirectOrdersPage() {
                     </div>
                   ) : t?.status === 'OPEN' ? (
                     <button type="button" disabled={busy === o.order_id} onClick={() => void run(o.order_id, () => staffV08Service.claimTask(t.task_id), 'Đã nhận task.')} className="nx-gold inline-flex min-h-9 w-fit items-center px-3 text-sm disabled:opacity-50">Nhận task xử lý chậm lấy hàng</button>
-                  ) : <p className="text-xs text-luna-muted">{t ? 'Đồng nghiệp đang giữ task xử lý.' : 'Chưa có task xử lý.'}</p>
+                  ) : <p className="text-xs text-luna-muted">Chưa có task xử lý.</p>
                 )}
               </li>
             )

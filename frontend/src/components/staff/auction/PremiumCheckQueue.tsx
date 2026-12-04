@@ -7,7 +7,7 @@ import { staffAuctionService } from '../../../services/staffAuctionService'
 import { staffV08Service } from '../../../services/staffV08Service'
 import type { StaffTask } from '../../../services/api/staffV08Api'
 import { formatViDateTime } from '../../../utils/format'
-import { sameUser } from '../../../utils/sameUser'
+import { heldByColleague, sameUser } from '../../../utils/sameUser'
 import { TASK_TYPE_LABEL } from '../../../utils/staffTaskLinks'
 
 const card = 'rounded-md border border-white/5 bg-luna-surface'
@@ -22,6 +22,8 @@ type Row = StaffTask & { title: string }
 export function PremiumCheckQueue() {
   const { user } = useAuth()
   const [rows, setRows] = useState<Row[] | null>(null)
+  // Ẩn kiện đồng nghiệp đang giữ task
+  const visible = rows?.filter((t) => !heldByColleague(t, user?.user_id)) ?? null
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
@@ -67,9 +69,9 @@ export function PremiumCheckQueue() {
         </p>
       </header>
       {error && <p role="alert" className="text-sm text-luna-danger">{error}</p>}
-      {!rows ? (
+      {!visible ? (
         <div className={`${card} h-40 animate-pulse`} aria-busy="true" />
-      ) : rows.length === 0 ? (
+      ) : visible.length === 0 ? (
         <section className={`${card} flex flex-col items-center gap-2 p-10 text-center`}>
           <Icon name="inventory_2" className="text-4xl! text-luna-muted" />
           <p className="font-semibold text-luna-text">Chưa có kiện Premium nào chờ kiểm tra</p>
@@ -77,9 +79,8 @@ export function PremiumCheckQueue() {
         </section>
       ) : (
         <ul className="flex flex-col gap-3">
-          {rows.map((t) => {
+          {visible.map((t) => {
             const mine = t.status === 'IN_PROGRESS' && !!user && sameUser(t.assignee_id, user.user_id)
-            const other = t.status === 'IN_PROGRESS' && !mine
             return (
               <li key={t.task_id} className={`${card} flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between`}>
                 <div className="min-w-0">
@@ -91,7 +92,6 @@ export function PremiumCheckQueue() {
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                   {mine && <span className="rounded-full bg-luna-primary/10 px-2.5 py-1 text-xs font-semibold text-luna-primary">Bạn đang giữ</span>}
-                  {other && <span className="rounded-full bg-white/5 px-2.5 py-1 text-xs font-semibold text-luna-body">Staff khác đang giữ</span>}
                   {t.status === 'OPEN' && (
                     <button type="button" disabled={busy != null} onClick={() => void claim(t.task_id)}
                       className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-luna-primary px-4 text-sm font-bold text-luna-on-primary disabled:opacity-60">

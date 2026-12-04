@@ -5,7 +5,7 @@ import { staffV08Service } from '../../../services/staffV08Service'
 import type { StaffTask } from '../../../services/api/staffV08Api'
 import { useAuth } from '../../../state/authStore'
 import { formatViDateTime } from '../../../utils/format'
-import { sameUser } from '../../../utils/sameUser'
+import { heldByColleague, sameUser } from '../../../utils/sameUser'
 import { backToMyTasks } from '../../../components/staff/common/backToMyTasks'
 
 const card = 'rounded-2xl border border-white/5 bg-luna-surface'
@@ -18,6 +18,8 @@ const orderId = (t: StaffTask) => `ORD-${String(t.ref_id).padStart(3, '0')}`
 export function StaffOrderCancellationsPage() {
   const { user } = useAuth()
   const [tasks, setTasks] = useState<StaffTask[] | null>(null)
+  // Ẩn task đồng nghiệp đang giữ
+  const visible = tasks?.filter((t) => !heldByColleague(t, user?.user_id)) ?? null
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -55,9 +57,9 @@ export function StaffOrderCancellationsPage() {
       </header>
       {notice && <p role="status" className="text-sm text-luna-success">{notice}</p>}
       {error && <p role="alert" className="text-sm text-luna-danger">{error}</p>}
-      {!tasks ? <div className={`${card} h-40 animate-pulse`} /> : tasks.length === 0 ? <p className={`${card} p-6 text-sm text-luna-muted`}>Không có đơn nào chờ xác minh.</p> : (
+      {!visible ? <div className={`${card} h-40 animate-pulse`} /> : visible.length === 0 ? <p className={`${card} p-6 text-sm text-luna-muted`}>Không có đơn nào chờ xác minh.</p> : (
         <ul className="flex flex-col gap-2">
-          {tasks.map((t) => {
+          {visible.map((t) => {
             const held = t.status === 'IN_PROGRESS' && !!user && sameUser(t.assignee_id, user.user_id)
             const oid = orderId(t)
             const note = notes[t.task_id] ?? ''
@@ -76,9 +78,9 @@ export function StaffOrderCancellationsPage() {
                       <button type="button" disabled={busy === t.task_id || !note.trim()} onClick={() => void run(t.task_id, () => staffV08Service.decideOrderCancellation(oid, false, note.trim()).then((x) => { backToMyTasks(`Đã áp dụng trừ điểm cho người bán của ${oid}.`); return x }), `Đã áp dụng trừ điểm cho người bán của ${oid}.`)} className="rounded-lg border border-luna-danger/50 px-3 py-1.5 text-sm text-luna-danger disabled:opacity-50">Không hợp lệ: trừ điểm</button>
                     </div>
                   </div>
-                ) : t.status === 'OPEN' ? (
+                ) : (
                   <button type="button" disabled={busy === t.task_id} onClick={() => void run(t.task_id, () => staffV08Service.claimTask(t.task_id), 'Đã nhận task.')} className="nx-gold inline-flex min-h-9 w-fit items-center px-3 text-sm disabled:opacity-50">Nhận task</button>
-                ) : <p className="text-xs text-luna-muted">Đồng nghiệp đang giữ.</p>}
+                )}
               </li>
             )
           })}
