@@ -377,7 +377,7 @@ function ProductForm({ productId }: { productId: string | null }) {
                   </Field>
                 </div>
                 <div className="sm:col-span-2">
-                  <Field label="Tình trạng & phụ kiện" htmlFor="f-condition" required={!direct} error={errors.condition} counter={`${form.condition.length} / ${CONDITION_MAX}`} hint={direct ? 'Tham khảo cho người mua.' : 'Bắt buộc với kho ký gửi. Ghi rõ mức độ sử dụng, vết trầy, phụ kiện kèm theo, ví dụ "Đã qua sử dụng, còn 95%, đủ hộp và sổ bảo hành".'}>
+                  <Field label="Tình trạng sản phẩm" htmlFor="f-condition" required={!direct} error={errors.condition} counter={`${form.condition.length} / ${CONDITION_MAX}`} hint={direct ? 'Tham khảo cho người mua.' : 'Bắt buộc với kho ký gửi. Ghi rõ mức độ sử dụng, vết trầy, phụ kiện kèm theo, ví dụ "Đã qua sử dụng, còn 95%, đủ hộp và sổ bảo hành".'}>
                     <textarea id="f-condition" rows={3} value={form.condition} maxLength={CONDITION_MAX} onChange={(e) => set('condition', e.target.value)} aria-invalid={errors.condition ? true : undefined} className={`${fieldCls(errors.condition)} resize-y leading-relaxed`} />
                   </Field>
                 </div>
