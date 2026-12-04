@@ -349,7 +349,7 @@ function ItemCell({ order }: { order: InboundOrder }) {
       )}
       <div className="min-w-0">
         <p className="font-semibold leading-snug text-luna-text">{order.item_name}</p>
-        <p className="mt-0.5 text-sm leading-snug text-luna-muted">{order.item_detail}</p>
+        <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-luna-muted" title={order.item_detail}>{order.item_detail}</p>
         <p className="mt-1 text-xs tabular-nums text-luna-muted">Tạo đơn {receivedLabel(order.created_at)}</p>
       </div>
     </div>

@@ -103,7 +103,7 @@ export function AuctionCard({ lot, now, href, watch }: {
           </div>
           <span className="text-[11px] uppercase tracking-wider text-luna-body">{lot.category_name} • Mã: {lotCode(lot)}</span>
           <h3 className="mt-0.5 line-clamp-1 text-lg font-semibold text-luna-text transition-colors group-hover:text-luna-primary">{lot.product_name}</h3>
-          <p className="mt-1 text-xs text-luna-body">Tình trạng: {conditionText(lot.condition)}</p>
+          <p className="mt-1 line-clamp-1 text-xs text-luna-body" title={conditionText(lot.condition)}>Tình trạng: {conditionText(lot.condition)}</p>
         </div>
         <div className="space-y-1.5 rounded-luna-sm border border-luna-line/50 bg-luna-elevated/50 p-3 text-xs">
           <div className="flex items-center justify-between gap-2 text-luna-body">

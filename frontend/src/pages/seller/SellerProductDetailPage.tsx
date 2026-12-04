@@ -164,7 +164,7 @@ function DetailView({ detail, notice, onDismiss }: { detail: SellerProductDetail
               <Info label="Thương hiệu">{product.brand ?? muted('Không khai báo')}</Info>
               <Info label="Serial"><span className="luna-num">{product.serial ?? muted('Không có')}</span></Info>
               <Info label="Số lượng"><span className="luna-num">{product.quantity}</span></Info>
-              <Info label="Tình trạng">{product.condition ?? muted('Không cung cấp')}</Info>
+              <Info label="Tình trạng">{product.condition ? <span className="block whitespace-pre-line text-left">{product.condition}</span> : muted('Không cung cấp')}</Info>
               <Info label="Cập nhật">{relativeDay(detail.updated_at, true)}</Info>
             </dl>
             <h3 className="mb-2 mt-5 text-[11px] font-semibold uppercase tracking-wider text-luna-body">Mô tả</h3>

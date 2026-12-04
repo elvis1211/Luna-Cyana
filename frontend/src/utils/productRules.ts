@@ -9,7 +9,8 @@ export const IMAGE_ACCEPT = '.jpg,.jpeg,.png,.webp'
 const IMAGE_EXT = ['jpg', 'jpeg', 'png', 'webp']
 /** Giới hạn độ dài cột ở backend */
 export const NAME_MAX = 150
-export const CONDITION_MAX = 50
+/** Tình trạng là textarea tự do (v0.8 mục 3.1–3.2); trần bằng Mô tả, khớp ProductLimits.CONDITION_MAX ở backend */
+export const CONDITION_MAX = 2000
 
 export type ProductFieldErrors = Partial<Record<keyof ProductInput, string>>
 
