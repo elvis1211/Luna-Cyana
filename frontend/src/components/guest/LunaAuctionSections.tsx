@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../common/Icon'
 import { useNow } from '../../hooks/useNow'
-import type { LiveAuctionItem, LotCondition } from '../../types/liveAuction'
+import type { LiveAuctionItem } from '../../types/liveAuction'
 import { categoryArt } from './lunaHomeData'
 import { auctionHref } from './lunaFormat'
 import { hmsLeft, lotCode, money, startText, timeLeftText } from './lunaFormat'
@@ -15,12 +15,6 @@ import { FavoriteLink, LotCode, LunaSection, SectionHeading, SliceState, StatusP
 import { PremiumBadge } from './AuctionKind'
 
 const pad = (n: number) => String(n).padStart(2, '0')
-
-const CONDITION_LABEL: Record<LotCondition, string> = {
-  EXCELLENT: 'Xuất sắc',
-  VERY_GOOD: 'Rất tốt',
-  GOOD: 'Tốt',
-}
 
 /** Trang chi tiết phiên công khai của khách */
 const lotHref = (lot: LiveAuctionItem) => auctionHref(lot.auction_id)
@@ -86,10 +80,6 @@ function FeaturedCard({ lot, now }: { lot: LiveAuctionItem; now: number }) {
                 <span className="font-semibold">{startText(lot.start_time)}</span>
               </>
             )}
-          </div>
-          <div className="flex items-center justify-between gap-2 text-[11px] text-luna-body">
-            <span>Tình trạng:</span>
-            <span className="min-w-0 truncate font-semibold text-luna-primary" title={CONDITION_LABEL[lot.condition] ?? lot.condition}>{CONDITION_LABEL[lot.condition] ?? lot.condition}</span>
           </div>
         </div>
         <Link to={lotHref(lot)} className={`${ghostBtn} border-luna-primary/30 bg-luna-elevated text-luna-primary hover:bg-luna-primary hover:text-luna-on-primary`}>
@@ -169,9 +159,7 @@ function LiveAuctionCard({ lot, now }: { lot: LiveAuctionItem; now: number }) {
               <Icon name="gavel" className="text-base" /> {lot.bid_count} lượt
             </span>
           </div>
-          <span className="luna-num line-clamp-1 text-xs uppercase tracking-wider text-luna-primary" title={CONDITION_LABEL[lot.condition] ?? lot.condition}>
-            {lot.category_name} • {CONDITION_LABEL[lot.condition] ?? lot.condition}
-          </span>
+          <span className="luna-num line-clamp-1 text-xs uppercase tracking-wider text-luna-primary">{lot.category_name}</span>
           <h3 className="mt-1 text-2xl font-bold text-luna-text">{lot.product_name}</h3>
           <p className="mt-1 text-sm text-luna-body">Kết thúc lúc {startText(lot.end_time)}.</p>
         </div>
@@ -347,7 +335,7 @@ function EndingSoonCard({ lot, now }: { lot: LiveAuctionItem; now: number }) {
             </span>
           </div>
           <h3 className="mt-1 text-xl font-bold text-luna-text">{lot.product_name}</h3>
-          <p className="mt-1 line-clamp-1 text-xs text-luna-body" title={CONDITION_LABEL[lot.condition] ?? lot.condition}>{lot.category_name} • Tình trạng {CONDITION_LABEL[lot.condition] ?? lot.condition}</p>
+          <p className="mt-1 line-clamp-1 text-xs text-luna-body">{lot.category_name}</p>
         </div>
         <div className="flex items-center justify-between gap-2 rounded-luna-sm border border-luna-danger/40 bg-luna-elevated p-3">
           <span className="text-xs uppercase tracking-wider text-luna-body">Đếm ngược:</span>
