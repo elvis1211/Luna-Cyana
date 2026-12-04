@@ -160,15 +160,15 @@ export function GuestProductDetailPage() {
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 font-sans text-xs font-semibold uppercase tracking-wider text-luna-body">Phương thức giao dịch đề xuất</legend>
             {([
-              ['vnpay', 'Cổng VNPAY (Bảo lưu 15 phút)', 'Sản phẩm được tạm khóa giữ giỏ hàng cho bạn trong 15 phút để hoàn tất thủ tục ngân hàng, không gia hạn thêm nếu quá hạn.', true],
-              ['wallet', 'Ví Luna Cyana', 'Trừ số dư ví ngay khi đặt, không cần đăng nhập VNPay. Nạp ví một lần bằng VNPay rồi mua nhanh các lần sau.', false],
-              ['cod', 'Thanh toán khi nhận hàng (COD) — GHN', 'Bưu tá bàn giao đặc biệt, cho phép kiểm tra vật lý đồng kiểm tại nhà trước khi thanh toán.', false],
-            ] as const).map(([k, t, d, rec]) => (
+              ['vnpay', 'Cổng VNPAY (Bảo lưu 15 phút)', 'Sản phẩm được tạm khóa giữ giỏ hàng cho bạn trong 15 phút để hoàn tất thủ tục ngân hàng, không gia hạn thêm nếu quá hạn.'],
+              ['wallet', 'Ví Luna Cyana', 'Trừ số dư ví ngay khi đặt, không cần đăng nhập VNPay. Nạp ví một lần bằng VNPay rồi mua nhanh các lần sau.'],
+              ['cod', 'Thanh toán khi nhận hàng (COD) — GHN', 'Bưu tá bàn giao đặc biệt, cho phép kiểm tra vật lý đồng kiểm tại nhà trước khi thanh toán.'],
+            ] as const).map(([k, t, d]) => (
               <label key={k} className={`flex cursor-pointer gap-3 rounded-luna-sm border p-4 transition-colors ${pay === k ? 'border-luna-primary bg-luna-primary/5 shadow-[0_0_16px_rgb(116_220_229/0.15)]' : 'border-luna-line bg-luna-card'}`}>
                 <input type="radio" name="pay" checked={pay === k} onChange={() => setPay(k)} className="mt-1 size-4 accent-luna-primary" />
                 <span>
                   <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-luna-text">
-                    {t}{rec && <span className="rounded-full bg-luna-primary/15 px-2 py-0.5 text-[10px] uppercase tracking-wider text-luna-primary">Khuyên dùng</span>}
+                    {t}
                   </span>
                   <span className="mt-1 block text-xs text-luna-body">{d}</span>
                 </span>

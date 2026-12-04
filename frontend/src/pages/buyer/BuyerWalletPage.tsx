@@ -242,7 +242,7 @@ function Wallet() {
 
             <fieldset className="flex min-w-0 flex-col gap-2.5">
               <legend className="mb-2 text-sm font-medium text-luna-text">Phương thức thanh toán</legend>
-              <Method name="Cổng VNPAY (QR & thẻ nội địa)" text="Quét QR bằng ứng dụng ngân hàng hoặc ví điện tử, hoặc dùng thẻ ATM nội địa." badge="KHUYÊN DÙNG" selected logo={<VnpayLogo />} />
+              <Method name="Cổng VNPAY (QR & thẻ nội địa)" text="Quét QR bằng ứng dụng ngân hàng hoặc ví điện tử, hoặc dùng thẻ ATM nội địa." selected logo={<VnpayLogo />} />
               <Method name="Thẻ quốc tế Visa / Mastercard / JCB" text="Thanh toán trực tiếp bằng thẻ quốc tế." badge="SẮP CÓ" logo={<Icon name="credit_card" className="text-xl text-luna-body" />} />
               <Method name="PayPal" text="Dành cho người dùng quốc tế." badge="SẮP CÓ" logo={<Icon name="account_balance" className="text-xl text-luna-body" />} />
             </fieldset>
@@ -336,7 +336,7 @@ function Wallet() {
   )
 }
 
-function Method({ name, text, badge, selected = false, logo }: { name: string; text: string; badge: string; selected?: boolean; logo: ReactNode }) {
+function Method({ name, text, badge, selected = false, logo }: { name: string; text: string; badge?: string; selected?: boolean; logo: ReactNode }) {
   return (
     <div aria-disabled={!selected} className={`flex items-center justify-between gap-3 rounded-luna-sm border p-3.5 ${selected ? 'border-luna-primary bg-luna-primary/5' : 'cursor-not-allowed border-luna-line opacity-60'}`}>
       <div className="flex min-w-0 items-center gap-3">
@@ -344,7 +344,7 @@ function Method({ name, text, badge, selected = false, logo }: { name: string; t
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-luna-text">
             {name}
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider ${selected ? 'bg-luna-primary/15 text-luna-primary' : 'bg-luna-elevated text-luna-body'}`}>{badge}</span>
+            {badge && <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider ${selected ? 'bg-luna-primary/15 text-luna-primary' : 'bg-luna-elevated text-luna-body'}`}>{badge}</span>}
           </p>
           <p className="mt-0.5 text-xs text-luna-body">{text}</p>
         </div>
