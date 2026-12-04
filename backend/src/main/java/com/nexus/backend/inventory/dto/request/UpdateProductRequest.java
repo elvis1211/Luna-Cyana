@@ -1,6 +1,7 @@
 package com.nexus.backend.inventory.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
+import com.nexus.backend.product.constant.ProductLimits;
 import com.nexus.backend.product.enums.SalesChannel;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -21,7 +22,7 @@ public record UpdateProductRequest(
         @Size(max = 255, message = "productName must be at most 255 characters")
         String productName,
 
-        @Size(max = 50, message = "productCondition must be at most 50 characters")
+        @Size(max = ProductLimits.CONDITION_MAX, message = "productCondition must be at most " + ProductLimits.CONDITION_MAX + " characters")
         String productCondition,
 
         @Size(max = 100, message = "productBranch must be at most 100 characters")
