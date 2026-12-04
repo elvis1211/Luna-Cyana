@@ -1,6 +1,7 @@
 package com.nexus.backend.product.entity;
 
 import com.nexus.backend.category.entity.Category;
+import com.nexus.backend.product.constant.ProductLimits;
 import com.nexus.backend.product.enums.ReviewStatus;
 import com.nexus.backend.product.enums.SalesChannel;
 import java.math.BigDecimal;
@@ -32,7 +33,7 @@ public class Product {
     @Column(name = "product_name", nullable = false, length = 255)
     private String productName;
 
-    @Column(name = "product_condition", length = 50)
+    @Column(name = "product_condition", length = ProductLimits.CONDITION_MAX)
     private String productCondition;
 
     @Column(name = "product_branch", length = 100)
