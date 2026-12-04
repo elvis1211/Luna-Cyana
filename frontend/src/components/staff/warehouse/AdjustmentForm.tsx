@@ -113,7 +113,7 @@ export function AdjustmentForm({
               <p className="text-luna-body">
                 Giá trị bảo hiểm: <b className="text-luna-text">{vnd.format(item.insured_value)} đ</b>
               </p>
-              <p className="text-luna-primary">
+              <p className="line-clamp-2 text-luna-primary" title={item.condition}>
                 {item.location} · {item.condition}
               </p>
             </div>

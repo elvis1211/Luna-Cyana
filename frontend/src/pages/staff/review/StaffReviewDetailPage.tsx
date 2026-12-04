@@ -415,7 +415,7 @@ function ReviewView({
                   </>
                 }
               >
-                {product.condition ?? (
+                {product.condition ? <span className="whitespace-pre-line">{product.condition}</span> : (
                   <span className="font-normal text-luna-muted">{consign ? 'Chưa khai báo' : 'Không cung cấp (không bắt buộc)'}</span>
                 )}
               </InfoRow>

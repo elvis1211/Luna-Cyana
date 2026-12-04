@@ -364,9 +364,6 @@ function ProductForm({ productId }: { productId: string | null }) {
                     <Icon name="fingerprint" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-luna-input-ink/60" />
                   </div>
                 </Field>
-                <Field label="Tình trạng & phụ kiện" htmlFor="f-condition" required={!direct} error={errors.condition} counter={`${form.condition.length} / ${CONDITION_MAX}`} hint={direct ? 'Tham khảo cho người mua.' : 'Bắt buộc với kho ký gửi, ví dụ "Đã qua sử dụng, còn 95%".'}>
-                  <input id="f-condition" value={form.condition} maxLength={CONDITION_MAX} onChange={(e) => set('condition', e.target.value)} aria-invalid={errors.condition ? true : undefined} className={fieldCls(errors.condition)} />
-                </Field>
                 <div className="sm:col-span-2">
                   <Field
                     label="Mô tả chi tiết"
@@ -377,6 +374,11 @@ function ProductForm({ productId }: { productId: string | null }) {
                     hint={direct ? `Hàng bán trực tiếp: ${DIRECT_DESCRIPTION_MIN}–${DIRECT_DESCRIPTION_MAX} ký tự.` : 'Mô tả rõ ràng, khớp với ảnh và tình trạng.'}
                   >
                     <textarea id="f-description" rows={5} value={form.description} maxLength={direct ? DIRECT_DESCRIPTION_MAX + 50 : 5000} onChange={(e) => set('description', e.target.value)} aria-invalid={errors.description ? true : undefined} className={`${fieldCls(errors.description)} resize-y leading-relaxed`} />
+                  </Field>
+                </div>
+                <div className="sm:col-span-2">
+                  <Field label="Tình trạng sản phẩm" htmlFor="f-condition" required={!direct} error={errors.condition} counter={`${form.condition.length} / ${CONDITION_MAX}`} hint={direct ? 'Tham khảo cho người mua.' : 'Bắt buộc với kho ký gửi. Ghi rõ mức độ sử dụng, vết trầy, phụ kiện kèm theo, ví dụ "Đã qua sử dụng, còn 95%, đủ hộp và sổ bảo hành".'}>
+                    <textarea id="f-condition" rows={3} value={form.condition} maxLength={CONDITION_MAX} onChange={(e) => set('condition', e.target.value)} aria-invalid={errors.condition ? true : undefined} className={`${fieldCls(errors.condition)} resize-y leading-relaxed`} />
                   </Field>
                 </div>
               </div>
