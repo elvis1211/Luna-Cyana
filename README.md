@@ -1,93 +1,198 @@
-# Nexus
+# Luna Cyana
 
+Nền tảng thương mại điện tử kết hợp **mua hàng giá cố định** và **đấu giá Online / Premium**, được phát triển trong dự án nhóm. Tên Nexus vẫn được giữ trong package, database và một số tài liệu kỹ thuật cũ.
 
+## Chức năng chính
 
-## Getting started
+- Guest: khám phá danh mục, tìm kiếm, xem sản phẩm và phiên công khai.
+- Buyer: giỏ hàng, ví, thanh toán, đặt cọc, Manual Bid, Auto-bid, theo dõi đơn và trả hàng.
+- Seller: kho bán trực tiếp / kho ký gửi, đăng sản phẩm, đăng ký Online / Premium, xử lý đơn và theo dõi giải ngân.
+- Staff: năm nhóm Review, Auction, Operations, Support và Finance.
+- Admin: quản lý Staff, điều phối task, giám sát, biểu phí, ngoại lệ và nhật ký hoạt động.
+- Tích hợp VNPay sandbox và GHN staging. Một số phương thức thanh toán khác đang hiển thị “Sắp có”.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Xem [đặc tả Luna Cyana](docs/Luna_Cyana_V0.8.md) để hiểu quy tắc và giới hạn. Có chức năng trong source không đồng nghĩa mọi tình huống đã được nghiệm thu hoặc sẵn sàng production.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## Công nghệ và yêu cầu
 
-## Add your files
+| Thành phần | Yêu cầu |
+| --- | --- |
+| Backend | Java **25**, Spring Boot, Spring Security, JPA, Flyway |
+| Build backend | Maven hoặc Maven Wrapper đi kèm |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Runtime frontend | Node.js **22.12+** hoặc LTS mới tương thích; npm |
+| Database | PostgreSQL; môi trường phát triển đã dùng PostgreSQL 17/18 |
+| Công cụ hỗ trợ | Git, pgAdmin hoặc psql; SMTP để gửi OTP |
 
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+Kiểm tra công cụ trong PowerShell:
 
-```
-cd existing_repo
-git remote add origin https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-02/fe/Nexus.git
-git branch -M main
-git push -uf origin main
-```
+~~~powershell
+java -version
+mvn -version
+node --version
+npm.cmd --version
+~~~
 
-## Integrate with your tools
+Nếu PowerShell chặn npm.ps1, dùng **npm.cmd** như bên dưới, không cần đổi Execution Policy.
 
-* [Set up project integrations](https://git.fsoft-academy.edu.vn/hcm26_cpl_js_java_04/group-02/fe/Nexus/-/settings/integrations)
+## Cấu trúc thư mục
 
-## Collaborate with your team
+~~~text
+Luna-Cyana/
+├── backend/
+│   ├── pom.xml, mvnw, mvnw.cmd
+│   └── src/
+│       ├── main/java/com/nexus/backend/  # Module nghiệp vụ, controller, service, repository
+│       ├── main/resources/
+│       │   ├── application*.yml         # Cấu hình và profile
+│       │   └── db/migration/            # Migration Flyway
+│       └── test/                       # Kiểm thử backend
+├── frontend/
+│   ├── package.json, vite.config.ts
+│   ├── public/
+│   └── src/                            # Trang, component, API, type và router
+├── docs/                               # Nghiệp vụ và tài liệu kỹ thuật
+├── seed data/                          # Dữ liệu mẫu tùy chọn cho QA
+└── tests/                              # Kịch bản kiểm thử trong repository
+~~~
 
-* [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+## Chạy dự án với backend thật
 
-## Test and Deploy
+Mở **hai terminal riêng** cho backend và frontend. Các lệnh bắt đầu từ thư mục repository.
 
-Use the built-in continuous integration in GitLab.
+### 1. Clone source
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+~~~powershell
+git clone https://github.com/elvis1211/Luna-Cyana.git
+cd Luna-Cyana
+~~~
 
-***
+### 2. Chuẩn bị PostgreSQL
 
-# Editing this README
+Khởi động dịch vụ PostgreSQL. Trong pgAdmin Query Tool, kết nối database postgres và tạo database trống:
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+~~~sql
+CREATE DATABASE "Nexus";
+~~~
 
-## Suggestions for a good README
+Nếu đã có database đúng phiên bản của nhóm, dùng thông tin do nhóm cung cấp và không tạo lại. Mật khẩu kết nối là mật khẩu PostgreSQL của môi trường đang dùng, không phải mật khẩu tài khoản đăng nhập website.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Flyway tự chạy migration khi backend khởi động. Database cũ lỗi migration cần được kiểm tra phiên bản schema; không xóa bảng hoặc lịch sử Flyway để bỏ qua lỗi.
 
-## Name
-Choose a self-explaining name for your project.
+### 3. Chạy backend bằng Maven
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Terminal thứ nhất:
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+~~~powershell
+cd backend
+$env:DB_HOST = "localhost"
+$env:DB_PORT = "5432"
+$env:DB_NAME = "Nexus"
+$env:DB_USERNAME = "postgres"
+$dbPassword = Read-Host "Mat khau PostgreSQL" -AsSecureString
+$env:DB_PASSWORD = ([System.Net.NetworkCredential]::new("", $dbPassword)).Password
+$env:SPRING_PROFILES_ACTIVE = "dev,local"
+mvn spring-boot:run
+~~~
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Nếu chưa cài Maven, thay lệnh cuối bằng:
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+~~~powershell
+.\mvnw.cmd spring-boot:run
+~~~
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+- Backend: **http://localhost:5000**
+- Swagger UI: **http://localhost:5000/swagger-ui/index.html**
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Biến môi trường chỉ áp dụng cho terminal hiện tại. Terminal mới cần đặt lại hoặc dùng cấu hình local riêng trên máy.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+### 4. Chạy frontend bằng npm
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+Terminal thứ hai, từ thư mục gốc repository:
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+~~~powershell
+cd frontend
+Copy-Item .env.example .env
+~~~
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+Nếu .env đã có, giữ file hiện tại. Sửa hai giá trị sau để gọi backend thật:
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+~~~dotenv
+VITE_API_BASE_URL=/api/v1
+VITE_USE_MOCK_API=false
+~~~
 
-## License
-For open source projects, say how it is licensed.
+~~~powershell
+npm.cmd ci
+npm.cmd run dev
+~~~
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Mở **http://localhost:1000**. Vite chuyển tiếp /api và ảnh backend tới cổng 5000. Khởi động lại Vite sau khi đổi .env.
+
+### 5. Tài khoản, OTP và dữ liệu
+
+- Buyer và Seller đăng ký trên giao diện, xác minh email OTP; cần SMTP hoạt động.
+- Staff/Admin được khởi tạo theo quy trình quản trị hoặc dữ liệu nhóm cung cấp. Source không tự đồng bộ tài khoản từ máy khác.
+- SMTP dùng các biến Spring như SPRING_MAIL_HOST, SPRING_MAIL_PORT và MAIL_USERNAME / MAIL_PASSWORD. SMTP nội bộ cần điều chỉnh cả xác thực và TLS cho phù hợp.
+- Ảnh upload mặc định ở backend/uploads/images nếu chạy từ backend; có thể đặt IMAGE_DIR và IMAGE_BASE_URL.
+- **Clone/push Git không sao chép dữ liệu PostgreSQL hay ảnh upload ngoài Git.** Nhóm cần database/kho ảnh chung hoặc quy trình bàn giao dữ liệu riêng.
+- Các file trong seed data/ là dữ liệu QA tùy chọn, không bắt buộc để khởi động. Chỉ import vào database QA riêng, không chạy toàn bộ trên database đang sử dụng.
+- Khởi tạo tài khoản và kiểm thử Staff: [docs/staff-testing.md](docs/staff-testing.md).
+
+## Thanh toán và vận chuyển
+
+Đặt cấu hình bằng biến môi trường hoặc backend/src/main/resources/application-local.yml; file local đã được Git bỏ qua.
+
+| Tích hợp | Cấu hình |
+| --- | --- |
+| VNPay sandbox | VNPAY_TMN_CODE, VNPAY_HASH_SECRET, VNPAY_RETURN_URL; return URL của luồng ví/đơn phải khớp cấu hình ứng dụng |
+| VNPay IPN | URL HTTPS công khai trỏ tới /api/v1/payments/vnpay/ipn; localhost cần tunnel hoặc môi trường triển khai phù hợp |
+| GHN staging | GHN_TOKEN, GHN_SHOP_ID, thông tin kho lấy hàng và mã địa chỉ tương ứng |
+| Nạp ví | WALLET_TOPUP_ENABLED; profile dev bật mặc định, cấu hình chung mặc định tắt |
+
+GHN cần địa chỉ hợp lệ, cân nặng đóng gói bằng gam và kích thước bằng cm. Token đúng nhưng sai môi trường, Shop ID hoặc địa chỉ vẫn có thể bị từ chối. VNPay xác nhận qua dữ liệu đã kiểm tra; trình duyệt quay về không tự chứng minh giao dịch thành công.
+
+Xem [tài liệu tích hợp](docs/payment-integrations.md). Khi tài liệu kỹ thuật cũ khác đặc tả nghiệp vụ hiện hành, cần đối chiếu đúng phiên bản.
+
+Không commit token, mật khẩu SMTP/database hoặc application-local.yml. Biến **VITE_*** được đưa vào trình duyệt, chỉ chứa thông tin công khai.
+
+## Kiểm tra và build
+
+Từ frontend:
+
+~~~powershell
+npm.cmd run lint
+npm.cmd run build
+~~~
+
+Từ backend:
+
+~~~powershell
+mvn test
+mvn clean package
+~~~
+
+Có thể thay mvn bằng .\mvnw.cmd. Các integration test có thể cần PostgreSQL và database QA riêng; kiểm tra cấu hình từng bộ trước khi chạy trên dữ liệu dùng chung.
+
+## Xử lý lỗi thường gặp
+
+| Hiện tượng | Kiểm tra |
+| --- | --- |
+| ECONNREFUSED khi frontend gọi /api | Backend đã khởi động thành công ở cổng 5000 chưa; xem log Maven và PostgreSQL. |
+| password authentication failed | DB_USERNAME, DB_PASSWORD, cổng và đúng PostgreSQL instance. |
+| Cổng 5000 hoặc 1000 đang dùng | Dừng tiến trình dự án cũ bằng Ctrl+C ở terminal đã chạy rồi khởi động lại. |
+| UI vẫn dùng mock | Đặt VITE_USE_MOCK_API=false và khởi động lại frontend. |
+| Không nhận OTP | SMTP, tài khoản gửi, App Password nếu nhà cung cấp yêu cầu và thư rác. |
+| Lỗi cookie / quay về VNPay | Dùng nhất quán localhost hoặc 127.0.0.1 trước/sau thanh toán; return URL phải tương ứng. |
+| Máy khác không có sản phẩm/ảnh | Database và file upload ngoài Git không tự đi theo source. |
+
+Dừng dự án bằng Ctrl+C ở cả hai terminal. PostgreSQL là dịch vụ riêng.
+
+## Tài liệu
+
+- [Đặc tả nghiệp vụ hiện hành](docs/Luna_Cyana_V0.8.md)
+- [Quy tắc nghiệp vụ](docs/business-rules.md)
+- [Thanh toán và vận chuyển](docs/payment-integrations.md)
+- [Kiểm thử Staff](docs/staff-testing.md)
+
+Bản GitHub sao chép dự án nhóm từ GitLab và giữ lịch sử tác giả. Các báo cáo kiểm thử phản ánh phiên bản/thời điểm được ghi trong từng báo cáo, không phải cam kết hệ thống không còn lỗi.
