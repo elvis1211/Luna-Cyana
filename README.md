@@ -195,4 +195,3 @@ Dừng dự án bằng Ctrl+C ở cả hai terminal. PostgreSQL là dịch vụ 
 - [Thanh toán và vận chuyển](docs/payment-integrations.md)
 - [Kiểm thử Staff](docs/staff-testing.md)
 
-Bản GitHub sao chép dự án nhóm từ GitLab và giữ lịch sử tác giả. Các báo cáo kiểm thử phản ánh phiên bản/thời điểm được ghi trong từng báo cáo, không phải cam kết hệ thống không còn lỗi.
